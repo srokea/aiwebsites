@@ -22,13 +22,11 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 - [x] `supabase/demo_tlok.sql` / `demo_tlok_usun.sql`: sztuczny ruch do pokazu panelu
 
 **Wdrożenie (każdy krok po zgodzie):**
-- [ ] Supabase: uruchomić `0004_features.sql`, potem `booking_test.sql` i `features_test.sql` (oba „WSZYSTKIE TESTY OK”; testy przypomnień uruchamiać między 9 a 21), potem jeszcze raz `new_restaurant.sql` (zasady EN/DE/UK i nowe ustawienia; plik nie dubluje danych). **Zgoda użytkownika: jest (28.11). Uruchamia użytkownik w SQL Editor**, bo agent nie ma dostępu do bazy.
-- [ ] Opcjonalnie do pokazu: `demo_tlok.sql` (po migracji), sprzątanie `demo_tlok_usun.sql`
-- [ ] Alticcio: `notify_email` (skrzynka na zapytania i poranny mail) i decyzja, czy włączyć poranny mail (`settings.daily_digest`, `digest_hour`) — `new_restaurant.sql`
-- [ ] Cloudflare Pages (Alticcio): zmienna `CRON_SECRET` (≥ 32 losowe znaki); WAF rate limiting na `/api/*` zamiast samego `/api/reserve`
-- [ ] GitHub: secret `RSAAS_CRON_SECRET` (ten sam) i variable `RSAAS_SITES` = `https://alticcio.pages.dev`; potem *RSaaS cron* → *Run workflow*
-- [ ] Push → Pages przebuduje stronę (plik `functions/api/[[path]].js` zastąpił `functions/api/reserve.js`)
-- [ ] Lista „Sprawdzenie po wdrożeniu” z README (nowe punkty: .ics, zmiana terminu, en/de, zapytanie, panel, blokady, cron)
+- [x] **Wdrożone 28.11:** 0004 + `new_restaurant.sql` na Supabase, push (`5b1948a`), `CRON_SECRET` w Cloudflare, `RSAAS_CRON_SECRET` i `RSAAS_SITES` w GitHubie; `/api/cron` na żywo → `ok`, poranny mail wysłany. Alticcio `notify_email` = skrzynka testowa agencji (do podmiany na adres klienta).
+- [ ] Testy SQL na produkcji (`booking_test.sql`, `features_test.sql`) i lista „Sprawdzenie po wdrożeniu” z README: rezerwacja testowa w PL/EN/DE/UK, zmiana terminu z maila, zapytanie o grupę, panel („Przyszli”, „Nie przyszedł”, blokady).
+- [ ] Opcjonalnie do pokazu: `demo_tlok.sql` w SQL Editor, sprzątanie `demo_tlok_usun.sql`
+- [ ] Cloudflare (Alticcio): WAF rate limiting na `/api/*` zamiast samego `/api/reserve`
+- [x] GitHub Actions → *RSaaS cron* → *Run workflow*: zielony przebieg (28.11)
 
 **Przegląd bezpieczeństwa (Sonnet, 28.11):** bez krytycznych. Poprawione: limit 5 zmian terminu na rezerwację, limit zapytań (3 na numer lub e-mail, 20/h na restaurację), mail do gościa nie cytuje jego wiadomości, usunięcie gościa kasuje też zakończone rezerwacje i zapytania, a zmiana terminu nie odtwarza profilu, cudzy numer nie podmienia danych stałego gościa, bezpiecznik czasu w `get_available_slots`, przypomnienia w paczkach po 10 równolegle, ponowienie nieudanego potwierdzenia z panelu, notatki o gościach nie idą mailem, logi bez treści błędów bazy. Zostało (kosmetyka):
 - [ ] Dzień zasłonięty dwiema sąsiednimi blokadami nie jest wyszarzony w kalendarzu (gość widzi „brak wolnych godzin”) — `private.closed_dates` sprawdza tylko pojedynczą blokadę.
@@ -96,6 +94,13 @@ Pomysł z 28.11. Rezerwacje online są potwierdzane automatycznie, więc **nikt 
 - **Osobna aplikacja (sklepy):** za dużo zachodu przy tej skali.
 
 Rekomendacja: PWA + Web Push, gdy któryś klient o to poprosi.
+
+## Pomysł: plan sali (widok z góry) i wirtualny spacer
+
+Rozmowa z 28.11.
+- **Plan sali w panelu (realne, ok. 2–4 dni).** Stoliki dostają pozycję i kształt (`dining_tables`: x, y, kształt, obrót). Panel rysuje salę z góry w kolorach stanu: wolny, zarezerwowany, spóźnia się, są na miejscu. Klik w stolik pokazuje rezerwację, „+ Gość z ulicy” wybiera stolik na mapie, a w trybie edycji obsługa przeciąga stoliki. Na miejscu potrzebne: zdjęcie sali, szkic z wymiarami i numery stolików.
+- **Wybór stolika przez gościa na stronie:** dopiero po planie w panelu, jeśli klient chce. Wymaga dodatkowych reguł (np. „przy oknie” jako życzenie, nie gwarancja).
+- **Wirtualny spacer 360°:** osobno od rezerwacji. Panorama na stronie (np. Pannellum, darmowe) albo zdjęcia 360 w wizytówce Google. Klikalne stoliki w panoramie to dużo pracy przy małym zysku.
 
 ## Czeka na klienta
 

@@ -6,6 +6,7 @@ import { h } from './dom.js';
 import { todayInWarsaw, addDays, formatLongDate, formatShortDate, formatPeople, formatDuration, TIMEZONE } from './format.js';
 import { normalizePhone } from './phone.js';
 import { normalizeEmail } from './email.js';
+import { flagElement } from './flags.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HIGHLIGHT_MS = 8000;
@@ -17,7 +18,6 @@ const createdFmt = new Intl.DateTimeFormat('pl-PL', {
 
 const SOURCE_LABEL = { phone: 'telefon', walk_in: 'z ulicy' };
 const REF_LABEL = { google: 'z Google', instagram: 'z Instagrama', facebook: 'z Facebooka' };
-const LANG_LABEL = { en: 'EN', de: 'DE', uk: 'UA' };
 
 /** 1 rezerwacja · 2–4 rezerwacje · 5 rezerwacji · 12–14 rezerwacji · 22 rezerwacje */
 function formatReservations(n) {
@@ -546,7 +546,7 @@ export function mountPanel(root, api) {
         fresh.has(r.id) ? h('span', { class: 'pn-badge', text: 'Nowa' }) : null,
         SOURCE_LABEL[r.source] ? h('span', { class: 'pn-badge pn-badge-muted', text: SOURCE_LABEL[r.source] }) : null,
         r.ref ? h('span', { class: 'pn-badge pn-badge-muted', text: Object.hasOwn(REF_LABEL, r.ref) ? REF_LABEL[r.ref] : `źródło: ${r.ref}` }) : null,
-        LANG_LABEL[r.lang] ? h('span', { class: 'pn-badge pn-badge-muted', title: 'Język gościa', text: LANG_LABEL[r.lang] }) : null,
+        r.lang && r.lang !== 'pl' ? flagElement(r.lang, { className: 'pn-flag' }) : null,
         r.revision > 0 ? h('span', { class: 'pn-badge pn-badge-muted', text: 'zmieniona przez gościa' }) : null,
         isCancelled ? h('span', { class: 'pn-badge pn-badge-muted', text: r.cancelled_via === 'guest' ? 'Odwołana przez gościa' : 'Anulowana' }) : null,
         isNoShow ? h('span', { class: 'pn-badge pn-badge-warn', text: 'Nie przyszedł' }) : null,
@@ -702,7 +702,7 @@ export function mountPanel(root, api) {
           h('span', { class: 'pn-meta', text: `${q.time ? `${q.time} · ` : ''}${formatPeople(q.party_size)}` }),
           h('span', { class: `pn-badge${q.status === 'new' ? '' : ' pn-badge-muted'}`, text: q.status === 'new' ? 'Oczekuje na odpowiedź' : 'Obsłużone' }),
           h('span', { class: 'pn-badge pn-badge-muted', text: q.kind === 'exclusive' ? 'lokal na wyłączność' : 'większa grupa' }),
-          LANG_LABEL[q.lang] ? h('span', { class: 'pn-badge pn-badge-muted', text: LANG_LABEL[q.lang] }) : null,
+          q.lang && q.lang !== 'pl' ? flagElement(q.lang, { className: 'pn-flag' }) : null,
         ]),
         h('div', { class: 'pn-who' }, [
           h('p', { class: 'pn-name', text: q.guest_name }),
