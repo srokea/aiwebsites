@@ -42,6 +42,20 @@ export function readRef(search = location.search) {
   return REF_RE.test(ref) ? ref : null;
 }
 
+// Źródło z linku zapamiętane na czas wizyty (karta przeglądarki): przełączenie języka
+// albo powrót na stronę bez ?ref nie gubi „z Google”. Zamknięcie karty = zapomniane.
+const REF_KEY = 'rsaas-ref';
+function sessionRef() {
+  const fromUrl = readRef();
+  try {
+    if (fromUrl) sessionStorage.setItem(REF_KEY, fromUrl);
+    const saved = fromUrl ?? sessionStorage.getItem(REF_KEY);
+    return saved && REF_RE.test(saved) ? saved : null;
+  } catch {
+    return fromUrl;   // prywatny tryb / zablokowany storage
+  }
+}
+
 function shell(t, lang, privacyUrl) {
   const e = escapeHtml;
   return `
@@ -142,7 +156,7 @@ function shell(t, lang, privacyUrl) {
 export function mountBooking(root, api, { lang: rawLang, privacyUrl = 'privacy.html' } = {}) {
   const lang = pickLang(rawLang);
   const t = translator(lang);
-  const ref = readRef();
+  const ref = sessionRef();
   let unsubscribe = null;
   let onVisible = null;
   let config = null;          // z get_public_config — wspólny kod nie zna nazwy restauracji

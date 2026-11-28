@@ -159,6 +159,20 @@ Widget rezerwacji, formularz zapytania, strona zmiany i odwołania oraz wszystki
 
 **Nie obiecujemy** „Reserve with Google” (rezerwacji wewnątrz Map Google). To wymaga oficjalnego partnerstwa z Google.
 
+### Statystyki: skąd przychodzą goście
+
+Zakładka „Statystyki” w panelu pokazuje, ile rezerwacji przyszło z każdego źródła: **Google, Instagram, Facebook, strona (bez źródła), telefon, z ulicy** oraz własne dopiski, np. `?ref=ulotka` z kodu QR na ulotce. Przy każdym źródle są liczba rezerwacji, procent, liczba osób, niestawienia i odwołania, pasek do porównania, a nad listą podsumowanie.
+
+| Właściwość | Domyślnie | Zmiana |
+|---|---|---|
+| Okresy | ostatnie 7 / 30 dni, ten miesiąc, poprzedni miesiąc, ten rok, najbliższe 30 dni | 🔒 |
+| Liczone według | dnia wizyty, bez odwołanych (odwołania osobno) | 🔒 |
+| Jak długo trzymamy statystyki | **bez limitu**: same liczby, bez danych osobowych. Rezerwacje i tak znikają po 30 dniach | 🔒 |
+| Skąd „Google” | link z wizytówki (*Rezerwacje* i *Witryna*) z `?ref=google`. Strona pamięta źródło do zamknięcia karty | ⚙️ dopiski ustawiamy w linkach |
+| Czego nie wiemy | ktoś wpisał adres ręcznie albo przyszedł z wyszukiwarki bez naszego linku → „Strona (bez źródła)” | — |
+
+Na prezentację: „Po miesiącu widzicie czarno na białym, czy Instagram coś daje, czy goście i tak dzwonią.”
+
 ## 13. Panel obsługi
 
 Na telefonie i komputerze, logowanie e-mailem i hasłem.

@@ -49,6 +49,7 @@ Pełna ściąga z wartościami domyślnymi i kartą ustawień do domknięcia kli
 | Zapytanie o grupę / lokal na wyłączność | widget → „Wyślij zapytanie” | od `max_party` + 1 osób; status „oczekuje” w panelu; mail do `notify_email` z Reply-To gościa |
 | Blokady dni i godzin | panel → „Blokady” | gość nie zarezerwuje online; istniejące rezerwacje zostają, panel pokazuje listę do obdzwonienia |
 | Źródło rezerwacji | `?ref=google` / `?ref=instagram` w linku | plakietka „z Google” w panelu |
+| Statystyki źródeł | panel → „Statystyki” | Google / Instagram / strona bez źródła / telefon / z ulicy / własne dopiski; liczby dzienne w `daily_stats` (bez danych osobowych, zostają po usunięciu rezerwacji) |
 
 ### Przycisk „Zarezerwuj” w Google i na Instagramie
 
@@ -56,6 +57,8 @@ Pełnego „Reserve with Google” (rezerwacja bez wychodzenia z Map) **nie obie
 
 - **Wizytówka Google:** Profil firmy → *Rezerwacje* (*Bookings*) → *Dodaj link* → `https://<domena>/?ref=google#rezerwacja`. Pokazuje się jako przycisk „Zarezerwuj” w wizytówce. Wersje językowe: Google sam wybiera jeden link, więc dajemy polski (strona ma przełącznik PL/EN/DE/UA).
 - **Instagram:** oficjalny przycisk akcji „Zarezerwuj” działa tylko z partnerami Meta (Resy, TableCheck itp.) — naszego linku tam nie podepniemy. Zamiast tego link w bio (*Edytuj profil → Linki*): `https://<domena>/?ref=instagram#rezerwacja`.
+- **Pole „Witryna” w wizytówce Google** (Profil firmy → *Edytuj profil → Kontakt → Witryna*): `https://<domena>/?ref=google`. Dzięki temu do „Google” liczą się też osoby, które kliknęły zwykły link do strony, a potem zarezerwowały. Strona pamięta źródło do zamknięcia karty, także po zmianie języka.
+- **Własne źródła:** dowolny dopisek, np. kod QR na ulotce `https://<domena>/?ref=ulotka#rezerwacja` albo `?ref=tiktok`. W panelu → *Statystyki* każdy dopisek ma osobny wiersz.
 - To samo na Facebooku: przycisk „Zarezerwuj”/„Wyślij wiadomość” z linkiem `?ref=facebook`, o ile Facebook pozwala na zwykły link w danym typie strony.
 
 ## Restauracje w RSaaS
@@ -88,7 +91,7 @@ Strona restauracji ma u siebie tylko to, co jej własne: `index.html` (+ `en/`, 
 1. Nowy projekt **rsaas**, **region: Central EU (Frankfurt)** (polityki prywatności restauracji się na to powołują).
 2. Organization → Legal Documents → zaakceptuj **DPA**.
 3. Migracje, po kolei, każdy plik w całości (SQL Editor albo `psql`, patrz [Praca lokalna](#praca-lokalna)):
-   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql` → `0004_features.sql`.
+   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql` → `0004_features.sql` → `0005_stats.sql`.
 4. `supabase/tests/booking_test.sql` i `supabase/tests/features_test.sql` → w obu musi pojawić się `WSZYSTKIE TESTY OK` (część testów przypomnień działa tylko między 9 a 21 czasu warszawskiego).
 5. **Authentication → Sign In / Providers:** wyłącz *Allow new users to sign up*. Provider *Email* zostaw.
 6. **Authentication → SMTP Settings:** włącz własne SMTP — skrzynka **agencji** (`smtp.gmail.com`, port 465, hasło do aplikacji Google). Bez tego Supabase wysyła tylko kilka maili z resetem hasła na godzinę dla wszystkich restauracji razem.

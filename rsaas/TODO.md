@@ -23,6 +23,7 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 
 **Wdrożenie (każdy krok po zgodzie):**
 - [x] **Wdrożone 28.11:** 0004 + `new_restaurant.sql` na Supabase, push (`5b1948a`), `CRON_SECRET` w Cloudflare, `RSAAS_CRON_SECRET` i `RSAAS_SITES` w GitHubie; `/api/cron` na żywo → `ok`, poranny mail wysłany. Alticcio `notify_email` = skrzynka testowa agencji (do podmiany na adres klienta).
+- [x] **Statystyki (0005), 28.11:** uruchomione w SQL Editor `migrations/0005_stats.sql` (opcjonalnie `tests/stats_test.sql`), potem push kodu panelu. Wizytówka Google Alticcio: pole *Witryna* = `https://<domena>/?ref=google` (po podpięciu domeny).
 - [ ] Testy SQL na produkcji (`booking_test.sql`, `features_test.sql`) i lista „Sprawdzenie po wdrożeniu” z README: rezerwacja testowa w PL/EN/DE/UK, zmiana terminu z maila, zapytanie o grupę, panel („Przyszli”, „Nie przyszedł”, blokady).
 - [ ] Opcjonalnie do pokazu: `demo_tlok.sql` w SQL Editor, sprzątanie `demo_tlok_usun.sql`
 - [ ] Cloudflare (Alticcio): WAF rate limiting na `/api/*` zamiast samego `/api/reserve`
@@ -103,6 +104,12 @@ Rozmowa z 28.11.
 - **Wirtualny spacer 360°:** osobno od rezerwacji. Panorama na stronie (np. Pannellum, darmowe) albo zdjęcia 360 w wizytówce Google. Klikalne stoliki w panoramie to dużo pracy przy małym zysku.
 
 ## Czeka na klienta
+
+- **Przy domknięciu KAŻDEJ restauracji (po podpięciu domeny), żeby działały statystyki źródeł:**
+  - wizytówka Google → *Rezerwacje* → `https://<domena>/?ref=google#rezerwacja`,
+  - wizytówka Google → *Witryna* → `https://<domena>/?ref=google`,
+  - bio Instagrama → `https://<domena>/?ref=instagram#rezerwacja`, Facebook → `?ref=facebook`,
+  - ulotki / kody QR → `?ref=ulotka` (albo inna nazwa). Szczegóły: README, „Przycisk Zarezerwuj”.
 
 - **Alticcio:** prawdziwa lista stolików i domena. Wtedy: `new_restaurant.sql` z prawdziwą salą, domena w Cloudflare Pages, zdjęcie `noindex` (też w `en/` i `de/`), pełne adresy w `hreflang` i `og:`, domena w Turnstile i w Supabase (`site_url` oraz adresy powrotne panelu), `RSAAS_SITES` na nową domenę, link w wizytówce Google i w bio Instagrama (README, „Przycisk Zarezerwuj…”).
 - **Alticcio:** `notify_email` i decyzja o porannym mailu; treść zasad (PL/EN/DE).

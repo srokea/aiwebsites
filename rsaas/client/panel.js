@@ -217,6 +217,7 @@ export function mountPanel(root, api) {
       ['zapytania', 'Zapytania'],
       ['goscie', 'Goście'],
       ['blokady', 'Blokady'],
+      ['statystyki', 'Statystyki'],
     ];
     const tabBar = h('nav', { class: 'pn-tabs', 'aria-label': 'Sekcje panelu' });
     const body = h('div', { class: 'pn-body' });
@@ -249,6 +250,7 @@ export function mountPanel(root, api) {
       if (tab === 'zapytania') inquiriesView(ctx);
       else if (tab === 'goscie') guestsView(ctx, opts);
       else if (tab === 'blokady') closuresView(ctx);
+      else if (tab === 'statystyki') statsView(ctx);
       else dayView(ctx, opts.date ?? (DATE_RE.test(hashParams().get('dzien') ?? '') ? hashParams().get('dzien') : todayInWarsaw()));
     }
 
@@ -838,6 +840,92 @@ export function mountPanel(root, api) {
   }
 
   // ——— Blokady ———
+
+  // ——— Statystyki: skąd przychodzą rezerwacje ———
+
+  const CHANNEL_LABEL = { google: 'Google', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' };
+  function channelLabel(c) {
+    if (c.source === 'phone') return 'Telefon';
+    if (c.source === 'walk_in') return 'Z ulicy';
+    if (!c.ref) return 'Strona (bez źródła)';
+    return Object.hasOwn(CHANNEL_LABEL, c.ref) ? CHANNEL_LABEL[c.ref] : `Link „${c.ref}”`;
+  }
+
+  function statsView({ body, setHash }) {
+    setHash({ widok: 'statystyki' });
+    const today = todayInWarsaw();
+    const monthStart = `${today.slice(0, 8)}01`;
+    const prevMonthEnd = addDays(monthStart, -1);
+    const PERIODS = [
+      ['7', 'Ostatnie 7 dni', addDays(today, -6), today],
+      ['30', 'Ostatnie 30 dni', addDays(today, -29), today],
+      ['month', 'Ten miesiąc', monthStart, today],
+      ['prev', 'Poprzedni miesiąc', `${prevMonthEnd.slice(0, 8)}01`, prevMonthEnd],
+      ['year', 'Ten rok', `${today.slice(0, 4)}-01-01`, today],
+      ['next', 'Najbliższe 30 dni', today, addDays(today, 29)],
+    ];
+    let period = PERIODS.some(([id]) => id === hashParams().get('okres')) ? hashParams().get('okres') : '30';
+
+    const pills = h('div', { class: 'pn-pills', role: 'group', 'aria-label': 'Okres' });
+    const summary = h('p', { class: 'pn-summary' });
+    const list = h('ol', { class: 'pn-stats', 'aria-label': 'Rezerwacje według źródła' });
+    const note = h('p', { class: 'pn-hint' });
+    const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
+
+    body.replaceChildren(
+      h('h1', { class: 'pn-section-title', text: 'Skąd przychodzą goście' }),
+      h('p', { class: 'pn-hint', text: 'Rezerwacje według dnia wizyty, bez odwołanych. Google i Instagram liczą się, gdy gość wszedł przez link z wizytówki albo z bio (dopisek ?ref=…). „Strona (bez źródła)” to wszyscy, którzy trafili na stronę inaczej.' }),
+      pills, status, summary, list, note,
+    );
+
+    function renderPills() {
+      pills.replaceChildren(...PERIODS.map(([id, label]) => h('button', {
+        type: 'button', class: 'pn-pill', 'aria-pressed': String(id === period), text: label,
+        onclick: () => { period = id; setHash({ widok: 'statystyki', okres: id }); renderPills(); load(); },
+      })));
+    }
+
+    async function load() {
+      const [, , from, to] = PERIODS.find(([id]) => id === period);
+      status.textContent = 'Liczę…';
+      try {
+        const res = await api.stats(from, to);
+        if (!res?.ok) throw new Error(res?.error ?? 'stats');
+        status.textContent = '';
+        const rows = res.channels;
+        const total = rows.reduce((n, c) => n + c.bookings, 0);
+        const guests = rows.reduce((n, c) => n + c.guests, 0);
+        const noShows = rows.reduce((n, c) => n + c.no_shows, 0);
+        const cancelled = rows.reduce((n, c) => n + c.cancelled, 0);
+        const range = `${formatShortDate(from)} – ${formatShortDate(to)}`;
+        summary.textContent = total
+          ? `${range}: ${formatReservations(total)} · ${formatPeople(guests)}${noShows ? ` · nie przyszło: ${noShows} (${Math.round((noShows / total) * 100)}%)` : ''}${cancelled ? ` · odwołane: ${cancelled}` : ''}`
+          : `${range}: brak rezerwacji.`;
+        const max = Math.max(1, ...rows.map((c) => c.bookings));
+        list.replaceChildren(...rows.filter((c) => c.bookings > 0).map((c) => {
+          const pct = Math.round((c.bookings / total) * 100);
+          // Szerokość przez CSSOM, nie atrybut style (CSP panelu).
+          const fill = h('span', { class: 'pn-stat-fill' });
+          fill.style.width = `${Math.max(2, (c.bookings / max) * 100)}%`;
+          return h('li', { class: 'pn-stat' }, [
+            h('span', { class: 'pn-stat-name', text: channelLabel(c) }),
+            h('span', { class: 'pn-stat-num', text: `${c.bookings} · ${pct}%` }),
+            h('span', { class: 'pn-stat-bar', 'aria-hidden': 'true' }, [fill]),
+            h('span', { class: 'pn-stat-meta', text: `${formatPeople(c.guests)}${c.no_shows ? ` · nie przyszło: ${c.no_shows}` : ''}${c.cancelled ? ` · odwołane: ${c.cancelled}` : ''}` }),
+          ]);
+        }));
+        note.textContent = res.oldest_day && res.oldest_day > from
+          ? `Statystyki zbieramy od ${formatShortDate(res.oldest_day)}. Wcześniejszych dni nie ma w bazie.`
+          : '';
+      } catch (err) {
+        console.error('Panel: statystyki', err);
+        status.textContent = 'Nie udało się wczytać statystyk. Spróbuj ponownie.';
+      }
+    }
+
+    renderPills();
+    load();
+  }
 
   function closuresView({ body, setHash }) {
     setHash({ widok: 'blokady' });

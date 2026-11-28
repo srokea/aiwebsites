@@ -72,6 +72,7 @@ export function createPanelApi() {
 
     config: () => rpc('staff_config', { p_slug: S }),
     dayReservations: (date) => rpc('staff_reservations', { p_slug: S, p_date: date }),
+    stats: (from, to) => rpc('staff_stats', { p_slug: S, p_from: from, p_to: to }),
     cancel: (id) => rpc('cancel_reservation', { p_id: id }),
     markNoShow: (id) => rpc('staff_mark_no_show', { p_id: id }),
     undoNoShow: (id) => rpc('staff_undo_no_show', { p_id: id }),
