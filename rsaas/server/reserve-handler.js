@@ -1,23 +1,20 @@
 /**
  * RSaaS. POST /api/reserve — zapis rezerwacji stolika i mail z potwierdzeniem.
  *
- * Jedyna droga do utworzenia rezerwacji. Klucz publiczny Supabase nie ma prawa
+ * Jedyna droga do utworzenia rezerwacji online. Klucz publiczny Supabase nie ma prawa
  * wywołać create_reservation; robi to tylko ta funkcja kluczem secret,
  * i to dopiero po weryfikacji Cloudflare Turnstile.
  *
- * Plik routingu to functions/api/reserve.js — dokłada prawdziwą wysyłkę maila.
- * Tutaj logika, którą testy w Node wywołują z atrapą maila.
+ * Router: rsaas/server/api.js (plik strony functions/api/[[path]].js). Tutaj logika,
+ * którą testy w Node wywołują z atrapą maila.
  *
- * Zmienne środowiskowe (Cloudflare Pages → Settings → Variables and Secrets;
- * lokalnie plik .dev.vars):
+ * Zmienne środowiskowe (Cloudflare Pages → Settings → Variables and Secrets; lokalnie .dev.vars):
  *   RESTAURANT_SLUG       slug restauracji tej strony (np. alticcio) — JEDYNE źródło restauracji;
  *                         z treści żądania nie bierzemy go nigdy, więc strona A nie zapisze rezerwacji u B
  *   SUPABASE_URL          https://<projekt>.supabase.co
  *   SUPABASE_SECRET_KEY   sb_secret_… (albo starszy klucz service_role — działa tak samo)
  *   TURNSTILE_SECRET_KEY  sekret widgetu Turnstile
- *   SMTP_USER             adres Gmail restauracji
- *   SMTP_PASSWORD         „hasło do aplikacji” z konta Google (16 liter)
- * Bez SMTP_* rezerwacje działają, tylko mail nie wychodzi (email: 'failed').
+ *   maile: patrz rsaas/server/mailer.js (Resend albo Gmail SMTP)
  *
  * Odpowiedź: { ok: true, reservation, email: 'sent'|'failed'|'skipped' }
  * albo { ok: false, error: '<kod>' }. Kody błędów obsługuje js/booking.js (errorMessage).
@@ -25,42 +22,21 @@
 
 import { normalizePhone } from '../client/phone.js';
 import { normalizeEmail } from '../client/email.js';
+import {
+  reply, readJson, verifyTurnstile, callRpc, optionalText, methodNotAllowed,
+  UUID_RE, DATE_RE, TIME_RE, TOKEN_RE, LANG_RE, REF_RE,
+} from './http.js';
 
-export { normalizePhone, normalizeEmail };
-
-const MAX_BODY_BYTES = 4096;
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const TOKEN_RE = /^[0-9a-f]{64}$/;
+export { normalizePhone, normalizeEmail, methodNotAllowed };
 
 // Kody z bazy, które oznaczają „tego terminu już nie ma” — dla gościa to ta sama sytuacja.
-const UNAVAILABLE = new Set(['slot_taken', 'too_soon', 'outside_hours', 'closed', 'beyond_horizon', 'closed_online']);
-
-function reply(status, body) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-    },
-  });
-}
-
-function optionalText(value, max) {
-  if (value === undefined || value === null) return { ok: true, value: null };
-  if (typeof value !== 'string') return { ok: false };
-  const v = value.trim();
-  if (v.length > max) return { ok: false };
-  return { ok: true, value: v || null };
-}
+export const UNAVAILABLE = new Set(['slot_taken', 'too_soon', 'outside_hours', 'closed', 'beyond_horizon', 'closed_online', 'blocked']);
 
 /** Sprawdza kształt danych. Reguły terminu (godziny, horyzont, stoliki) sprawdza baza. */
 export function parseInput(body) {
   if (!body || typeof body !== 'object') return null;
 
-  const { requestId, date, time, party, duration, name, phone, email, comment, acceptedRules, turnstileToken } = body;
+  const { requestId, date, time, party, duration, name, phone, email, comment, acceptedRules, turnstileToken, lang, ref } = body;
 
   if (typeof requestId !== 'string' || !UUID_RE.test(requestId)) return null;
   if (typeof date !== 'string' || !DATE_RE.test(date)) return null;
@@ -69,6 +45,7 @@ export function parseInput(body) {
   if (!Number.isInteger(duration) || duration < 30 || duration > 480) return null;
   if (acceptedRules !== true) return null;
   if (typeof turnstileToken !== 'string' || turnstileToken.length < 10 || turnstileToken.length > 2048) return null;
+  if (lang !== undefined && (typeof lang !== 'string' || !LANG_RE.test(lang))) return null;
 
   if (typeof name !== 'string') return null;
   const cleanName = name.trim();
@@ -83,64 +60,20 @@ export function parseInput(body) {
   const c = optionalText(comment, 500);
   if (!c.ok) return null;
 
+  // Źródło (?ref= w linku) jest tylko statystyką — zły ref nie blokuje rezerwacji, po prostu go nie zapisujemy.
+  const cleanRef = typeof ref === 'string' && REF_RE.test(ref.toLowerCase()) ? ref.toLowerCase() : null;
+
   return {
     requestId, date, time, party, duration,
     name: cleanName, phone: cleanPhone, email: cleanEmail, comment: c.value,
+    lang: lang ?? 'pl', ref: cleanRef,
     turnstileToken,
   };
 }
 
-async function verifyTurnstile(token, ip, requestId, env) {
-  const form = new FormData();
-  form.append('secret', env.TURNSTILE_SECRET_KEY);
-  form.append('response', token);
-  if (ip) form.append('remoteip', ip);
-  // Ponowiona wysyłka tej samej próby (np. po zerwanym połączeniu) nie zużywa tokenu drugi raz.
-  form.append('idempotency_key', requestId);
-
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    body: form,
-  });
-  if (!res.ok) return false;
-  const data = await res.json();
-  return data.success === true;
-}
-
-async function callCreateReservation(input, env) {
-  const key = env.SUPABASE_SECRET_KEY;
-  const headers = { apikey: key, 'content-type': 'application/json' };
-  // Starszy klucz service_role to JWT i musi też iść w Authorization.
-  // Nowe klucze sb_secret_… nie są JWT — wystarczy apikey.
-  if (key.startsWith('eyJ')) headers.authorization = `Bearer ${key}`;
-
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_reservation`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      p_slug: env.RESTAURANT_SLUG,
-      p_request_id: input.requestId,
-      p_date: input.date,
-      p_time: input.time,
-      p_party: input.party,
-      p_duration: input.duration,
-      p_name: input.name,
-      p_phone: input.phone,
-      p_email: input.email,
-      p_comment: input.comment,
-    }),
-  });
-
-  if (!res.ok) {
-    console.error('create_reservation HTTP', res.status, await res.text());
-    return null;
-  }
-  return res.json();
-}
-
 /**
  * @param {{ request: Request, env: object }} context
- * @param {{ sendConfirmation: (env: object, mail: { to: string, reservation: object, restaurant: { name: string, address: string, phone: string }, cancelUrl: string, cancelMinBefore: number, cancellable: boolean }) => Promise<void> }} deps
+ * @param {{ sendConfirmation: (env: object, mail: { to: string, lang: string, reservation: object, restaurant: { name: string, address: string, phone: string }, cancelUrl: string, cancelMinBefore: number, cancellable: boolean }) => Promise<void> }} deps
  */
 export async function handleReserve({ request, env }, { sendConfirmation }) {
   if (!env.RESTAURANT_SLUG || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !env.TURNSTILE_SECRET_KEY) {
@@ -148,26 +81,8 @@ export async function handleReserve({ request, env }, { sendConfirmation }) {
     return reply(500, { ok: false, error: 'server' });
   }
 
-  // Tylko z własnej strony.
-  const origin = request.headers.get('origin');
-  if (!origin || origin !== new URL(request.url).origin) {
-    return reply(403, { ok: false, error: 'forbidden' });
-  }
-  if (!(request.headers.get('content-type') || '').includes('application/json')) {
-    return reply(415, { ok: false, error: 'invalid' });
-  }
-
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) {
-    return reply(413, { ok: false, error: 'invalid' });
-  }
-
-  let body;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return reply(400, { ok: false, error: 'invalid' });
-  }
+  const { body, origin, error } = await readJson(request);
+  if (error) return error;
 
   const input = parseInput(body);
   if (!input) {
@@ -187,7 +102,20 @@ export async function handleReserve({ request, env }, { sendConfirmation }) {
 
   let result;
   try {
-    result = await callCreateReservation(input, env);
+    result = await callRpc(env, 'create_reservation', {
+      p_slug: env.RESTAURANT_SLUG,
+      p_request_id: input.requestId,
+      p_date: input.date,
+      p_time: input.time,
+      p_party: input.party,
+      p_duration: input.duration,
+      p_name: input.name,
+      p_phone: input.phone,
+      p_email: input.email,
+      p_comment: input.comment,
+      p_lang: input.lang,
+      p_ref: input.ref,
+    });
   } catch (err) {
     console.error('Supabase', err);
     return reply(502, { ok: false, error: 'server' });
@@ -203,6 +131,7 @@ export async function handleReserve({ request, env }, { sendConfirmation }) {
       try {
         await sendConfirmation(env, {
           to: input.email,
+          lang: input.lang,
           reservation: result.reservation,
           restaurant: result.restaurant,
           cancelUrl: `${origin}/odwolaj/#${result.cancel_token}`,
@@ -230,12 +159,4 @@ export async function handleReserve({ request, env }, { sendConfirmation }) {
     return reply(500, { ok: false, error: 'server' });
   }
   return reply(422, { ok: false, error: 'invalid' });
-}
-
-// Każda inna metoda niż POST. Bez tego Pages oddałby stronę główną z kodem 200.
-export function methodNotAllowed() {
-  return new Response(JSON.stringify({ ok: false, error: 'method_not_allowed' }), {
-    status: 405,
-    headers: { allow: 'POST', 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
-  });
 }

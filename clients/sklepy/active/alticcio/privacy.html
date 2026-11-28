@@ -77,7 +77,7 @@
 <main class="mx-auto max-w-content px-5 py-14 sm:px-8 sm:py-20">
 
   <h1 class="font-serif text-[clamp(2rem,6vw,3rem)] font-bold leading-[1.15]">Polityka prywatności</h1>
-  <p class="mt-4 font-ui text-[.74rem] font-bold uppercase tracking-[.24em] text-red">Ostatnia aktualizacja: wrzesień 2026</p>
+  <p class="mt-4 font-ui text-[.74rem] font-bold uppercase tracking-[.24em] text-red">Ostatnia aktualizacja: listopad 2026</p>
 
   <div class="mt-12 space-y-10 text-[1.08rem] leading-[1.85]">
 
@@ -95,7 +95,7 @@
     <section>
       <h2 class="border-t border-border pt-6 font-serif text-[1.35rem] font-bold text-red">Jakie dane zbiera ta strona</h2>
       <p class="mt-4">
-        Tylko te, które sam podajesz w formularzu rezerwacji stolika. Strona nie zakłada kont dla gości,
+        Tylko te, które sam podajesz w formularzu rezerwacji stolika albo w zapytaniu o większą grupę. Strona nie zakłada kont dla gości,
         nie używa plików cookies do śledzenia ani narzędzi analitycznych. Nie wiemy, kto ją odwiedza.
       </p>
     </section>
@@ -104,16 +104,45 @@
       <h2 class="border-t border-border pt-6 font-serif text-[1.35rem] font-bold text-red">Rezerwacja stolika</h2>
       <p class="mt-4">
         Rezerwując stolik online, podajesz imię, numer telefonu i e-mail, a jeśli chcesz, także komentarz.
-        Razem z nimi zapisujemy datę, godzinę, czas przy stoliku i liczbę osób. Przy rezerwacji telefonicznej
-        zapisujemy to samo. Wykorzystujemy te dane wyłącznie do obsługi rezerwacji: żeby przygotować stolik,
-        wysłać Ci potwierdzenie z linkiem do odwołania i móc się z Tobą skontaktować, gdyby coś się zmieniło
+        Razem z nimi zapisujemy datę, godzinę, czas przy stoliku, liczbę osób i język strony, z której rezerwujesz.
+        Przy rezerwacji telefonicznej zapisujemy to samo. Wykorzystujemy te dane wyłącznie do obsługi rezerwacji:
+        żeby przygotować stolik, wysłać Ci potwierdzenie z linkami do zmiany i odwołania (z plikiem do kalendarza),
+        dzień przed wizytą przypomnieć o niej mailem i móc się z Tobą skontaktować, gdyby coś się zmieniło
         (podstawa prawna: art.&nbsp;6 ust.&nbsp;1 lit.&nbsp;b RODO).
         Nie wysyłamy na podany adres e-mail ani numer żadnych reklam.
-      </p>
-      <p class="mt-4">
+        </p>
+        <p class="mt-4">
         Rezerwacje usuwamy automatycznie 30 dni po terminie wizyty.
-      </p>
-    </section>
+        </p>
+        </section>
+        
+        <section>
+        <h2 class="border-t border-border pt-6 font-serif text-[1.35rem] font-bold text-red">Historia wizyt</h2>
+        <!-- TODO RODO: podstawę prawną i okres przechowywania potwierdzić z osobą, która zna się na RODO
+        (rsaas/TODO.md, pkt 0). Do tego czasu tekst opisuje dokładnie to, co robi system. -->
+        <p class="mt-4">
+        Po numerze telefonu rozpoznajemy, że ktoś był już u nas. Zapisujemy wtedy przy tym numerze imię, e-mail,
+        daty i liczbę osób z poprzednich wizyt, informację, czy ktoś nie przyszedł na zarezerwowany stolik,
+        oraz krótką notatkę obsługi, np. o ulubionym stoliku albo alergii, jeśli sam nam o niej powiesz.
+        Robimy to, żeby lepiej przyjmować stałych gości i ograniczać sytuacje, w których stolik stoi pusty,
+        bo ktoś zarezerwował i nie przyszedł (podstawa prawna: nasz prawnie uzasadniony interes,
+        art.&nbsp;6 ust.&nbsp;1 lit.&nbsp;f RODO).
+        </p>
+        <p class="mt-4">
+        Historię wizyt usuwamy automatycznie po 24 miesiącach od Twojej ostatniej rezerwacji. Możesz też w każdej chwili
+        poprosić o jej usunięcie albo sprzeciwić się jej prowadzeniu: wystarczy telefon albo mail.
+        </p>
+        </section>
+        
+        <section>
+        <h2 class="border-t border-border pt-6 font-serif text-[1.35rem] font-bold text-red">Zapytanie o większą grupę</h2>
+        <p class="mt-4">
+        Wysyłając zapytanie o większą grupę albo lokal na wyłączność, podajesz imię, telefon, e-mail, termin,
+        liczbę osób i opcjonalnie wiadomość. Wykorzystujemy je tylko po to, żeby odpowiedzieć i ustalić szczegóły
+        (podstawa prawna: art.&nbsp;6 ust.&nbsp;1 lit.&nbsp;b RODO, działania przed zawarciem umowy).
+        Zapytania usuwamy automatycznie 30 dni po terminie, którego dotyczyły.
+        </p>
+        </section>
 
     <section>
       <h2 class="border-t border-border pt-6 font-serif text-[1.35rem] font-bold text-red">Gdzie są przechowywane rezerwacje</h2>
@@ -126,9 +155,9 @@
         przetwarzania danych. Dostęp do listy rezerwacji ma tylko obsługa Alticcio, po zalogowaniu.
       </p>
       <p class="mt-4">
-        Potwierdzenie rezerwacji wysyłamy z naszej skrzynki Gmail, więc Twój adres e-mail i treść
-        potwierdzenia trafiają też do Google, dostawcy tej poczty. Jeśli na nie odpowiesz, Twoja wiadomość
-        trafi do tej samej skrzynki.
+        Potwierdzenia, przypomnienia i odpowiedzi na zapytania wysyłamy z naszej skrzynki Gmail, więc Twój adres
+        e-mail i treść tych wiadomości trafiają też do Google, dostawcy tej poczty. Jeśli na nie odpowiesz, Twoja
+        wiadomość trafi do tej samej skrzynki.
       </p>
       <!-- TODO przy wdrożeniu: dla pełnej zgodności z RODO skrzynka powinna być w Google Workspace
            (umowa powierzenia z Google). Zwykłe konto @gmail.com takiej umowy nie ma. Wpisać tu
@@ -143,7 +172,7 @@
     <section>
       <h2 class="border-t border-border pt-6 font-serif text-[1.35rem] font-bold text-red">Ochrona formularza przed botami</h2>
       <p class="mt-4">
-        Formularz rezerwacji chroni Cloudflare Turnstile. Sprawdza, czy rezerwację składa człowiek, a nie
+        Formularz rezerwacji i formularz zapytania chroni Cloudflare Turnstile. Sprawdza, czy rezerwację składa człowiek, a nie
         automat zajmujący wszystkie stoliki. Żeby to ocenić, Cloudflare otrzymuje Twój adres IP i podstawowe
         informacje o przeglądarce. Nie służy to do reklam ani śledzenia (podstawa prawna: nasz prawnie
         uzasadniony interes w ochronie systemu rezerwacji, art.&nbsp;6 ust.&nbsp;1 lit.&nbsp;f RODO). Szczegóły:
@@ -192,8 +221,8 @@
     <section>
       <h2 class="border-t border-border pt-6 font-serif text-[1.35rem] font-bold text-red">Twoje prawa</h2>
       <p class="mt-4">
-        Masz prawo poprosić o dostęp do swoich danych, ich poprawienie albo usunięcie.
-        Wystarczy zadzwonić pod numer
+        Masz prawo poprosić o dostęp do swoich danych, ich poprawienie albo usunięcie, a także sprzeciwić się
+        prowadzeniu historii wizyt. Wystarczy zadzwonić pod numer
         <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
         Przysługuje Ci też skarga do Prezesa Urzędu Ochrony Danych Osobowych.
       </p>

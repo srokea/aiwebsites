@@ -1,4 +1,4 @@
-// Wspólne dla przeglądarki (js/booking.js) i funkcji Pages (functions/api/reserve.js).
+// Wspólne dla przeglądarki (js/booking.js) i funkcji Pages (rsaas/server/*).
 const E164_RE = /^\+[1-9]\d{7,14}$/;
 
 /** Numer w formacie E.164. Polskie 9 cyfr bez kierunkowego → +48. Zły numer → null. */

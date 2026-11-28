@@ -1,0 +1,49 @@
+# RSaaS: co godzinę budzi /api/cron każdej restauracji — przypomnienia „jutro u nas” i poranny mail z listą dnia.
+#
+# Sam workflow niczego nie wysyła i nie widzi danych gości: woła funkcję strony, a ta pobiera
+# z bazy tylko to, co akurat trzeba wysłać, i wysyła mail ze skrzynki tej restauracji.
+# Okna czasowe pilnuje baza (przypomnienia 9:00–21:00 czasu restauracji, poranny mail od settings.digest_hour),
+# więc opóźnienie GitHuba o kilkanaście minut niczego nie psuje.
+#
+# Wymagane w Settings → Secrets and variables → Actions:
+#   secret   RSAAS_CRON_SECRET   losowe ≥32 znaki; TO SAMO co zmienna CRON_SECRET w każdym projekcie Pages
+#   variable RSAAS_SITES         adresy stron oddzielone spacją, np. "https://alticcio.pages.dev https://bistro.pl"
+
+name: RSaaS cron
+
+on:
+  schedule:
+    - cron: '7 * * * *'   # co godzinę, 7 min po pełnej (pełne godziny GitHub ma najbardziej zatłoczone)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: rsaas-cron
+  cancel-in-progress: false
+
+jobs:
+  cron:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Przypomnienia i poranne maile
+        env:
+          SECRET: ${{ secrets.RSAAS_CRON_SECRET }}
+          SITES: ${{ vars.RSAAS_SITES }}
+        run: |
+          set -u
+          if [ -z "${SITES:-}" ] || [ -z "${SECRET:-}" ]; then
+            echo "Brak RSAAS_SITES albo RSAAS_CRON_SECRET — nic do zrobienia."; exit 0
+          fi
+          failed=0
+          for site in $SITES; do
+            case "$site" in https://*) ;; *) echo "Pomijam (nie https): $site"; continue ;; esac
+            # sekret przez plik nagłówków, żeby nie trafił do listy procesów ani logu
+            printf 'authorization: Bearer %s\n' "$SECRET" > /tmp/h
+            code=$(curl -sS -o /tmp/out -w '%{http_code}' --max-time 120 -X POST -H @/tmp/h "$site/api/cron" || echo 000)
+            echo "$site → HTTP $code: $(head -c 300 /tmp/out 2>/dev/null)"
+            [ "$code" = "200" ] || failed=1
+          done
+          rm -f /tmp/h
+          exit $failed

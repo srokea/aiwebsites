@@ -33,7 +33,27 @@ function loadTurnstile() {
   return turnstileScript;
 }
 
-export function createBookingApi() {
+/** Zawsze zwraca odpowiedź JSON funkcji albo { ok: false, error: 'network' | 'server' }. Nigdy nie rzuca. */
+async function postJson(path, payload) {
+  let res;
+  try {
+    res = await withTimeout(fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    }), path, RESERVE_TIMEOUT_MS);
+  } catch {
+    return { ok: false, error: 'network' };
+  }
+  try {
+    return await res.json();
+  } catch {
+    return { ok: false, error: 'server' };
+  }
+}
+
+/** lang: 'pl' | 'en' | 'de' | 'uk' — język okienka Turnstile. */
+export function createBookingApi({ lang = 'pl' } = {}) {
   const supabase = makeClient({ persistSession: false });
 
   return {
@@ -44,7 +64,7 @@ export function createBookingApi() {
       );
       if (error) throw error;
       if (!data?.ok) throw new Error(`konfiguracja: ${data?.error ?? 'brak danych'} (slug „${RESTAURANT_SLUG}”)`);
-      return { restaurant: data.restaurant, settings: data.settings, hours: data.hours };
+      return { restaurant: data.restaurant, settings: data.settings, hours: data.hours, closed_dates: data.closed_dates ?? [] };
     },
 
     async getSlots(date, party, duration) {
@@ -58,24 +78,11 @@ export function createBookingApi() {
       return data.map((row) => row.start_time);
     },
 
-    /** Zawsze zwraca { ok, reservation } albo { ok: false, error }. Nigdy nie rzuca. */
-    async reserve(payload) {
-      let res;
-      try {
-        res = await withTimeout(fetch('/api/reserve', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(payload),
-        }), 'rezerwacja', RESERVE_TIMEOUT_MS);
-      } catch {
-        return { ok: false, error: 'network' };
-      }
-      try {
-        return await res.json();
-      } catch {
-        return { ok: false, error: 'server' };
-      }
-    },
+    /** { ok, reservation, email } albo { ok: false, error }. Nigdy nie rzuca. */
+    reserve: (payload) => postJson('/api/reserve', payload),
+
+    /** Zapytanie o grupę / lokal na wyłączność. { ok, email } albo { ok: false, error }. */
+    sendInquiry: (payload) => postJson('/api/inquiry', payload),
 
     /** cb(dateIso) przy każdej zmianie dostępności. Zwraca funkcję wyrejestrowującą. */
     onAvailabilityChange(cb) {
@@ -91,13 +98,13 @@ export function createBookingApi() {
       const id = turnstile.render(el, {
         sitekey: TURNSTILE_SITE_KEY,
         theme: 'dark',
-        language: 'pl',
+        language: lang,
         size: 'flexible',
         callback: onToken,
         'expired-callback': onExpire,
         'error-callback': onError,
       });
-      return { reset: () => turnstile.reset(id) };
+      return { reset: () => turnstile.reset(id), remove: () => turnstile.remove(id) };
     },
   };
 }

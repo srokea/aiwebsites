@@ -47,7 +47,7 @@
   button { font: inherit; color: inherit; }
   p { margin: 0; }
 
-  #panel { max-width: 46rem; margin: 0 auto; padding: 16px 16px 64px; }
+  #panel { max-width: 52rem; margin: 0 auto; padding: 16px 16px 64px; }
   .pn-center { padding: 64px 0; text-align: center; color: var(--muted); }
 
   /* ——— Formularze logowania ——— */
@@ -119,7 +119,7 @@
     transition: background-color .6s;
   }
   @media (min-width: 640px) {
-    .pn-row { grid-template-columns: 9.5rem 1fr auto; align-items: start; gap: 16px; }
+    .pn-row { grid-template-columns: 12rem 1fr auto; align-items: start; gap: 16px; }
   }
   .pn-row.is-new { background: #FBE3DF; border-color: var(--red); }
   .pn-row.is-cancelled { background: transparent; }
@@ -145,6 +145,67 @@
   .pn-mail { overflow-wrap: anywhere; }
   .pn-comment { font-style: italic; }
   .pn-created { font-family: var(--ui); font-size: .85rem; color: var(--muted); }
+
+  /* ——— Zakładki ——— */
+  .pn-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+  .pn-tab {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px;
+    font-family: var(--ui); font-size: .9rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); text-decoration: none; white-space: nowrap;
+  }
+  .pn-tab:hover { color: var(--ink); }
+  .pn-tab[aria-current="page"] { background: var(--ink); color: var(--cream); }
+  .pn-tab-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: var(--cream); font-size: .75rem; text-align: center; }
+  .pn-tab-count:empty { display: none; }
+  .pn-section-title { margin: 24px 0 8px; font-size: 1.5rem; line-height: 1.2; }
+  .pn-hint { color: var(--muted); font-size: .98rem; }
+
+  /* ——— Dodawanie, formularze ——— */
+  .pn-add { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+  .pn-add .pn-btn-primary { min-height: 44px; }
+  .pn-form {
+    display: grid; gap: 14px; margin-top: 16px; padding: 18px 16px;
+    background: #FBF7EF; border: 1px solid var(--border); border-radius: 14px;
+  }
+  .pn-form-title { margin: 0; font-size: 1.25rem; }
+  .pn-grid { display: grid; gap: 12px; }
+  @media (min-width: 640px) { .pn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pn-wide { grid-column: 1 / -1; } }
+  select.pn-input { appearance: auto; }
+  .pn-textarea { min-height: 72px; padding: 10px 14px; line-height: 1.5; resize: vertical; }
+  .pn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .pn-segment { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pn-segment .pn-btn[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
+
+  /* ——— Blokady ——— */
+  .pn-closure {
+    margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
+  }
+  .pn-closure.is-warn { background: #FBE3DF; border-color: var(--red); }
+  .pn-closure .pn-link { min-height: 0; }
+
+  /* ——— Wiersz rezerwacji: statusy i gość ——— */
+  .pn-row.is-late { border-color: #B45309; background: #FEF3C7; }
+  .pn-badge-warn { background: #8A4B08; color: #FFF7E6; }
+  .pn-btn-warn { border-color: #8A4B08; color: #8A4B08; }
+  .pn-btn-warn:hover:not(:disabled) { background: #8A4B08; border-color: #8A4B08; color: #FFF7E6; }
+  .pn-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (min-width: 640px) { .pn-row-actions { flex-direction: column; align-items: stretch; } }
+  .pn-name-link {
+    padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
+    text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 4px;
+  }
+  .pn-name-link:hover { text-decoration-color: var(--ink); }
+  .pn-guest { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pn-guest-stat {
+    padding: 1px 8px; border-radius: 999px; background: var(--surface);
+    font-family: var(--ui); font-size: .82rem; font-weight: 700; color: var(--muted);
+  }
+  .pn-guest-stat.is-warn { background: #FEF3C7; color: #8A4B08; }
+  .pn-note { font-family: var(--ui); color: var(--ink); }
+  .pn-row-compact { grid-template-columns: 1fr auto; align-items: center; }
+  @media (min-width: 640px) { .pn-row-compact { grid-template-columns: 1fr auto; } }
+  .pn-history { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-family: var(--ui); }
+  .pn-history .is-warn { color: #8A4B08; font-weight: 700; }
 
   @media (prefers-reduced-motion: reduce) { .pn-row { transition: none; } }
 </style>

@@ -15,6 +15,15 @@
      og:image czeka na zdjęcie od klienta — na razie logo. -->
 <meta property="og:image" content="logo/alticcio.svg">
 <meta property="og:locale" content="pl_PL">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:locale:alternate" content="uk_UA">
+<!-- Wersje językowe. TODO przy deployu: pełne adresy (https://domena/, https://domena/en/, https://domena/de/, https://domena/uk/). -->
+<link rel="alternate" hreflang="pl" href="/">
+<link rel="alternate" hreflang="en" href="/en/">
+<link rel="alternate" hreflang="de" href="/de/">
+<link rel="alternate" hreflang="uk" href="/uk/">
+<link rel="alternate" hreflang="x-default" href="/">
 
 <script type="application/ld+json">
 {
@@ -145,6 +154,13 @@
   }
   .navlink:hover { color:#14110F; }
   .navlink.active { background:#C41E1E; color:#F5EFE3; }
+  /* Przełącznik języka: krótkie kody, aktywny podkreślony. 44 px wysokości dla palca. */
+  .langlink {
+    display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:30px; padding:0 3px;
+    font-family:'Archivo Narrow', system-ui, sans-serif; font-size:.8rem; font-weight:700; letter-spacing:.08em; color:#5F5349;
+  }
+  .langlink:hover { color:#14110F; }
+  .langlink[aria-current="page"] { color:#14110F; text-decoration:underline; text-decoration-color:#C41E1E; text-decoration-thickness:2px; text-underline-offset:5px; }
 
   /* ——— Etykieta sekcji (eyebrow) ——— */
   .eyebrow {
@@ -252,6 +268,12 @@
     </nav>
 
     <div class="flex shrink-0 items-center gap-1.5">
+      <nav aria-label="Język strony" class="flex items-center">
+        <a href="/" lang="pl" hreflang="pl" aria-current="page" class="langlink">PL</a>
+        <a href="/en/" lang="en" hreflang="en" class="langlink">EN</a>
+        <a href="/de/" lang="de" hreflang="de" class="langlink">DE</a>
+        <a href="/uk/" lang="uk" hreflang="uk" class="langlink">UA</a>
+      </nav>
       <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" aria-label="Instagram Alticcio"
          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:bg-ink hover:text-cream">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.25.07 1.62.07 4.81s0 3.56-.07 4.81c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38 3.7 3.7 0 0 1-1.38.9c-.42.16-1.06.36-2.23.41-1.25.06-1.62.07-4.85.07s-3.6 0-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.21 15.56 2.2 15.19 2.2 12s0-3.56.07-4.81c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.44 2.21 8.8 2.2 12 2.2m0 1.98c-3.14 0-3.51.01-4.75.07-1.15.05-1.77.24-2.18.4-.55.21-.94.47-1.35.88-.41.41-.67.8-.88 1.35-.16.41-.35 1.03-.4 2.18-.06 1.24-.07 1.61-.07 4.75s.01 3.51.07 4.75c.05 1.15.24 1.77.4 2.18.21.55.47.94.88 1.35.41.41.8.67 1.35.88.41.16 1.03.35 2.18.4 1.24.06 1.61.07 4.75.07s3.51-.01 4.75-.07c1.15-.05 1.77-.24 2.18-.4.55-.21.94-.47 1.35-.88.41-.41.67-.8.88-1.35.16-.41.35-1.03.4-2.18.06-1.24.07-1.61.07-4.75s-.01-3.51-.07-4.75c-.05-1.15-.24-1.77-.4-2.18a3.6 3.6 0 0 0-.88-1.35 3.6 3.6 0 0 0-1.35-.88c-.41-.16-1.03-.35-2.18-.4-1.24-.06-1.61-.07-4.75-.07m0 3.37a5.45 5.45 0 1 1 0 10.9 5.45 5.45 0 0 1 0-10.9m0 8.99a3.54 3.54 0 1 0 0-7.08 3.54 3.54 0 0 0 0 7.08m6.94-9.21a1.27 1.27 0 1 1-2.55 0 1.27 1.27 0 0 1 2.55 0"/></svg>
@@ -818,8 +840,10 @@
         <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
           Tak, <a href="#rezerwacja" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">online na tej stronie</a>:
           wybierasz dzień, liczbę gości i godzinę, a stolik jest od razu Twój. Potwierdzenie przychodzi
-          mailem, razem z linkiem do odwołania. Większe grupy i zmiany rezerwacji przyjmujemy telefonicznie:
-          <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
+          mailem, z linkami do zmiany terminu i odwołania oraz plikiem do kalendarza, a dzień wcześniej przypominamy o wizycie.
+          Większą grupę albo cały lokal na wyłączność zgłoś przez
+          <a href="#rezerwacja" data-inquiry="group" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">formularz zapytania</a>
+          albo telefonicznie: <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
         </p>
       </details>
 
@@ -856,6 +880,7 @@
         </summary>
         <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
           O terminy, pojemność i menu na wydarzenia najlepiej zapytać bezpośrednio:
+          przez <a href="#rezerwacja" data-inquiry="exclusive" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">formularz zapytania</a> albo pod numerem
           <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
           Bieżące wydarzenia pokazujemy na
           <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">Instagramie</a>.
@@ -868,7 +893,7 @@
 
 <!-- ============================== REZERWACJA ============================== -->
 <!-- System rezerwacji RSaaS (wspólny dla restauracji): js/rsaas/booking.js (UI) + js/rsaas/booking-api.js
-     (Supabase, Turnstile) + functions/api/reserve.js (zapis). Kod i wdrożenie: rsaas/README.md w repo.
+     (Supabase, Turnstile) + functions/api/[[path]].js (zapis, zapytania o grupy, maile). Kod i wdrożenie: rsaas/README.md w repo.
      Ciemne tło zamiast czerwonego pasma, bo karta ze wzoru (UI.png) jest ciemna. -->
 <section id="rezerwacja" class="bg-ink px-5 py-20 text-cream sm:px-8 sm:py-28">
   <div class="mx-auto max-w-wide">
@@ -1144,16 +1169,21 @@
    Supabase i Turnstile nie obciążają strony, dopóki ktoś nie przewinie do rezerwacji
    (albo nie kliknie „Zarezerwuj stolik”, co przewija do sekcji). */
 const bookingRoot = document.getElementById('booking-app');
-let bookingStarted = false;
-async function startBooking() {
-  if (bookingStarted) return;
-  bookingStarted = true;
+let bookingLoad = null;
+let booking = null;
+// Jedno wczytanie na stronę; kolejne wywołania czekają na to samo.
+function startBooking() {
+  bookingLoad ??= loadBooking();
+  return bookingLoad;
+}
+async function loadBooking() {
   try {
     const [{ mountBooking }, { createBookingApi }] = await Promise.all([
       import('./js/rsaas/booking.js'),
       import('./js/rsaas/booking-api.js'),
     ]);
-    mountBooking(bookingRoot, createBookingApi());
+    // lang: teksty widgetu i maili; privacyUrl względem tej strony
+    booking = mountBooking(bookingRoot, createBookingApi({ lang: 'pl' }), { lang: 'pl', privacyUrl: 'privacy.html' });
   } catch (err) {
     // np. zablokowany CDN z biblioteką Supabase — gość nie może zostać z pustą sekcją
     console.error('Rezerwacje: nie udało się wczytać modułów', err);
@@ -1161,6 +1191,11 @@ async function startBooking() {
       + 'Zadzwoń, a zarezerwujemy stolik telefonicznie: <a href="tel:+48531122360">531&nbsp;122&nbsp;360</a>.</p></div></div>';
   }
 }
+// Linki „formularz zapytania” (FAQ): otwierają zapytanie o grupę w sekcji rezerwacji.
+document.querySelectorAll('[data-inquiry]').forEach((a) => a.addEventListener('click', async () => {
+  await startBooking();
+  booking?.openInquiry(a.dataset.inquiry);
+}));
 if ('IntersectionObserver' in window) {
   const io = new IntersectionObserver((entries) => {
     if (entries.some((e) => e.isIntersecting)) { io.disconnect(); startBooking(); }

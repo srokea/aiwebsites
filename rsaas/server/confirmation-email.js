@@ -1,10 +1,18 @@
-// RSaaS. Treść maila z potwierdzeniem rezerwacji (tekst + HTML).
-// Style inline i układ na tabelach, bo tak wymagają programy pocztowe.
+// RSaaS. Treści maili (tekst + HTML). Style inline i układ na tabelach, bo tak wymagają programy pocztowe.
 //
-// restaurant (z bazy, create_reservation): { name, address, phone }
-// brand (z functions/api/reserve.js strony): { accent, background, tagline } — wszystko opcjonalne.
+// Do gościa (w jego języku: pl / en / de):
+//   confirmationEmail — kind 'confirmed' (nowa rezerwacja) · 'changed' (nowy termin) · 'reminder' (dzień przed)
+//   inquiryGuestEmail — potwierdzenie, że zapytanie o grupę doszło
+// Do restauracji (po polsku):
+//   inquiryRestaurantEmail — nowe zapytanie o grupę / lokal na wyłączność
+//   digestEmail — poranny mail z listą dnia
+//
+// restaurant (z bazy): { name, address, phone }
+// brand (z functions/api/[[path]].js strony): { accent, background, tagline } — wszystko opcjonalne.
 
-import { formatDuration, formatLongDate, formatPeople, formatShortDate } from '../client/format.js';
+import { formatDuration, formatLongDate, formatPeople, formatShortDate, pickLang } from '../client/format.js';
+import { t } from '../client/i18n.js';
+import { buildIcs } from './ics.js';
 
 const DEFAULT_BRAND = { accent: '#14110F', background: '#F5EFE3', tagline: '' };
 
@@ -19,49 +27,28 @@ export function phoneHref(phone) {
 const escapeHtml = (s) => String(s)
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const e = escapeHtml;
 
-function cancelRule(minutes) {
-  return minutes > 0
-    ? `Odwołać online możesz do ${formatDuration(minutes)} przed wizytą.`
-    : 'Odwołać online możesz do godziny rezerwacji.';
+/** /odwolaj/#token → /odwolaj/?zmien#token (strona od razu pokazuje wybór nowego terminu). */
+export function changeUrlFrom(cancelUrl) {
+  const i = cancelUrl.indexOf('#');
+  return i === -1 ? cancelUrl : `${cancelUrl.slice(0, i)}?zmien${cancelUrl.slice(i)}`;
 }
 
-export function confirmationEmail({ reservation: r, restaurant, brand = {}, cancelUrl, cancelMinBefore, cancellable = true }) {
-  const NAME = restaurant.name;
-  const PHONE = restaurant.phone;
-  const PHONE_HREF = phoneHref(PHONE);
-  const ADDRESS = restaurant.address;
-  const place = ADDRESS ? `${NAME}, ${ADDRESS}` : NAME;
-  const { accent, background, tagline } = { ...DEFAULT_BRAND, ...brand };
-  const when = formatLongDate(r.date);
-  const hours = `${r.time}–${r.end_time}`;
-  const people = formatPeople(r.party_size);
-  const rule = cancelRule(cancelMinBefore);
+function cancelRule(minutes, lang) {
+  return minutes > 0 ? t(lang, 'mailRule', formatDuration(minutes, lang)) : t(lang, 'mailRuleZero');
+}
 
-  const subject = `Stolik w ${NAME}: ${formatShortDate(r.date)}, ${r.time}`;
+function button(href, label, { accent, background }, ghost = false) {
+  return `<td style="${ghost ? `border:1px solid ${accent};` : `background:${accent};`}border-radius:6px;">
+            <a href="${e(href)}" style="display:inline-block;padding:14px 22px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:${ghost ? accent : background};text-decoration:none;">${e(label)}</a>
+          </td>`;
+}
 
-  const text = [
-    `Cześć ${r.guest_name},`,
-    '',
-    'rezerwacja przyjęta. Czekamy na Ciebie:',
-    '',
-    when,
-    `${hours} · ${people}`,
-    place,
-    '',
-    ...(cancellable
-      ? ['Nie dasz rady przyjść? Odwołaj rezerwację tutaj:', cancelUrl, rule]
-      : [`Nie dasz rady przyjść? Zadzwoń: ${PHONE}, zwolnimy stolik.`]),
-    '',
-    `Masz pytanie albo chcesz coś zmienić? Odpowiedz na tego maila albo zadzwoń: ${PHONE}.`,
-    '',
-    'Do zobaczenia!',
-    NAME,
-  ].join('\n');
-
-  const e = escapeHtml;
-  const html = `<!doctype html>
-<html lang="pl">
+function layout({ lang, subject, preheader, name, brand, inner, footer }) {
+  const { accent, background } = brand;
+  return `<!doctype html>
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -69,14 +56,76 @@ export function confirmationEmail({ reservation: r, restaurant, brand = {}, canc
 <title>${e(subject)}</title>
 </head>
 <body style="margin:0;padding:0;background:${background};">
-<div style="display:none;max-height:0;overflow:hidden;">${e(`${when}, ${hours} · ${people}`)}</div>
+<div style="display:none;max-height:0;overflow:hidden;">${e(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${background};">
   <tr><td align="center" style="padding:32px 16px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
-      <tr><td style="padding:0 0 24px;font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:4px;font-weight:bold;color:${accent};">${e(NAME.toUpperCase())}</td></tr>
+      <tr><td style="padding:0 0 24px;font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:4px;font-weight:bold;color:${accent};">${e(name.toUpperCase())}</td></tr>
       <tr><td style="background:#FFFFFF;border:1px solid #DDD1BD;border-radius:8px;padding:28px 24px;font-family:Georgia,'Times New Roman',serif;color:#14110F;">
-        <p style="margin:0 0 6px;font-size:16px;line-height:1.5;">Cześć ${e(r.guest_name)},</p>
-        <h1 style="margin:0 0 20px;font-size:24px;line-height:1.25;font-weight:normal;">rezerwacja przyjęta. Czekamy na&nbsp;Ciebie!</h1>
+${inner}
+      </td></tr>
+      <tr><td style="padding:20px 4px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5F5349;">
+        ${footer}
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+}
+
+/**
+ * Mail do gościa o rezerwacji.
+ * @param {{ reservation: object, restaurant: object, brand?: object, cancelUrl: string, cancelMinBefore: number,
+ *           cancellable?: boolean, lang?: string, kind?: 'confirmed'|'changed'|'reminder' }} p
+ * @returns {{ subject: string, text: string, html: string }}
+ */
+export function confirmationEmail({ reservation: r, restaurant, brand = {}, cancelUrl, cancelMinBefore, cancellable = true, lang = 'pl', kind = 'confirmed' }) {
+  lang = pickLang(lang);
+  const NAME = restaurant.name;
+  const PHONE = restaurant.phone;
+  const PHONE_HREF = phoneHref(PHONE);
+  const ADDRESS = restaurant.address;
+  const place = ADDRESS ? `${NAME}, ${ADDRESS}` : NAME;
+  const b = { ...DEFAULT_BRAND, ...brand };
+  const when = formatLongDate(r.date, lang);
+  const hours = `${r.time}–${r.end_time}`;
+  const people = formatPeople(r.party_size, lang);
+  const rule = cancelRule(cancelMinBefore, lang);
+  const changeUrl = changeUrlFrom(cancelUrl);
+
+  const subject = {
+    confirmed: () => t(lang, 'mailSubject', NAME, formatShortDate(r.date, lang), r.time),
+    changed: () => t(lang, 'mailSubjectChanged', NAME, formatShortDate(r.date, lang), r.time),
+    reminder: () => t(lang, 'mailSubjectReminder', NAME, r.time),
+  }[kind]();
+  const lead = { confirmed: 'mailConfirmed', changed: 'mailChanged', reminder: 'mailReminder' }[kind];
+  const headline = { confirmed: 'mailConfirmedH1', changed: 'mailChangedH1', reminder: 'mailReminderH1' }[kind];
+  const withIcs = kind !== 'reminder';
+
+  const text = [
+    t(lang, 'mailHi', r.guest_name),
+    '',
+    t(lang, lead),
+    '',
+    when,
+    `${hours} · ${people}`,
+    place,
+    '',
+    ...(cancellable
+      ? [t(lang, 'mailCantComeText'), cancelUrl, rule]
+      : [t(lang, 'mailCallInstead', PHONE)]),
+    '',
+    t(lang, 'mailQuestions', PHONE),
+    ...(withIcs ? ['', t(lang, 'mailIcs')] : []),
+    '',
+    t(lang, 'mailBye'),
+    NAME,
+  ].join('\n');
+
+  const inner = `
+        <p style="margin:0 0 6px;font-size:16px;line-height:1.5;">${e(t(lang, 'mailHi', r.guest_name))}</p>
+        <h1 style="margin:0 0 20px;font-size:24px;line-height:1.25;font-weight:normal;">${e(t(lang, headline))}</h1>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #DDD1BD;border-bottom:1px solid #DDD1BD;margin:0 0 24px;">
           <tr><td style="padding:16px 0;font-size:16px;line-height:1.6;">
             <strong style="font-size:18px;">${e(when)}</strong><br>
@@ -84,24 +133,176 @@ export function confirmationEmail({ reservation: r, restaurant, brand = {}, canc
             <span style="color:#5F5349;">${e(place)}</span>
           </td></tr>
         </table>
-        <p style="margin:0 0 12px;font-size:16px;line-height:1.5;">Nie dasz rady przyjść? Daj nam znać, a&nbsp;stolik dostanie ktoś inny.</p>
-        ${cancellable ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px;">
-          <tr><td style="background:${accent};border-radius:6px;">
-            <a href="${e(cancelUrl)}" style="display:inline-block;padding:14px 24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:${background};text-decoration:none;">Odwołaj rezerwację</a>
+        ${cancellable ? `<p style="margin:0 0 12px;font-size:16px;line-height:1.5;">${e(t(lang, 'mailCantCome'))}</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px;">
+          <tr>
+          ${button(changeUrl, t(lang, 'mailChangeBtn'), b)}
+          <td style="width:10px;"></td>
+          ${button(cancelUrl, t(lang, 'mailCancelBtn'), b, true)}
+          </tr>
+        </table>
+        <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#5F5349;">${e(rule)}</p>` : `<p style="margin:0 0 24px;font-size:16px;line-height:1.5;">${e(t(lang, 'mailCallInsteadHtml'))}<a href="${e(PHONE_HREF)}" style="color:${b.accent};white-space:nowrap;">${e(PHONE)}</a>${e(t(lang, 'mailCallInsteadEnd'))}</p>`}
+        <p style="margin:0;font-size:16px;line-height:1.5;">${e(t(lang, 'mailQuestionsHtml'))}<a href="${e(PHONE_HREF)}" style="color:${b.accent};white-space:nowrap;">${e(PHONE)}</a>.</p>
+        ${withIcs ? `<p style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#5F5349;">${e(t(lang, 'mailIcs'))}</p>` : ''}`;
+
+  const html = layout({
+    lang, subject, preheader: `${when}, ${hours} · ${people}`, name: NAME, brand: b, inner,
+    footer: `${e([NAME, b.tagline, ADDRESS].filter(Boolean).join(' · '))}<br>
+        ${e(t(lang, 'mailFooter'))}`,
+  });
+
+  return { subject, text, html };
+}
+
+/**
+ * Załącznik .ics z terminem. UID oparty na id rezerwacji i domenie strony.
+ * @returns {{ filename: string, contentType: string, content: string }}
+ */
+export function reservationIcs({ reservation: r, restaurant, cancelUrl, lang = 'pl', host }) {
+  lang = pickLang(lang);
+  const content = buildIcs({
+    uid: `${r.id}@${host || 'rsaas'}`,
+    start: r.starts_at,
+    end: r.ends_at,
+    sequence: r.revision ?? 0,
+    summary: t(lang, 'icsTitle', restaurant.name),
+    location: [restaurant.name, restaurant.address].filter(Boolean).join(', '),
+    description: [`${formatPeople(r.party_size, lang)} · ${r.guest_name}`, restaurant.phone, cancelUrl ? `${t(lang, 'icsManage')}: ${cancelUrl}` : '']
+      .filter(Boolean).join('\n'),
+    url: cancelUrl,
+  });
+  return { filename: 'rezerwacja.ics', contentType: 'text/calendar; charset=UTF-8; method=PUBLISH', content };
+}
+
+
+// ——— zapytania o grupy ———
+
+const KIND_PL = { group: 'większa grupa', exclusive: 'lokal na wyłączność' };
+const LANG_PL = { pl: 'polski', en: 'angielski', de: 'niemiecki', uk: 'ukraiński' };
+
+/** Potwierdzenie dla gościa, że zapytanie doszło. Bez treści wiadomości gościa: adresu nikt nie weryfikuje,
+ *  więc cytowanie jej dawałoby każdemu możliwość wysłania dowolnego tekstu „od restauracji”. */
+export function inquiryGuestEmail({ inquiry: q, restaurant, brand = {} }) {
+  const lang = pickLang(q.lang);
+  const b = { ...DEFAULT_BRAND, ...brand };
+  const subject = t(lang, 'iqMailSubject', restaurant.name);
+  const kind = t(lang, q.kind === 'exclusive' ? 'iqExclusive' : 'iqGroup');
+  const when = `${formatLongDate(q.date, lang)}${q.time ? `, ${q.time}` : ''}`;
+  const people = formatPeople(q.party_size, lang);
+
+  const text = [
+    t(lang, 'mailHi', q.guest_name), '', t(lang, 'iqMailText'), '',
+    kind, when, people, '',
+    t(lang, 'mailQuestions', restaurant.phone), '', restaurant.name,
+  ].join('\n');
+
+  const inner = `
+        <p style="margin:0 0 6px;font-size:16px;line-height:1.5;">${e(t(lang, 'mailHi', q.guest_name))}</p>
+        <p style="margin:0 0 20px;font-size:18px;line-height:1.4;">${e(t(lang, 'iqMailText'))}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #DDD1BD;border-bottom:1px solid #DDD1BD;margin:0 0 24px;">
+          <tr><td style="padding:16px 0;font-size:16px;line-height:1.6;">
+            <strong>${e(kind)}</strong><br>${e(when)} · ${e(people)}
           </td></tr>
         </table>
-        <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#5F5349;">${e(rule)}</p>` : `<p style="margin:0 0 24px;font-size:16px;line-height:1.5;">Zadzwoń: <a href="${e(PHONE_HREF)}" style="color:${accent};white-space:nowrap;">${e(PHONE)}</a>, zwolnimy stolik.</p>`}
-        <p style="margin:0;font-size:16px;line-height:1.5;">Masz pytanie albo chcesz coś zmienić? Odpowiedz na tego maila albo zadzwoń: <a href="${e(PHONE_HREF)}" style="color:${accent};white-space:nowrap;">${e(PHONE)}</a>.</p>
-      </td></tr>
-      <tr><td style="padding:20px 4px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5F5349;">
-        ${e([NAME, tagline, ADDRESS].filter(Boolean).join(' · '))}<br>
-        Ten mail wysłaliśmy, bo na naszej stronie zarezerwowano stolik z tym adresem e-mail.
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body>
-</html>`;
+        <p style="margin:0;font-size:16px;line-height:1.5;">${e(t(lang, 'mailQuestionsHtml'))}<a href="${e(phoneHref(restaurant.phone))}" style="color:${b.accent};white-space:nowrap;">${e(restaurant.phone)}</a>.</p>`;
 
+  const html = layout({
+    lang, subject, preheader: `${kind}: ${when}`, name: restaurant.name, brand: b, inner,
+    footer: `${e([restaurant.name, b.tagline, restaurant.address].filter(Boolean).join(' · '))}<br>${e(t(lang, 'iqMailFooter'))}`,
+  });
+  return { subject, text, html };
+}
+
+/** Nowe zapytanie do skrzynki restauracji. Odpowiedź („Odpowiedz”) trafia prosto do gościa (Reply-To). */
+export function inquiryRestaurantEmail({ inquiry: q, restaurant, brand = {}, panelUrl }) {
+  const b = { ...DEFAULT_BRAND, ...brand };
+  const when = `${formatLongDate(q.date)}${q.time ? `, ${q.time}` : ''}`;
+  const subject = `Zapytanie: ${KIND_PL[q.kind]}, ${formatPeople(q.party_size)}, ${formatShortDate(q.date)}`;
+  const rows = [
+    ['Rodzaj', KIND_PL[q.kind]],
+    ['Termin', when],
+    ['Liczba osób', String(q.party_size)],
+    ['Imię', q.guest_name],
+    ['Telefon', q.guest_phone],
+    ['E-mail', q.guest_email],
+    ['Język gościa', LANG_PL[q.lang] ?? q.lang],
+    ...(q.message ? [['Wiadomość', q.message]] : []),
+  ];
+  const text = [
+    'Nowe zapytanie ze strony:', '',
+    ...rows.map(([k, v]) => `${k}: ${v}`), '',
+    'Żeby odpowiedzieć gościowi, kliknij „Odpowiedz”. Gość dostał już automatyczne potwierdzenie, że zapytanie doszło.',
+    ...(panelUrl ? ['', `Panel: ${panelUrl}`] : []),
+  ].join('\n');
+
+  const inner = `
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.25;font-weight:normal;">Nowe zapytanie ze strony</h1>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:15px;line-height:1.5;">
+          ${rows.map(([k, v]) => `<tr><td style="padding:6px 12px 6px 0;color:#5F5349;vertical-align:top;white-space:nowrap;">${e(k)}</td><td style="padding:6px 0;">${
+            k === 'Telefon' ? `<a href="${e(phoneHref(v))}" style="color:${b.accent};">${e(v)}</a>` : e(v)}</td></tr>`).join('\n          ')}
+        </table>
+        <p style="margin:0;font-size:15px;line-height:1.5;">Żeby odpowiedzieć gościowi, kliknij „Odpowiedz”. Gość dostał już automatyczne potwierdzenie, że zapytanie doszło.</p>
+        ${panelUrl ? `<p style="margin:12px 0 0;font-size:14px;"><a href="${e(panelUrl)}" style="color:${b.accent};">Otwórz panel</a></p>` : ''}`;
+
+  const html = layout({
+    lang: 'pl', subject, preheader: `${q.guest_name}: ${when}`, name: restaurant.name, brand: b, inner,
+    footer: 'Mail z systemu rezerwacji strony.',
+  });
+  return { subject, text, html };
+}
+
+
+// ——— poranny mail ———
+
+const SOURCE_PL = { phone: 'telefon', walk_in: 'z ulicy' };
+
+export function digestEmail({ digest: d, brand = {}, panelUrl }) {
+  const b = { ...DEFAULT_BRAND, ...brand };
+  const list = d.reservations ?? [];
+  const guests = list.reduce((s, r) => s + r.party_size, 0);
+  const summary = list.length === 0 ? 'Na dziś nie ma rezerwacji.' : `${list.length} ${list.length === 1 ? 'rezerwacja' : (list.length % 10 >= 2 && list.length % 10 <= 4 && !(list.length % 100 >= 12 && list.length % 100 <= 14)) ? 'rezerwacje' : 'rezerwacji'} · ${formatPeople(guests)}`;
+  const subject = `Dziś: ${summary.replace(/\.$/, '')}`;
+
+  const line = (r) => {
+    const extra = [
+      `stolik ${r.table_label}`,
+      SOURCE_PL[r.source],
+      r.no_shows > 0 ? `nie przyszedł ${r.no_shows}×` : null,
+    ].filter(Boolean).join(', ');
+    return { main: `${r.time}–${r.end_time} · ${formatPeople(r.party_size)} · ${r.guest_name}`, extra, phone: r.guest_phone, comment: r.comment };
+  };
+
+  const text = [
+    `${formatLongDate(d.date)}`, summary, '',
+    ...(d.closures?.length ? [...d.closures.map((c) => `BLOKADA ${c.from_date === d.date ? c.from_time : '…'}–${c.to_date === d.date ? c.to_time : '…'}${c.reason ? `: ${c.reason}` : ''}`), ''] : []),
+    ...list.flatMap((r) => {
+      const l = line(r);
+      return [l.main, `  ${[l.extra, l.phone].filter(Boolean).join(' · ')}`, ...(l.comment ? [`  „${l.comment}”`] : [])];
+    }),
+    ...(d.new_inquiries > 0 ? ['', `Zapytania o grupy czekające na odpowiedź: ${d.new_inquiries}`] : []),
+    ...(panelUrl ? ['', `Panel: ${panelUrl}`] : []),
+  ].join('\n');
+
+  const inner = `
+        <h1 style="margin:0 0 4px;font-size:22px;line-height:1.25;font-weight:normal;">${e(formatLongDate(d.date))}</h1>
+        <p style="margin:0 0 16px;font-size:16px;color:#5F5349;">${e(summary)}</p>
+        ${(d.closures ?? []).map((c) => `<p style="margin:0 0 12px;padding:10px 12px;border-radius:6px;background:#FBE3DF;font-size:15px;">Blokada ${e(c.from_date === d.date ? c.from_time : '…')}–${e(c.to_date === d.date ? c.to_time : '…')}${c.reason ? `: ${e(c.reason)}` : ''}</p>`).join('')}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.45;">
+          ${list.map((r) => {
+            const l = line(r);
+            return `<tr><td style="padding:10px 0;border-top:1px solid #DDD1BD;">
+            <strong>${e(l.main)}</strong><br>
+            <span style="color:#5F5349;">${e(l.extra)}</span>${l.phone ? ` · <a href="${e(phoneHref(l.phone))}" style="color:${b.accent};">${e(l.phone)}</a>` : ''}
+            ${l.comment ? `<br><em>„${e(l.comment)}”</em>` : ''}
+          </td></tr>`;
+          }).join('\n          ')}
+        </table>
+        ${d.new_inquiries > 0 ? `<p style="margin:16px 0 0;font-size:15px;">Zapytania o grupy czekające na odpowiedź: <strong>${d.new_inquiries}</strong></p>` : ''}
+        ${panelUrl ? `<p style="margin:16px 0 0;font-size:14px;"><a href="${e(panelUrl)}" style="color:${b.accent};">Otwórz panel</a></p>` : ''}`;
+
+  const html = layout({
+    lang: 'pl', subject, preheader: summary, name: d.restaurant.name, brand: b, inner,
+    footer: 'Poranny mail z systemu rezerwacji. Wyłączenie: napisz do agencji.',
+  });
   return { subject, text, html };
 }

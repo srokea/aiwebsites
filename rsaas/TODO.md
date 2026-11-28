@@ -2,64 +2,105 @@
 
 Kolejność = priorytet. Przy każdym punkcie: po co, zakres, co trzeba ustalić.
 
-## 1. Rezerwacje telefoniczne w panelu
+## 0. Rozbudowa z 28.11.2026: kod gotowy, czeka na wdrożenie
 
-**Po co:** dziś obsługa widzi i anuluje rezerwacje, ale nie doda rezerwacji przyjętej przez telefon. Stolik zajęty telefonicznie jest wtedy dalej wolny w internecie, więc może dojść do podwójnej rezerwacji. To pierwsza rzecz, o którą zapyta każda restauracja.
+Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta potwierdzona od razu), „nie przyszedł” klika obsługa (system tylko podświetla po 15 min), zapytanie grupowe od progu = maks. grupa online + 1.
 
-**Zakres:**
-- Panel: przycisk „Dodaj rezerwację”, czyli data, godzina, liczba osób, czas, imię, telefon i opcjonalnie e-mail i komentarz.
-- System dobiera stolik tak samo jak online. Opcjonalnie obsługa może wybrać konkretny stolik.
-- Baza: nowa funkcja `staff_create_reservation` sprawdza, czy osoba jest obsługą tej restauracji. Pole `source` przyjmuje wartość `online` albo `telefon`, a w panelu pojawia się znacznik „telefon”.
-- Rezerwacja telefoniczna ignoruje limity gościa: minimalne wyprzedzenie, horyzont i limit na numer.
-- Ta sama blokada podwójnej rezerwacji co dla rezerwacji online (constraint w bazie). Realtime działa od razu.
-- Mail do gościa tylko wtedy, gdy obsługa poda e-mail.
-- Testy: izolacja (obsługa A nie doda rezerwacji u B) i wyścig online kontra telefon.
+- [x] Migracja `0004_features.sql` + `supabase/tests/features_test.sql` (blokady, statusy, źródła, języki, goście, zapytania, przypomnienia, izolacja A/B)
+- [x] Panel: zakładki Rezerwacje / Zapytania / Goście / Blokady; „+ Rezerwacja telefoniczna”, „+ Gość z ulicy”, „Nie przyszedł” po 15 min z „Cofnij”, licznik wizyt i niestawień, notatka o gościu
+- [x] Zmiana terminu przez gościa z linku w mailu (`/odwolaj/?zmien#token`), nowy mail z .ics
+- [x] Formularz zapytania: grupa ponad limit online i lokal na wyłączność (mail do restauracji z Reply-To gościa, potwierdzenie dla gościa)
+- [x] Baza gości z historią wizyt, usuwana po 24 mies. od ostatniej wizyty; usuwanie gościa w panelu
+- [x] Plik .ics w potwierdzeniu i po zmianie, przypomnienie dzień przed, poranny mail (`/api/cron` + `.github/workflows/rsaas-cron.yml`)
+- [x] Linki ze źródłem `?ref=google` / `?ref=instagram`, opis w README („Przycisk Zarezerwuj…”)
+- [x] Widget, zapytanie, strona zmiany/odwołania i maile po polsku, angielsku i niemiecku; Alticcio: `en/`, `de/`, przełącznik języka, hreflang
+- [x] Wysyłka przez Resend gotowa w kodzie (`server/mailer.js`), Gmail SMTP zostaje jako zapas
+- [x] Ukraiński (UK): widget, maile, strona zmiany/odwołania, Alticcio `uk/` z fontami z cyrylicą, przełącznik PL · EN · DE · UA
+- [x] „Przyszli” w panelu (zdejmuje żółte „spóźnia się”, blokuje omyłkowe „nie przyszedł”)
+- [x] Poranny mail domyślnie włączony (wychodzi, gdy restauracja ma `notify_email`)
+- [x] `FUNKCJE.md`: wszystkie funkcje z wartościami domyślnymi + karta ustawień do domknięcia klienta
+- [x] `supabase/demo_tlok.sql` / `demo_tlok_usun.sql`: sztuczny ruch do pokazu panelu
 
-## 2. Restauracja sama zmienia godziny, stoliki i zasady (do zbudowania)
+**Wdrożenie (każdy krok po zgodzie):**
+- [ ] Supabase: uruchomić `0004_features.sql`, potem `booking_test.sql` i `features_test.sql` (oba „WSZYSTKIE TESTY OK”; testy przypomnień uruchamiać między 9 a 21), potem jeszcze raz `new_restaurant.sql` (zasady EN/DE/UK i nowe ustawienia; plik nie dubluje danych). **Zgoda użytkownika: jest (28.11). Uruchamia użytkownik w SQL Editor**, bo agent nie ma dostępu do bazy.
+- [ ] Opcjonalnie do pokazu: `demo_tlok.sql` (po migracji), sprzątanie `demo_tlok_usun.sql`
+- [ ] Alticcio: `notify_email` (skrzynka na zapytania i poranny mail) i decyzja, czy włączyć poranny mail (`settings.daily_digest`, `digest_hour`) — `new_restaurant.sql`
+- [ ] Cloudflare Pages (Alticcio): zmienna `CRON_SECRET` (≥ 32 losowe znaki); WAF rate limiting na `/api/*` zamiast samego `/api/reserve`
+- [ ] GitHub: secret `RSAAS_CRON_SECRET` (ten sam) i variable `RSAAS_SITES` = `https://alticcio.pages.dev`; potem *RSaaS cron* → *Run workflow*
+- [ ] Push → Pages przebuduje stronę (plik `functions/api/[[path]].js` zastąpił `functions/api/reserve.js`)
+- [ ] Lista „Sprawdzenie po wdrożeniu” z README (nowe punkty: .ics, zmiana terminu, en/de, zapytanie, panel, blokady, cron)
+
+**Przegląd bezpieczeństwa (Sonnet, 28.11):** bez krytycznych. Poprawione: limit 5 zmian terminu na rezerwację, limit zapytań (3 na numer lub e-mail, 20/h na restaurację), mail do gościa nie cytuje jego wiadomości, usunięcie gościa kasuje też zakończone rezerwacje i zapytania, a zmiana terminu nie odtwarza profilu, cudzy numer nie podmienia danych stałego gościa, bezpiecznik czasu w `get_available_slots`, przypomnienia w paczkach po 10 równolegle, ponowienie nieudanego potwierdzenia z panelu, notatki o gościach nie idą mailem, logi bez treści błędów bazy. Zostało (kosmetyka):
+- [ ] Dzień zasłonięty dwiema sąsiednimi blokadami nie jest wyszarzony w kalendarzu (gość widzi „brak wolnych godzin”) — `private.closed_dates` sprawdza tylko pojedynczą blokadę.
+- [ ] Rezerwacja odwołana przez obsługę już po jej zakończeniu zostaje policzona jako wizyta (`record_visits` mogło ją zapisać wcześniej).
+- [ ] Panel: zagraniczne numery bez spacji (`+380671234567`), `prettyPhone` grupuje tylko polskie.
+
+**Treści do przejrzenia przez człowieka:**
+- [ ] `en/`, `de/` i `uk/` strony Alticcio: przeczytać native speakerem (tłumaczył agent). Niepewne miejsca: nazwy napojów, „Karte” w nawigacji, „Booking”; UK: opisy aperitivo, „тратторія з клейонкою в клітинку”, „понад десятка регіонів”.
+- [ ] `en/privacy.html`, `de/privacy.html`, `uk/privacy.html`: tłumaczenie robocze, nie sprawdzone prawnie (wiążąca jest wersja polska).
+- [ ] Teksty widgetu i maili po ukraińsku (`client/i18n.js`, słownik `uk`): do przeczytania przez native speakera.
+- [ ] Zasady rezerwacji EN/DE/UK w `new_restaurant.sql` (`rules_translations`): potwierdzić z klientem razem z polskimi.
+
+**RODO: do konsultacji z kimś, kto się na tym zna** (przed oddaniem bazy gości prawdziwej restauracji):
+- czy prawnie uzasadniony interes wystarcza jako podstawa historii wizyt i licznika niestawień, czy potrzebna zgoda,
+- czy 24 miesiące to obronny okres przechowywania (dziś: `settings.guest_retention_months = 24`, usuwa `pg_cron` o 03:17 UTC),
+- treść klauzuli „Historia wizyt” w `privacy.html` i obowiązek informacyjny przy rezerwacji telefonicznej i walk-inie (gość nie widzi wtedy strony),
+- notatki o gościu: czy wpisywanie alergii (dane o zdrowiu, art. 9) jest dopuszczalne — panel prosi o „tylko to, co gość sam powiedział”,
+- umowa powierzenia: agencja ↔ restauracja (my przetwarzamy dane gości w ich imieniu).
+
+## 1. Restauracja sama zmienia godziny, stoliki i zasady (do zbudowania)
 
 **Odpowiedź: tak, da się.** Ten sam panel dostaje zakładkę „Ustawienia”, a uprawnienia działają tak jak przy rezerwacjach, czyli obsługa widzi i zmienia tylko swoją restaurację.
 
 **Zakres:**
 - **Godziny otwarcia:** każdy dzień tygodnia, w tym „zamknięte”.
 - **Stoliki:** dodawanie, zmiana liczby miejsc i „od ilu osób”, wyłączanie stolika. Usuwania nie ma, bo stolik mógł mieć rezerwacje.
-- **Zasady:** maks. grupa online, czasy przy stoliku, wyprzedzenie, horyzont, limit na numer, treść zasad, termin odwołania z maila.
+- **Zasady:** maks. grupa online, czasy przy stoliku, wyprzedzenie, horyzont, limit na numer, treść zasad (PL/EN/DE), termin odwołania z maila, próg „nie przyszedł”, przypomnienia, poranny mail i jego godzina, skrzynka `notify_email`.
 - **Wyłączenie rezerwacji online** jednym przyciskiem, np. na remont albo zamkniętą imprezę.
 - **Kontrola poprawności w bazie:** największy stolik musi mieć co najmniej tyle miejsc, ile wynosi maks. grupa, a zmiana nie może unieważnić przyszłych rezerwacji.
-- **Opcjonalnie dni wyjątkowe**, np. „24.12 zamknięte”. Tego dziś w ogóle nie ma.
+- ~~Dni wyjątkowe~~ — zrobione jako „Blokady” (pkt 0).
 - **Przy okazji:** godziny na stronie (tabela i JSON-LD) wczytywane z bazy. Znika wtedy problem „godziny w dwóch miejscach”.
 
-**Do ustalenia:** czy każdy pracownik może zmieniać ustawienia, czy tylko właściciel. Wtedy w tabeli `staff` potrzebna jest rola `owner` lub `staff`.
+**Do ustalenia:** czy każdy pracownik może zmieniać ustawienia, czy tylko właściciel. Wtedy w tabeli `staff` potrzebna jest rola `owner` lub `staff`. To samo dotyczy usuwania gości i blokad (dziś może każdy z obsługi).
 
-## 3. Maile nie w spamie
+## 2. Maile nie w spamie — kod gotowy, czeka na domenę
 
-**Dlaczego dziś trafiają do spamu:** maile wychodzą ze zwykłego `@gmail.com` restauracji. Gmail już je podpisuje (SPF i DKIM przechodzą), więc nie chodzi o brakujący „autentykator”. Problemem jest świeże konto bez historii, które nagle wysyła automatyczne maile z linkami. Filtry traktują to podejrzliwie.
+**Dlaczego dziś trafiają do spamu:** maile wychodzą ze zwykłego `@gmail.com` restauracji. Problemem jest świeże konto bez historii, które nagle wysyła automatyczne maile z linkami. Przy przypomnieniach i porannych mailach będzie ich więcej, więc to teraz ważniejsze.
 
-**Rozwiązanie:** wysyłka przez serwis do maili transakcyjnych z **domeny agencji**. Przykład: Resend, plan darmowy 3000 maili/mies.
-- Nadawca np. `rezerwacje@<domena-agencji>.pl` z nazwą restauracji („Alticcio”), a w polu Reply-To mail restauracji. Odpowiedź gościa trafia do restauracji.
-- W DNS domeny agencji dodajemy raz SPF, DKIM i DMARC. To jest ta „weryfikacja”, o którą pytasz, i działa dla wszystkich restauracji.
-- Koniec z hasłami do aplikacji Gmail w każdej restauracji, a limit wysyłki jest wspólny i przewidywalny.
-- Resend ma umowę powierzenia danych (RODO), czego zwykły Gmail nie ma.
-- Zmiana w kodzie jest mała: `rsaas/server/smtp.js` zastępuje wywołanie API Resend. Ten sam serwis może wysyłać maile Supabase Auth (reset hasła).
+**Rozwiązanie:** Resend z **domeny agencji** (plan darmowy 3000 maili/mies.). Kod jest gotowy (`server/mailer.js`): wystarczy w Cloudflare Pages ustawić `RESEND_API_KEY`, `MAIL_FROM` (np. `rezerwacje@<domena-agencji>.pl`) i `REPLY_TO` (skrzynka restauracji) — mają pierwszeństwo przed `SMTP_*`.
+- W DNS domeny agencji raz SPF, DKIM i DMARC (Resend podaje rekordy). Działa dla wszystkich restauracji.
+- Resend ma umowę powierzenia danych (RODO), czego zwykły Gmail nie ma → potem poprawić `privacy.html` („wysyłamy przez Resend”).
+- Ten sam serwis może wysyłać maile Supabase Auth (reset hasła).
 
-**Do ustalenia:** domena agencji, której użyjemy. Potrzebny jest dostęp do jej DNS.
+**Do ustalenia:** domena agencji, której użyjemy. Potrzebny jest dostęp do jej DNS (zmiana DNS = po zgodzie).
 
-**Na teraz:** przy testach oznaczaj maile „To nie spam”, bo to buduje reputację skrzynki.
-
-## 4. Druga restauracja: test na produkcji (OBOWIĄZKOWY po domknięciu Alticcio)
+## 3. Druga restauracja: test na produkcji (OBOWIĄZKOWY po domknięciu Alticcio)
 
 **Kiedy:** gdy Alticcio jest zamknięte (prawdziwa sala, domena, klient działa) i wdrażamy drugą restaurację — przed oddaniem jej klientowi.
 
-**Co to znaczy:** cały system jest zbudowany tak, żeby restauracje się nie widziały. Restauracja A nie widzi rezerwacji B, a godzina zajęta w A nie znika w B. Sprawdzają to testy w bazie z dwiema restauracjami testowymi. Na prawdziwej produkcji działa jednak na razie tylko jedna restauracja. Przy dodawaniu drugiej trzeba więc raz, ręcznie, sprawdzić to na żywo:
-- rezerwacja w B nie zajmuje godziny w A, i odwrotnie,
-- panel A nie pokazuje rezerwacji B, a konto obsługi B nie wejdzie do panelu A,
-- mail z B ma nazwę, adres i kolory B, a link „Odwołaj” prowadzi na stronę B,
+**Co to znaczy:** cały system jest zbudowany tak, żeby restauracje się nie widziały. Sprawdzają to testy w bazie z dwiema restauracjami testowymi (`booking_test.sql` sekcja 10, cały `features_test.sql`). Na produkcji przy dodawaniu drugiej restauracji trzeba raz, ręcznie, sprawdzić na żywo:
+- rezerwacja w B nie zajmuje godziny w A, i odwrotnie; blokada w A nie zamyka B,
+- panel A nie pokazuje rezerwacji, gości, zapytań ani blokad B, a konto obsługi B nie wejdzie do panelu A,
+- gość z tym samym numerem w A i B to dwa osobne profile (licznik niestawień A nie widać w B),
+- mail z B (potwierdzenie, przypomnienie, zapytanie) ma nazwę, adres i kolory B, a linki prowadzą na stronę B,
+- `/api/cron` B wysyła przypomnienia tylko gościom B,
 - realtime: zmiana w B nie odświeża kalendarza A.
 
-To jednorazowa kontrola, ok. 15 minut przy wdrożeniu drugiego klienta.
+To jednorazowa kontrola, ok. 20 minut przy wdrożeniu drugiego klienta.
+
+## Do decyzji: powiadomienie na telefon obsługi o nowej rezerwacji / zapytaniu
+
+Pomysł z 28.11. Rezerwacje online są potwierdzane automatycznie, więc **nikt nie musi ich akceptować**. Powiadomienie służyłoby tylko do tego, żeby obsługa wiedziała na bieżąco, szczególnie o zapytaniach o grupy, na które trzeba odpisać.
+- **Najprostsze, bez nowej aplikacji:** panel jako aplikacja na ekranie głównym (PWA) + Web Push. Działa na Androidzie i na iPhonie (iOS 16.4+ po „Dodaj do ekranu początkowego”). Darmowe, bez sklepu z aplikacjami, ten sam login. Ok. 1 dzień pracy.
+- **ntfy:** darmowa aplikacja z gotowymi powiadomieniami, ale osobna rzecz do zainstalowania i dodatkowa usługa. Raczej nie.
+- **Osobna aplikacja (sklepy):** za dużo zachodu przy tej skali.
+
+Rekomendacja: PWA + Web Push, gdy któryś klient o to poprosi.
 
 ## Czeka na klienta
 
-- **Alticcio:** prawdziwa lista stolików i domena. Wtedy: `new_restaurant.sql` z prawdziwą salą, domena w Cloudflare Pages, zdjęcie `noindex`, domena w Turnstile i w Supabase (`site_url` oraz adresy powrotne panelu).
+- **Alticcio:** prawdziwa lista stolików i domena. Wtedy: `new_restaurant.sql` z prawdziwą salą, domena w Cloudflare Pages, zdjęcie `noindex` (też w `en/` i `de/`), pełne adresy w `hreflang` i `og:`, domena w Turnstile i w Supabase (`site_url` oraz adresy powrotne panelu), `RSAAS_SITES` na nową domenę, link w wizytówce Google i w bio Instagrama (README, „Przycisk Zarezerwuj…”).
+- **Alticcio:** `notify_email` i decyzja o porannym mailu; treść zasad (PL/EN/DE).
 
 ## Kiedy będą płacący klienci
 

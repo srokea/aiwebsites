@@ -122,7 +122,29 @@ test('poprawna rezerwacja: Turnstile, potem RPC z oczyszczonymi danymi', async (
     p_slug: 'alticcio',
     p_request_id: valid().requestId, p_date: '2026-09-25', p_time: '19:00', p_party: 2, p_duration: 120,
     p_name: 'Anna', p_phone: '+48600100200', p_email: 'anna@example.com', p_comment: 'przy oknie',
+    p_lang: 'pl', p_ref: null,
   });
+});
+
+test('język i źródło (ref) trafiają do bazy i do maila; zły ref jest pomijany, zły język odrzucany', async () => {
+  await run(request({ ...valid(), lang: 'de', ref: 'Google' }));
+  const args = JSON.parse(calls[1].init.body);
+  assert.equal(args.p_lang, 'de');
+  assert.equal(args.p_ref, 'google');
+  assert.equal(mails[0].lang, 'de');
+
+  calls = [];
+  await run(request({ ...valid(), ref: '<script>' }));
+  assert.equal(JSON.parse(calls[1].init.body).p_ref, null);
+
+  assert.equal(parseInput({ ...valid(), lang: 'fr' }), null);
+});
+
+test('blokada dnia (blocked) → 409 unavailable', async () => {
+  rpcResponse = { status: 200, body: { ok: false, error: 'blocked' } };
+  const r = await run(request(valid()));
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error, 'unavailable');
 });
 
 test('nowa rezerwacja → mail z linkiem do odwołania', async () => {

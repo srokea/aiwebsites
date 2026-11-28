@@ -4,7 +4,8 @@
 --
 -- Przed uruchomieniem ustal z klientem (rsaas/README.md → „Nowa restauracja”):
 --   stoliki (oznaczenie + miejsca + od ilu osób), maks. grupa online, godziny,
---   treść zasad, e-mail konta obsługi.
+--   treść zasad (PL, i jeśli strona ma wersje językowe — EN/DE/UK), e-mail konta obsługi,
+--   skrzynka na zapytania o grupy i poranny mail, czy chcą poranny mail i o której.
 -- =====================================================================
 
 begin;
@@ -12,10 +13,13 @@ begin;
 -- ---------------------------------------------------------------------
 -- 1. Restauracja. slug = to samo co RESTAURANT_SLUG w js/config.js i w zmiennych Cloudflare.
 -- ---------------------------------------------------------------------
-insert into public.restaurants (slug, name, address, phone) values
-  ('alticcio', 'Alticcio', 'Hala Targowa, Plac Dominikański 1, 80-844 Gdańsk', '531 122 360')
+-- notify_email: skrzynka restauracji na zapytania o grupy i poranny mail (gość jej nie widzi).
+-- null = formularz zapytań wyłączony (widget odsyła do telefonu), porannego maila nie ma.
+-- TYMCZASOWO skrzynka testowa agencji (28.11). Do podmiany na adres od klienta.
+insert into public.restaurants (slug, name, address, phone, notify_email) values
+  ('alticcio', 'Alticcio', 'Hala Targowa, Plac Dominikański 1, 80-844 Gdańsk', '531 122 360', 'restauracjatestowo@gmail.com')
 on conflict (slug) do update
-  set name = excluded.name, address = excluded.address, phone = excluded.phone;
+  set name = excluded.name, address = excluded.address, phone = excluded.phone, notify_email = excluded.notify_email;
 
 
 -- ---------------------------------------------------------------------
@@ -26,7 +30,8 @@ on conflict (slug) do update
 insert into public.settings (
   restaurant_id, timezone, slot_interval_min, durations_min, default_duration_min,
   max_party, booking_horizon_days, min_lead_min, max_active_per_phone, retention_days,
-  guest_cancel_min_before, rules_text
+  guest_cancel_min_before, rules_text,
+  noshow_grace_min, reminders, daily_digest, digest_hour, inquiries, guest_retention_months, rules_translations
 )
 select id, 'Europe/Warsaw', 30, '{90,120,150,180}', 120,
   8, 60, 60, 2, 30,
@@ -35,7 +40,24 @@ select id, 'Europe/Warsaw', 30, '{90,120,150,180}', 120,
   E'Stolik rezerwujesz na wybrany czas: 1,5, 2, 2,5 albo 3 godziny.\n'
   || E'Online przyjmujemy rezerwacje dla grup do 8 osób, najpóźniej godzinę przed przyjściem i najwcześniej 60 dni naprzód.\n'
   || E'Na jeden numer telefonu możesz mieć jednocześnie dwie aktywne rezerwacje.\n'
-  || E'Jeśli chcesz zmienić lub odwołać rezerwację, zadzwoń: 531 122 360.'
+  || E'Zmienić termin albo odwołać rezerwację możesz z linku w mailu, do 2 godzin przed wizytą. Później zadzwoń: 531 122 360.',
+  -- „nie przyszedł” po 15 min · przypomnienie dzień przed · poranny mail (włączony) o 9:00 ·
+  -- zapytania o grupy · historia gości 24 mies. Wszystkie domyślne: rsaas/FUNKCJE.md
+  15, true, true, 9, true, 24,
+  jsonb_build_object(
+    'en', E'You book a table for the time you choose: 1.5, 2, 2.5 or 3 hours.\n'
+       || E'Online we take bookings for up to 8 people, at least an hour ahead and up to 60 days ahead.\n'
+       || E'One phone number can have two active bookings at a time.\n'
+       || E'You can change or cancel using the link in your email, up to 2 hours before your visit. After that, call us: 531 122 360.',
+    'de', E'Sie reservieren einen Tisch für die gewählte Dauer: 1,5, 2, 2,5 oder 3 Stunden.\n'
+       || E'Online nehmen wir Reservierungen für bis zu 8 Personen an, mindestens eine Stunde und höchstens 60 Tage im Voraus.\n'
+       || E'Pro Telefonnummer sind zwei aktive Reservierungen gleichzeitig möglich.\n'
+       || E'Ändern oder stornieren können Sie über den Link in der E-Mail, bis 2 Stunden vor Ihrem Besuch. Danach rufen Sie bitte an: 531 122 360.',
+    'uk', E'Ви бронюєте столик на обраний час: 1,5, 2, 2,5 або 3 години.\n'
+       || E'Онлайн ми приймаємо бронювання для груп до 8 осіб, щонайменше за годину і не раніше ніж за 60 днів.\n'
+       || E'На один номер телефону можна мати одночасно два активні бронювання.\n'
+       || E'Змінити або скасувати бронювання можна за посиланням із листа, не пізніше ніж за 2 години до візиту. Пізніше зателефонуйте: 531 122 360.'
+  )
 from public.restaurants where slug = 'alticcio'
 on conflict (restaurant_id) do update set
   timezone = excluded.timezone, slot_interval_min = excluded.slot_interval_min,
@@ -43,7 +65,11 @@ on conflict (restaurant_id) do update set
   max_party = excluded.max_party, booking_horizon_days = excluded.booking_horizon_days,
   min_lead_min = excluded.min_lead_min, max_active_per_phone = excluded.max_active_per_phone,
   retention_days = excluded.retention_days, guest_cancel_min_before = excluded.guest_cancel_min_before,
-  rules_text = excluded.rules_text;
+  rules_text = excluded.rules_text,
+  noshow_grace_min = excluded.noshow_grace_min, reminders = excluded.reminders,
+  daily_digest = excluded.daily_digest, digest_hour = excluded.digest_hour,
+  inquiries = excluded.inquiries, guest_retention_months = excluded.guest_retention_months,
+  rules_translations = excluded.rules_translations;
 
 
 -- ---------------------------------------------------------------------

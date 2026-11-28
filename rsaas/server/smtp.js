@@ -37,23 +37,25 @@ function assertAddress(address) {
   }
 }
 
-export function buildMessage({ from, to, subject, text, html, date = new Date(), boundary, messageId }) {
+function attachmentName(name) {
+  const clean = String(name ?? 'zalacznik').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 60);
+  return clean || 'zalacznik';
+}
+
+/**
+ * attachments: [{ filename, contentType, content (tekst) }] — np. plik .ics.
+ * replyTo: adres, na który trafi „Odpowiedz” (np. skrzynka restauracji albo gościa).
+ */
+export function buildMessage({ from, to, replyTo, subject, text, html, attachments = [], date = new Date(), boundary, messageId }) {
   assertAddress(from.email);
   assertAddress(to);
+  if (replyTo) assertAddress(replyTo);
   const domain = from.email.split('@')[1];
   boundary ??= `alt_${crypto.randomUUID().replaceAll('-', '')}`;
   messageId ??= `<${crypto.randomUUID()}@${domain}>`;
+  const mixed = `mix_${boundary}`;
 
-  return [
-    `From: ${encodeHeader(from.name)} <${from.email}>`,
-    `To: <${to}>`,
-    `Subject: ${encodeHeader(subject)}`,
-    `Date: ${date.toUTCString()}`,
-    `Message-ID: ${messageId}`,
-    'MIME-Version: 1.0',
-    'Auto-Submitted: auto-generated',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
-    '',
+  const alternative = [
     `--${boundary}`,
     'Content-Type: text/plain; charset=UTF-8',
     'Content-Transfer-Encoding: base64',
@@ -65,6 +67,44 @@ export function buildMessage({ from, to, subject, text, html, date = new Date(),
     '',
     wrap76(base64(html)),
     `--${boundary}--`,
+  ];
+
+  const head = [
+    `From: ${encodeHeader(from.name)} <${from.email}>`,
+    `To: <${to}>`,
+    ...(replyTo ? [`Reply-To: <${replyTo}>`] : []),
+    `Subject: ${encodeHeader(subject)}`,
+    `Date: ${date.toUTCString()}`,
+    `Message-ID: ${messageId}`,
+    'MIME-Version: 1.0',
+    'Auto-Submitted: auto-generated',
+  ];
+
+  if (!attachments.length) {
+    return [...head, `Content-Type: multipart/alternative; boundary="${boundary}"`, '', ...alternative, ''].join('\r\n');
+  }
+
+  return [
+    ...head,
+    `Content-Type: multipart/mixed; boundary="${mixed}"`,
+    '',
+    `--${mixed}`,
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    '',
+    ...alternative,
+    ...attachments.flatMap((a) => {
+      const name = attachmentName(a.filename);
+      const type = /^[a-z]+\/[a-z0-9.+-]+(;[ a-zA-Z0-9=._-]+)*$/.test(a.contentType ?? '') ? a.contentType : 'application/octet-stream';
+      return [
+        `--${mixed}`,
+        `Content-Type: ${type}; name="${name}"`,
+        `Content-Disposition: attachment; filename="${name}"`,
+        'Content-Transfer-Encoding: base64',
+        '',
+        wrap76(base64(a.content)),
+      ];
+    }),
+    `--${mixed}--`,
     '',
   ].join('\r\n');
 }
@@ -73,8 +113,8 @@ export function buildMessage({ from, to, subject, text, html, date = new Date(),
  * Wysyła jeden mail. Rzuca błąd, jeśli serwer odmówi, zamknie połączenie
  * albo nie zdąży w `timeoutMs`. Błąd nigdy nie zawiera hasła.
  */
-export async function sendMail({ connect, host, port, username, password, from, to, subject, text, html, timeoutMs = 8000 }) {
-  const message = buildMessage({ from, to, subject, text, html });
+export async function sendMail({ connect, host, port, username, password, from, to, replyTo, subject, text, html, attachments, timeoutMs = 8000 }) {
+  const message = buildMessage({ from, to, replyTo, subject, text, html, attachments });
 
   const socket = connect({ hostname: host, port }, { secureTransport: 'on', allowHalfOpen: false });
   const reader = socket.readable.getReader();
@@ -109,7 +149,7 @@ export async function sendMail({ connect, host, port, username, password, from, 
 
   async function session() {
     await expect('powitanie', [220]);
-    await write('EHLO alticcio\r\n');
+    await write('EHLO rsaas\r\n');
     await expect('EHLO', [250]);
     await write(`AUTH PLAIN ${base64(`\0${username}\0${password}`)}\r\n`);
     await expect('logowanie', [235]);

@@ -2,19 +2,23 @@
 
 Wspólny system rezerwacji stolików dla wielu restauracji. **Jeden** projekt Supabase obsługuje restauracje A, B, C…: poprawkę wgrywasz raz i działa u wszystkich. Pierwsza restauracja to Alticcio (`clients/sklepy/active/alticcio`).
 
-Stack: statyczne strony restauracji + Supabase (baza, realtime, logowanie panelu) + Cloudflare Pages (hosting, funkcja `/api/reserve`, Turnstile) + Gmail SMTP restauracji. Koszt: 0 zł na planach Free; przejście na Supabase Pro (~25 $/mies.) — patrz [Kiedy Pro](#kiedy-przejść-na-supabase-pro).
+Stack: statyczne strony restauracji + Supabase (baza, realtime, logowanie panelu) + Cloudflare Pages (hosting, funkcje `/api/*`, Turnstile) + maile przez Resend (domena agencji) albo Gmail SMTP restauracji + GitHub Actions (backup, przypomnienia). Koszt: 0 zł na planach Free; przejście na Supabase Pro (~25 $/mies.) — patrz [Kiedy Pro](#kiedy-przejść-na-supabase-pro).
 
 ```
-gość ── strona restauracji (#booking-app) ── js/rsaas/booking.js
+gość ── strona restauracji (/, /en/, /de/, /uk/ · #booking-app) ── js/rsaas/booking.js (+ inquiry.js, i18n.js)
           ├─ konfiguracja + wolne godziny ─ Supabase (publishable, RPC get_public_config / get_available_slots, slug z js/config.js)
           ├─ realtime „availability:<slug>” ─ Supabase (kanał broadcast, niesie tylko datę)
-          └─ POST /api/reserve ──────────── functions/api/reserve.js strony → rsaas/server/reserve-handler.js
-                                              ├─ Turnstile (czy to człowiek)
-                                              ├─ Supabase RPC create_reservation (klucz secret, slug ze zmiennej RESTAURANT_SLUG)
-                                              └─ mail z linkiem „Odwołaj” ─ Gmail restauracji (SMTP)
+          ├─ POST /api/reserve ─┐
+          └─ POST /api/inquiry ─┴── functions/api/[[path]].js strony → rsaas/server/api.js
+                                     ├─ Turnstile (czy to człowiek)
+                                     ├─ Supabase RPC (klucz secret, slug ze zmiennej RESTAURANT_SLUG)
+                                     └─ mail (+ .ics) ─ rsaas/server/mailer.js: Resend albo Gmail SMTP
 gość z maila ── /odwolaj/#<token> ── js/rsaas/cancel.js ── Supabase (publishable, RPC po tokenie)
+                    (zmiana terminu) └─ POST /api/change ── mail z nowym terminem i .ics
 obsługa ── /panel/ ── js/rsaas/panel.js ─── Supabase (logowanie; widzi tylko swoje restauracje: tabela staff + RLS)
+                    (rezerwacja tel. z e-mailem) └─ POST /api/confirm-mail ── mail z potwierdzeniem
 GitHub Actions ── codziennie: ping + zaszyfrowany pg_dump (artefakt, 30 dni)
+               └─ co godzinę: POST /api/cron każdej strony ── przypomnienia „jutro u nas” + poranny mail z listą dnia
 ```
 
 ## Zasady bezpieczeństwa (nie łamać przy zmianach)
@@ -23,9 +27,36 @@ GitHub Actions ── codziennie: ping + zaszyfrowany pg_dump (artefakt, 30 dni)
 - **Gość nie dotyka tabel.** Kluczem publishable da się tylko: pobrać konfigurację i wolne godziny restauracji, podejrzeć/odwołać **jedną** rezerwację tokenem z maila (64 znaki losowe; w bazie leży tylko skrót).
 - **Obsługa widzi tylko swoje restauracje.** Każda funkcja panelu sprawdza `public.staff`; RLS na `reservations` filtruje podgląd na żywo. Cudza rezerwacja wygląda jak nieistniejąca (`not_found`).
 - **Podwójną rezerwację blokuje baza** (`reservations_no_overlap`), a stolik innej restauracji — złożony klucz obcy. Nie kod strony.
-- Testy izolacji (sekcja 10 w `supabase/tests/booking_test.sql`) muszą przechodzić przed każdym wdrożeniem zmian w SQL.
+- **Cron po sekrecie.** `/api/cron` działa tylko z nagłówkiem `authorization: Bearer <CRON_SECRET>` (min. 32 znaki, porównanie w stałym czasie). Inne `/api/*` przyjmują żądania wyłącznie z własnej strony (nagłówek Origin).
+- Testy izolacji (sekcja 10 w `supabase/tests/booking_test.sql` i cały `supabase/tests/features_test.sql`) muszą przechodzić przed każdym wdrożeniem zmian w SQL.
 
 Plan rozwoju i znane braki: [TODO.md](TODO.md).
+
+## Co dostaje restauracja
+
+Pełna ściąga z wartościami domyślnymi i kartą ustawień do domknięcia klienta: [FUNKCJE.md](FUNKCJE.md).
+
+| Funkcja | Gdzie | Uwagi |
+|---|---|---|
+| Rezerwacja online, potwierdzona od razu | widget na stronie | język strony (pl/en/de/uk) zapisuje się przy rezerwacji, w nim wychodzą maile |
+| Zmiana terminu i odwołanie z maila | `/odwolaj/#token` (`?zmien` = od razu zmiana) | do `guest_cancel_min_before` przed wizytą; ta sama rezerwacja, nowy mail z .ics |
+| Plik .ics w potwierdzeniu | załącznik maila | po zmianie terminu kalendarz podmienia wydarzenie (UID + SEQUENCE) |
+| Przypomnienie dzień przed | `/api/cron` | 3–30 godz. przed, tylko gdy rezerwacja zrobiona ≥ dobę wcześniej, wysyłka 9:00–21:00; `settings.reminders` |
+| Poranny mail z listą dnia | `/api/cron` → `restaurants.notify_email` | `settings.daily_digest` (domyślnie włączony, działa przy ustawionym `notify_email`), `digest_hour` |
+| Rezerwacja telefoniczna, gość z ulicy | panel → „Rezerwacje” | bez limitów gościa; z e-mailem → potwierdzenie mailem |
+| „Nie przyszedł” / „Przyszli” | panel, po `noshow_grace_min` (15) od startu wiersz żółty | nic nie dzieje się samo; „Przyszli” (od 1 h przed) zdejmuje żółte, „Nie przyszedł” od razu zwalnia stolik; oba z „Cofnij” |
+| Licznik niestawień i wizyt, notatka | panel → przy rezerwacji i „Goście” | gość = numer telefonu w danej restauracji; historia znika po `guest_retention_months` (24) |
+| Zapytanie o grupę / lokal na wyłączność | widget → „Wyślij zapytanie” | od `max_party` + 1 osób; status „oczekuje” w panelu; mail do `notify_email` z Reply-To gościa |
+| Blokady dni i godzin | panel → „Blokady” | gość nie zarezerwuje online; istniejące rezerwacje zostają, panel pokazuje listę do obdzwonienia |
+| Źródło rezerwacji | `?ref=google` / `?ref=instagram` w linku | plakietka „z Google” w panelu |
+
+### Przycisk „Zarezerwuj” w Google i na Instagramie
+
+Pełnego „Reserve with Google” (rezerwacja bez wychodzenia z Map) **nie obiecujemy** — wymaga partnerstwa z Google. Za darmo da się:
+
+- **Wizytówka Google:** Profil firmy → *Rezerwacje* (*Bookings*) → *Dodaj link* → `https://<domena>/?ref=google#rezerwacja`. Pokazuje się jako przycisk „Zarezerwuj” w wizytówce. Wersje językowe: Google sam wybiera jeden link, więc dajemy polski (strona ma przełącznik PL/EN/DE/UA).
+- **Instagram:** oficjalny przycisk akcji „Zarezerwuj” działa tylko z partnerami Meta (Resy, TableCheck itp.) — naszego linku tam nie podepniemy. Zamiast tego link w bio (*Edytuj profil → Linki*): `https://<domena>/?ref=instagram#rezerwacja`.
+- To samo na Facebooku: przycisk „Zarezerwuj”/„Wyślij wiadomość” z linkiem `?ref=facebook`, o ile Facebook pozwala na zwykły link w danym typie strony.
 
 ## Restauracje w RSaaS
 
@@ -39,15 +70,16 @@ Projekt Pages bez *watch paths* buduje się przy **każdym** commicie w repo —
 
 | Ścieżka | Co |
 |---|---|
-| `supabase/migrations/` | schemat, funkcje, uprawnienia + realtime + retencja. Po kolei 0001 → 0003 |
+| `supabase/migrations/` | schemat, funkcje, uprawnienia + realtime + retencja. Po kolei 0001 → 0004 |
 | `supabase/new_restaurant.sql` | szablon dodania restauracji (idempotentny) |
-| `supabase/tests/booking_test.sql` | testy logiki i izolacji, kończą się `rollback` |
-| `client/` | kod przeglądarki: widget, panel, odwołanie. `build.sh` strony kopiuje go do `dist/js/rsaas/`. Importuje `../config.js` strony |
-| `server/` | logika `/api/reserve`, SMTP, treść maila. `build.sh` kopiuje go do `.rsaas/` strony |
+| `supabase/tests/booking_test.sql`, `features_test.sql` | testy logiki i izolacji, kończą się `rollback` |
+| `client/` | kod przeglądarki: widget, zapytanie, panel, zmiana/odwołanie, teksty pl/en/de/uk (`i18n.js`). `build.sh` strony kopiuje go do `dist/js/rsaas/`. Importuje `../config.js` strony |
+| `server/` | `/api/*` (`api.js`), wysyłka (`mailer.js`: Resend / SMTP), treści maili, `.ics`. `build.sh` kopiuje go do `.rsaas/` strony |
 | `tests/` | testy Node (bez sieci) i test wyścigu |
 | `../.github/workflows/rsaas-backup.yml` | backup + ping |
+| `../.github/workflows/rsaas-cron.yml` | co godzinę `/api/cron` każdej strony (przypomnienia, poranny mail) |
 
-Strona restauracji ma u siebie tylko to, co jej własne: `index.html`, `css/booking.css`, `panel/index.html`, `odwolaj/index.html` (logo, tytuł), `js/config.js`, `functions/api/reserve.js` (kolory i podpis maila) i `build.sh`.
+Strona restauracji ma u siebie tylko to, co jej własne: `index.html` (+ `en/`, `de/`, `uk/`, jeśli ma wersje językowe), `css/booking.css`, `panel/index.html`, `odwolaj/index.html` (logo, tytuł), `js/config.js`, `functions/api/[[path]].js` (kolory i podpis maila) i `build.sh`.
 
 ---
 
@@ -56,8 +88,8 @@ Strona restauracji ma u siebie tylko to, co jej własne: `index.html`, `css/book
 1. Nowy projekt **rsaas**, **region: Central EU (Frankfurt)** (polityki prywatności restauracji się na to powołują).
 2. Organization → Legal Documents → zaakceptuj **DPA**.
 3. Migracje, po kolei, każdy plik w całości (SQL Editor albo `psql`, patrz [Praca lokalna](#praca-lokalna)):
-   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql`.
-4. `supabase/tests/booking_test.sql` → musi pojawić się `WSZYSTKIE TESTY OK`.
+   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql` → `0004_features.sql`.
+4. `supabase/tests/booking_test.sql` i `supabase/tests/features_test.sql` → w obu musi pojawić się `WSZYSTKIE TESTY OK` (część testów przypomnień działa tylko między 9 a 21 czasu warszawskiego).
 5. **Authentication → Sign In / Providers:** wyłącz *Allow new users to sign up*. Provider *Email* zostaw.
 6. **Authentication → SMTP Settings:** włącz własne SMTP — skrzynka **agencji** (`smtp.gmail.com`, port 465, hasło do aplikacji Google). Bez tego Supabase wysyła tylko kilka maili z resetem hasła na godzinę dla wszystkich restauracji razem.
 7. **Authentication → URL Configuration:** *Site URL* = strona agencji; do *Redirect URLs* dopisuj `https://<domena>/panel/` każdej restauracji.
@@ -67,7 +99,7 @@ Strona restauracji ma u siebie tylko to, co jej własne: `index.html`, `css/book
 
 ## Nowa restauracja
 
-Od klienta: lista stolików (oznaczenie, miejsca, od ilu osób przy dużych), maks. grupa online, godziny otwarcia, treść zasad, skrzynka Gmail na potwierdzenia, e-mail konta obsługi, pełna nazwa firmy i NIP (do `privacy.html`).
+Od klienta: lista stolików (oznaczenie, miejsca, od ilu osób przy dużych), maks. grupa online, godziny otwarcia, treść zasad, skrzynka na zapytania o grupy (`notify_email`) i czy chce poranny mail, skrzynka Gmail na potwierdzenia (dopóki nie ma Resend), e-mail konta obsługi, pełna nazwa firmy i NIP (do `privacy.html`).
 
 1. Skopiuj `supabase/new_restaurant.sql`, zamień `alticcio` na nowy slug (małe litery, cyfry, myślniki) i wpisz dane klienta. Uruchom.
 2. Konto obsługi: Authentication → Users → *Add user* (e-mail + hasło min. 10 znaków, *Auto Confirm*). Potem w SQL Editor:
@@ -78,7 +110,7 @@ Od klienta: lista stolików (oznaczenie, miejsca, od ilu osób przy dużych), ma
    ```
 3. Redirect URL panelu: `https://<domena>/panel/` (punkt 7 wyżej).
 4. Turnstile: Dashboard → Turnstile → *Add widget*, hostnames `<domena>` i `<projekt>.pages.dev`, tryb **Managed**.
-5. Strona: skopiuj z Alticcio `build.sh`, `functions/api/reserve.js`, `js/config.js`, `panel/index.html`, `odwolaj/index.html`, `css/booking.css` i sekcję `#booking-app` z `index.html`. W `config.js`: `RESTAURANT_SLUG`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY`, telefon. W `functions/api/reserve.js`: `BRAND` (kolor akcentu, tło, podpis). Logo i tytuł w `panel/` i `odwolaj/`.
+5. Strona: skopiuj z Alticcio `build.sh`, `functions/api/[[path]].js`, `js/config.js`, `panel/index.html`, `odwolaj/index.html`, `css/booking.css`, sekcję `#booking-app` i skrypt modułu rezerwacji z `index.html` (`mountBooking(…, { lang, privacyUrl })`). W `config.js`: `RESTAURANT_SLUG`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TURNSTILE_SITE_KEY`, telefon. W `functions/api/[[path]].js`: `BRAND` (kolor akcentu, tło, podpis). Logo i tytuł w `panel/` i `odwolaj/`. Wersje `en/`, `de/`, `uk/`: kopia `index.html` i `privacy.html` z `../` przed ścieżkami zasobów, `lang` w `<html>` i w `mountBooking`, dopisane do `cp -R` w `build.sh`. Wersja `uk/` potrzebuje fontów z cyrylicą (`fonts/*-cyrillic.woff2` + bloki `@font-face` jak w Alticcio `uk/index.html` i `odwolaj/index.html`).
 6. Gmail restauracji: weryfikacja dwuetapowa → https://myaccount.google.com/apppasswords → 16 liter = `SMTP_PASSWORD`.
 7. Cloudflare Pages — projekt z repo:
 
@@ -97,10 +129,14 @@ Od klienta: lista stolików (oznaczenie, miejsca, od ilu osób przy dużych), ma
    | `SUPABASE_URL` | `https://<projekt>.supabase.co` |
    | `SUPABASE_SECRET_KEY` | `sb_secret_…` |
    | `TURNSTILE_SECRET_KEY` | sekret widgetu |
-   | `SMTP_USER` | Gmail restauracji |
+   | `SMTP_USER` | Gmail restauracji (dopóki nie ma Resend) |
    | `SMTP_PASSWORD` | hasło do aplikacji |
+   | `RESEND_API_KEY`, `MAIL_FROM`, `REPLY_TO` | zamiast SMTP, gdy agencja ma domenę w Resend: `MAIL_FROM` = np. `rezerwacje@<domena-agencji>`, `REPLY_TO` = skrzynka restauracji. Gdy są ustawione, mają pierwszeństwo przed SMTP |
+   | `CRON_SECRET` | ten sam co sekret `RSAAS_CRON_SECRET` w GitHub Actions (≥ 32 losowe znaki) |
 
-8. Security → WAF → *Rate limiting rules* (strefa domeny): `/api/reserve`, np. 10 żądań / 10 s na IP → Block. Darmowa reguła; uzupełnia Turnstile i limit na numer.
+   Potem GitHub → Settings → Secrets and variables → Actions: dopisz adres strony do zmiennej `RSAAS_SITES` (adresy oddzielone spacją). Bez tego nie wyjdą przypomnienia ani poranny mail.
+
+8. Security → WAF → *Rate limiting rules* (strefa domeny): `/api/*` (bez `/api/cron`), np. 10 żądań / 10 s na IP → Block. Darmowa reguła; uzupełnia Turnstile i limit na numer.
 9. `privacy.html` restauracji: podwykonawcy Supabase (Frankfurt), Cloudflare, Google. Usuń `noindex` z `index.html` i `privacy.html` (panel i `/odwolaj/` zostają `noindex`).
 10. [Sprawdzenie po wdrożeniu](#sprawdzenie-po-wdrożeniu).
 
@@ -108,11 +144,18 @@ Od klienta: lista stolików (oznaczenie, miejsca, od ilu osób przy dużych), ma
 
 - [ ] Sekcja Rezerwacja: kalendarz się wczytuje, są wolne godziny
 - [ ] Rezerwacja testowa → „Potwierdzenie wysłaliśmy na …”, mail dochodzi (sprawdź spam), w mailu nazwa i adres **tej** restauracji
-- [ ] Link „Odwołaj rezerwację” → `/odwolaj/` → „Tak, odwołaj” → godzina wraca, w panelu „Odwołana przez gościa”
+- [ ] W mailu jest załącznik `rezerwacja.ics` i otwiera się w kalendarzu telefonu z dobrą godziną
+- [ ] Link „Zmień termin” → `/odwolaj/?zmien` → nowa godzina → „Zapisz” → przychodzi mail „Nowy termin”, w panelu nowa godzina i „zmieniona przez gościa”
+- [ ] Link „Odwołaj” → „Odwołaj rezerwację” → „Tak, odwołaj” → godzina wraca, w panelu „Odwołana przez gościa”
+- [ ] `/en/`, `/de/`, `/uk/`: widget po angielsku/niemiecku/ukraińsku, rezerwacja testowa → mail w tym języku (cyrylica w ładnym foncie)
+- [ ] „Wyślij zapytanie” (grupa ponad limit) → mail na `notify_email` (Odpowiedz = gość) + potwierdzenie u gościa, w panelu „Zapytania” status „Oczekuje”
+- [ ] Panel: „+ Rezerwacja telefoniczna” z e-mailem → mail z potwierdzeniem; „+ Gość z ulicy” → stolik znika z godzin online
+- [ ] Panel → „Blokady”: zablokuj jutro → w widgecie jutro wyszarzone; usuń blokadę → wraca
+- [ ] GitHub → Actions → *RSaaS cron* → *Run workflow* → w logu `HTTP 200` dla strony
 - [ ] Druga karta na tej samej dacie: zajęta godzina znika **bez odświeżania**
 - [ ] `/panel/`: logowanie, rezerwacja widoczna, „Na żywo”, anulowanie → godzina wraca u gościa
 - [ ] Konto obsługi innej restauracji na tym `/panel/` → „brak dostępu”
-- [ ] `https://<domena>/api/reserve` (GET) → `405`
+- [ ] `https://<domena>/api/reserve` (GET) → `405`; `POST /api/cron` bez nagłówka → `401`
 - [ ] `https://<domena>/brief.md`, `/lib/smtp.js`, `/.rsaas/server/smtp.js` → nie pokazują treści
 - [ ] Nagłówki `/panel/` i `/odwolaj/`: `x-robots-tag: noindex`, `content-security-policy: frame-ancestors 'none'`
 - [ ] Usuń rezerwację testową: `delete from public.reservations where guest_name = 'Test';`
@@ -133,7 +176,7 @@ age -d -i ~/rsaas-backup.key rsaas-<data>.sql.gz.age | gunzip > rsaas.sql
 psql "<connection string nowego projektu>" -v ON_ERROR_STOP=1 -f rsaas.sql
 # potem 0003_security_realtime.sql jeszcze raz: publikacja realtime i zadanie pg_cron nie są w zrzucie
 ```
-Raz na kwartał przywróć kopię do pustego projektu testowego i uruchom `booking_test.sql` — kopia, której nikt nie odtworzył, nie jest kopią.
+Raz na kwartał przywróć kopię do pustego projektu testowego i uruchom `booking_test.sql` i `features_test.sql` — kopia, której nikt nie odtworzył, nie jest kopią.
 
 ## Kiedy przejść na Supabase Pro
 
@@ -151,7 +194,11 @@ Limity Free przy kilkunastu restauracjach są daleko: baza 500 MB (rezerwacja �
 **Odebranie dostępu do panelu:**
 `delete from public.staff where restaurant_id = (select id from public.restaurants where slug = '…') and user_id = (select id from auth.users where email = '…');`
 
-**Retencja:** `pg_cron` codziennie o 03:17 UTC usuwa rezerwacje starsze niż `settings.retention_days` danej restauracji. Sprawdzenie: `select * from cron.job;`
+**Retencja:** `pg_cron` codziennie o 03:17 UTC usuwa rezerwacje, blokady i zapytania starsze niż `settings.retention_days` danej restauracji, a historię gości po `settings.guest_retention_months` od ostatniej rezerwacji. Co godzinę (`rsaas-record-visits`) zakończone rezerwacje trafiają do historii wizyt. Sprawdzenie: `select * from cron.job;`
+
+**Pokaz panelu z ruchem** (prezentacja u klienta): `supabase/demo_tlok.sql` w SQL Editor wgrywa ok. 200 sztucznych rezerwacji na 14 dni, gości z historią, zapytania i blokadę (żadnych maili, numery +48 999…, adresy @example.com). Sprzątanie: `supabase/demo_tlok_usun.sql`. Nie na restauracji, która już przyjmuje prawdziwe rezerwacje.
+
+**Blokady na stałe** (np. co roku 24–26.12): dodaje je obsługa w panelu → „Blokady”. Godziny otwarcia nadal tylko w Table Editor (`opening_hours`) — patrz TODO pkt 2.
 
 **Zmiana wspólnego kodu** (`rsaas/client`, `rsaas/server`): `node --test rsaas/tests/*.test.mjs`, potem push — Pages przebudowuje wszystkie strony z `rsaas/*` w watch paths. Zmiana SQL: nowa migracja `0004_…sql`, testy na projekcie, dopiero potem push kodu, który z niej korzysta.
 
@@ -187,5 +234,6 @@ Klucz Turnstile powyżej to oficjalny klucz **testowy** Cloudflare (przepuszcza 
 
 - Supabase Free: brak SLA. Przy awarii kalendarz pokazuje komunikat z telefonem restauracji.
 - Hasło do aplikacji Google przestaje działać po zmianie hasła konta — wtedy nowe i podmiana sekretu w Cloudflare.
-- RODO: zwykłe `@gmail.com` nie ma umowy powierzenia z Google — docelowo Google Workspace (TODO w `privacy.html` restauracji).
+- RODO: zwykłe `@gmail.com` nie ma umowy powierzenia z Google — docelowo Resend z domeny agencji albo Google Workspace (TODO w `privacy.html` restauracji).
+- RODO: historia wizyt i licznik niestawień — podstawa prawna i okres do potwierdzenia ze specjalistą (TODO.md pkt 0).
 - Strefa czasowa widgetu i panelu: `Europe/Warsaw` (`client/format.js`). Restauracja spoza Polski wymaga zmiany.
