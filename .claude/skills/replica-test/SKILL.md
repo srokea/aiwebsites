@@ -74,6 +74,39 @@ Fix S1 and S2 first. For every fix: write the failing test first, fix, watch
 it pass, keep the test. Re-run the whole suite after each batch. Update
 `bugs.md` with the commit that fixed each one.
 
+## Test złośliwego użytkownika (przed oddaniem każdego formularza)
+
+Każde pole i każdy przycisk sprawdź tak, jakby ktoś celowo albo przez nieuwagę próbował je zepsuć.
+Sprawdzaj **po stronie serwera i bazy** (zapytanie wprost, bez przeglądarki), bo przeglądarkę da się
+obejść. Wzór: `rsaas/tests/malicious.test.mjs`.
+
+- [ ] **Podwójne kliknięcie** „Zarezerwuj / Wyślij / Zapłać”: przycisk blokuje się na czas wysyłki,
+      a ten sam identyfikator próby (`requestId`) daje jedną rezerwację i jeden mail.
+- [ ] **Dwie karty** z tą samą aplikacją: ten sam stolik z obu naraz → jedna wygrywa, druga dostaje
+      „zajęte”, nie błąd serwera. Odwołanie w jednej karcie, klik „Odwołaj” w drugiej → „już odwołana”.
+- [ ] **Wolne łącze**: żądanie wisi, użytkownik klika drugi raz → nie powstaje duplikat; po przekroczeniu
+      czasu widać komunikat z telefonem, nie wieczny spinner.
+- [ ] **Klik zanim strona się załaduje** i **JS wyłączony**: nic się nie zapisuje „w pół”, jest `noscript`
+      z telefonem; formularz bez JS wysyła się albo uczciwie odsyła do telefonu.
+- [ ] **Imię**: 40, 80 i 81 znaków; `Łukasz Kowalski-Żółć`; emoji; same spacje; znak nowej linii.
+- [ ] **HTML i skrypty** (`<script>`, `<img onerror>`, `"><svg onload>`) w imieniu, komentarzu i wiadomości:
+      w panelu i w mailu widać je jako tekst, nic się nie wykonuje.
+- [ ] **Bardzo długa wiadomość** (limit pola, limit rozmiaru żądania, 10 MB): jasna odmowa, bez błędu 500.
+- [ ] **Telefon**: `600100200`, `600 100 200`, `600-100-200`, `+48 600 100 200`, `0048…`, `48600100200`,
+      z nawiasami i niewidzialnymi znakami po wklejeniu z kontaktów; litery i za krótki → czytelny błąd.
+- [ ] **E-mail**: `ANNA@Example.COM` i spacje na brzegach przechodzą (zapisane małymi literami);
+      spacja w środku, dwa adresy, `\nBcc:` → odmowa.
+- [ ] **Liczba osób**: 0, ujemna, 999, ułamek (`2.5`), tekst, puste → odmowa w API i w bazie.
+- [ ] **Daty i godziny**: wczoraj, dziś po godzinach otwarcia, za rok, dzień zamknięty, blokada, zły format,
+      zmiana czasu (marzec/październik).
+- [ ] **Plik / zdjęcie** (jeśli formularz je przyjmuje): 10 GB i pusty plik, nie-obraz z rozszerzeniem `.jpg`,
+      HEIC z iPhone’a (konwersja albo jasny komunikat), limit liczby plików.
+- [ ] **Link z maila**: wejście z linku odwołanej rezerwacji, ten sam link otwarty dwa razy, link skrócony
+      albo z wielkimi literami, link wysłany komuś niezalogowanemu (działa tylko dla tej jednej rezerwacji).
+- [ ] **Konto / dane**: usunięcie gościa lub konta i założenie ponownie z tym samym telefonem lub mailem;
+      ujemny wiek lub data urodzenia w przyszłości (jeśli pole istnieje); adres z numerem mieszkania (`12/5`, `m. 3`).
+- [ ] **Obce dane**: żądanie z innego `origin`, cudzy `slug` w treści, cudzy identyfikator rezerwacji → odmowa.
+
 ## Output
 
 `test-plan.md`, the specs, `bugs.md`, and a summary: cases run, passed,

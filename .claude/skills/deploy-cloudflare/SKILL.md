@@ -56,6 +56,12 @@ Przejdź wszystkie punkty i pokaż użytkownikowi wynik, zanim poprosisz o zgod�
 8. **Próba na sucho:** `npx wrangler deploy --dry-run` z folderu klienta. Sprawdza konfigurację
    i pakowanie, niczego nie publikuje. Nie pokazuje, które pliki będą publiczne, od tego jest
    punkt 7.
+9. **Formularze (jeśli strona je ma):** przetestuj jak złośliwy użytkownik. Podwójne kliknięcie
+   „Wyślij” (przycisk blokuje się, wiadomość nie idzie dwa razy), `maxlength` na polach i limit
+   długości po stronie usługi, `<script>` i emoji w polach (w mailu wychodzą jako tekst), polskie
+   znaki i nazwisko z myślnikiem, telefon w formatach `600100200`, `600 100 200`, `+48…`, `0048…`,
+   wolne łącze (komunikat zamiast cichego „Dziękuję”), wyłączony JS. Pełna lista:
+   `.claude/skills/replica-test/SKILL.md`, sekcja „Test złośliwego użytkownika”.
 
 ## Domena
 

@@ -29,7 +29,38 @@ Najdroższy model myśli, tańsze wykonują. Model jest przypisany w pliku agent
 
 - Review robi zawsze inny model niż autor. Jeśli główna sesja sama pisała kod na Opusie, reviewera wywołaj z modelem `sonnet`.
 - Wygląd stron klientów projektuje główna sesja ze skillem `web-design`, nie `builder`. To nasz produkt i na nim nie oszczędzamy.
-- Subagentów uruchamiaj wtedy, gdy zadanie tego wymaga (lista wyżej, komendy niżej). Drobną poprawkę zrób od razu sam.
+
+### Kiedy zlecać subagentowi, a kiedy robić samemu
+
+Ten plik jest stałym poleceniem: **nie czekaj, aż użytkownik powie „daj to agentowi”**. Decyzję
+podejmujesz sam przy każdym zadaniu, według reguł niżej. Główna sesja (najdroższy model) myśli,
+rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plików, żeby znaleźć jedną rzecz.
+
+**Zlecaj (domyślnie w tle, `run_in_background`), gdy choć jedno pasuje:**
+- **Użytkownik chce dalej rozmawiać**, a zadanie potrwa dłużej niż kilka minut — rozmowa nie
+  może stać, bo coś się robi.
+- **Dużo czytania, mało wniosków:** research w sieci, przegląd wielu plików, audyt całego
+  folderu → `researcher`. Do głównej rozmowy wraca tylko podsumowanie.
+- **Jasny zakres i kryterium „gotowe”:** implementacja, testy, poprawki w kilku plikach według
+  ustaleń z rozmowy → `builder`. Mechaniczne (zmiana nazwy, ten sam dopisek w wielu plikach) →
+  `builder` z modelem `haiku`.
+- **Kilka niezależnych kawałków:** każdy osobny agent, wszystkie w jednym kroku, równolegle.
+- **Potrzebne świeże oko:** review gotowej pracy → `reviewer` (inny model niż autor).
+- **Duża decyzja, logowanie, płatności, dane osobowe** → najpierw `planner`, potem `builder`.
+
+**Rób sam, gdy:**
+- poprawka w 1–2 plikach albo coś, co zajmie krócej niż napisanie specyfikacji dla agenta,
+- zadanie mocno zależy od tego, co padło w rozmowie (agent startuje bez kontekstu),
+- wygląd stron klientów (`web-design`), rozmowa o pomysłach, decyzje biznesowe, odpowiedź na pytanie,
+- wszystko, co wychodzi na zewnątrz (publikacja, DNS, push, wiadomości) — to zawsze główna sesja, po zgodzie.
+
+**Jak zlecać:**
+- Specyfikacja samowystarczalna: cel, pliki, czego nie ruszać, jak sprawdzić, co zwrócić.
+  Agent nie widzi tej rozmowy.
+- Zawsze dopisz zasady z tego pliku, które go dotyczą (bez pusha, deployu, sekretów).
+- W tle zlecaj i rozmawiaj dalej; po powiadomieniu streść wynik zwykłym językiem
+  (co zrobione, co czeka na decyzję). Nie powtarzaj pracy agenta i nie zgaduj wyniku przed powiadomieniem.
+- Przy zleceniu powiedz jednym zdaniem, komu i dlaczego (np. „researcher w tle, bo to 20 stron do przeczytania”).
 
 ## Komendy
 

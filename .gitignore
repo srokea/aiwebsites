@@ -56,3 +56,12 @@ clients/kosmetyczki/active/atelier-piekna/brand/Identyfikacja wizualna Atelier P
 
 # GTA clipper: wzor ustawien bez sekretow musi byc w repo
 !gta-clipper/.env.example
+
+# Rolki z Instagrama: wideo, klatki, ciasteczka - tylko lokalnie (raporty w reels/raporty/ ida do repo)
+reels/_work/
+reels/secrets/
+reels/linki.txt
+reels/*.json
+
+# cache Pythona
+__pycache__/

@@ -80,6 +80,26 @@ Sprawdzenie: wklej adres strony w Rich Results Test (search.google.com/test/rich
 - Jedna wersja adresu: `www` i wersja bez `www` nie mogą obie pokazywać tej samej treści bez
   przekierowania albo `<link rel="canonical">`.
 
+## 4a. Odpowiedzi AI (Google AI Overview, ChatGPT, Gemini)
+
+Coraz więcej osób kończy na odpowiedzi AI nad wynikami. AI cytuje firmy, o których znajduje
+konkretne, spójne informacje — nie da się go „zmusić”, można mu dać powód.
+
+- **Sprawdź, co AI mówi teraz:** zapytaj Google (tryb AI / AI Overview) i ChatGPT o „<usługa>
+  <miasto>” i „najlepszy <usługa> w <miasto>”. Zapisz, kogo wymienia i dlaczego (opinie, strona,
+  artykuły). To też dobry argument w rozmowie z klientem.
+- **Konkretne odpowiedzi w treści strony**, pełnymi zdaniami: ile kosztuje, ile trwa, czy trzeba
+  się umawiać, dzielnice i miejscowości obsługiwane, parking, płatność kartą, dla kogo usługa.
+  Ogólniki („profesjonalnie i z pasją”) AI pomija.
+- **FAQ z prawdziwych pytań** klientów: od właściciela („o co ludzie pytają przez telefon?”),
+  z opinii i z Booksy. 4–8 pytań, krótkie odpowiedzi, bez zmyślania. Tylko gdy brief to obejmuje
+  albo klient się zgodzi — nie dodajemy sekcji na siłę.
+- **Usługi opisane słowami klienta**, nie samą nazwą z cennika („strzyżenie męskie z myciem,
+  ok. 40 min, 60 zł”). Osobne podstrony tylko przy wariancie z podstronami i gdy usług jest dużo.
+- **Opinie z treścią** wygrywają z gwiazdkami: AI streszcza, co ludzie piszą. Stąd produkt
+  „Opinie Google” i odpowiedzi właściciela (`review-replies`).
+- Wszystko spójne z wizytówką (pkt 1–2) — sprzeczne dane między stroną a wizytówką obniżają zaufanie AI tak samo jak Google.
+
 ## 5. Search Console (po każdym wdrożeniu nowej domeny)
 
 1. Dodaj usługę typu „Domena" w Google Search Console.

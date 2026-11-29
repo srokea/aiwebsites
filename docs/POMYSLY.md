@@ -13,6 +13,25 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
   Te serwisy banują konta za automaty, więc jeśli już, to na koncie zapasowym, nigdy na firmowym.
 - **Stan:** niezainstalowane. Do sprawdzenia, czy da się włączyć same publiczne źródła.
 
+## Mirroir MCP (Claude Code steruje iPhonem przez MacBooka)
+
+- **Co to:** [jfarcand/mirroir-mcp](https://github.com/jfarcand/mirroir-mcp), otwarte. Serwer MCP,
+  który przez iPhone Mirroring w macOS 15+ robi zrzuty ekranu telefonu, tapy, swipe'y i pisze.
+  Zwykły iPhone, bez jailbreaka i Xcode. Instalacja: `claude mcp add --transport stdio mirroir -- npx -y mirroir-mcp`
+  (pierwsze uruchomienie prosi o uprawnienia *Nagrywanie ekranu* i *Dostępność*). Źródło: rolka z 29.11
+  (`reels/raporty/2026-11-29-jarvis-i-testy.md`).
+- **Po co nam:** rzeczy, które są tylko w aplikacjach na telefon i nie mają API (Booksy Biz,
+  aplikacja Instagrama, wizytówka Google w apce), test stron klientów na prawdziwym Safari w iPhonie,
+  powtarzalne przeklikiwanie. Na GitHub nie jest potrzebne — tam Claude ma już `gh` w terminalu.
+- **Warunek:** działa tylko na MacBooku (Nikodem ma), nie na PC z Windowsem. Sesja Claude Code musi
+  chodzić na Macu.
+- **Jak bezpiecznie:** od razu zablokować w konfiguracji Wallet, bank, menedżer haseł, apki z kodami
+  2FA. Wszystko, co wychodzi na zewnątrz (publikacja, wiadomość, zmiana konta), dalej tylko po zgodzie
+  w rozmowie — tak samo jak `wrangler deploy` czy `git push`.
+- **Koszt:** każdy krok to zrzut ekranu dla modelu, więc drogo przy długich zadaniach. Szukać trybu
+  „nagraj raz, odtwarzaj bez modelu” (ich strona to obiecuje) do rzeczy powtarzalnych.
+- **Stan:** niezainstalowane. Pierwszy krok: instalacja na MacBooku i test na jednym prostym zadaniu.
+
 ## Umami (statystyki odwiedzin dla klientów)
 
 - **Co to:** statystyki bez cookies, na naszym serwerze.
