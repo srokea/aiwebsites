@@ -150,6 +150,36 @@ def upload(path: Path | str, meta: ClipMeta, *, privacy: str = "private", accoun
     return url
 
 
+def video_id_from_url(url: str) -> str:
+    """https://youtube.com/shorts/<id> albo ...watch?v=<id> -> <id>."""
+    m = re.search(r"(?:shorts/|v=|youtu\.be/)([A-Za-z0-9_-]{6,})", url)
+    if not m:
+        raise ValueError(f"Nie rozpoznaje adresu filmu YouTube: {url}")
+    return m.group(1)
+
+
+def update(video_id: str, meta: ClipMeta, *, privacy: str | None = None, account: str = "default") -> None:
+    """Zmienia tytul, opis i tagi juz wrzuconego filmu; opcjonalnie widocznosc."""
+    if privacy is not None and privacy not in PRIVACY:
+        raise ValueError(f"privacy musi byc jednym z {PRIVACY}, a jest {privacy!r}")
+    service = _service(account)
+    body = {
+        "id": video_id,
+        "snippet": {
+            "title": build_title(meta.title),
+            "description": build_description(meta),
+            "tags": [h.lstrip("#") for h in meta.hashtags if h.strip("# ")],
+            "categoryId": "20",
+        },
+    }
+    parts = "snippet"
+    if privacy is not None:
+        body["status"] = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}
+        parts = "snippet,status"
+    service.videos().update(part=parts, body=body).execute()
+    log.info("YouTube: zaktualizowano %s%s", video_id, f" (widocznosc: {privacy})" if privacy else "")
+
+
 def whoami(account: str = "default") -> str:
     """Loguje (w razie potrzeby otwiera przegladarke) i zwraca nazwe kanalu, na ktory pojda uploady."""
     response = _service(account).channels().list(part="snippet", mine=True).execute()

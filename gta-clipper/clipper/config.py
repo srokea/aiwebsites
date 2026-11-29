@@ -82,6 +82,12 @@ def streamers() -> dict[str, Streamer]:
     return out
 
 
+def default_channels() -> list[str]:
+    """Kanaly dla zdalnego `start` bez argumentow (klucz default_channels w streamers.yaml)."""
+    raw = yaml.safe_load((CONFIG_DIR / "streamers.yaml").read_text(encoding="utf-8")) or {}
+    return [str(c).lower() for c in (raw.get("default_channels") or ["lysium"])]
+
+
 def streamer(name: str) -> Streamer:
     """Zwraca profil streamera albo domyslny, gdy nie ma go w YAML."""
     return streamers().get(name.lower()) or Streamer(name=name.lower())

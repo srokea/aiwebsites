@@ -18,14 +18,50 @@ Wszystkie komendy z folderu projektu:
 | `vod <url> --top 5` | Robi klipy z 5 najsilniejszych momentów i wysyła je na telefon |
 | `live kanal1 kanal2` | Klipowanie na żywo (bez argumentów: kanały z `config/streamers.yaml`). Sam uruchamia w tle strażnika (jak `watch`); `--no-watch` to wyłącza |
 | `watch` | Strażnik w pierwszym planie do Ctrl+C: co 20 s pobiera decyzje z telefonu i dla zatwierdzonego klipu wysyła powiadomienie (folder, opis, komenda `posted`); co 5 min przypomina o niezgłoszonych linkach do kampanii (`--interval`, `--remind-every`) |
+| `remote` | Zdalne sterowanie z Maca/telefonu przez ntfy (start/stop/status/wyłącz), patrz niżej |
 | `decisions` | Jednorazowo pobiera decyzje OK / Odrzuć z telefonu; zatwierdzone klipy trafiają do `data/to_post/<id>/` (przy działającym `watch` zbędne) |
-| `publish <id>` | Wrzuca zatwierdzony klip na YouTube jako **prywatny**; `--public` publikuje |
+| `publish <id>` | Wrzuca zatwierdzony klip na YouTube jako **publiczny**; `--unlisted` niepubliczny, `--private` prywatny |
 | `posted <id> tiktok <url>` | Zapisuje post wrzucony ręcznie i przypomina o zgłoszeniu linku do kampanii |
 | `submitted <url>` | Oznacza link jako zgłoszony do kampanii |
 | `remind --notify` | Pokazuje posty z niezgłoszonym linkiem (termin: 30 minut od publikacji) |
 | `status` | Liczniki: kandydaci, klipy wg statusu, odsetek akceptacji, wyświetlenia, zarobek |
 
 Przydatne opcje `vod`: `--z 3` (próg skoku, domyślnie 3; niżej = więcej kandydatów), `--compare` (ile klipów widzów z Twitcha trafia detektor), `--no-send` (nie wysyłaj na telefon), `--force` (renderuj ponownie).
+
+## Sterowanie z Maca i telefonu
+
+Komputer z kliperem nasłuchuje komend na temacie ntfy `<NTFY_TOPIC>-cmd` (program `clipper remote`), a odpowiedzi wysyła na główny temat `<NTFY_TOPIC>`, czyli tam, gdzie przychodzą klipy. Bez SSH.
+
+**Wymagania.** Komputer musi być włączony i zalogowany (agent nie umie go włączyć). Autostart przy logowaniu włączasz raz na Windowsie: `powershell -ExecutionPolicy Bypass -File .\install_remote.ps1` (usunięcie: `-Uninstall`). Ręcznie: `clipper remote`.
+
+**Komendy** (wielkość liter bez znaczenia):
+
+| Komenda | Co robi |
+|---|---|
+| `start [kanały] [do HH:MM] [auto]` | Startuje sesję live. Bez kanałów: `default_channels` z `config/streamers.yaml` (teraz `lysium`). `do 03:00` zatrzymuje o tej porze (najbliższa taka godzina), `auto` dodaje `--auto-publish`. Gdy sesja już działa, odmawia |
+| `stop` | Zatrzymuje sesję (po 60 s kill, jeśli się zawiesi) |
+| `status` | Czy sesja działa, kanały, od kiedy, liczba klipów dziś i 3 ostatnie tytuły |
+| `wylacz` / `shutdown` | Zatrzymuje sesję i wyłącza komputer za 2 minuty |
+| `anuluj` / `cancel` | Przerywa zaplanowane wyłączenie |
+| `uspij` / `sleep` | Zatrzymuje sesję i usypia komputer (przy włączonej hibernacji Windows hibernuje) |
+
+Przykład: `start lysium deansocool do 03:00 auto`. Log sesji: `data/logs/live_<data>.out`.
+
+**Skrót na Macu (aplikacja Skróty / Shortcuts)**
+
+1. Otwórz Skróty, kliknij **+** (nowy skrót), nazwij go np. "Kliper".
+2. Dodaj akcję **Zapytaj o dane wejściowe** (Ask for Input), typ Tekst, pytanie "Komenda?". Pomiń ten krok, jeśli skrót ma robić jedną rzecz.
+3. Dodaj akcję **Pobierz zawartość z URL** (Get Contents of URL).
+4. URL: `https://ntfy.sh/<twój NTFY_TOPIC>-cmd`.
+5. Rozwiń **Pokaż więcej**: Metoda **POST**, Treść żądania **Plik** (albo Tekst), a w niej tekst komendy, np. `start lysium deansocool do 03:00 auto` albo wynik z kroku 2 (zmienna "Podany tekst").
+6. Ikona **i** w prawym panelu skrótu: zaznacz "Przypnij na pasku menu" i/lub "Dodaj do Docka". Osobny skrót na każdą stałą komendę (Start, Stop, Wyłącz) daje jedno kliknięcie.
+7. Ten sam skrót synchronizuje się przez iCloud i pojawia się w aplikacji Skróty na iPhonie (można go dodać do ekranu głównego).
+
+Wersja z terminala: `curl -d "status" https://ntfy.sh/<twój NTFY_TOPIC>-cmd`
+
+Odpowiedź ("Start: lysium, do 03:00...") przychodzi jako powiadomienie w aplikacji ntfy na głównym temacie.
+
+**Uwaga: kto zna temat, steruje komputerem.** `NTFY_TOPIC` musi zostać długi, losowy i tajny (nie wklejaj go do czatów ani repo). Jeśli wycieknie, zmień go w `.env` i w ntfy na telefonie. Komendy sprzed startu agenta są ignorowane, więc stare wiadomości nie odpalą się ponownie.
 
 ## Konfiguracja
 

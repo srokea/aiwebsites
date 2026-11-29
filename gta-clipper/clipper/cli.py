@@ -75,14 +75,66 @@ def cmd_vod(a: argparse.Namespace) -> int:
     return 0
 
 
+def _auto_publish(clip_id: int, min_score: int, max_per_day: int = 5) -> None:
+    """Tryb bez akceptacji czlowieka (na wyrazne zyczenie): publiczny upload na YouTube
+    klipow, ktore przeszly zasady kampanii i maja ocene modelu >= min_score."""
+    from . import approve, pipeline, tracker
+    from .publish import youtube
+
+    row = tracker.get_clip(clip_id)
+    if row is None or row["status"] not in ("rendered", "pending_approval"):
+        return                                        # zablokowany, odrzucony albo juz wrzucony
+    if (row.get("llm_score") or 0) < min_score:
+        log.info("Klip #%s: ocena %s < %s, bez auto-uploadu (czeka na Twoja decyzje)",
+                 clip_id, row.get("llm_score"), min_score)
+        return
+    conn = tracker.connect()
+    try:
+        done = conn.execute("SELECT COUNT(*) FROM posts WHERE platform = 'youtube' "
+                            "AND datetime(posted_at) >= datetime('now', '-24 hours')").fetchone()[0]
+    finally:
+        conn.close()
+    if done >= max_per_day:
+        log.info("Klip #%s: limit %s uploadow na dobe osiagniety, czeka na Twoja decyzje", clip_id, max_per_day)
+        return
+    tracker.set_clip_status(clip_id, "approved")
+    url = youtube.upload(row["path"], pipeline.meta_from_row(row), privacy="public")
+    tracker.add_post(clip_id, "youtube", "default", url)
+    log.info("Klip #%s wrzucony automatycznie: %s", clip_id, url)
+    try:
+        approve.notify(f"[{clip_id}] wrzucony na YouTube", f"{row['title']}\n{url}", priority=3)
+    except Exception:
+        log.warning("Nie udalo sie wyslac powiadomienia o uploadzie klipu #%s", clip_id, exc_info=True)
+
+
+def _break_as_interrupt() -> None:
+    """Zdalne `stop` wysyla CTRL_BREAK (Windows) albo SIGTERM; zamieniamy to na KeyboardInterrupt,
+    zeby LiveSession.run() posprzatalo (streamlink/ffmpeg) tak samo jak przy Ctrl+C."""
+    import signal
+    import threading
+
+    if threading.current_thread() is not threading.main_thread():
+        return
+
+    def _raise(signum, frame):
+        raise KeyboardInterrupt
+
+    for name in ("SIGBREAK", "SIGTERM"):
+        sig = getattr(signal, name, None)
+        if sig is not None:
+            signal.signal(sig, _raise)
+
+
 def cmd_live(a: argparse.Namespace) -> int:
     from . import pipeline
     from .sources import live
 
     def on_candidate(cand, path) -> None:
         try:
-            pipeline.process(cand, path, f"live:{cand.channel}:{datetime.now(timezone.utc):%Y%m%d}",
-                             send=not a.no_send)
+            clip_id = pipeline.process(cand, path, f"live:{cand.channel}:{datetime.now(timezone.utc):%Y%m%d}",
+                                       send=not a.no_send)
+            if clip_id and a.auto_publish:
+                _auto_publish(clip_id, a.min_score)
         except Exception:
             log.exception("Kandydat live %s nie przeszedl pipeline'u", cand.channel)
 
@@ -90,6 +142,7 @@ def cmd_live(a: argparse.Namespace) -> int:
     if not channels:
         log.error("Podaj kanaly albo wpisz je do config/streamers.yaml")
         return 2
+    _break_as_interrupt()
     watcher = None
     if not a.no_watch:
         from .watch import Watcher
@@ -122,6 +175,24 @@ def cmd_watch(a: argparse.Namespace) -> int:
     return 1 if watcher.config_error else 0
 
 
+def cmd_remote(a: argparse.Namespace) -> int:
+    """Zdalne sterowanie z Maca/telefonu przez ntfy (temat <NTFY_TOPIC>-cmd), do Ctrl+C."""
+    from . import approve
+    from .remote import RemoteAgent
+
+    agent = RemoteAgent()
+    try:
+        agent.run()
+    except approve.NtfyConfigError as e:
+        log.error("%s", e)
+        return 2
+    except KeyboardInterrupt:
+        print("Koniec.")
+    finally:
+        agent.close()
+    return 0
+
+
 def cmd_decisions(a: argparse.Namespace) -> int:
     from . import pipeline
 
@@ -146,11 +217,11 @@ def cmd_publish(a: argparse.Namespace) -> int:
         log.error("Klip #%s ma status '%s'. Publikuje tylko zatwierdzone (approved).",
                   a.clip_id, row["status"])
         return 2
-    privacy = "public" if a.public else ("unlisted" if a.unlisted else "private")
+    privacy = "private" if a.private else ("unlisted" if a.unlisted else "public")
     url = youtube.upload(row["path"], pipeline.meta_from_row(row), privacy=privacy, account=a.account)
     tracker.add_post(a.clip_id, "youtube", a.account, url)
     print(url)
-    if row.get("campaign") and a.public:
+    if row.get("campaign") and privacy == "public":
         approve.notify("Zglos link do kampanii (30 min)",
                        f"Klip #{a.clip_id} -> {row['campaign']}\n{url}", priority=4)
     return 0
@@ -238,6 +309,9 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("live", help="klipowanie na zywo")
     s.add_argument("channels", nargs="*")
     s.add_argument("--no-send", action="store_true")
+    s.add_argument("--auto-publish", action="store_true",
+                   help="od razu publiczny upload na YouTube (bez akceptacji) klipow z ocena >= --min-score")
+    s.add_argument("--min-score", type=int, default=7)
     s.add_argument("--no-watch", action="store_true",
                    help="nie uruchamiaj straznika decyzji i przypomnien w tle")
     s.set_defaults(fn=cmd_live)
@@ -248,12 +322,16 @@ def main(argv: list[str] | None = None) -> int:
                    help="co ile sekund sprawdzac niezgloszone linki")
     s.set_defaults(fn=cmd_watch)
 
+    s = sub.add_parser("remote", help="zdalne sterowanie (start/stop/status) przez ntfy")
+    s.set_defaults(fn=cmd_remote)
+
     s = sub.add_parser("decisions", help="pobierz decyzje z telefonu (ntfy)")
     s.set_defaults(fn=cmd_decisions)
 
     s = sub.add_parser("publish", help="upload zatwierdzonego klipu na YouTube")
     s.add_argument("clip_id", type=int)
-    s.add_argument("--public", action="store_true", help="domyslnie upload jest prywatny")
+    s.add_argument("--private", action="store_true", help="prywatny (domyslnie publiczny)")
+    s.add_argument("--public", action="store_true", help="(domyslne, zostawione dla zgodnosci)")
     s.add_argument("--unlisted", action="store_true", help="niepubliczny: widoczny tylko z linkiem")
     s.add_argument("--account", default="default")
     s.set_defaults(fn=cmd_publish)

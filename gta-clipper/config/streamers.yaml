@@ -18,6 +18,10 @@
 # facecam: null = renderer daje powiekszony srodek kadru na rozmytym tle (bezpieczne, gdy
 # kamerka skacze miedzy scenami albo stream jest IRL).
 
+# default_channels - kanaly, ktore startuje zdalna komenda `start` bez podanych kanalow
+#   (clipper remote, patrz README). Nie jest profilem streamera.
+default_channels: [lysium]
+
 streamers:
   przyklad:
     platform: twitch
@@ -147,3 +151,13 @@ streamers:
     campaign: null
     rp: false
     tags: []
+
+  # --- dodane 17.11.2026 na nocny test (bez kampanii, ogolny content GTA na kanal) ---
+  deansocool:              # NoPixel V, SWAT; kamerka nieustawiona -> pelny kadr na rozmytym tle
+    lang: en
+    rp: true
+  youney:                  # subathon, RP
+    lang: en
+    rp: true
+  formal:                  # GTA V, maraton napadow przed GTA VI
+    lang: en
