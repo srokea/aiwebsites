@@ -27,6 +27,7 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 - [ ] Testy SQL na produkcji (`booking_test.sql`, `features_test.sql`) i lista „Sprawdzenie po wdrożeniu” z README: rezerwacja testowa w PL/EN/DE/UK, zmiana terminu z maila, zapytanie o grupę, panel („Przyszli”, „Nie przyszedł”, blokady).
 - [ ] Opcjonalnie do pokazu: `demo_tlok.sql` w SQL Editor, sprzątanie `demo_tlok_usun.sql`
 - [ ] Cloudflare (Alticcio): WAF rate limiting na `/api/*` zamiast samego `/api/reserve`
+- [ ] **Odporność na „złośliwego użytkownika” (29.11): kod gotowy, czeka na commit i push.** Bez migracji SQL (baza już pilnowała zakresów, długości i duplikatów). Zmiany: `server/http.js` (czyszczenie imienia i tekstów), `server/reserve-handler.js`, `server/api.js` (limit 8 KB dla zapytań), `client/phone.js` (numer z `48…` i niewidzialne znaki z kopiowania). `build.sh` Alticcio kopiuje je przy buildzie, więc wystarczy push. Testy: `node --test rsaas/tests/*.test.mjs`.
 - [x] GitHub Actions → *RSaaS cron* → *Run workflow*: zielony przebieg (28.11)
 
 **Przegląd bezpieczeństwa (Sonnet, 28.11):** bez krytycznych. Poprawione: limit 5 zmian terminu na rezerwację, limit zapytań (3 na numer lub e-mail, 20/h na restaurację), mail do gościa nie cytuje jego wiadomości, usunięcie gościa kasuje też zakończone rezerwacje i zapytania, a zmiana terminu nie odtwarza profilu, cudzy numer nie podmienia danych stałego gościa, bezpiecznik czasu w `get_available_slots`, przypomnienia w paczkach po 10 równolegle, ponowienie nieudanego potwierdzenia z panelu, notatki o gościach nie idą mailem, logi bez treści błędów bazy. Zostało (kosmetyka):
@@ -102,6 +103,29 @@ Rozmowa z 28.11.
 - **Plan sali w panelu (realne, ok. 2–4 dni).** Stoliki dostają pozycję i kształt (`dining_tables`: x, y, kształt, obrót). Panel rysuje salę z góry w kolorach stanu: wolny, zarezerwowany, spóźnia się, są na miejscu. Klik w stolik pokazuje rezerwację, „+ Gość z ulicy” wybiera stolik na mapie, a w trybie edycji obsługa przeciąga stoliki. Na miejscu potrzebne: zdjęcie sali, szkic z wymiarami i numery stolików.
 - **Wybór stolika przez gościa na stronie:** dopiero po planie w panelu, jeśli klient chce. Wymaga dodatkowych reguł (np. „przy oknie” jako życzenie, nie gwarancja).
 - **Wirtualny spacer 360°:** osobno od rezerwacji. Panorama na stronie (np. Pannellum, darmowe) albo zdjęcia 360 w wizytówce Google. Klikalne stoliki w panoramie to dużo pracy przy małym zysku.
+
+## Pakiet premium „Powroty gości” (po domknięciu Alticcio)
+
+Pomysł z 29.11.2026, z rolki o automatyzacji dla restauracji (raport: `reels/raporty/2026-11-29-restauracja-qr-lojalnosc.md`). Płatny dodatek do abonamentu RSaaS, nie część podstawy. **Nie zaczynać przed domknięciem Alticcio i RODO z pkt 0** — zgody marketingowe dokładają osobną warstwę prawną.
+
+Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), źródła `?ref=` (QR na stole = `?ref=stolik`), `/api/cron` (przypomnienia, poranny mail).
+
+**Etap 1: mailem, prawie bez kosztów**
+- [ ] Zgoda marketingowa: osobny, **niezaznaczony** checkbox w widgecie i przy QR, rejestr zgód (kiedy, skąd, treść zgody), wypis jednym kliknięciem z każdego maila. Rabat nie może zależeć od zgody.
+- [ ] QR na stole → krótki formularz (imię, telefon/e-mail, zgoda; urodziny opcjonalnie) → kod na przystawkę ważny 14 dni, realizacja w panelu („Kod użyty”).
+- [ ] Prośba o opinię Google ~2 h po zakończonej wizycie (z historii wizyt). Spójne z produktem Opinie Google (`templates/automations/`) — nie dublować.
+- [ ] „Dawno Cię nie było”: X dni bez wizyty → mail z kodem (tylko gościom ze zgodą).
+- [ ] Urodziny: tydzień przed → zaproszenie (tylko ze zgodą i podaną datą).
+- [ ] Podsumowanie tygodnia w porannym mailu w poniedziałek: nowi goście, użyte kody, opinie.
+
+**Etap 2: gdy restauracja płaci za premium**
+- [ ] SMS przez polską bramkę (SMSAPI / SerwerSMS, ok. 0,10–0,20 zł/szt.), koszt SMS-ów przenoszony na restaurację.
+- [ ] „Jedno zdanie → oferta dnia”: właściciel pisze w panelu „za dużo skrzydełek, pusto w poniedziałek”, Claude robi treść, właściciel **zatwierdza** przed wysyłką do listy ze zgodą.
+- [ ] Poleć znajomego: kod dla obu osób.
+
+**Świadomie pomijamy:** agenta AI rezerwującego z odpowiedzi SMS (link do rezerwacji robi to samo bez AI) i AI odpowiadające o alergenach (ryzyko prawne i zdrowotne — tylko cytat z menu, reszta do obsługi).
+
+**Do ustalenia:** cena pakietu, kto pisze treści kampanii (my czy restauracja), umowa powierzenia obejmująca marketing.
 
 ## Czeka na klienta
 

@@ -17,10 +17,24 @@ export function reply(status, body) {
   });
 }
 
+// Znaki sterujące (poza \n i \t) i niewidzialne, np. z wklejonego tekstu wysłanego wprost do API.
+// \u0000 wywala zapis w Postgresie, a „osierocony” surrogate wywala JSON w PostgREST.
+const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g;
+
+function wellFormed(value) {
+  return typeof value.toWellFormed === 'function' ? value.toWellFormed() : value;
+}
+
+/** Imię w jednej linii: bez znaków sterujących i niewidzialnych, ciągi białych znaków → jedna spacja. */
+export function cleanName(value) {
+  if (typeof value !== 'string') return '';
+  return wellFormed(value).replace(CONTROL_RE, '').replace(/\s+/g, ' ').trim();
+}
+
 export function optionalText(value, max) {
   if (value === undefined || value === null) return { ok: true, value: null };
   if (typeof value !== 'string') return { ok: false };
-  const v = value.trim();
+  const v = wellFormed(value).replace(CONTROL_RE, '').trim();
   if (v.length > max) return { ok: false };
   return { ok: true, value: v || null };
 }

@@ -12,7 +12,7 @@
  */
 
 import { handleReserve, UNAVAILABLE } from './reserve-handler.js';
-import { reply, readJson, verifyTurnstile, callRpc, safeEqual, methodNotAllowed, optionalText, DATE_RE, TIME_RE, TOKEN_RE, UUID_RE, LANG_RE } from './http.js';
+import { reply, readJson, verifyTurnstile, callRpc, safeEqual, methodNotAllowed, optionalText, cleanName, DATE_RE, TIME_RE, TOKEN_RE, UUID_RE, LANG_RE } from './http.js';
 import { createMailer } from './mailer.js';
 import { confirmationEmail, reservationIcs, inquiryGuestEmail, inquiryRestaurantEmail, digestEmail } from './confirmation-email.js';
 import { normalizePhone } from '../client/phone.js';
@@ -96,7 +96,8 @@ export function parseInquiry(body) {
   if (typeof date !== 'string' || !DATE_RE.test(date)) return null;
   if (time !== undefined && time !== null && time !== '' && (typeof time !== 'string' || !TIME_RE.test(time))) return null;
   if (!Number.isInteger(party) || party < 1 || party > 500) return null;
-  if (typeof name !== 'string' || !name.trim() || name.trim().length > 80) return null;
+  const guestName = cleanName(name);
+  if (!guestName || guestName.length > 80) return null;
   const cleanPhone = normalizePhone(phone);
   const cleanEmail = normalizeEmail(email);
   if (!cleanPhone || !cleanEmail) return null;
@@ -105,14 +106,15 @@ export function parseInquiry(body) {
   if (lang !== undefined && (typeof lang !== 'string' || !LANG_RE.test(lang))) return null;
   if (typeof turnstileToken !== 'string' || turnstileToken.length < 10 || turnstileToken.length > 2048) return null;
   return {
-    requestId, kind, date, time: time || null, party, name: name.trim(), phone: cleanPhone, email: cleanEmail,
+    requestId, kind, date, time: time || null, party, name: guestName, phone: cleanPhone, email: cleanEmail,
     message: m.value, lang: lang ?? 'pl', turnstileToken,
   };
 }
 
 export async function handleInquiry({ request, env }, { mailer, brand }) {
   if (!baseEnvOk(env) || !env.TURNSTILE_SECRET_KEY) return reply(500, { ok: false, error: 'server' });
-  const { body, origin, error } = await readJson(request);
+  // Wiadomość do 1000 znaków + token Turnstile mogą razem przekroczyć 4 KB (polskie znaki i emoji to 2-4 bajty).
+  const { body, origin, error } = await readJson(request, 8192);
   if (error) return error;
   const input = parseInquiry(body);
   if (!input) return reply(400, { ok: false, error: 'invalid' });

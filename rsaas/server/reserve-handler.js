@@ -23,7 +23,7 @@
 import { normalizePhone } from '../client/phone.js';
 import { normalizeEmail } from '../client/email.js';
 import {
-  reply, readJson, verifyTurnstile, callRpc, optionalText, methodNotAllowed,
+  reply, readJson, verifyTurnstile, callRpc, optionalText, cleanName, methodNotAllowed,
   UUID_RE, DATE_RE, TIME_RE, TOKEN_RE, LANG_RE, REF_RE,
 } from './http.js';
 
@@ -47,9 +47,8 @@ export function parseInput(body) {
   if (typeof turnstileToken !== 'string' || turnstileToken.length < 10 || turnstileToken.length > 2048) return null;
   if (lang !== undefined && (typeof lang !== 'string' || !LANG_RE.test(lang))) return null;
 
-  if (typeof name !== 'string') return null;
-  const cleanName = name.trim();
-  if (!cleanName || cleanName.length > 80) return null;
+  const guestName = cleanName(name);
+  if (!guestName || guestName.length > 80) return null;
 
   const cleanPhone = normalizePhone(phone);
   if (!cleanPhone) return null;
@@ -65,7 +64,7 @@ export function parseInput(body) {
 
   return {
     requestId, date, time, party, duration,
-    name: cleanName, phone: cleanPhone, email: cleanEmail, comment: c.value,
+    name: guestName, phone: cleanPhone, email: cleanEmail, comment: c.value,
     lang: lang ?? 'pl', ref: cleanRef,
     turnstileToken,
   };
