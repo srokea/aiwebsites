@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Użyj RAZ, na sam koniec, gdy strona klienta jest już zbudowana i przeszła przez pętlę self-critique. Ocenia gotowy kod świeżym okiem, bez wiedzy o tym, jak powstawał. Sprawdza technikę: poprawność kodu, wydajność, dostępność, SEO, RODO — NIE ocenia estetyki. Nie używaj w trakcie budowy ani wielokrotnie na tym samym projekcie.
+description: "Użyj RAZ, na sam koniec, gdy strona klienta jest już zbudowana i przeszła przez pętlę self-critique. Ocenia gotowy kod świeżym okiem, bez wiedzy o tym, jak powstawał. Sprawdza technikę: poprawność kodu, wydajność, dostępność, SEO, RODO — NIE ocenia estetyki. Nie używaj w trakcie budowy ani wielokrotnie na tym samym projekcie."
 tools: Read, Bash, Glob, Grep
 model: opus
 ---

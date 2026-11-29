@@ -1,0 +1,51 @@
+# DSaaS: co godzinę budzi /api/cron każdego gabinetu — przypomnienia o wizycie, prośby o opinię,
+# przypomnienia o przeglądzie i podsumowanie miesiąca.
+#
+# Sam workflow niczego nie wysyła i nie widzi danych pacjentów: woła funkcję strony, a ta pobiera
+# z bazy tylko to, co akurat trzeba wysłać, i wysyła mail. Okna godzinowe pilnuje baza
+# (przypomnienia 9–21, opinie 9–20, przegląd 9–19, podsumowanie od settings.summary_hour; czas Europe/Warsaw),
+# więc opóźnienie GitHuba o kilkanaście minut niczego nie psuje.
+#
+# Wymagane w Settings → Secrets and variables → Actions:
+#   secret   DSAAS_CRON_SECRET   losowe ≥32 znaki; TO SAMO co zmienna CRON_SECRET w każdym projekcie Pages
+#   variable DSAAS_SITES         adresy stron oddzielone spacją, np. "https://perfect-smile.pages.dev"
+# Bez DSAAS_SITES albo sekretu workflow kończy się kodem 0 i nic nie robi.
+
+name: DSaaS cron
+
+on:
+  schedule:
+    - cron: '37 * * * *'   # co godzinę, 37 min po pełnej (pełne godziny GitHub ma najbardziej zatłoczone)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dsaas-cron
+  cancel-in-progress: false
+
+jobs:
+  cron:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Przypomnienia, opinie, przeglądy, podsumowanie
+        env:
+          SECRET: ${{ secrets.DSAAS_CRON_SECRET }}
+          SITES: ${{ vars.DSAAS_SITES }}
+        run: |
+          set -u
+          if [ -z "${SITES:-}" ] || [ -z "${SECRET:-}" ]; then
+            echo "Brak DSAAS_SITES albo DSAAS_CRON_SECRET — nic do zrobienia."; exit 0
+          fi
+          failed=0
+          for site in $SITES; do
+            case "$site" in https://*) ;; *) echo "Pomijam (nie https): $site"; continue ;; esac
+            # sekret przez plik nagłówków, żeby nie trafił do listy procesów ani logu
+            printf 'authorization: Bearer %s\n' "$SECRET" > /tmp/h
+            code=$(curl -sS -o /tmp/out -w '%{http_code}' --max-time 120 -X POST -H @/tmp/h "$site/api/cron" || echo 000)
+            echo "$site → HTTP $code: $(head -c 300 /tmp/out 2>/dev/null)"
+            [ "$code" = "200" ] || failed=1
+          done
+          rm -f /tmp/h
+          exit $failed

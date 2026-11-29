@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perfect Smile – stomatolog Bełchatów, dwa gabinety</title>
+  <meta name="description" content="Gabinet stomatologiczny Perfect Smile w Bełchatowie: ul. Nehrebeckiego 8 i ul. Budryka 2/1B. Stomatologia dorosłych i dzieci, ortodoncja, protetyka, chirurgia, periodontologia.">
+  <meta property="og:title" content="Perfect Smile – stomatolog w Bełchatowie">
+  <meta property="og:description" content="Dwa gabinety w Bełchatowie. Prośba o termin online, recepcja oddzwania.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <!-- TODO po domenie: og:url, og:image (zdjęcie gabinetu), canonical -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: '#FFFFFF',
+            surface: '#EFF8F7',
+            ink: '#15211F',
+            muted: '#4A5B58',
+            accent: '#0F6F66',
+            'accent-dark': '#0B5A53',
+            border: 'rgba(21,33,31,0.12)',
+          },
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['"Work Sans"', 'system-ui', 'sans-serif'],
+          },
+          maxWidth: { content: '68rem' },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 500; font-display: swap;
+      src: url('fonts/fraunces-latin-500.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 500; font-display: swap;
+      src: url('fonts/fraunces-latin-ext-500.woff2') format('woff2');
+      unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 500; font-display: swap;
+      src: url('fonts/fraunces-latin-500-italic.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 500; font-display: swap;
+      src: url('fonts/fraunces-latin-ext-500-italic.woff2') format('woff2');
+      unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 400 700; font-display: swap;
+      src: url('fonts/worksans-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 400 700; font-display: swap;
+      src: url('fonts/worksans-latin-ext.woff2') format('woff2');
+      unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+    body { background: #FFFFFF; color: #15211F; }
+    section[id] { scroll-margin-top: 78px; }
+    :focus-visible { outline: 2px solid #0F6F66; outline-offset: 3px; }
+
+    .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+    .scrollbar-none::-webkit-scrollbar { display: none; }
+    .navlink {
+      display: inline-flex; align-items: center; min-height: 36px; flex-shrink: 0;
+      padding: 0 .7rem; border-radius: 999px; white-space: nowrap;
+      font-size: .84rem; font-weight: 600; letter-spacing: -.01em; color: #4A5B58;
+      transition: background-color .15s, color .15s;
+    }
+    .navlink:hover { color: #15211F; }
+    .navlink.active { background: #15211F; color: #FFFFFF; }
+
+    .hours th, .hours td { padding: .55rem .75rem; text-align: left; font-weight: 400; }
+    .hours th { color: #4A5B58; }
+    .hours tr + tr th, .hours tr + tr td { border-top: 1px solid rgba(21,33,31,.08); }
+    .hours .slot { display: inline-block; width: 6.5rem; height: 1.1rem; border: 1px dashed rgba(21,33,31,.28); border-radius: 999px; vertical-align: middle; }
+    tr.today th, tr.today td { background: rgba(15,111,102,.10); color: #15211F; font-weight: 600; }
+    tr.today th { border-radius: 10px 0 0 10px; }
+    tr.today td { border-radius: 0 10px 10px 0; }
+    .today-badge {
+      display: inline-flex; align-items: center; margin-left: .5rem; padding: .1rem .5rem;
+      border-radius: 999px; background: #0F6F66; color: #FFFFFF;
+      font-size: .64rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; vertical-align: middle;
+    }
+    .map { filter: grayscale(.5) contrast(1.02); }
+
+    /* Formularz DSaaS (dsaas/client/request.js, klasy dr-*) */
+    .dr-form { display: grid; gap: 1.5rem; }
+    .dr-group, .dr-consents { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .dr-legend { padding: 0; margin-bottom: .6rem; font-weight: 600; font-size: .95rem; color: #15211F; }
+    .dr-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .dr-choice { position: relative; display: inline-flex; }
+    .dr-choice-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .dr-choice-text {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem;
+      border: 1px solid rgba(21,33,31,.18); border-radius: 999px; background: #FFFFFF;
+      font-size: .92rem; color: #15211F; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s;
+    }
+    .dr-choice-text:hover { border-color: #0F6F66; }
+    .dr-choice-input:checked + .dr-choice-text { background: #0F6F66; border-color: #0F6F66; color: #FFFFFF; font-weight: 600; }
+    .dr-choice-input:focus-visible + .dr-choice-text { outline: 2px solid #0F6F66; outline-offset: 2px; }
+    .dr-days .dr-choice-text { min-width: 3.4rem; justify-content: center; padding: 0 .6rem; }
+    .dr-field { display: grid; gap: .35rem; }
+    .dr-label { font-weight: 600; font-size: .95rem; }
+    .dr-input {
+      min-height: 48px; width: 100%; padding: 0 1rem; border: 1px solid rgba(21,33,31,.22); border-radius: .8rem;
+      background: #FFFFFF; font: inherit; color: #15211F;
+    }
+    .dr-input:focus { outline: 2px solid #0F6F66; outline-offset: 1px; border-color: #0F6F66; }
+    .dr-input[aria-invalid="true"] { border-color: #A3352A; }
+    .dr-hint { font-size: .85rem; color: #4A5B58; margin: 0; }
+    .dr-error { font-size: .85rem; color: #A3352A; margin: .2rem 0 0; }
+    .dr-error[hidden] { display: none; }
+    .dr-consents { display: grid; gap: .6rem; padding: 1rem; border-radius: 1rem; background: #EFF8F7; }
+    .dr-consents .dr-legend { float: left; width: 100%; margin-bottom: .2rem; }
+    .dr-consents .dr-legend + * { clear: both; }
+    .dr-consent { display: flex; gap: .7rem; align-items: flex-start; font-size: .92rem; line-height: 1.45; color: #15211F; cursor: pointer; }
+    .dr-consent-input { flex-shrink: 0; width: 20px; height: 20px; margin-top: .1rem; accent-color: #0F6F66; }
+    .dr-note, .dr-privacy { font-size: .85rem; color: #4A5B58; margin: 0; }
+    .dr-privacy a { color: #0F6F66; text-decoration: underline; text-underline-offset: 3px; }
+    .dr-submit {
+      display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 50px; padding: 0 1.8rem;
+      border: 0; border-radius: 999px; background: #0F6F66; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 1rem;
+      cursor: pointer; transition: background-color .15s; justify-self: start;
+    }
+    .dr-submit:hover { background: #0B5A53; }
+    .dr-submit[aria-disabled="true"] { opacity: .7; cursor: progress; }
+    .dr-spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #FFFFFF; border-radius: 50%; animation: dr-spin .8s linear infinite; }
+    @keyframes dr-spin { to { transform: rotate(360deg); } }
+    .dr-status { margin: 0; font-size: .92rem; color: #15211F; }
+    .dr-status:empty { display: none; }
+    .dr-status.is-alert { color: #A3352A; }
+    .dr-phone-link { color: #0F6F66; font-weight: 600; }
+    .dr-done { display: grid; gap: .6rem; padding: .5rem 0; }
+    .dr-done-title { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 1.6rem; margin: 0; }
+    .dr-done-text { margin: 0; color: #4A5B58; }
+    @media (max-width: 380px) { .dr-submit { width: 100%; } }
+  </style>
+
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "Dentist",
+      "name": "Perfect Smile – ul. Nehrebeckiego",
+      "telephone": "+48727535444",
+      "address": { "@type": "PostalAddress", "streetAddress": "ul. Lucjana Nehrebeckiego 8", "postalCode": "97-400", "addressLocality": "Bełchatów", "addressCountry": "PL" },
+      "hasMap": "https://www.google.com/maps/search/?api=1&query=Perfect+Smile+Nehrebeckiego+8+Be%C5%82chat%C3%B3w",
+      "medicalSpecialty": ["Dentistry", "Orthodontic", "Pediatric", "Periodontic", "Prosthodontic"]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Dentist",
+      "name": "Perfect Smile – ul. Budryka",
+      "telephone": "+48575535444",
+      "address": { "@type": "PostalAddress", "streetAddress": "ul. Budryka 2/1B", "postalCode": "97-400", "addressLocality": "Bełchatów", "addressCountry": "PL" },
+      "hasMap": "https://www.google.com/maps/search/?api=1&query=Perfect+Smile+Budryka+2+Be%C5%82chat%C3%B3w"
+    }
+  ]
+  </script>
+</head>
+
+<body class="font-sans antialiased">
+
+<a href="#termin" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">Przejdź do formularza</a>
+
+<header class="sticky top-0 z-40 border-b border-border bg-bg/90 backdrop-blur">
+  <div class="mx-auto flex max-w-content items-center gap-3 px-4 py-3 sm:gap-5 sm:px-7">
+    <a href="./" aria-label="Perfect Smile, strona główna" class="shrink-0 font-display text-[1.15rem] leading-none tracking-tight sm:text-[1.3rem]">
+      Perfect <em class="text-accent">Smile</em>
+    </a>
+
+    <nav aria-label="Sekcje strony" class="scrollbar-none flex min-w-0 flex-1 items-center gap-1 overflow-x-auto sm:justify-center sm:gap-2">
+      <a href="#leczenie" data-nav="leczenie" class="navlink">Leczenie</a>
+      <a href="#termin" data-nav="termin" class="navlink">Termin</a>
+      <a href="#opinie" data-nav="opinie" class="navlink">Opinie</a>
+      <a href="#kontakt" data-nav="kontakt" class="navlink">Kontakt</a>
+    </nav>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <a href="https://www.facebook.com/belchatowstomatologdentysta" target="_blank" rel="noopener" aria-label="Facebook"
+         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-ink text-bg transition-colors hover:bg-accent">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12"/></svg>
+      </a>
+      <a href="tel:+48727535444" aria-label="Zadzwoń: 727 535 444"
+         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-ink px-3 text-[.9rem] font-semibold tracking-tight text-bg transition-colors hover:bg-accent sm:px-5">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+        <span class="hidden whitespace-nowrap sm:inline">727 535 444</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO: typograficzne + dwie lokalizacje (brak zdjęć gabinetu) -->
+  <section class="border-b border-border">
+    <div class="mx-auto grid max-w-content gap-10 px-4 pb-14 pt-12 sm:px-7 md:grid-cols-[1.25fr_1fr] md:items-center md:gap-14 md:pb-20 md:pt-20">
+      <div>
+        <p class="mb-5 inline-flex items-center gap-2 text-[.92rem] text-muted">
+          <span class="text-accent" aria-hidden="true">★★★★★</span>
+          <span><span data-opinie="ocena">4,7</span> · <span data-opinie="liczba-slowo">217 opinii</span> w Google</span>
+        </p>
+        <h1 class="font-display text-[clamp(2.2rem,3.4vw+1.3rem,3.6rem)] leading-[1.08] tracking-tight">
+          Stomatologia dla dorosłych i <em class="text-accent">dzieci</em> w Bełchatowie
+        </h1>
+        <p class="mt-6 max-w-[34rem] text-[1.08rem] leading-relaxed text-muted">
+          Dwa gabinety: przy Nehrebeckiego i przy Budryka. Leczenie, ortodoncja, protetyka, chirurgia i periodontologia.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="#termin" class="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-full bg-accent px-6 text-[.98rem] font-semibold text-bg transition-colors hover:bg-accent-dark">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>
+            Poproś o termin
+          </a>
+          <a href="tel:+48727535444" class="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-full border border-border px-6 text-[.98rem] font-semibold text-ink transition-colors hover:bg-ink hover:text-bg">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+            Zadzwoń
+          </a>
+        </div>
+      </div>
+
+      <ul class="grid gap-3" aria-label="Gabinety">
+        <li class="rounded-2xl bg-surface p-5 sm:p-6">
+          <p class="font-display text-[1.4rem]">ul. Nehrebeckiego 8</p>
+          <p class="mt-1 text-[.92rem] text-muted">97-400 Bełchatów</p>
+          <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[.95rem]">
+            <a href="tel:+48727535444" class="inline-flex min-h-[44px] items-center gap-2 font-semibold hover:text-accent">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+              727 535 444
+            </a>
+            <span class="text-muted">4,7 ★ · 217 opinii</span>
+          </div>
+        </li>
+        <li class="rounded-2xl bg-surface p-5 sm:p-6">
+          <p class="font-display text-[1.4rem]">ul. Budryka 2/1B</p>
+          <p class="mt-1 text-[.92rem] text-muted">97-400 Bełchatów</p>
+          <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[.95rem]">
+            <a href="tel:+48575535444" class="inline-flex min-h-[44px] items-center gap-2 font-semibold hover:text-accent">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+              575 535 444
+            </a>
+            <span class="text-muted">4,6 ★ · 85 opinii</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- LECZENIE -->
+  <section id="leczenie" class="py-16 md:py-24">
+    <div class="mx-auto max-w-content px-4 sm:px-7">
+      <h2 class="font-display text-[clamp(1.75rem,2.5vw+1.1rem,2.6rem)] leading-tight tracking-tight">Zakres leczenia</h2>
+      <p class="mt-3 max-w-[40rem] text-muted">Koszt leczenia omawiamy na konsultacji, po obejrzeniu zębów.</p>
+
+      <dl class="mt-10 grid border-t border-border sm:grid-cols-2 sm:gap-x-12">
+        <div class="border-b border-border py-5">
+          <dt class="font-display text-[1.32rem]">Stomatologia zachowawcza</dt>
+          <dd class="mt-1.5 text-[.97rem] leading-relaxed text-muted">Leczenie próchnicy, leczenie kanałowe, przeglądy.</dd>
+        </div>
+        <div class="border-b border-border py-5">
+          <dt class="font-display text-[1.32rem]">Stomatologia dziecięca</dt>
+          <dd class="mt-1.5 text-[.97rem] leading-relaxed text-muted">Profilaktyka próchnicy, fluoryzacja i lakowanie zębów.</dd>
+        </div>
+        <div class="border-b border-border py-5">
+          <dt class="font-display text-[1.32rem]">Ortodoncja</dt>
+          <dd class="mt-1.5 text-[.97rem] leading-relaxed text-muted">Konsultacje ortodontyczne i aparaty ruchome dla dzieci i dorosłych.</dd>
+        </div>
+        <div class="border-b border-border py-5">
+          <dt class="font-display text-[1.32rem]">Protetyka</dt>
+          <dd class="mt-1.5 text-[.97rem] leading-relaxed text-muted">Korony, mosty, protezy i implanty.</dd>
+        </div>
+        <div class="border-b border-border py-5">
+          <dt class="font-display text-[1.32rem]">Chirurgia stomatologiczna</dt>
+          <dd class="mt-1.5 text-[.97rem] leading-relaxed text-muted">Zabiegi chirurgiczne w obrębie jamy ustnej.</dd>
+        </div>
+        <div class="border-b border-border py-5">
+          <dt class="font-display text-[1.32rem]">Periodontologia i higiena</dt>
+          <dd class="mt-1.5 text-[.97rem] leading-relaxed text-muted">Leczenie chorób dziąseł, usuwanie złogów, piaskowanie, wybielanie zębów.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- TERMIN: formularz DSaaS -->
+  <section id="termin" class="bg-surface py-16 md:py-24">
+    <div class="mx-auto grid max-w-content gap-10 px-4 sm:px-7 md:grid-cols-[1fr_1.4fr] md:gap-14">
+      <div>
+        <h2 class="font-display text-[clamp(1.75rem,2.5vw+1.1rem,2.6rem)] leading-tight tracking-tight">Prośba o termin</h2>
+        <p class="mt-4 text-muted">Wystarczy kilka pól. Recepcja oddzwoni i razem ustalimy dogodny termin.</p>
+        <ol class="mt-8 grid gap-5">
+          <li class="flex gap-4">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bg font-display text-accent" aria-hidden="true">1</span>
+            <p class="pt-1.5"><strong class="font-semibold">Prośba z formularza.</strong> <span class="text-muted">Gabinet, rodzaj wizyty i pasujące dni.</span></p>
+          </li>
+          <li class="flex gap-4">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bg font-display text-accent" aria-hidden="true">2</span>
+            <p class="pt-1.5"><strong class="font-semibold">Telefon z recepcji.</strong> <span class="text-muted">Ustalamy dzień i godzinę.</span></p>
+          </li>
+          <li class="flex gap-4">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bg font-display text-accent" aria-hidden="true">3</span>
+            <p class="pt-1.5"><strong class="font-semibold">Potwierdzenie e-mailem.</strong> <span class="text-muted">Z plikiem do kalendarza i przypomnieniem przed wizytą, gdy podano adres e-mail.</span></p>
+          </li>
+        </ol>
+        <p class="mt-8 text-[.95rem] text-muted">W nagłych przypadkach prosimy o telefon:
+          <a href="tel:+48727535444" class="whitespace-nowrap font-semibold text-ink underline decoration-border underline-offset-4 hover:text-accent">727 535 444</a> lub
+          <a href="tel:+48575535444" class="whitespace-nowrap font-semibold text-ink underline decoration-border underline-offset-4 hover:text-accent">575 535 444</a>.
+        </p>
+      </div>
+
+      <div class="rounded-2xl bg-bg p-5 sm:p-8">
+        <div id="request-app">
+          <noscript>
+            <p>Formularz wymaga JavaScriptu. Prosimy o telefon: <a href="tel:+48727535444">727 535 444</a> (ul. Nehrebeckiego) lub <a href="tel:+48575535444">575 535 444</a> (ul. Budryka).</p>
+          </noscript>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPINIE -->
+  <section id="opinie" class="py-16 md:py-24">
+    <div class="mx-auto max-w-content px-4 sm:px-7">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <h2 class="font-display text-[clamp(1.75rem,2.5vw+1.1rem,2.6rem)] leading-tight tracking-tight">Opinie pacjentów</h2>
+        <p class="text-muted"><span class="text-accent" aria-hidden="true">★</span> 4,7 przy Nehrebeckiego (217 opinii) · 4,6 przy Budryka (85 opinii), Google</p>
+      </div>
+
+      <div class="mt-10 grid gap-8 md:grid-cols-3">
+        <blockquote class="border-t-2 border-accent pt-5">
+          <p class="text-accent" aria-label="5 na 5">★★★★★</p>
+          <p class="mt-3 leading-relaxed">„Pani doktor sympatyczna, kompetentna, zawsze wszystko dokładnie tłumaczy, ma super podejście do dzieci.”</p>
+          <footer class="mt-4 text-[.9rem] text-muted">Jolanta, ZnanyLekarz</footer>
+        </blockquote>
+        <blockquote class="border-t-2 border-accent pt-5">
+          <p class="text-accent" aria-label="5 na 5">★★★★★</p>
+          <p class="mt-3 leading-relaxed">„Cudowna opieka nad pacjentem , szczegółowe wyjaśnienia, profesjonalizm polecam serdecznie .”</p>
+          <footer class="mt-4 text-[.9rem] text-muted">Karina, ZnanyLekarz</footer>
+        </blockquote>
+        <blockquote class="border-t-2 border-accent pt-5">
+          <p class="text-accent" aria-label="5 na 5">★★★★★</p>
+          <p class="mt-3 leading-relaxed">„Wizyta w bardzo przyjemniej atmosferze, podejście do pacjenta na wysokim poziomie pani doktor wspaniałą kobieta i bardzo profesjonalna.”</p>
+          <footer class="mt-4 text-[.9rem] text-muted">Katarzyna, ZnanyLekarz</footer>
+        </blockquote>
+      </div>
+      <!-- TODO: CTA „Zostaw opinię” → /opinia/ (wybór lokalizacji), gdy będą linki do wystawiania opinii z obu wizytówek -->
+    </div>
+  </section>
+
+  <!-- KONTAKT -->
+  <section id="kontakt" class="border-t border-border pt-16 md:pt-24">
+    <div class="mx-auto max-w-content px-4 sm:px-7">
+      <h2 class="font-display text-[clamp(1.75rem,2.5vw+1.1rem,2.6rem)] leading-tight tracking-tight">Gabinety i godziny</h2>
+
+      <div class="mt-10 grid gap-12 md:grid-cols-2">
+        <div>
+          <h3 class="font-display text-[1.6rem]">ul. Nehrebeckiego 8</h3>
+          <p class="mt-1 text-muted">97-400 Bełchatów</p>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <a href="tel:+48727535444" class="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full bg-ink px-5 text-[.9rem] font-semibold text-bg transition-colors hover:bg-accent">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+              727 535 444
+            </a>
+            <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Lucjana+Nehrebeckiego+8%2C+97-400+Be%C5%82chat%C3%B3w" target="_blank" rel="noopener"
+               class="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border border-border px-5 text-[.9rem] font-semibold text-ink transition-colors hover:bg-ink hover:text-bg">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7m0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5"/></svg>
+              Wyznacz trasę
+            </a>
+          </div>
+          <table class="hours mt-6 w-full max-w-[24rem] text-[.95rem]" aria-label="Godziny otwarcia, ul. Nehrebeckiego 8">
+            <tbody>
+              <tr data-day="0"><th scope="row">Poniedziałek</th><td><span class="slot"></span></td></tr>
+              <tr data-day="1"><th scope="row">Wtorek</th><td><span class="slot"></span></td></tr>
+              <tr data-day="2"><th scope="row">Środa</th><td><span class="slot"></span></td></tr>
+              <tr data-day="3"><th scope="row">Czwartek</th><td><span class="slot"></span></td></tr>
+              <tr data-day="4"><th scope="row">Piątek</th><td><span class="slot"></span></td></tr>
+              <tr data-day="5"><th scope="row">Sobota</th><td><span class="slot"></span></td></tr>
+              <tr data-day="6"><th scope="row">Niedziela</th><td>Zamknięte</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <h3 class="font-display text-[1.6rem]">ul. Budryka 2/1B</h3>
+          <p class="mt-1 text-muted">97-400 Bełchatów</p>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <a href="tel:+48575535444" class="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full bg-ink px-5 text-[.9rem] font-semibold text-bg transition-colors hover:bg-accent">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+              575 535 444
+            </a>
+            <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Budryka+2%2C+97-400+Be%C5%82chat%C3%B3w" target="_blank" rel="noopener"
+               class="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border border-border px-5 text-[.9rem] font-semibold text-ink transition-colors hover:bg-ink hover:text-bg">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7m0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5"/></svg>
+              Wyznacz trasę
+            </a>
+          </div>
+          <table class="hours mt-6 w-full max-w-[24rem] text-[.95rem]" aria-label="Godziny otwarcia, ul. Budryka 2/1B">
+            <tbody>
+              <tr data-day="0"><th scope="row">Poniedziałek</th><td><span class="slot"></span></td></tr>
+              <tr data-day="1"><th scope="row">Wtorek</th><td><span class="slot"></span></td></tr>
+              <tr data-day="2"><th scope="row">Środa</th><td><span class="slot"></span></td></tr>
+              <tr data-day="3"><th scope="row">Czwartek</th><td><span class="slot"></span></td></tr>
+              <tr data-day="4"><th scope="row">Piątek</th><td><span class="slot"></span></td></tr>
+              <tr data-day="5"><th scope="row">Sobota</th><td><span class="slot"></span></td></tr>
+              <tr data-day="6"><th scope="row">Niedziela</th><td>Zamknięte</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-16 grid w-full md:grid-cols-2">
+      <iframe src="https://www.google.com/maps?q=Lucjana+Nehrebeckiego+8,+97-400+Be%C5%82chat%C3%B3w&amp;z=16&amp;output=embed" title="Mapa dojazdu do gabinetu przy ul. Nehrebeckiego 8"
+              loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="map block h-[300px] w-full border-0 sm:h-[380px]"></iframe>
+      <iframe src="https://www.google.com/maps?q=Budryka+2,+97-400+Be%C5%82chat%C3%B3w&amp;z=16&amp;output=embed" title="Mapa dojazdu do gabinetu przy ul. Budryka 2/1B"
+              loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="map block h-[300px] w-full border-0 sm:h-[380px]"></iframe>
+    </div>
+  </section>
+</main>
+
+<footer class="bg-ink text-[.9rem] text-bg/80">
+  <div class="mx-auto flex max-w-content flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-7">
+    <p><span class="font-display text-bg">Perfect Smile</span> · gabinety stomatologiczne, Bełchatów</p>
+    <p class="flex flex-wrap gap-5">
+      <a href="privacy.html" class="hover:text-bg">Polityka prywatności</a>
+      <a href="panel/" class="hover:text-bg">Panel gabinetu</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  if (!('IntersectionObserver' in window)) return;
+  var links = {};
+  document.querySelectorAll('.navlink[data-nav]').forEach(function (a) { links[a.dataset.nav] = a; });
+  var current = null;
+  var nav = document.querySelector('nav[aria-label="Sekcje strony"]');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function centerInNav(link) {
+    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
+    var navRect = nav.getBoundingClientRect();
+    var linkRect = link.getBoundingClientRect();
+    var delta = (linkRect.left + linkRect.width / 2) - (navRect.left + navRect.width / 2);
+    nav.scrollBy({ left: delta, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      if (current) current.classList.remove('active');
+      current = links[entry.target.id] || null;
+      if (current) { current.classList.add('active'); centerInNav(current); }
+    });
+  }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+  Object.keys(links).forEach(function (id) {
+    var section = document.getElementById(id);
+    if (section) observer.observe(section);
+  });
+})();
+
+(function () {
+  var todayIdx = (new Date().getDay() + 6) % 7;
+  document.querySelectorAll('.hours tr[data-day="' + todayIdx + '"]').forEach(function (row) {
+    row.classList.add('today');
+    var th = row.querySelector('th');
+    if (th) {
+      var badge = document.createElement('span');
+      badge.className = 'today-badge';
+      badge.textContent = 'dziś';
+      th.appendChild(badge);
+    }
+  });
+})();
+</script>
+
+<!-- Formularz DSaaS (dsaas/client/request.js, kopiowany przez build.sh do js/dsaas/) -->
+<script type="module">
+  import { TURNSTILE_SITE_KEY, LOCATIONS, REVIEW_CONSENT } from './js/config.js';
+  import { mountRequest } from './js/dsaas/client/request.js';
+  const el = document.getElementById('request-app');
+  if (el) mountRequest(el, { config: { TURNSTILE_SITE_KEY, LOCATIONS, REVIEW_CONSENT }, privacyUrl: 'privacy.html' });
+</script>
+</body>
+</html>

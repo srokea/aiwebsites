@@ -1,0 +1,6 @@
+.wrangler/
+.dev.vars
+haslo.txt
+# wynik build.sh i kopia rsaas/ + dsaas/ robiona przez build.sh dla functions/
+.dsaas/
+dist/

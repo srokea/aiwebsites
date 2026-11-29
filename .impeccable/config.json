@@ -18,6 +18,24 @@
         "value": "inter",
         "createdAt": "2026-11-07T11:39:57.369Z",
         "reason": "claude: Inter to istniejacy kroj appki Cold Call Tracker sprzed redesignu; operate.md dopuszcza znajomy sans w narzedziach"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "dsaas/server/emails.js"
+        ],
+        "createdAt": "2026-11-29T13:48:23.389Z",
+        "reason": "agent decision: e-mail HTML needs web-safe font stacks (Arial,Helvetica), copied from rsaas/server/confirmation-email.js; mail clients don't load web fonts"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "clients/stomatolodzy/active/perfect-smile/index.html"
+        ],
+        "createdAt": "2026-11-29T13:50:13.335Z",
+        "reason": "agent decision: scale is h1 clamp(2.2-3.6rem) / h2 clamp(1.75-2.6rem) / h3 1.6rem / dt 1.32rem / body 1rem; sizes are Tailwind CDN arbitrary values + clamp, which the static detector can't resolve"
       }
     ]
   }
