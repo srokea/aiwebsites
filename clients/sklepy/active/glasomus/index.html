@@ -204,9 +204,9 @@
       <div class="contact-block">
         <h3 data-i18n="contact_write"></h3>
         <form class="contact-form" onsubmit="return false;">
-          <input type="text" data-i18n-placeholder="form_name" />
-          <input type="email" data-i18n-placeholder="form_email" />
-          <textarea data-i18n-placeholder="form_msg" rows="4"></textarea>
+          <input type="text" maxlength="80" autocomplete="name" data-i18n-placeholder="form_name" />
+          <input type="email" maxlength="254" autocomplete="email" inputmode="email" data-i18n-placeholder="form_email" />
+          <textarea maxlength="2000" data-i18n-placeholder="form_msg" rows="4"></textarea>
           <button type="submit" class="btn-primary" data-i18n="form_send"></button>
         </form>
       </div>

@@ -119,13 +119,13 @@
           <div class="form__row">
             <div class="field">
               <label for="imie">Imię</label>
-              <input class="input" id="imie" name="imie" type="text" autocomplete="given-name"
+              <input class="input" id="imie" name="imie" type="text" autocomplete="given-name" maxlength="80"
                      aria-describedby="imieError">
               <span class="field__error" id="imieError" aria-live="polite"></span>
             </div>
             <div class="field">
               <label for="kontakt">Telefon lub e-mail</label>
-              <input class="input" id="kontakt" name="kontakt" type="text" autocomplete="tel"
+              <input class="input" id="kontakt" name="kontakt" type="text" autocomplete="tel" maxlength="100"
                      aria-describedby="kontaktError">
               <span class="field__error" id="kontaktError" aria-live="polite"></span>
             </div>
@@ -152,7 +152,7 @@
 
           <div class="field">
             <label for="opis">Kilka słów o sesji</label>
-            <textarea class="input" id="opis" name="opis"
+            <textarea class="input" id="opis" name="opis" maxlength="2000"
                       placeholder="Np. który tydzień ciąży, ile osób, studio czy dojazd."></textarea>
             <span class="field__error"></span>
           </div>
