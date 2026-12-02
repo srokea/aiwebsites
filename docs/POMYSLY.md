@@ -15,6 +15,11 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 
 ## Mirroir MCP (Claude Code steruje iPhonem przez MacBooka)
 
+<!-- ODNOGA JARVISA: to ma być boczny skill Jarvisa („side Jarvis skill”), nie osobne narzędzie agencji.
+     Przy budowie Jarvisa dodać jako jego moduł łączący MacBooka z iPhonem (przez MCP).
+     Pokrewny moduł Jarvisa na Macu: CallJarvis (nagrywanie cold calli → brief → Przypomnienia/Kontakty/ntfy). -->
+
+- **Odnoga Jarvisa:** docelowo boczny skill Jarvisa (łącznik MacBook ↔ iPhone), dodać przy jego budowie.
 - **Co to:** [jfarcand/mirroir-mcp](https://github.com/jfarcand/mirroir-mcp), otwarte. Serwer MCP,
   który przez iPhone Mirroring w macOS 15+ robi zrzuty ekranu telefonu, tapy, swipe'y i pisze.
   Zwykły iPhone, bez jailbreaka i Xcode. Instalacja: `claude mcp add --transport stdio mirroir -- npx -y mirroir-mcp`

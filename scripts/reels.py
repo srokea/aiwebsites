@@ -235,7 +235,7 @@ def ocr(imgs: list[Path]) -> str:
     seen, out = set(), []
     for i, p in enumerate(imgs, 1):
         res, _ = _OCR(str(p))
-        lines = [t for _, t, conf in (res or []) if conf > 0.6 and len(t.strip()) > 2]
+        lines = [t for _, t, conf in (res or []) if float(conf) > 0.6 and len(t.strip()) > 2]
         new = [t for t in lines if t.lower() not in seen]
         seen.update(t.lower() for t in new)
         if new:
