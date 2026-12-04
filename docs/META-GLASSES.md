@@ -42,6 +42,23 @@ szkła standardowo fotochromowe. Bateria realnie 3–4 h.
 
 Wybór: **Meta Ray-Ban Display**, bez szkieł korekcyjnych. Gen 3 (PL, 1899 zł) to plan B.
 
+## Alternatywy z kamerą i ekranem (porównanie 4.12.2026)
+
+Budowa samemu odpada: okulary wyglądające normalnie wymagają miniaturowej elektroniki i optyki w szkle.
+
+| Model | Waga | Ekran | Korekcja | Własna aplikacja | Cena UE |
+|---|---|---|---|---|---|
+| Meta Ray-Ban Display | ~69 g | mono, prawe oko | ±4 (fabrycznie) | DAT SDK (iOS/Android) | 899 € (DE) |
+| **Rokid Glasses** | ~49 g | mono zielony | wkładki magnetyczne, zakres niepotwierdzony | SDK CXR, telefon z Androidem, iOS brak | 649–699 € |
+| Brilliant Labs Frame | 39 g | mikro-OLED, mono | niepotwierdzona | najbardziej otwarte SDK (Python/Flutter/JS) | ~350 $, status 2026 niejasny |
+| RayNeo X3 Pro | 76 g | kolor | dopłata, zakres nieznany | brak potwierdzonego SDK | ~1500 € |
+| INMO Air 3 | ciężkie | OLED 1080p | brak danych | brak danych | 900–1100 $ |
+
+- **Rokid** — najbliżej „zwykłych okularów” z kamerą i ekranem, społeczność już robi aplikacje
+  (zdjęcie → AI → ekran): https://github.com/Anezium/awesome-rokid. Do sprawdzenia: czy wkładka obejmie −6,5
+  na jednym oku (wkładka to zwykłe szkło optyka, więc szansa jest) i czy SDK wymaga Androida.
+- Dla żadnego modelu nie potwierdzono różnych mocy na każde oko w zakresie −6,5.
+
 ## Źródła
 
 - SDK: https://developers.meta.com/wearables/faq/ · https://wearables.developer.meta.com/docs/develop/dat/display-overview/
