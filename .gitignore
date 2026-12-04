@@ -65,3 +65,6 @@ reels/*.json
 
 # cache Pythona
 __pycache__/
+
+# prywatne hasła (nigdy do repo)
+.envclaudepsw

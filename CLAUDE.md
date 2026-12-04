@@ -47,6 +47,9 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 - **Kilka niezależnych kawałków:** każdy osobny agent, wszystkie w jednym kroku, równolegle.
 - **Potrzebne świeże oko:** review gotowej pracy → `reviewer` (inny model niż autor).
 - **Duża decyzja, logowanie, płatności, dane osobowe** → najpierw `planner`, potem `builder`.
+- **Duże zadanie** (3+ niezależne części albo logowanie/płatności/dane osobowe i ponad godzina
+  pracy) → uruchom `/orchestrate` sam, bez czekania na komendę. Plan i tak przychodzi do akceptacji
+  (krok 3), więc nic nie rusza bez „tak”. Nie dla stron-wizytówek, poprawek w 1–3 plikach ani researchu.
 
 **Rób sam, gdy:**
 - poprawka w 1–2 plikach albo coś, co zajmie krócej niż napisanie specyfikacji dla agenta,

@@ -25,6 +25,17 @@ Stan na 14.11.2026. Szczegóły i dokładne kroki: `docs/KROK-PO-KROKU.md`.
 - [ ] RSaaS ma własną listę: `rsaas/TODO.md`. Pierwszy punkt to rezerwacje telefoniczne w panelu. Alticcio czeka na listę stolików i domenę od klienta.
 - [ ] Puste linki na stronach Filiżanki i Szkatulskiego (potrzebne adresy od klientów)
 
+## Okulary Meta + Claude (Nikodem, raport: `docs/META-GLASSES.md`)
+
+- [x] Konto w Wearables Developer Center + weryfikacja tożsamości (4.12.2026)
+- [ ] Dokończyć instalację aplikacji Meta AI na telefonie i zalogować się (np. przez Facebooka)
+- [ ] Sprawdzić mail konta Meta (Centrum kont → Dane osobowe → Dane kontaktowe) i połączyć go w Developer Center: Team → Members → „Połącz konto…” → Get link → otworzyć na telefonie
+- [ ] W Meta AI: Settings → App Info → 5× w numer wersji → czy jest Developer Mode (bez okularów może się nie pojawić)
+- [ ] Z Claude'em: sprawdzić w dokumentacji, czy Web Apps na Display mają dostęp do kamery i przycisku (`sprawdź Web Apps Meta Display`)
+- [ ] Zapisać się na pokaz Meta Ray-Ban Display w DE (meta.com/de); na pokazie: czy ekran jest ostry bez okularów, zapytać o działanie w PL i gwarancję
+- [ ] Jeśli ekran nieostry: soczewka kontaktowa na prawe oko (optometrysta) albo plan B — Ray-Ban Meta Gen 3 z PL
+- [ ] Po zakupie: z Claude'em aplikacja „klik → zdjęcie → tryb → odpowiedź” (moduł Jarvisa, `docs/POMYSLY.md`)
+
 ## Decyzje odłożone
 
 - Hasło do serwera: zostaje bez zmian, mimo że było wklejone w rozmowie z Claude'em. Decyzja Sylwestra z 14.11.2026.

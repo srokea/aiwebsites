@@ -1,12 +1,15 @@
 ---
 name: reels-to-skills
-description: Przegląda zapisane rolki z Instagrama (opis, transkrypcja, klatki) i robi raport, co z nich nadaje się na skill albo poprawkę w agencji. Użyj przy prośbach typu „przejrzyj moje zapisane rolki", „kolekcja na Instagramie", „co z tych rolek warto wziąć", „zamień rolkę w skill", oraz gdy użytkownik wrzuca eksport z Instagrama (saved_collections.json) albo listę linków do rolek.
+description: Przegląda zapisane rolki z Instagrama (opis, transkrypcja, klatki) i ocenia, czy to, co pokazują, naprawdę działa albo ma szansę działać, i co z tego da się wziąć dla siebie. Użyj przy prośbach typu „przejrzyj moje zapisane rolki", „kolekcja na Instagramie", „co z tych rolek warto wziąć", „zamień rolkę w skill", oraz gdy użytkownik wrzuca eksport z Instagrama (saved_collections.json) albo listę linków do rolek.
 ---
 
 # Rolki → skille
 
-Cel: z zapisanych rolek wyciągnąć to, co da się zamienić w skill, komendę, szablon albo
-poprawkę w istniejącym pliku agencji. Większość rolek to motywacja albo reklama i odpada.
+Cel: ocenić, czy to, co pokazuje rolka, **naprawdę działa albo ma szansę działać** — niezależnie
+od tematu i od tego, czy pasuje do agencji. Rolki dotyczą dowolnych rzeczy (narzędzia AI, sprzęt,
+workflow, biznes), a użytkownik chce wiedzieć: prawda czy pokazówka, i jak to odpalić samemu.
+Przydatność dla agencji to tylko dodatkowa uwaga, nie kryterium oceny. Większość rolek to
+motywacja albo reklama i odpada.
 
 Zasada kosztów: cała mechanika dzieje się lokalnie w `scripts/reels.py` (yt-dlp, whisper
 na GPU, ffmpeg, OCR). Ty czytasz tylko gotowe pakiety. Nie oglądasz wideo przez
@@ -43,20 +46,24 @@ Czytaj `digest.md` partiami po ~10 (jednym wywołaniem `cat` kilku plików). Dla
   ustawienia, układ strony, diagram). Mówiąca głowa = nie.
 
 - **werdykt: HIT / ŚRODEK / KIT** — obowiązkowy przy każdej rolce. Pytanie brzmi: czy to
-  pokazówka, czy da się to naprawdę zbudować i sprzedać u nas? Sprawdź:
+  działa / ma szansę działać, czy to pokazówka? (Nie: „czy pasuje do agencji”.) Sprawdź:
   - **co jest na ekranie:** nagranie prawdziwego narzędzia (edytor, kod, działający
     workflow) czy animowana makieta / grafika? Makieta nie dyskwalifikuje, ale niczego nie dowodzi.
   - **czy każdy klocek ma nazwę:** jeśli umiesz wskazać narzędzie/API do każdego kroku, da się
     to zbudować. Kroki typu „AI to ogarnia” bez mechanizmu = magia, zaznacz je.
   - **liczby bez dowodu** („sprzedaliśmy za 2000 $”, „+40% rezerwacji”) to reklama, nie argument.
   - **CTA** („DM us”, kurs, „link w bio”) — rolka jest reklamą twórcy; treść i tak może być dobra.
-  - **w Polsce:** koszt (SMS, API, abonamenty), RODO i zgody marketingowe, czy mała firma to obsłuży.
+  - **koszt i wymagania:** płatne API/abonamenty, klucze, sprzęt — czy zwykła osoba to odpali.
+    Przy rzeczach dla firm w Polsce dodatkowo RODO i zgody marketingowe.
   - **„skomentuj X, wyślę link”:** jeśli użytkownik wklei odpowiedź z DM, to dodatkowe źródło
     (zwykle link do repo + sprzedaż kursu). Nazwę narzędzia sprawdź w sieci (repo, wymagania,
     system: Mac/Windows) zamiast klikać w linki-przekierowania twórcy.
-  - **czy działa u nas:** użytkownik pracuje na Windowsie z RTX 3060 — narzędzie tylko na
-    macOS/iOS to dziś KIT dla nas, nawet jeśli samo w sobie jest dobre.
-  - **co już mamy** w repo (skille, `templates/automations/`, RSaaS) — część rolki bywa gotowa.
+  - **czy odpalimy to sami:** sprawdź system i sprzęt (`uname`), wymagania narzędzia
+    (macOS/Windows/GPU). Ograniczenie platformy obniża ocenę „u nas”, ale nie zmienia oceny,
+    czy rzecz w ogóle działa — zapisz oba.
+  - **gdy niepewne, sprawdź źródło:** repo z rolki (gwiazdki, data ostatniego commita, issues,
+    README — czy robi to, co obiecuje rolka). Przy kilku rolkach zleć to `researcher`owi w tle.
+  - **przydatność dla agencji** (skille, `templates/automations/`, RSaaS) — tylko dopisek, jeśli jest.
   Werdykt to jedno zdanie + lista: co realne, co przesadzone, czego brakuje.
 
 `NIE` dostaje rolka bez konkretu: ogólniki, „5 tipów” bez treści, reklama kursu, sama motywacja.
@@ -78,24 +85,20 @@ w kolejności plików. Potem `python scripts/reels.py mark-reviewed <id> ...`.
 ```
 # Rolki: <kolekcja> (<data>, N przejrzanych)
 
-## Kandydaci na skille (najlepsze na górze)
-### 1. <nazwa robocza skilla>
+## Działa / ma szansę działać (najlepsze na górze)
+### 1. <co to jest>
 - źródło: <link>, <autor>
-- werdykt: HIT / ŚRODEK / KIT — jedno zdanie (pokazówka czy realne)
-- co robi: ...
-- gdzie u nas: nowy skill / dopisać do `.claude/skills/<x>` / komenda / szablon
-- szkic: 3–6 punktów, co skill miałby zawierać
+- werdykt: HIT / ŚRODEK / KIT — jedno zdanie (działa czy pokazówka)
+- co realne / co przesadzone / czego brakuje
+- jak odpalić samemu: narzędzie, wymagania, koszt, kroki (2–5 punktów)
+- u nas: czy pójdzie na naszym sprzęcie; ewentualnie dopisek, czy przyda się agencji
 - pewność: wysoka/średnia (czy treść rolki wystarcza, czy trzeba doczytać źródło)
-
-## Warte uwagi, ale nie na skill
-- <link> — jedno zdanie
 
 ## Odrzucone
 <liczba> rolek, jedna linia na rolkę: id — powód
 ```
 
-Podobne rolki łącz w jednego kandydata. Odnoś się do tego, co agencja już ma
-(skille z `CLAUDE.md`) — „mamy to w `web-design`” to też wynik.
+Podobne rolki łącz w jeden wpis. Jeśli coś już mamy w repo, napisz to — to też wynik.
 
-Na końcu nie twórz skilli sam — pokaż listę kandydatów i zapytaj, które robimy.
-Nowy skill piszesz ze skillem `skill-creator`.
+Na końcu nie instaluj ani nie buduj niczego sam — pokaż listę i zapytaj, co odpalamy.
+Jeśli z rolki ma powstać skill, piszesz go ze skillem `skill-creator`.

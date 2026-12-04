@@ -13,6 +13,20 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
   Te serwisy banują konta za automaty, więc jeśli już, to na koncie zapasowym, nigdy na firmowym.
 - **Stan:** niezainstalowane. Do sprawdzenia, czy da się włączyć same publiczne źródła.
 
+## last30days (skill: co rośnie na Reddicie, X, YouTube i TikToku) — pod markę osobistą
+
+- **Co to:** [mvanhorn/last30days-skill](https://github.com/mvanhorn/last30days-skill), skill do
+  Claude Code (~80k gwiazdek). Zbiera posty z ostatnich 30 dni i układa tematy wg zaangażowania.
+  Przykład: `last30days what's exploding in AI?` → do 10 rosnących tematów z liczbami.
+- **Po co nam:** marka osobista w przyszłości — tematy na rolki/posty, zanim się przejedzą.
+  Nie do stron klientów.
+- **Uwaga:** „viral jutra” i „wykrywa niezapowiedziane produkty z patentów” to obietnice z rolki,
+  bez dowodu. Rdzeń (ranking tego, co już rośnie) prawdopodobnie działa.
+- **Przed instalacją:** przeczytać README — jakie klucze API (X i TikTok zwykle płatne/ograniczone),
+  koszt na zapytanie, co wysyła na zewnątrz. Klucze do `.env`, nigdy do repo.
+- **Stan:** niezainstalowane. Źródło: rolka https://www.instagram.com/reel/DgiM1K6JVHc/ (raport 2026-12-04).
+  Pokrewne: Agent Reach wyżej (też czyta Reddit/X/YouTube) — wybrać jedno.
+
 ## Mirroir MCP (Claude Code steruje iPhonem przez MacBooka)
 
 <!-- ODNOGA JARVISA: to ma być boczny skill Jarvisa („side Jarvis skill”), nie osobne narzędzie agencji.
@@ -36,6 +50,21 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 - **Koszt:** każdy krok to zrzut ekranu dla modelu, więc drogo przy długich zadaniach. Szukać trybu
   „nagraj raz, odtwarzaj bez modelu” (ich strona to obiecuje) do rzeczy powtarzalnych.
 - **Stan:** niezainstalowane. Pierwszy krok: instalacja na MacBooku i test na jednym prostym zadaniu.
+
+## Okulary Meta + Claude (VisionClaude / własna aplikacja na przycisk)
+
+<!-- ODNOGA JARVISA: moduł „oczy” Jarvisa, obok Mirroir (MacBook ↔ iPhone). -->
+
+- **Odnoga Jarvisa:** moduł „oczy”: okulary → telefon → Claude. Dodać przy budowie Jarvisa, obok Mirroir.
+- **Co to:** [VisionClaude](https://github.com/mrdulasolutions/visionclaude) (MIT) łączy Ray-Ban Meta
+  i iPhone'a z Claude Code przez MCP. Tylko głos, bez ekranu Display, wymaga Maca. Rolka z 4.12
+  (`reels/raporty/2026-12-04-linki.md`).
+- **Nasza wersja (lepsza):** własna aplikacja na przycisk zamiast głosu. Klik na oprawce → zdjęcie →
+  Claude API z trybem ustawionym wcześniej (np. „spacer: przyroda”) → tekst na ekranie Display albo głos.
+  Baza: oficjalny przykład „Display Access App” z SDK Mety. Sprawdzić najpierw Web Apps na Display —
+  może wystarczy strona na Cloudflare zamiast aplikacji iOS.
+- **Raport i ryzyka:** `docs/META-GLASSES.md` (region, gwarancja, korekcja, ceny).
+- **Stan:** konto deweloperskie zweryfikowane, okularów jeszcze nie ma. Kroki w `TODO.md`.
 
 ## Umami (statystyki odwiedzin dla klientów)
 

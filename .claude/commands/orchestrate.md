@@ -1,7 +1,6 @@
 ---
 description: Duże zadanie w trybie plan → równolegli wykonawcy → review (planner, builder, reviewer)
 argument-hint: <opis zadania>
-disable-model-invocation: true
 ---
 
 Zadanie do rozpisania i wykonania: $ARGUMENTS
@@ -30,7 +29,13 @@ tokenów, niż oszczędza. Jeśli zadanie jest małe, powiedz to i zrób je zwyc
    - Kod (webapp, workery, skrypty): agent ogólny z modelem `opus`, który dostaje specyfikację
      zadania i `git diff`, a zwraca listę odstępstw od specyfikacji i błędów, najpoważniejsze
      pierwsze.
-7. **Poprawki.** Zasadne uwagi wracają do `builder` jako nowe, wąskie zadanie. Najwyżej dwie rundy
+   - **Zgodność z planem (planner):** równolegle z review uruchom `planner` w trybie kontroli, nie
+     planowania. Dostaje swój plan słowo w słowo i polecenie: „Przeczytaj `git diff` (i raporty
+     builderów). Nie planuj od nowa. Zwróć maks. 10 punktów: gdzie wynik odbiega od zamysłu planu
+     (pominięte wymaganie, zmieniony zakres, rzecz spoza planu, sprzeczność między zadaniami).
+     Jeśli wszystko się zgadza, napisz tylko »zgodne z planem«.” Review sprawdza błędy w kodzie,
+     planner pilnuje, czy zbudowano to, co miało powstać. To jedno wywołanie na rundę.
+7. **Poprawki.** Zasadne uwagi z obu kontroli wracają do `builder` jako nowe, wąskie zadanie. Najwyżej dwie rundy
    review i poprawek. Jeśli po dwóch rundach coś nadal nie przechodzi, zatrzymaj się i pokaż
    użytkownikowi, co zostało.
 8. **Raport końcowy:** co zrobione, jak sprawdzone, co niezałatwione, co wymaga decyzji.

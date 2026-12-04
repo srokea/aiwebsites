@@ -89,7 +89,7 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
 
 
 def download(rid: str, url: str, d: Path, browser: str | None) -> Path:
-    vids = list(d.glob("video.*"))
+    vids = [p for p in d.glob("video.*") if p.suffix != ".json"]  # video.info.json zostaje po --keep-video=off
     if vids:
         return vids[0]
     cmd = ["yt-dlp", "-q", "--no-warnings", "--write-info-json", "--no-playlist",
@@ -131,7 +131,25 @@ def _load_whisper(cpu: bool = False):
         _WHISPER = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
 
 
+def _load_audio(video: Path):
+    """Audio przez ffmpeg (16 kHz mono float32), bez PyAV: faster-whisper 1.2 wywoluje
+    av.open(metadata_errors=...), czego nowe PyAV (>=16) juz nie ma."""
+    import numpy as np
+    out = subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-i", str(video), "-vn", "-ac", "1",
+         "-ar", "16000", "-f", "f32le", "-"],
+        capture_output=True,
+    )
+    if out.returncode != 0 or not out.stdout:
+        raise RuntimeError("brak sciezki audio" if not out.stderr else out.stderr.decode(errors="ignore").strip())
+    return np.frombuffer(out.stdout, dtype=np.float32)
+
+
 def transcribe(video: Path) -> tuple[str, str]:
+    try:
+        audio = _load_audio(video)
+    except Exception as e:
+        return f"(brak audio: {str(e)[:80]})", "-"
     if _WHISPER is None:
         try:
             _load_whisper()
@@ -139,14 +157,14 @@ def transcribe(video: Path) -> tuple[str, str]:
             print(f"  (whisper na CPU: {str(e)[:120]})", file=sys.stderr)
             _load_whisper(cpu=True)
     try:
-        segs, info = _WHISPER.transcribe(str(video), vad_filter=True, beam_size=5)
+        segs, info = _WHISPER.transcribe(audio, vad_filter=True, beam_size=5)
         segs = list(segs)
     except Exception as e:
         msg = str(e)
         if any(k in msg.lower() for k in ("cublas", "cudnn", "cuda")):  # GPU padlo w trakcie -> CPU
             print(f"  (whisper na CPU: {msg[:120]})", file=sys.stderr)
             _load_whisper(cpu=True)
-            segs, info = _WHISPER.transcribe(str(video), vad_filter=True, beam_size=5)
+            segs, info = _WHISPER.transcribe(audio, vad_filter=True, beam_size=5)
             segs = list(segs)
         else:  # np. rolka bez sciezki audio
             return f"(brak audio: {msg[:80]})", "-"
@@ -163,7 +181,8 @@ def duration(video: Path) -> float:
 
 
 def _thumb(img) -> list[int]:
-    return list(img.convert("L").resize((32, 32)).getdata())
+    img = img.convert("L").resize((32, 32))
+    return list(img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata())
 
 
 def _differs(a: list[int], b: list[int], thr: float = 10.0) -> bool:
