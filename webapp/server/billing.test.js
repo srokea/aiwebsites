@@ -216,3 +216,46 @@ test("rachunek wykonanie + abonament: jedna kartka, dwie naleznosci w Kasie", ()
   confirmDue(monthly, "test");
   assert.equal(db.prepare("SELECT status FROM bills WHERE id = ?").pluck().get(id), "oplacony");
 });
+
+test("limity podatkowe: licznik ulgi dla mlodych liczy tylko oplacone w biezacym roku", () => {
+  const ins = db.prepare(
+    `INSERT INTO bills (contract_id, number, year, seq, issued_on, kind, period, total_grosze, due_on, status, paid_on)
+     VALUES (1, ?, ?, ?, ?, 'wykup', ?, ?, '2099-01-01', ?, ?)`
+  );
+  // numery z 2090 roku - zeby nie zahaczac o rachunki z poprzednich testow (2026)
+  ins.run("1/01/2090", 2090, 1, "2089-12-20", "a", 1000000, "oplacony", "2090-01-05"); // wystawiony w 2089, oplacony w 2090 - liczy sie
+  ins.run("2/01/2090", 2090, 2, "2089-11-20", "b", 5000000, "oplacony", "2089-12-31"); // oplacony rok wczesniej - nie liczy sie
+  ins.run("3/02/2090", 2090, 3, "2090-02-10", "c", 250000, "wystawiony", "");
+  const t = billing.taxLimits("2090-06-01");
+  assert.equal(t.limit, 85528);
+  assert.equal(t.paid, 10000);
+  assert.equal(t.pending, 2500);
+  assert.equal(t.level, "ok");
+  assert.equal(t.percent, 11.7);
+  assert.equal(t.turns26On, "2028-07-14");
+  assert.equal(t.studentUntil, "2027-09-30");
+  assert.equal(t.exemptUntil, "2027-09-30");
+  assert.equal(t.exemption.ok, false); // 2090: po 26. urodzinach
+
+  const t2026 = billing.taxLimits("2026-12-09");
+  assert.equal(t2026.exemption.ok, true);
+  assert.equal(t2026.exemptUntil, "2027-09-30");
+});
+
+test("limity podatkowe: progi ok / warn / over", () => {
+  const level = (grosze) => {
+    db.prepare("DELETE FROM bills WHERE year = 2091").run();
+    if (grosze) {
+      db.prepare(
+        `INSERT INTO bills (contract_id, number, year, seq, issued_on, kind, period, total_grosze, due_on, status, paid_on)
+         VALUES (1, '1/01/2091', 2091, 1, '2091-01-01', 'wykup', 'd', ?, '2091-01-08', 'oplacony', '2091-01-02')`
+      ).run(grosze);
+    }
+    return billing.taxLimits("2091-06-01").level;
+  };
+  assert.equal(level(0), "ok");
+  assert.equal(level(6842239), "ok"); // tuz ponizej 80%
+  assert.equal(level(6842240), "warn"); // dokladnie 80%
+  assert.equal(level(8552800), "warn"); // dokladnie limit - jeszcze nie przekroczony
+  assert.equal(level(8552801), "over");
+});

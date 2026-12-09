@@ -11,6 +11,8 @@ const listEl = document.getElementById("tx-list");
 const summaryEl = document.getElementById("ledger-summary");
 const splitSection = document.getElementById("split-section");
 const splitGridEl = document.getElementById("split-grid");
+const taxSection = document.getElementById("tax-section");
+const taxCardEl = document.getElementById("tax-card");
 const duesSection = document.getElementById("dues-section");
 const duesListEl = document.getElementById("dues-list");
 const pricesSection = document.getElementById("prices-section");
@@ -67,6 +69,36 @@ function renderSplit(pp) {
     ? `<div class="split-note">+ ${zl(pp.unassignedOnetime)} z wdrożeń bez przypisanej osoby (lead bez „Kto dzwonił”) — nie wchodzi do żadnego udziału.</div>`
     : "";
   splitGridEl.innerHTML = cards + note;
+}
+
+// Limity podatkowe: licznik ulgi dla mlodych (rachunki oplacone w roku) + do kiedy dziala zwolnienie
+function renderTax(t) {
+  if (!t) {
+    taxSection.hidden = true;
+    taxCardEl.innerHTML = "";
+    return;
+  }
+  taxSection.hidden = false;
+  const limitTxt = `${Number(t.limit).toLocaleString("pl-PL", { maximumFractionDigits: 0 })} zł`;
+  const bar = Math.min(100, t.percent);
+  const limitMsg = { warn: "tax-msg--warn", over: "tax-msg--over" }[t.level];
+  const msg =
+    t.level === "warn"
+      ? `Zbliżacie się do limitu. Powyżej ${limitTxt} klient musi pobierać zaliczkę na PIT (12%), a klauzula o zwolnieniu na rachunku przestaje być prawdziwa.`
+      : t.level === "over"
+        ? "Limit przekroczony — od kolejnego rachunku bez klauzuli o zwolnieniu z PIT. Skonsultuj z księgową."
+        : "";
+  const until = t.exemption.ok
+    ? `Zwolnienie działa do: <strong>${escapeHtml(fmtDate(t.exemptUntil))}</strong>`
+    : `Zwolnienie już nie działa: ${t.exemption.problems.map(escapeHtml).join("; ")}`;
+  taxCardEl.className = `tax-card tax-card--${t.level}`;
+  taxCardEl.innerHTML = `
+    <div class="tax-title">Ulga dla młodych: ${zl(t.paid)} z ${limitTxt} w ${t.year} (${String(t.percent).replace(".", ",")}%)</div>
+    <div class="tax-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(bar)}"><span style="width:${bar}%"></span></div>
+    <div class="tax-pending">wystawione, jeszcze nieopłacone: ${zl(t.pending)}</div>
+    ${msg ? `<div class="tax-msg ${limitMsg}">${escapeHtml(msg)}</div>` : ""}
+    <div class="tax-until">${until}</div>
+    <div class="tax-note">Licznik bierze tylko rachunki z aplikacji. Inne przychody z umów zlecenia/pracy w tym roku też wliczają się do limitu.</div>`;
 }
 
 function renderDues(dues) {
@@ -483,6 +515,7 @@ function applyBundle(b) {
   document.querySelectorAll("#networth-gran button").forEach((b2) => b2.classList.toggle("active", b2.dataset.g === nwGranularity));
   renderSummary(b.summary);
   renderSplit(b.perPerson);
+  renderTax(b.taxLimits);
   renderDues(b.pendingDues);
   clientsPricing = b.clients || [];
   renderPrices();

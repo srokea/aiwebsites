@@ -52,6 +52,32 @@ Reads `replica/architecture.md`. Writes migrations and server code, and keeps
 - Cancelling is one click. Hard-to-cancel billing is a top complaint about
   most apps, and in many places it is illegal.
 
+### Paywall holes (check every one before a paid plan goes live)
+
+Almost all of them work for the same reason: the app asks the browser or the
+phone whether the user paid. The server must answer, on every request.
+
+- [ ] `isPro` / plan flag never read from localStorage, a cookie the client
+      can edit, or a JWT claim the client can mint; read from the database
+- [ ] paid features hidden in the UI are also refused by the API (calling
+      the endpoint directly with a free account returns 403)
+- [ ] paid content is not in the HTML or JS of free users, only hidden
+      with CSS (inspect element)
+- [ ] trial bound to the account and the restaurant/clinic, not the device:
+      reinstalling or a new browser does not restart it
+- [ ] `name+1@gmail.com` and dotted Gmail variants do not get a second trial
+      (normalise emails, one trial per business/NIP)
+- [ ] trial and subscription end dates computed on the server, never from
+      the client's clock
+- [ ] receipts / webhook events are single-use (event id stored), an old
+      one replayed does nothing
+- [ ] shared logins: limit active sessions or seats per plan
+- [ ] price chosen by the server from the account's country/currency, not
+      sent by the client
+- [ ] promo codes have an expiry date and a usage limit, checked on the server
+- [ ] refund (`charge.refunded`) and cancellation (`customer.subscription.deleted`)
+      take access away, tested end to end in Stripe test mode
+
 ## Email and jobs
 
 - Transactional email through Resend or Postmark from your own domain.

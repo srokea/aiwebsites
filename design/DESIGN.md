@@ -214,8 +214,9 @@ Charakter komponentów: rzemieślniczy i spokojny — pełne, wyraźne kształty
 ### Navigation
 - **Styl:** sticky header, "frosted glass" (półprzezroczyste ciemne tło + `backdrop-filter: blur`), subtelna dolna krawędź (`border-bottom: 1px solid rgba(255,255,255,0.08)`) zamiast pełnej nieprzezroczystości.
 - **Typografia:** wordmark w Body foncie (nie Display) — nawet gdy Display jest kursywowy/ozdobny, mały wordmark w headerze zostaje w sansie dla czytelności przy małym rozmiarze.
-- **Zawartość:** logo/nazwa po lewej, linki sekcji na środku (ukryte na mobile), telefon jako wypełniony przycisk-CTA po prawej, zawsze widoczny, `tel:` link.
-- **Mobile:** linki nawigacyjne chowane (`hidden sm:flex`), zostaje tylko logo + telefon-CTA.
+- **Zawartość:** logo/nazwa po lewej, linki sekcji na środku, telefon jako wypełniony przycisk-CTA po prawej, zawsze widoczny, `tel:` link.
+- **Mobile, strona z 4+ sekcjami:** pod górnym rzędem (logo + telefon) poziomo przewijany pasek sekcji ze scroll-spy (gotowy w `SNIPPETS.md`). Pasek nie może łamać się na dwie linie; sprawdź na 360 px.
+- **Mobile, krótka strona (do 3 sekcji):** linki chowane (`hidden sm:flex`), zostaje tylko logo + telefon-CTA.
 
 ### Map embed
 - **Styl:** pełnowymiarowy iframe (Google Maps `output=embed`); na stronach jednosekcyjnych `rounded-2xl overflow-hidden border border-border`, na pełnoszerokościowych bez ramki.

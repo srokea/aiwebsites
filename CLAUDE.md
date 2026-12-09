@@ -71,6 +71,7 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 - `/ship <klient>` — zrzuty, reviewer, lista kontrolna, publikacja po potwierdzeniu, testy na żywo.
 - `/leads <nisza> <miasto> [limit]` — leady przez agenta `lead-scraper`.
 - `/orchestrate <zadanie>` — plan → równolegli wykonawcy → review. Tylko do dużych zadań.
+- `/design-lekcje [od RRRR-MM-DD]` — przegląd dzienników projektowych (`design/dziennik/`): powtarzające się poprawki → propozycje zasad. Raz w miesiącu albo co 5 stron.
 
 ## Narzędzia repo
 
@@ -118,7 +119,7 @@ templates/client/                szkielet folderu nowego klienta
 templates/automations/           katalog produktów-automatyzacji i ich szablony
 templates/polityka-prywatnosci.md wzór treści privacy.html
 docs/                            instrukcja krok po kroku, kontekst biznesowy, pomysły, lista repo
-design/                          DESIGN.md, PRODUCT.md, STYLES.md, SNIPPETS.md
+design/                          DESIGN.md, PRODUCT.md, STYLES.md, SNIPPETS.md, dziennik/ (przed→po + poprawki, LEKCJE.md)
 scripts/                         screenshot, scrape-gmaps, check-sites, qr, ovh
 clients/<nisza>/active/<klient>/ strony klientów (brief.md + pliki strony)
 leads/<nisza>/                   leady z Google Maps

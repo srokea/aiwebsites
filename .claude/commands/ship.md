@@ -15,6 +15,10 @@ jeden albo żaden, zapytaj.
 3. **Reviewer:** tylko przy nowej stronie albo większej przebudowie, jeden raz. Uruchom subagenta
    `reviewer`, popraw zasadne uwagi. Przy drobnej poprawce pomiń.
 4. **Lista kontrolna** ze skilla `deploy-cloudflare`, wszystkie punkty, łącznie z próbą na sucho.
+4a. **Dziennik:** jeśli istnieje `design/dziennik/<klient>/log.md`, zrób zrzuty „po”
+   (`node scripts/screenshot.mjs <folder> --out screenshots/dziennik/<klient>/po`) i wypełnij
+   sekcję „Po” (liczba poprawek, rund, co przetrwało, jedna lekcja). Nowa strona bez dziennika:
+   załóż go teraz, odtwarzając poprawki z tej rozmowy, i zaznacz to w pliku.
 5. **Zatrzymaj się i pokaż wynik:** co jest gotowe, co budzi wątpliwości, co dokładnie zostanie
    opublikowane i pod jakim adresem. Poproś o wyraźne potwierdzenie.
 6. **Po potwierdzeniu:** `npx wrangler deploy` z folderu klienta.

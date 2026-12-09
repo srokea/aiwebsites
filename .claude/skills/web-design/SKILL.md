@@ -63,6 +63,8 @@ Sprawdź w `brief.md` klienta odpowiedzi na dwa pytania: **czy klient używa Boo
 **Wariant 1 — Basic** (klient NIE ma Booksy, nie chce rezerwacji online teraz)
 - Zawiera: dane kontaktowe, cennik, opinie, zdjęcia.
 - Brak przycisku rezerwacji. CTA to "Zadzwoń" / "Napisz".
+- To wariant domyślny: większość klientów nie ma Booksy, więc główny przycisk (hero, header,
+  sekcja kontaktu) to telefon `tel:`. Booksy dodawaj tylko wtedy, gdy brief potwierdza, że klient go używa.
 
 **Wariant 2 — Website+** (klient MA i używa Booksy)
 - Booksy wpięte czytelnie na stronie (widget albo wyraźny przycisk/link) — nie ukryte na dole.
@@ -82,6 +84,8 @@ Ta pętla dotyczy nie tylko pierwszej budowy strony, ale KAŻDEJ zmiany w istnie
 - **Większa zmiana** (nowa sekcja, zmiana wariantu strony, przebudowa struktury/układu, redesign): przejdź przez pełną pętlę poniżej, łącznie z `/impeccable audit`/`critique` i subagentem `reviewer` na końcu.
 - W razie wątpliwości którą kategorię wybrać — zapytaj użytkownika, zamiast zgadywać.
 
+0. Przeczytaj `/design/dziennik/LEKCJE.md` — powtarzające się poprawki z poprzednich stron. To,
+   co tam stoi jako „do zrobienia z automatu”, robisz w pierwszej wersji, bez czekania na uwagę.
 1. Przejrzyj folder `photos/` i `brief.md` klienta — zanim otworzysz DESIGN.md. Na podstawie zdjęć i briefa zdecyduj: jaki układ strony pasuje do TEGO klienta? Czy hero ma być pełnoekranowe ze zdjęciem? Czy dwukolumnowe? Czy cennik ma być tabelą czy kartami? Zapisz sobie te decyzje layoutu ZANIM sięgniesz po tokeny z DESIGN.md.
 2. Wczytaj `/design/DESIGN.md` + `/design/PRODUCT.md` — ale tylko po tokeny (kolory, fonty, spacing). Nie kopiuj układu komponentów z sekcji 5 jako gotowej struktury strony.
 3. Sprawdź folder `photos/` klienta. Jeśli są tam zdjęcia — to PRAWDZIWA treść, wstaw je bezpośrednio na stronę (galeria, tło hero itd.), nie traktuj ich jako inspiracji. Jeśli folder jest pusty — użyj placeholderów z placehold.co.
@@ -97,6 +101,10 @@ Ta pętla dotyczy nie tylko pierwszej budowy strony, ale KAŻDEJ zmiany w istnie
 8. Popraw każdą znalezioną niezgodność w kodzie.
 9. Zrzut ekranu ponownie, porównaj od nowa. Minimum 2 pełne rundy zanim strona jest gotowa.
 10. Stop dopiero, gdy nie ma już niezgodności albo użytkownik powie, że wystarczy.
+    **Dziennik (nowa strona albo pełna przebudowa):** zanim pokażesz pierwszą wersję
+    użytkownikowi, zrób zrzuty „przed” i załóż `design/dziennik/<klient>/log.md`. Potem każdą
+    jego uwagę do strony dopisuj linią do tabeli poprawek, na bieżąco, bez przypominania.
+    Format, komendy i kategorie: `design/dziennik/README.md`.
 11. Gdy strona jest gotowa (nie w trakcie, tylko RAZ na koniec) — uruchom subagenta `reviewer`, żeby ocenił gotowy kod świeżym okiem, bez znajomości procesu budowy. Popraw jego uwagi, jeśli są zasadne, zanim pokażesz stronę klientowi.
 
 ## Standard wyposażenia strony (domyślnie, BEZ pytania)
@@ -168,7 +176,10 @@ pisania wszystkich tekstów roboczych i placeholderów:
 
 - Placeholdery i notatki na stronie mówią **do właścicielki**, nie o niej. Nie „Tu wstawimy kilka
   zdań o Magdzie", tylko „Tu wstawimy kilka zdań o Pani".
-- **Zawsze per Pani/Pan.** Nigdy na Ty, chyba że użytkownik wyraźnie powie inaczej.
+- **Do właścicielki zawsze per Pani/Pan** (placeholdery, notatki robocze, wiadomości). Nigdy na Ty,
+  chyba że użytkownik wyraźnie powie inaczej.
+- **Treść strony dla jej klientów pisz w 2. osobie** („Umów się”, „Przyjdź”, „Zadzwoń”) i trzymaj
+  ją konsekwentnie na całej stronie. To dwa różne adresaty, nie sprzeczność.
 - Opis „o mnie" / „o nas" pisz **w pierwszej osobie**, jakby pisała go sama właścicielka
   („Prowadzę salon od 2015 roku…"), nie w trzeciej („Magda prowadzi salon…").
 - **Jednoosobowa firma = liczba pojedyncza.** Sprawdź w briefie, ile osób pracuje. Jeśli jedna:
@@ -231,7 +242,7 @@ Wzór treści podstrony: `templates/polityka-prywatnosci.md` (podmień dane, usu
 ## Czego NIE robić
 
 - Nie używaj sekcji 5 (Components) z DESIGN.md jako szablonu układu strony — to wzorce do użycia gdy pasują, nie obowiązkowa struktura każdej strony.
-- Nie buduj każdej strony w tej samej kolejności sekcji — kolejność i układ wynikają ze zdjęć i briefa klienta, nie z poprzednich projektów.
+- Nie traktuj stałej kolejności sekcji jako błędu: sprawdzona kolejność (hero → usługi/cennik → opinie → galeria → kontakt) działa i klientki jej szukają. Zmieniaj ją tylko, gdy brief albo zdjęcia dają powód. Stronę ma wyróżniać jeden własny pomysł wzięty od klienta (detal, ozdobnik, sposób pokazania cennika), a nie przestawione sekcje. Patrz `design/dziennik/LEKCJE.md`.
 - Nie ignoruj `anty-inspo/`, jeśli jest obecny — traktuj go jako konkretny, wizualny przykład błędu do uniknięcia, nie tylko jako ciekawostkę.
 - Nie traktuj zdjęć z `photos/` jako inspiracji do "przemalowania" — to gotowa treść klienta, wstaw je wprost.
 - Nie zmieniaj `DESIGN.md` / `PRODUCT.md` per projekt bez wyraźnej prośby.

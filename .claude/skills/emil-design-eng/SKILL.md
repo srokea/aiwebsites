@@ -1,6 +1,8 @@
 ---
 name: emil-design-eng
-description: This skill encodes Emil Kowalski's philosophy on UI polish, component design, animation decisions, and the invisible details that make software feel great.
+description: >-
+  [Tylko ręcznie: /emil-design-eng] This skill encodes Emil Kowalski's philosophy on UI polish, component design, animation decisions, and the invisible details that make software feel great.
+disable-model-invocation: true
 ---
 
 # Design Engineering

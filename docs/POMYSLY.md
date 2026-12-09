@@ -88,3 +88,86 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 
 - Zmniejszanie, kadrowanie i konwersja do WebP przed wstawieniem na stronę (biblioteka sharp).
 - Kadry i waga zdjęć to najczęstszy powód poprawek.
+
+## Dziennik projektowy stron (przed → po → czego się nauczyliśmy)
+
+- **Co to:** przy każdej nowej stronie klienta Claude zapisuje trzy rzeczy:
+  1. **przed:** zrzuty (`scripts/screenshot.mjs`, mobile + desktop) pierwszej wersji, czyli tego,
+     co wyszło po pierwszym prompcie;
+  2. **poprawki:** każda uwaga użytkownika w trakcie, jednym zdaniem i z kategorią (kolor,
+     typografia, odstępy, zdjęcia, teksty, układ, mobile), plus co Claude zmienił w odpowiedzi;
+  3. **po:** zrzuty wersji oficjalnej, tej opublikowanej przez `/ship`.
+- **Po co nam:** dziś te lekcje giną razem z rozmową. Częściowo robiliśmy to ręcznie, bo
+  `design/SNIPPETS.md` powstał z próśb powtarzanych przy kilku klientach. Dziennik robi to
+  systematycznie: widać, jak bardzo pierwsza wersja odbiega od tego, co chcesz.
+- **Przegląd:** co jakiś czas (np. raz w miesiącu albo co 5 stron) komenda, np. `/design-lekcje`,
+  albo agent czyta wszystkie dzienniki i szuka wzorców. Przykłady:
+  - „przy 4 z 6 stron prosiłeś o mniejsze nagłówki na telefonie”;
+  - „zdjęcia z Booksy zawsze trzeba było kadrować”.
+  Z tego robi propozycje poprawek do `web-design/SKILL.md`, `design/DESIGN.md`,
+  `design/STYLES.md` albo `design/SNIPPETS.md`. Wchodzą dopiero po zgodzie, jak każda zmiana
+  skilli według CLAUDE.md. Miara sukcesu: z czasem mniej poprawek na stronę.
+- **Jak zbudować:**
+  - Dziennik w `design/dziennik/<klient>/`, nie w folderze klienta, żeby nic nie trafiło na
+    serwer przy publikacji. W środku `log.md` oraz `przed/` i `po/` ze zrzutami.
+  - W skillu `web-design` dopisek: po pierwszej wersji zrób zrzuty „przed”, a przy każdej
+    uwadze dopisz linię do `log.md`.
+  - W `/ship`: zrzuty „po” i zamknięcie dziennika.
+  - Nowa komenda przeglądu, najlepiej z agentem `reviewer` albo `researcher`, żeby nie czytać
+    zrzutów w głównej sesji. Do zrzutów zwykle wystarczy tekst z `log.md`.
+- **Uwaga:** zrzuty ważą kilkaset KB na stronę. Do repo trafia `log.md` i zmniejszone zrzuty
+  (np. tylko mobile), albo zrzuty zostają poza gitem.
+- **Stan:** WDROŻONE 9.12.2026 — `design/dziennik/` (README, LEKCJE.md), krok w `web-design`
+  i `/ship`, komenda `/design-lekcje`. Pierwszy przegląd zrobiony wstecz na gotowych stronach.
+
+## Karta stałego klienta w portfelu telefonu (skalowanie marek)
+
+- **Co to:** klient dotyka stojaka NFC przy kasie i karta lojalnościowa trafia do Apple/Google Wallet
+  zamiast papierowych pieczątek. Właściciel wysyła na kartę powiadomienia („wolne terminy w czwartek”).
+  Ten sam stojak może prowadzić też do opinii Google.
+- **Po co nam:** rozszerzenie „Opinii Google” i powód do wyższego abonamentu. Źródło: rolka z
+  `reels/raporty/2026-12-09-linki.md` (amerykańska agencja, 150 $+ miesięcznie od klienta).
+- **Dlaczego nie teraz:** na polski rynek lokalnych usług to przesada. Platforma (PassKit,
+  Boomerangme) kosztuje ok. 40 $ miesięcznie, czyli więcej niż nasze 50 zł za opinie. Barberzy
+  w mniejszych miastach mają często Booksy z własnym programem lojalnościowym. Powiadomienia to
+  marketing, więc potrzebna jest zgoda klienta.
+- **Kiedy wrócić:** przy skalowaniu marki: większe miasto, sieć salonów albo klient z dużą
+  bazą stałych klientów. Najpierw zapytać 2–3 obecnych klientów, czy w ogóle używają pieczątek.
+
+## Wizytówka firmy w ChatGPT (Business Hub) — pomysł na luty 2027
+
+- **Co to:** profil firmy w ChatGPT, jak wizytówka Google: weryfikacja właściciela, statystyki
+  wzmianek, kliknięć i tematów, przy których ChatGPT poleca firmę. OpenAI uruchomiło go
+  10.11.2026 jako betę ([ogłoszenie](https://openai.com/index/introducing-businesses-chatgpt/)).
+- **Po co nam:** jeśli zadziała dla usług lokalnych w Polsce, to druga wizytówka obok Google
+  do dopisania w skillu `local-seo` i argument sprzedażowy („jesteście też w ChatGPT”).
+- **Co blokuje:** to beta nastawiona na sklepy i feedy produktów, a dostępność w Polsce jest
+  niepotwierdzona. Statystyki pokazują się dopiero powyżej progu ruchu.
+- **W lutym sprawdzić:** czy da się założyć profil z Polski dla salonu bez produktów. Jeśli
+  tak, zrobić to dla jednego klienta na próbę.
+
+## Testerzy AI na telefonach przed oddaniem strony (bliższa przyszłość)
+
+- **Co to:** [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers), w trybie
+  „website”. Kilku agentów Claude, każdy z personą (np. starsza osoba z największym tekstem na
+  małym iPhonie), otwiera stronę klienta w przeglądarce telefonu. Próbuje zadzwonić, zarezerwować
+  i znaleźć cennik, a potem pisze raport ze zrzutami. Działa na GitHub Actions, wyniki są szyfrowane.
+- **Koszt na stronę** (ich pomiary z 12.2026, po optymalizacji: Sonnet ok. 0,14 $ na agenta,
+  Haiku ok. 0,03 $):
+  - 5 person (4 z szablonu + nasza polska): ok. **0,70 $ na Sonnecie, 0,15 $ na Haiku**;
+  - GitHub: 0 zł (publiczne repo, runnery Linux);
+  - czas: 10–20 minut, w tle;
+  - przy logowaniu subskrypcją Claude zamiast klucza API płaci się limitem, nie pieniędzmi:
+    20 agentów zjadło całe okno 5-godzinne w ok. 15 minut, więc 5 agentów to ok. 1/4 okna;
+  - jednorazowa konfiguracja: ok. 30 minut (repo + skrypt w Twoim terminalu + polska persona).
+- **Ile to realnie zmienia:**
+  - Przy prostej wizytówce niewiele: zrzuty, `reviewer` i Lighthouse łapią większość.
+    Spodziewane kilka uwag na stronę, część fałszywych (agenci czasem źle czytają ekran).
+  - Najwięcej daje przy formularzach i rezerwacji: DSaaS, RSaaS, strony z „Poproś o termin”.
+    Tam agent przechodzi cały proces na małym ekranie z dużym tekstem, czego nikt z nas nie
+    robi ręcznie.
+  - W ich testach aplikacji 34 z 46 błędów nie dotyczyły dużego tekstu, tylko zepsutych ścieżek
+    i cichych błędów.
+- **Plan:** pilotaż na jednej stronie z formularzem (Perfect Smile). Jeśli raport znajdzie coś
+  prawdziwego, krok w `/ship` dla stron z formularzem albo rezerwacją, Haiku domyślnie.
+- **Stan:** repo sprawdzone 9.12.2026, nic nie zainstalowane. Wymaga zgody na publiczne repo na GitHubie.

@@ -19,7 +19,8 @@ dużo podróbek o podobnych nazwach.
 | [obra/superpowers](https://github.com/obra/superpowers) | metodyka pracy z agentem: burza mózgów, plan, TDD | MIT | 317k | nie; do projektów czysto programistycznych |
 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | skille Vercela (React, wytyczne interfejsów) | brak w API | 34k | przy projektach w React/Next |
 | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) | skille marketingowe: teksty, SEO, konwersja | MIT | 60k | nie; przy własnym produkcie SaaS |
-| [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo) | rozbudowany audyt SEO, w tym lokalne | MIT | 28k | nie; mamy krótki `local-seo` |
+| [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo) | rozbudowany audyt SEO, w tym lokalne | MIT | 35k | nie; mamy krótki `local-seo` |
+| [tt-a1i/archify](https://github.com/tt-a1i/archify) | zamienia repo albo pomysł w interaktywny diagram HTML | Apache-2.0 | 107k | nie; ewentualnie schemat RSaaS/webappu (rolka 9.12) |
 | [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) | graf wiedzy o dużym kodzie zamiast czytania plików | Apache-2.0 | 146k | przy dużym repo (np. gdy urośnie webapp) |
 | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | pilnuje, żeby agent pisał mniej kodu | MIT | 190k | test na projekcie backendowym, nie na stronach |
 | [hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code) | lista zasobów do Claude Code | inna | 58k | do szukania nowości |
@@ -29,6 +30,7 @@ dużo podróbek o podobnych nazwach.
 | Repo | Co robi | Licencja | Gwiazdki | U nas |
 |---|---|---|---|---|
 | [GoogleChrome/lighthouse](https://github.com/GoogleChrome/lighthouse) | audyt szybkości, dostępności i SEO jednej strony | Apache-2.0 | 31k | wbudowany w Chrome |
+| [pierridotite/mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) | agenci Claude z personami (duży tekst, język, mały ekran) klikają stronę w przeglądarce telefonu i piszą raport ze zrzutami; GitHub Actions, wyniki szyfrowane | MIT | 4k | do pilotażu przy `/ship` (raport rolek 9.12) |
 | [harlan-zw/unlighthouse](https://github.com/harlan-zw/unlighthouse) | Lighthouse dla wszystkich podstron naraz | MIT | 5k | przed oddaniem większej strony |
 | [lycheeverse/lychee](https://github.com/lycheeverse/lychee) | szybkie wykrywanie martwych linków | Apache-2.0 | 4k | do rozważenia |
 | [lovell/sharp](https://github.com/lovell/sharp) | zmniejszanie i konwersja zdjęć (WebP, AVIF) w Node | Apache-2.0 | 33k | pod przyszły skill do zdjęć |
@@ -67,6 +69,7 @@ dużo podróbek o podobnych nazwach.
 | Panniantong/Agent-Reach | scraping zalogowanych kont w serwisach, które tego zabraniają |
 | n8n-io/n8n | nie jako baza automatyzacji: według FAQ licencji trzymanie danych klientów na naszej instancji wymaga płatnej wersji; stawiamy na Cloudflare |
 | calcom/cal.diy | autorzy sami odradzają użycie produkcyjne |
+| coollabsio/coolify | działa (68k gwiazdek), ale to hosting na własnym serwerze; strony stoją na Cloudflare, więc niepotrzebny |
 | govijr/terminal-mac | bardzo wczesna wersja, bez notaryzacji Apple; wrócić za kilka miesięcy |
 
 ## Jak oceniać nowe narzędzie z rolki

@@ -145,6 +145,41 @@ function exemption(contractor, onDate) {
   return { ok: problems.length === 0, problems };
 }
 
+// ---------- limit ulgi dla mlodych (karta "Limity podatkowe" w Kasie) ----------
+
+// Roczny limit przychodu zwolnionego z PIT dla osob do 26 lat (art. 21 ust. 1 pkt 148 ustawy o PIT).
+// "Przychod" z umowy zlecenia powstaje w dniu otrzymania pieniedzy, wiec liczymy rachunki wg paid_on.
+const YOUTH_RELIEF_LIMIT_GROSZE = 8552800;
+
+// Stan limitu w biezacym roku podatkowym (rok z `today`, "YYYY-MM-DD"). Kwoty w zl.
+//   paid    - rachunki oplacone w tym roku (wlasciwy licznik),
+//   pending - rachunki wystawione w tym roku i jeszcze nieoplacone (prognoza, osobno),
+//   level   - ok (< 80%) / warn (80-100%) / over (> 100%).
+function taxLimits(today = localDate()) {
+  const year = today.slice(0, 4);
+  const sum = (where, ...args) =>
+    db.prepare(`SELECT COALESCE(SUM(total_grosze), 0) FROM bills WHERE ${where}`).pluck().get(...args);
+  const paid = sum("status = 'oplacony' AND substr(paid_on, 1, 4) = ?", year);
+  const pending = sum("status = 'wystawiony' AND substr(issued_on, 1, 4) = ?", year);
+  const ratio = paid / YOUTH_RELIEF_LIMIT_GROSZE;
+  const contractor = getContractor();
+  const b26 = turns26On(contractor.pesel);
+  // zwolnienie dziala do wczesniejszej z dat: koniec statusu studenta / dzien przed 26. urodzinami
+  const ends = [contractor.student_until || "", b26 ? addDays(b26, -1) : ""].filter(Boolean).sort();
+  return {
+    year: Number(year),
+    limit: YOUTH_RELIEF_LIMIT_GROSZE / 100,
+    paid: paid / 100,
+    pending: pending / 100,
+    percent: Math.round(ratio * 1000) / 10,
+    level: ratio > 1 ? "over" : ratio >= 0.8 ? "warn" : "ok",
+    turns26On: b26,
+    studentUntil: contractor.student_until || "",
+    exemptUntil: ends[0] || "",
+    exemption: exemption(contractor, today),
+  };
+}
+
 // ---------- umowy: aktualna / aktywna / licznik dni ----------
 
 function isEnded(c, today) {
@@ -942,6 +977,8 @@ module.exports = {
   dueDate,
   turns26On,
   exemption,
+  taxLimits,
+  YOUTH_RELIEF_LIMIT_GROSZE,
   periodLabel,
   countdown,
   // modul

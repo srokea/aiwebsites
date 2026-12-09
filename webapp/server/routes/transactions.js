@@ -2,6 +2,7 @@ const express = require("express");
 const db = require("../db");
 const { TRANSACTION_CATEGORIES } = require("../constants");
 const { localDate } = require("../time");
+const billing = require("../billing");
 const { financeSync, summary, perPerson, pendingDuesList, clientsPricingList } = require("../finance");
 
 const router = express.Router();
@@ -34,6 +35,7 @@ function bundle() {
     perPerson: perPerson(),
     pendingDues: pendingDuesList(),
     clients: clientsPricingList(),
+    taxLimits: billing.taxLimits(localDate()),
   };
 }
 
