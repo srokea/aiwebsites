@@ -35,9 +35,18 @@ GitHub Actions ── co godzinę: POST /api/cron ── przypomnienia, opinie, 
 | `supabase/demo_perfect_smile.sql`, `demo_perfect_smile_usun.sql` | sztuczny ruch do pokazu panelu i sprzątanie |
 | `supabase/tests/dsaas_test.sql` | logika, limity, izolacja gabinetów A/B; kończy się `rollback` i `WSZYSTKIE TESTY OK` |
 | `client/` | przeglądarka: formularz, panel, wypis. `build.sh` strony kopiuje do `dist/js/dsaas/client/`; importuje `../config.js` strony |
+| `client/vendor/` | `supabase-js` lokalnie (bez CDN, wersja i źródło w `vendor/README.md`); `build.sh` kopiuje do `dist/js/dsaas/client/vendor/` |
 | `server/` | `/api/*` (`api.js`) i treści maili (`emails.js`); wysyłka przez `rsaas/server/mailer.js`. `build.sh` kopiuje do `.dsaas/` |
 | `tests/` | testy Node bez sieci (`node --test dsaas/tests/*.test.mjs`) |
 | `../.github/workflows/dsaas-cron.yml` | co godzinę `/api/cron` każdej strony |
+
+## CSP strony (`/panel`, `/wypis`)
+
+`_headers` strony ustawia dla `/panel`, `/panel/*`, `/wypis`, `/wypis/*`: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://<ref>.supabase.co wss://<ref>.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`. Bez `'unsafe-inline'`: skrypty i style tych dwóch stron leżą w plikach (`panel/panel.js`, `panel/panel.css`, `wypis/wypis.js`, `wypis/wypis.css`), więc nie dopisuj tam `<script>` ani `<style>` inline ani atrybutów `style=`. **Przy nowym gabinecie** (inny projekt Supabase) podmień `<ref>` w `_headers` na host z `SUPABASE_URL` z `js/config.js` (https i wss). Turnstile nie jest potrzebny w CSP tych stron (działa tylko na stronie głównej z formularzem). Po zmianie nagłówków obejrzyj `/panel/` i `/wypis/` z otwartą konsolą (błędy CSP).
+
+## Znane ograniczenia
+
+- **Cron może w rzadkim przypadku wysłać mail dwa razy** (zwolnienie blokady po wyjątku SMTP po tym, jak serwer pocztowy przyjął wiadomość). Akceptowalne dla przypomnień.
 
 ## Jednorazowo: projekt Supabase „dsaas”
 
@@ -104,7 +113,7 @@ Lokalnie: w folderze strony `.dev.vars` z zmiennymi z tabeli (plik jest w `.giti
 - [ ] Konto recepcji innego gabinetu na tym `/panel/` → „brak dostępu”
 - [ ] `GET /api/request` → `405`; `POST /api/cron` bez nagłówka → `401`
 - [ ] `/brief.md`, `/.dsaas/dsaas/server/api.js`, `/functions/api/[[path]].js` → nie pokazują treści
-- [ ] Nagłówki `/panel/` i `/wypis/`: `x-robots-tag: noindex`, `content-security-policy: frame-ancestors 'none'`
+- [ ] Nagłówki `/panel/` i `/wypis/`: `x-robots-tag: noindex`, `content-security-policy` z `default-src 'self'; script-src 'self'; …; frame-ancestors 'none'` (pełna treść w `_headers` strony); w konsoli przeglądarki na `/panel/` i `/wypis/` brak błędów CSP
 - [ ] Usuń dane testowe (panel: „Usuń”, „Usuń pacjenta”) albo `demo_perfect_smile_usun.sql`
 
 ## Codzienne utrzymanie

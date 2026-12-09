@@ -100,10 +100,10 @@ wynikający z klienta: z logo, zawodu, miejsca albo sposobu pracy. Nie może to 
 ## Strony odstające (nie wzorować się bez sprawdzenia)
 
 - **Glasomus**: produkt, brak JSON-LD, polityki i canonical. Osobny przypadek.
-- **Szkatulski**: brak JSON-LD, hero po angielsku.
-- **Colibra**: brak `_headers`/`robots`/`sitemap` (fonty sprawdzone 9.12: lokalne, Google Fonts
+- **Szkatulski**: ~~brak JSON-LD, hero po angielsku~~ poprawione w repo 9.12, czeka na publikację (na żywo stara wersja).
+- **Colibra**: `_headers` i `.assetsignore` dodane 9.12; brak `robots`/`sitemap`, bo nie wiadomo, pod jaką domeną stoi (fonty sprawdzone 9.12: lokalne, Google Fonts
   występuje tylko w komentarzu). Dołożyć przy najbliższej zmianie.
-- **Pudelek**: brak `og:image`, „☎” w przycisku zamiast ikony.
+- **Pudelek**: ~~brak `og:image`, „☎” w przycisku~~ poprawione i wdrożone 9.12.
 
 ## Historia przeglądów
 

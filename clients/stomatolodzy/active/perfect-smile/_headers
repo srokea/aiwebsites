@@ -5,26 +5,28 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 
+# CSP /panel i /wypis: bez 'unsafe-inline' (skrypty i style w osobnych plikach), supabase-js lokalnie (js/dsaas/client/vendor/).
+# Adres Supabase = SUPABASE_URL z js/config.js; przy innym projekcie podmień oba (https i wss). Turnstile tu nie występuje (tylko formularz na stronie głównej).
 # Panel recepcji: poza wyszukiwarkami, bez osadzania w ramkach, bez cache.
 # (X-Frame-Options z reguły /* łączyłby się z drugim nagłówkiem w „SAMEORIGIN, DENY” —
 #  dlatego zakaz ramek idzie przez CSP, które przeglądarki stawiają wyżej.)
 /panel
   X-Robots-Tag: noindex, nofollow
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://nvsizkzinpewrzywtsiu.supabase.co wss://nvsizkzinpewrzywtsiu.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
   Cache-Control: no-store
 
 /panel/*
   X-Robots-Tag: noindex, nofollow
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://nvsizkzinpewrzywtsiu.supabase.co wss://nvsizkzinpewrzywtsiu.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
   Cache-Control: no-store
 
 # Wypis z przypomnień (link z maila): jak panel.
 /wypis
   X-Robots-Tag: noindex, nofollow
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://nvsizkzinpewrzywtsiu.supabase.co wss://nvsizkzinpewrzywtsiu.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
   Cache-Control: no-store
 
 /wypis/*
   X-Robots-Tag: noindex, nofollow
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://nvsizkzinpewrzywtsiu.supabase.co wss://nvsizkzinpewrzywtsiu.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
   Cache-Control: no-store

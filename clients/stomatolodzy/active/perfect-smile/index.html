@@ -12,30 +12,6 @@
   <!-- TODO po domenie: og:url, og:image (zdjęcie gabinetu), canonical -->
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            bg: '#FFFFFF',
-            surface: '#EFF8F7',
-            ink: '#15211F',
-            muted: '#4A5B58',
-            accent: '#0F6F66',
-            'accent-dark': '#0B5A53',
-            border: 'rgba(21,33,31,0.12)',
-          },
-          fontFamily: {
-            display: ['Fraunces', 'Georgia', 'serif'],
-            sans: ['"Work Sans"', 'system-ui', 'sans-serif'],
-          },
-          maxWidth: { content: '68rem' },
-        },
-      },
-    };
-  </script>
-
   <style>
     @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 500; font-display: swap;
       src: url('fonts/fraunces-latin-500.woff2') format('woff2');
@@ -139,6 +115,8 @@
     .dr-done-text { margin: 0; color: #4A5B58; }
     @media (max-width: 380px) { .dr-submit { width: 100%; } }
   </style>
+  <!-- Tailwind v3 wygenerowany do pliku (config: tailwind.config.js w folderze strony); po <style>, jak wcześniej wstrzykiwał CDN -->
+  <link rel="stylesheet" href="css/tw.css">
 
   <script type="application/ld+json">
   [

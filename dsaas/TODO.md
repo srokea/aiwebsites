@@ -13,9 +13,19 @@ Kolejność = priorytet.
 - [ ] Cloudflare Pages: projekt, watch paths (`rsaas/*`, `dsaas/*`, folder strony), zmienne z `README.md`, `CRON_SECRET`
 - [ ] GitHub: `DSAAS_CRON_SECRET`, `DSAAS_SITES`; pierwszy ręczny przebieg *DSaaS cron*
 - [ ] WAF: rate limiting na `/api/*` bez `/api/cron` (10 żądań / 10 s na IP)
-- [ ] Lokalnie `npx wrangler pages dev dist`: prośba → M1, M2 → panel („Umów”) → M3 z `.ics` → `/api/cron` z przesuniętymi datami (M4–M7) → `/wypis/` i ponowne kliknięcie
+- [ ] Na prawdziwym Supabase (lokalnie `npx wrangler pages dev dist` albo po wdrożeniu): prośba → M1, M2 → panel („Umów”) → M3 z `.ics` → `/api/cron` z przesuniętymi datami (M4–M7) → `/wypis/` i ponowne kliknięcie. Bez prawdziwej bazy tego nie da się sprawdzić (zob. „Sprawdzone lokalnie 9.12”)
 - [ ] Review (Sonnet) + lista „złośliwy użytkownik” z `replica-test`; zrzuty `node scripts/screenshot.mjs clients/stomatolodzy/active/perfect-smile`
 - [ ] Opcjonalnie do pokazu: `demo_perfect_smile.sql`, sprzątanie `demo_perfect_smile_usun.sql`
+
+## Sprawdzone lokalnie 9.12 (bez prawdziwego Supabase)
+
+- [x] Baza: Postgres 17 z atrapami Supabase (role `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()`, pusta publikacja `supabase_realtime`; bez `pg_cron`, migracja sama to pomija) → `0001_init.sql` przechodzi, `dsaas_test.sql` kończy się `WSZYSTKIE TESTY OK`. Atrapy nie pokrywają: prawdziwego `pg_cron`, realtime, PostgREST/RLS przez API Supabase (testy używają ról i `request.jwt.claims`).
+- [x] `node --test dsaas/tests/*.test.mjs`: 75 ok. `sh build.sh` przechodzi.
+- [x] `wrangler pages dev dist` z atrapami zmiennych: strona główna, `/panel/` (ekran logowania), `/wypis/` (bez tokenu i z krótkim tokenem: komunikat „Link jest niepełny”; z 64-znakowym: przycisk „Wypisz mnie”), `/privacy.html`: zero błędów konsoli, zero naruszeń CSP. Nagłówek CSP na `/panel/` obecny.
+- [x] API bez bazy: `GET /api/request` 405; POST bez Origin lub z obcym 403; puste ciało, nie-JSON, złośliwy JSON 400; ciało 10 kB 413; poprawny kształt z testowym Turnstile i niedostępną bazą 502 `{"error":"server"}`; `/api/confirm` bez Origin 403; `/api/cron` bez/ze złym sekretem 401. Żadnego 500, stack trace'a ani zmiennych w odpowiedziach i w logu.
+- [x] Formularz „Prośba o termin” renderuje się (zrzut `dist/`). Pusta karta na zrzutach `scripts/screenshot.mjs clients/stomatolodzy/active/perfect-smile` wynika z tego, że skrypt serwuje folder źródłowy, w którym nie ma `js/dsaas/` (powstaje w `dist/` po `build.sh`). Zrzuty robić na `.../perfect-smile/dist` po `sh build.sh`.
+- [ ] Do sprawdzenia dopiero na prawdziwym Supabase: ścieżka M1–M7 z maili, logowanie recepcji (Auth, reset hasła, rejestracja wyłączona), podgląd na żywo (realtime), RLS przez API (konto z innego gabinetu), `pg_cron` (`select * from cron.job;`), CSP na `/panel/` z prawdziwym połączeniem do `*.supabase.co` i `wss://` (realtime), Turnstile na prawdziwej domenie.
+- [ ] Klucz `TURNSTILE_SITE_KEY` w `js/config.js` to dziś `0x4AAAAAAGYZUvamJpuSYOwr` (nie testowy, mimo komentarza w pliku), więc na `localhost` widget kończy błędem 110200 i formularz pokazuje „Nie udało się uruchomić zabezpieczenia”. Do lokalnych prób podmienić na testowy `1x00000000000000000000AA`, na produkcję wstawić klucz widgetu z hostnames domeny i `<projekt>.pages.dev` (i uzgodnić komentarz w pliku).
 
 ## 2. Przed pierwszym prawdziwym pacjentem (RODO)
 
@@ -50,8 +60,8 @@ Dane o zdrowiu (art. 9): sam fakt bycia pacjentem i rodzaj wizyty. Bez poniższe
 - [ ] Wyłączona rejestracja w Supabase Auth (Authentication → Sign In / Providers → Allow new users to sign up = off).
 
 **Później:**
-- [ ] CSP dla `/panel` i `/wypis` + `supabase-js` lokalnie zamiast z jsDelivr (dziś bez SRI, sesja w localStorage).
-- [ ] Statyczny CSS zamiast `cdn.tailwindcss.com` na stronie (wersja deweloperska, blokuje CSP).
-- [ ] Cron może w rzadkim przypadku wysłać mail dwa razy (release po wyjątku SMTP po przyjęciu wiadomości) — akceptowalne dla przypomnień, opisać w README.
+- [x] CSP dla `/panel` i `/wypis` + `supabase-js` lokalnie zamiast z jsDelivr (`dsaas/client/vendor/`, `_headers` strony; do obejrzenia w przeglądarce po wdrożeniu).
+- [x] Statyczny CSS zamiast `cdn.tailwindcss.com` na stronie (`css/tw.css`; zrzuty przed/po identyczne). Zostaje: tekst w `privacy.html` nadal opisuje CDN Tailwinda.
+- [x] Cron może w rzadkim przypadku wysłać mail dwa razy (release po wyjątku SMTP po przyjęciu wiadomości) — akceptowalne dla przypomnień, opisane w README.
 - [ ] Role w `staff` (właściciel / recepcja) i dziennik usunięć; MFA.
 - [ ] Po domenie: `robots.txt`, `sitemap.xml`, `og:url`, `og:image`, `canonical`, `url` w JSON-LD.

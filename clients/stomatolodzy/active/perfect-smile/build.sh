@@ -33,11 +33,15 @@ for f in phone email dom format; do
   cp "$ROOT/rsaas/client/$f.js" dist/js/rsaas/client/
 done
 cp "$ROOT"/dsaas/client/*.js dist/js/dsaas/client/
+# supabase-js lokalnie (CSP bez CDN)
+mkdir -p dist/js/dsaas/client/vendor
+cp "$ROOT"/dsaas/client/vendor/*.js dist/js/dsaas/client/vendor/
 # konfiguracja strony: moduły dsaas importują ją jako '../config.js'
 cp js/config.js dist/js/dsaas/config.js
 
 # Bezpiecznik: sekrety i pliki robocze nie mają prawa trafić do publikacji.
-if grep -rIlE 'sb_secret_|service_role|TURNSTILE_SECRET|CRON_SECRET|RESEND_API_KEY' dist; then
+# vendor/ pomijamy: biblioteka supabase-js zawiera literał 'sb_secret_' (rozpoznawanie typu klucza), to nie sekret.
+if grep -rIlE 'sb_secret_|service_role|TURNSTILE_SECRET|CRON_SECRET|RESEND_API_KEY' --exclude-dir=vendor dist; then
   echo "BŁĄD: w dist/ jest coś, co wygląda na sekret (lista wyżej). Przerywam." >&2
   exit 1
 fi
