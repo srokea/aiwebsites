@@ -7,11 +7,11 @@ Kolejność = priorytet. Przy każdym: szacunek limitu okna 5-godzinnego. Po zro
 
 1. ~~**RSaaS: plan sali z góry w panelu**~~ — zrobione 9.12 (widok „Sala”, edycja układu, wybór stolika przy gościu z ulicy, migracja `0009_floor_plan.sql`). Czeka w drzewie roboczym razem z 0007/0008 na migracje; prawdziwy układ po szkicu sali od klienta.
 2. **RSaaS: godziny na stronie z bazy** (tabela + JSON-LD Alticcio z `opening_hours`) — ~5%. Po wdrożeniu 0007.
-3. **RSaaS/Alticcio: supabase-js lokalnie zamiast jsDelivr** (jak DSaaS 9.12) + dopisek w `privacy.html` — ~4%.
+3. ~~**RSaaS/Alticcio: supabase-js lokalnie zamiast jsDelivr**~~ — zrobione 9.12 (`rsaas/client/vendor/`, build.sh, privacy w 4 językach); czeka w drzewie roboczym razem z panelem na migracje.
 4. ~~**`scripts/screenshot.mjs`: strony z `build.sh`**~~ — zrobione 9.12: sam uruchamia `build.sh` i robi zrzut `dist/` (`--no-build` wyłącza).
 5. ~~**Perfect Smile `privacy.html`:** usunąć wzmiankę o Tailwind CDN~~ — zrobione 9.12 w repo (378a24e); na żywo po zgodzie na deploy (Pages bez gita).
 6. ~~**RSaaS panel: wiersze stolików na 360 px**~~ — zrobione 9.12 (nazwa nad przyciskami, 44 px), czeka razem z planem sali.
-8. **RSaaS panel: zakładki na 360 px** zawijają się do trzech rzędów — ~2%.
+8. ~~**RSaaS panel: zakładki na 360 px**~~ — zrobione 9.12 (siatka 3 × 2 poniżej 480 px), czeka razem z panelem.
 7. ~~**Research:** Web Apps na Meta Display; last30days vs Agent Reach~~ — zrobione 9.12, wnioski w `TODO.md` (okulary) i `docs/POMYSLY.md`.
 
 ## Czeka na użytkownika (Claude przygotowuje, nie wykonuje)
