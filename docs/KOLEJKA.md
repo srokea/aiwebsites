@@ -9,7 +9,7 @@ Kolejność = priorytet. Przy każdym: szacunek limitu okna 5-godzinnego. Po zro
 2. **RSaaS: godziny na stronie z bazy** (tabela + JSON-LD Alticcio z `opening_hours`) — ~5%. Po wdrożeniu 0007.
 3. **RSaaS/Alticcio: supabase-js lokalnie zamiast jsDelivr** (jak DSaaS 9.12) + dopisek w `privacy.html` — ~4%.
 4. **`scripts/screenshot.mjs`: strony z `build.sh`** — robić zrzut zbudowanego `dist/` (dziś daje fałszywy „pusty formularz”) — ~2%.
-5. **Perfect Smile `privacy.html`:** usunąć wzmiankę o Tailwind CDN (strona już go nie używa) — ~1%.
+5. ~~**Perfect Smile `privacy.html`:** usunąć wzmiankę o Tailwind CDN~~ — zrobione 9.12 w repo (378a24e); na żywo po zgodzie na deploy (Pages bez gita).
 6. **RSaaS panel: wiersze stolików na 360 px** (ciasne przy przyciskach) — ~2%.
 7. **Research:** Web Apps na Meta Display (kamera, przycisk) — `TODO.md` okulary; last30days vs Agent Reach (README, klucze, koszt) — ~3% każde.
 
