@@ -79,6 +79,7 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 - **Leady z Google Maps:** sub-agent `lead-scraper` (albo bezpośrednio `node scripts/scrape-gmaps.mjs "<nisza> <miasto>"`). Wyniki i schemat: `leads/README.md`.
 - **Kontrola stron na żywo:** `node scripts/check-sites.mjs [domena]` — czy strony odpowiadają i czy nie wyciekają pliki robocze. Bez argumentu sprawdza wszystkie domeny z `clients/`.
 - **Licznik opinii Google na stronach:** wspólny worker w `workers/opinie-licznik/` (instrukcja w jego README). Liczbę opinii z Google oznaczaj na stronie atrybutem `data-opinie`, nie wpisuj jej tylko na sztywno. `node scripts/place-id.mjs "<firma miasto>"` szuka identyfikatora miejsca.
+- **Zdjęcia na stronę:** `node scripts/zdjecia.mjs <plik-lub-folder> [--crop 4:3] [--srcset]` — WebP, zmniejszenie, kadr, bez GPS. Zasady w skillu `zdjecia`.
 - **Kod QR do druku:** `node scripts/qr.mjs <adres> <plik.svg>`.
 - **Domeny (OVH → Cloudflare):** `node scripts/ovh.mjs` — zmienia DNS na żywo, tylko po zgodzie.
 - **Przeglądarka na żywo:** MCP `chrome-devtools` (skonfigurowany w `.mcp.json`) — do interaktywnego oglądania stron, debugowania i audytów `/impeccable`.
@@ -109,6 +110,7 @@ Włączają się same, gdy pasują do zadania:
 - `automation-offer` — dobór automatyzacji dla klienta i oferta w ludzkim tonie.
 - `automation-setup` — wdrożenie automatyzacji z `templates/automations/`.
 - `review-replies` — szkice odpowiedzi na opinie i raport tygodniowy.
+- `zdjecia` — zdjęcia klienta przed wstawieniem na stronę (WebP, kadr, waga, bez GPS).
 
 ## Mapa repo
 

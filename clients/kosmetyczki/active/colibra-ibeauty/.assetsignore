@@ -1,0 +1,9 @@
+# Pliki, które NIE trafiają na serwer przy `npx wrangler deploy` (format jak .gitignore).
+*.md
+brief.md
+.impeccable
+.DS_Store
+wrangler.jsonc
+.assetsignore
+.gitignore
+.wrangler

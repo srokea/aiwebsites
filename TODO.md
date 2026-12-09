@@ -1,11 +1,11 @@
 # TODO
 
-Stan na 14.11.2026. Szczegóły i dokładne kroki: `docs/KROK-PO-KROKU.md`.
+Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły i dokładne kroki: `docs/KROK-PO-KROKU.md`.
 
 ## Do zrobienia przez Sylwestra (wymaga jego kont)
 
 - [ ] **Założyć konto w Uptime Kumie** (`http://ADRES_SERWERA:3001`), dodać domeny klientów i powiadomienia.
-- [ ] **Odnowić token GitHuba przed 12.12.2026** (`github.com/settings/tokens`, zakresy `repo` i `workflow`).
+- [ ] **PILNE: odnowić token GitHuba przed 12.12.2026** (`github.com/settings/tokens`, zakresy `repo` i `workflow`).
 - [ ] **Uzupełnić link do opinii Google na karcie `001`** w panelu `/reviews.html` (przycisk zwraca „Brak linku").
 - [ ] **Usunąć ręczny rekord DNS `www.psisalonpudelek.pl`** w panelu Cloudflare (adres z `www` zwraca błąd 522). Potem napisać Claude'owi `dodaj www Pudelkowi`: dopisze trasę `www` w `wrangler.jsonc` i wdroży. Samo usunięcie rekordu nie wystarczy.
 
@@ -18,10 +18,17 @@ Stan na 14.11.2026. Szczegóły i dokładne kroki: `docs/KROK-PO-KROKU.md`.
 
 ## Do zrobienia z Claude'em (wystarczy napisać)
 
-- [ ] Skill do zdjęć (zmniejszanie, kadrowanie, WebP): `zrób skill do zdjęć`
+- [x] Skill do zdjęć: `zdjecia` + `scripts/zdjecia.mjs` (9.12)
 - [ ] Test całego procesu na prawdziwym kliencie: `/new-client <nisza> <nazwa>`, potem budowa i `/ship`
 - [ ] Wdrożenie strony Kotas (licznik opinii jest już w kodzie)
-- [ ] Ustalić stan stron spoza codziennej kontroli. Kontrola widzi tylko 7 domen z plików `wrangler.jsonc`. Poza nią są: Kotas, Suszka, Szkatulski (mają `wrangler.toml` bez własnej domeny), Colibra, Alticcio i Filiżanka (bez konfiguracji wdrożenia).
+- [x] Stan stron spoza codziennej kontroli (sprawdzone 9.12):
+  - **Kotas, Suszka:** działają na `kotas.pages.dev` / `suszka.pages.dev`, zgodne z repo. Do kontroli wejdą po podpięciu domeny klientki.
+  - **Szkatulski:** `szkatulski.pages.dev` działa, ale to wersja sprzed 2 miesięcy; w repo jest nowsza (pokaz zdjęć w hero, worker z niewypełnionym `database_id` i `R2_PUBLIC_URL`). Canonical wskazuje `szkatulskiphotography.pl`, a ta domena nie ma DNS. Przed publikacją: worker, domena, potem `pages deploy`.
+  - **Colibra:** brak konfiguracji wdrożenia i domeny, nie wiadomo, gdzie stoi. Ustalić z Sylwestrem.
+  - **Alticcio:** `alticcio.pages.dev` (noindex), `alticcio.pl` wskazuje na OVH i nie odpowiada — czeka na klienta (RSaaS).
+  - **Filiżanka:** brak briefu, konfiguracji i domeny.
+  - **Perfect Smile:** `perfect-smile.pages.dev`, poza kontrolą do czasu domeny.
+  - `scripts/check-sites.mjs` czyta tylko `wrangler.jsonc` z `routes`; strony na Pages i z `wrangler.toml` pomija.
 - [ ] RSaaS ma własną listę: `rsaas/TODO.md`. Pierwszy punkt to rezerwacje telefoniczne w panelu. Alticcio czeka na listę stolików i domenę od klienta.
 - [ ] Puste linki na stronach Filiżanki i Szkatulskiego (potrzebne adresy od klientów)
 
@@ -35,6 +42,12 @@ Stan na 14.11.2026. Szczegóły i dokładne kroki: `docs/KROK-PO-KROKU.md`.
 - [ ] Zapisać się na pokaz Meta Ray-Ban Display w DE (meta.com/de); na pokazie: czy ekran jest ostry bez okularów, zapytać o działanie w PL i gwarancję
 - [ ] Jeśli ekran nieostry: soczewka kontaktowa na prawe oko (optometrysta) albo plan B — Ray-Ban Meta Gen 3 z PL
 - [ ] Po zakupie: z Claude'em aplikacja „klik → zdjęcie → tryb → odpowiedź” (moduł Jarvisa, `docs/POMYSLY.md`)
+
+## Zrobione 9.12.2026
+
+- Dziennik projektowy stron (`design/dziennik/`, komenda `/design-lekcje`), pierwszy przegląd 20 stron-wzorów w `LEKCJE.md`, 4 zasady w `web-design` i `DESIGN.md` poprawione według praktyki.
+- Webapp: licznik limitu ulgi dla młodych w zakładce Kasa.
+- `replica-backend`: lista dziur w płatnym planie (paywall).
 
 ## Decyzje odłożone
 

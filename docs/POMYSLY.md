@@ -84,11 +84,6 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 - Wymaga wniosku o dostęp do API wizytówki Google (wizytówka zweryfikowana od 60 dni).
 - Sens dopiero po pierwszym płacącym kliencie na wersję 1.
 
-## Skill do zdjęć
-
-- Zmniejszanie, kadrowanie i konwersja do WebP przed wstawieniem na stronę (biblioteka sharp).
-- Kadry i waga zdjęć to najczęstszy powód poprawek.
-
 ## Dziennik projektowy stron (przed → po → czego się nauczyliśmy)
 
 - **Co to:** przy każdej nowej stronie klienta Claude zapisuje trzy rzeczy:

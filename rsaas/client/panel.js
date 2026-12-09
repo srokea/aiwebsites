@@ -4,7 +4,7 @@
 
 import { h } from './dom.js';
 import { todayInWarsaw, addDays, formatLongDate, formatShortDate, formatPeople, formatDuration, TIMEZONE } from './format.js';
-import { normalizePhone } from './phone.js';
+import { normalizePhone, prettyPhone } from './phone.js';
 import { normalizeEmail } from './email.js';
 import { flagElement } from './flags.js';
 
@@ -27,7 +27,6 @@ function formatReservations(n) {
   return `${n} ${last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? 'rezerwacje' : 'rezerwacji'}`;
 }
 
-const prettyPhone = (p) => (p ?? '').replace(/^(\+48)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
 
 function hashParams() {
   return new URLSearchParams(location.hash.slice(1));

@@ -24,16 +24,17 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 **Wdrożenie (każdy krok po zgodzie):**
 - [x] **Wdrożone 28.11:** 0004 + `new_restaurant.sql` na Supabase, push (`5b1948a`), `CRON_SECRET` w Cloudflare, `RSAAS_CRON_SECRET` i `RSAAS_SITES` w GitHubie; `/api/cron` na żywo → `ok`, poranny mail wysłany. Alticcio `notify_email` = skrzynka testowa agencji (do podmiany na adres klienta).
 - [x] **Statystyki (0005), 28.11:** uruchomione w SQL Editor `migrations/0005_stats.sql` (opcjonalnie `tests/stats_test.sql`), potem push kodu panelu. Wizytówka Google Alticcio: pole *Witryna* = `https://<domena>/?ref=google` (po podpięciu domeny).
+- [ ] Uruchomić `migrations/0006_fixes.sql` w SQL Editor + `tests/fixes_0006_test.sql` (poprawki z przeglądu: blokady z kilku kawałków, odwołanie po zakończeniu). Potem push panelu (prettyPhone).
 - [ ] Testy SQL na produkcji (`booking_test.sql`, `features_test.sql`) i lista „Sprawdzenie po wdrożeniu” z README: rezerwacja testowa w PL/EN/DE/UK, zmiana terminu z maila, zapytanie o grupę, panel („Przyszli”, „Nie przyszedł”, blokady).
 - [ ] Opcjonalnie do pokazu: `demo_tlok.sql` w SQL Editor, sprzątanie `demo_tlok_usun.sql`
 - [ ] Cloudflare (Alticcio): WAF rate limiting na `/api/*` zamiast samego `/api/reserve`
-- [ ] **Odporność na „złośliwego użytkownika” (29.11): kod gotowy, czeka na commit i push.** Bez migracji SQL (baza już pilnowała zakresów, długości i duplikatów). Zmiany: `server/http.js` (czyszczenie imienia i tekstów), `server/reserve-handler.js`, `server/api.js` (limit 8 KB dla zapytań), `client/phone.js` (numer z `48…` i niewidzialne znaki z kopiowania). `build.sh` Alticcio kopiuje je przy buildzie, więc wystarczy push. Testy: `node --test rsaas/tests/*.test.mjs`.
+- [x] **Odporność na „złośliwego użytkownika” (29.11): wypchnięte w `b0962a8`.** Bez migracji SQL (baza już pilnowała zakresów, długości i duplikatów). Zmiany: `server/http.js` (czyszczenie imienia i tekstów), `server/reserve-handler.js`, `server/api.js` (limit 8 KB dla zapytań), `client/phone.js` (numer z `48…` i niewidzialne znaki z kopiowania). `build.sh` Alticcio kopiuje je przy buildzie, więc wystarczy push. Testy: `node --test rsaas/tests/*.test.mjs`.
 - [x] GitHub Actions → *RSaaS cron* → *Run workflow*: zielony przebieg (28.11)
 
 **Przegląd bezpieczeństwa (Sonnet, 28.11):** bez krytycznych. Poprawione: limit 5 zmian terminu na rezerwację, limit zapytań (3 na numer lub e-mail, 20/h na restaurację), mail do gościa nie cytuje jego wiadomości, usunięcie gościa kasuje też zakończone rezerwacje i zapytania, a zmiana terminu nie odtwarza profilu, cudzy numer nie podmienia danych stałego gościa, bezpiecznik czasu w `get_available_slots`, przypomnienia w paczkach po 10 równolegle, ponowienie nieudanego potwierdzenia z panelu, notatki o gościach nie idą mailem, logi bez treści błędów bazy. Zostało (kosmetyka):
-- [ ] Dzień zasłonięty dwiema sąsiednimi blokadami nie jest wyszarzony w kalendarzu (gość widzi „brak wolnych godzin”) — `private.closed_dates` sprawdza tylko pojedynczą blokadę.
-- [ ] Rezerwacja odwołana przez obsługę już po jej zakończeniu zostaje policzona jako wizyta (`record_visits` mogło ją zapisać wcześniej).
-- [ ] Panel: zagraniczne numery bez spacji (`+380671234567`), `prettyPhone` grupuje tylko polskie.
+- [x] Dzień zasłonięty dwiema sąsiednimi blokadami nie jest wyszarzony w kalendarzu (gość widzi „brak wolnych godzin”) — `private.closed_dates` sprawdza tylko pojedynczą blokadę. (kod gotowy 9.12, migracja 0006 do uruchomienia w SQL Editor)
+- [x] Rezerwacja odwołana przez obsługę już po jej zakończeniu zostaje policzona jako wizyta (`record_visits` mogło ją zapisać wcześniej). (kod gotowy 9.12, migracja 0006 do uruchomienia w SQL Editor)
+- [x] Panel: zagraniczne numery bez spacji (`+380671234567`), `prettyPhone` grupuje tylko polskie. (kod gotowy 9.12, `prettyPhone` w `client/phone.js` + test; trafi na żywo z pushem panelu)
 
 **Treści do przejrzenia przez człowieka:**
 - [ ] `en/`, `de/` i `uk/` strony Alticcio: przeczytać native speakerem (tłumaczył agent). Niepewne miejsca: nazwy napojów, „Karte” w nawigacji, „Booking”; UK: opisy aperitivo, „тратторія з клейонкою в клітинку”, „понад десятка регіонів”.
