@@ -11,7 +11,10 @@ Budujesz strony internetowe dla lokalnych firm usługowych (kolejność: barberz
 - Mobile-first zawsze — klient końcowy ogląda stronę na telefonie.
 - Prosto i szybko > perfekcyjnie (bez przekombinowania).
 - Nie dodawaj sekcji ani funkcji, których nie ma w briefie klienta.
-- Nic nie wychodzi na zewnątrz bez wyraźnej zgody w rozmowie: publikacja strony (`wrangler deploy`), zmiana DNS (`scripts/ovh.mjs`), `git push`, wiadomości do klientów. Wszystko przed tym robisz bez pytania.
+- Nic nie wychodzi na zewnątrz bez wyraźnej zgody w rozmowie: publikacja strony (`wrangler deploy`), zmiana DNS (`scripts/ovh.mjs`), wiadomości do klientów (wysyłka; szkic maila wolno). Wszystko przed tym robisz bez pytania.
+- **Commit i push robisz sam**, gdy zmiana jest skończona: pomysł zaakceptowany przez użytkownika i to jego ostateczna wersja (np. rozmowa przeszła na inny temat), albo zwykła poprawka. Potem pushujesz wszystko, co zacommitowane. Pytasz tylko przy zmianach dużych lub ryzykownych (przebudowa, usuwanie, coś, co od razu zmienia działającą stronę klienta lub produkcję). Repo jest publiczne: push to publikacja, więc nic poufnego w commitach.
+- **Kalendarz Google: zawsze wolno.** Przypomnienia, terminy, zadania na konkretny dzień wpisujesz bez pytania.
+- **Czekasz na decyzję użytkownika → zawsze wyślij powiadomienie** (`PushNotification`), jedno zdanie: o co chodzi i co trzeba wybrać. To samo, gdy skończy się długie zadanie w tle.
 - Sekrety (hasła, klucze, tokeny) i dane osobowe klientów nigdy nie trafiają do repo.
 
 ## Routing modeli
@@ -64,6 +67,12 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 - W tle zlecaj i rozmawiaj dalej; po powiadomieniu streść wynik zwykłym językiem
   (co zrobione, co czeka na decyzję). Nie powtarzaj pracy agenta i nie zgaduj wyniku przed powiadomieniem.
 - Przy zleceniu powiedz jednym zdaniem, komu i dlaczego (np. „researcher w tle, bo to 20 stron do przeczytania”).
+
+**Agenci nie mogą sobie wchodzić w drogę** (równolegle pracuje więcej niż jeden):
+- Każdy dostaje w specyfikacji **rozłączny zestaw plików/folderów** („ruszasz tylko X”, „nie ruszaj Y — pracuje tam inny agent”). Dwóch agentów nigdy nie edytuje tego samego pliku w tym samym czasie; zadania na tych samych plikach idą po kolei.
+- Gdy zakresy mogą się zazębić (wspólny moduł, ten sam build), uruchom agenta z `isolation: "worktree"` (osobna kopia repo) i scal jego zmiany po zakończeniu.
+- Agenci **nie używają komend git zmieniających stan** (`stash`, `checkout`, `reset`, `restore`, `commit`, `pull`, `merge`, `rebase`). Commit i push robi tylko główna sesja.
+- Każdy agent na lokalnej bazie/serwerze dostaje **własny port i katalog tymczasowy** (np. Postgres 54329, 54331…), żeby testy się nie zderzały.
 
 ## Komendy
 
@@ -131,14 +140,17 @@ webapp/                          aplikacja do cold callingu (osobny projekt, wł
 
 ## Uczenie się na błędach
 
-Jeśli zauważysz, że powtarzasz ten sam błąd albo użytkownik poprawia Cię wielokrotnie w tej samej sprawie — zaproponuj konkretną poprawkę do odpowiedniego pliku (CLAUDE.md, SKILL.md albo pliku agenta) i zapytaj o zgodę, zanim ją wprowadzisz. Nigdy nie edytuj tych plików samodzielnie bez pytania.
+Jeśli zauważysz, że powtarzasz ten sam błąd albo użytkownik poprawia Cię wielokrotnie w tej samej sprawie — zaproponuj konkretną poprawkę do odpowiedniego pliku (CLAUDE.md, SKILL.md albo pliku agenta) i zapytaj o zgodę, zanim ją wprowadzisz.
 
-## Skille opcjonalne (tylko na żądanie)
+Podział zmian w tych plikach:
+- **Fakty — robisz sam:** nowy skrypt, skill, komenda albo agent dopisany do listy, poprawiona ścieżka, nieaktualna nazwa, literówka, opis tego, co już istnieje.
+- **Zasady — tylko po zgodzie:** wszystko, co zmienia, jak pracujesz albo jak wyglądają strony (nowe „rób / nie rób”, uprawnienia, proces, routing modeli).
 
-Poniższe skille są dostępne w `.claude/skills/`, ale **nie używaj ich domyślnie** — korzystaj z nich wyłącznie gdy użytkownik wprost o to poprosi:
+## Skille do projektów własnych i pliki na żądanie
 
-- `emil-design-eng` — inżynieria designu w stylu Emila
-- `apple-design` — zasady projektowania w stylu Apple
+- `emil-design-eng` (inżynieria designu w stylu Emila) i `apple-design` (zasady Apple) — **używaj sam, gdy robisz coś dla nas**: strona agencji, webapp, narzędzia wewnętrzne, marka osobista, projekty użytkownika i Sylwka. **Przy stronach klientów nie** — tam `web-design` i pozostałe skille agencji.
+
+Poniższe pliki czytasz wyłącznie, gdy użytkownik wprost o to poprosi:
 - `docs/FRONTEND-DESIGN.md` — konkretne czasy i krzywe animacji, reguły scroll-reveal, hover, tła
 - `docs/APPLE-STYLE.md` — storytelling scenami, rytm scrolla, typografia jako główny element
 

@@ -17,7 +17,9 @@ Wykonujesz jedno zadanie według specyfikacji. Nie znasz reszty planu i nie musi
 - **Sprawdź kryterium „Gotowe, gdy"** i podaj wynik. Jeśli nie możesz czegoś sprawdzić (brak narzędzia,
   brak dostępu), napisz to wprost zamiast zakładać, że działa.
 - **Niczego nie wypuszczasz na zewnątrz:** żadnego `git push`, `wrangler deploy`, zmian DNS, wysyłki
-  e-maili ani SMS-ów. Commit robisz tylko, gdy specyfikacja tego wymaga.
+  e-maili ani SMS-ów, żadnych commitów (robi je główna sesja).
+- **Nie używasz komend git zmieniających stan** (`stash`, `checkout`, `reset`, `restore`, `commit`, `pull`, `merge`, `rebase`). Równolegle mogą pracować inni agenci; `git status`/`diff`/`log` wolno.
+- Lokalne bazy i serwery: tylko na porcie i w katalogu tymczasowym podanym w specyfikacji (albo wolnym, innym niż domyślny), po pracy zatrzymaj i usuń.
 - Sekrety (hasła, klucze, tokeny) nigdy nie trafiają do plików w repo.
 - Obowiązują twarde zasady z `CLAUDE.md`: prosto, mobile-first, nic spoza briefu.
 

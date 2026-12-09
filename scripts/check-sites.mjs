@@ -4,7 +4,7 @@
  * (brief.md, wrangler.jsonc itd.), czy są robots.txt, sitemap.xml i nagłówki bezpieczeństwa.
  *
  * Użycie:
- *   node scripts/check-sites.mjs                    wszystkie domeny z plików wrangler.jsonc w clients/
+ *   node scripts/check-sites.mjs                    wszystkie domeny z plików wrangler.jsonc w clients/ + scripts/check-sites.extra.txt
  *   node scripts/check-sites.mjs domena.pl [inna.pl]  tylko podane domeny
  *   node scripts/check-sites.mjs http://localhost:8787  podgląd lokalny (`npx wrangler dev`) PRZED publikacją
  *
@@ -76,7 +76,7 @@ async function checkDomain(target) {
   if (/SLUG_KLIENTA|DOMENA_KLIENTA|NAZWA FIRMY/.test(home.body)) errors.push('na stronie zostały znaczniki ze wzoru');
   if (/href="#"/.test(home.body)) warnings.push('na stronie jest pusty link href="#"');
 
-  if (!isLocal && !domain.startsWith('www.')) {
+  if (!isLocal && !domain.startsWith('www.') && !domain.endsWith('.pages.dev') && !domain.endsWith('.workers.dev')) {
     const www = await get(`https://www.${domain}/`);
     if (www.status !== 200) warnings.push(`www.${domain}: ${www.status || www.error}`);
   }
@@ -104,7 +104,11 @@ async function checkDomain(target) {
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 let domains = args.map((d) => (/^http:\/\//.test(d) ? d : d.replace(/^https:\/\//, '').replace(/\/.*$/, '')));
 if (!domains.length) {
-  domains = [...new Set(findConfigs('clients').flatMap(domainsFromConfig))];
+  let extra = [];
+  try {
+    extra = readFileSync('scripts/check-sites.extra.txt', 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  } catch {}
+  domains = [...new Set([...findConfigs('clients').flatMap(domainsFromConfig), ...extra])];
   if (!domains.length) {
     console.error('Nie znalazłem żadnej domeny w clients/**/wrangler.jsonc. Uruchom z katalogu głównego repo albo podaj domenę.');
     process.exit(1);

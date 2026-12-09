@@ -1,0 +1,8 @@
+# Strony bez własnej domeny w wrangler.jsonc (Cloudflare Pages / podgląd dla klienta).
+# check-sites.mjs bez argumentów sprawdza je razem z domenami z clients/**/wrangler.jsonc.
+# Po podpięciu domeny usuń wpis stąd (domena wejdzie z wrangler.jsonc).
+kotas.pages.dev
+suszka.pages.dev
+szkatulski.pages.dev
+alticcio.pages.dev
+perfect-smile.pages.dev
