@@ -167,3 +167,11 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 - **Plan:** pilotaż na jednej stronie z formularzem (Perfect Smile). Jeśli raport znajdzie coś
   prawdziwego, krok w `/ship` dla stron z formularzem albo rezerwacją, Haiku domyślnie.
 - **Stan:** repo sprawdzone 9.12.2026, nic nie zainstalowane. Wymaga zgody na publiczne repo na GitHubie.
+
+## RSaaS: ustawienie systemu i szkolenie obsługi w cenie pakietu (9.12.2026)
+
+- **W pakiecie „Strona + rezerwacje” (propozycja: 1500 zł na start + 349 zł/mies.; same rezerwacje ok. 800 zł + 249 zł/mies.):** ustawienie systemu (stoliki, plan sali, godziny, konta obsługi, powiadomienia na telefon) i szkolenie obsługi.
+- **Szkolenie jako krótkie filmy, nie spotkanie:** osobno wersja na telefon (pionowa) i na komputer (pozioma), zmontowane jak prezentacja: co kliknąć i dlaczego, krok po kroku. Obsługa wraca do nich, kiedy chce, a nowy kelner uczy się sam.
+- **Te same materiały na Instagram:** karuzela albo rolka „jak wygląda panel rezerwacji”. Szkolenie dla klienta jest od razu reklamą dla kolejnych restauracji.
+- Nagrywane raz na demo (bez danych prawdziwych gości), aktualizowane przy większych zmianach panelu.
+- Argument sprzedażowy: stała kwota, zero prowizji od gościa, ustawienie i szkolenie po naszej stronie.
