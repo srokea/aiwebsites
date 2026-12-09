@@ -9,6 +9,7 @@ import { appointmentEmail, requestPatientEmail } from '../server/emails.js';
 import { cleanName } from '../../rsaas/server/http.js';
 import { normalizePhone } from '../../rsaas/client/phone.js';
 import { normalizeEmail } from '../../rsaas/client/email.js';
+import { CONSENT_VERSION } from '../client/options.js';
 
 const ORIGIN = 'https://perfect-smile.pl';
 const ENV = {
@@ -27,7 +28,7 @@ const REQUEST = {
 
 const valid = () => ({
   requestId: '3f0b8a4e-1c2d-4e5f-9a6b-7c8d9e0f1a2b', location: 'lok-1', kind: 'przeglad', days: [1, 2], timeOfDay: 'dowolna',
-  name: 'Anna', phone: '600 100 200', email: 'anna@poczta.pl', recallConsent: false, reviewConsent: false, turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+  name: 'Anna', phone: '600 100 200', email: 'anna@poczta.pl', recallConsent: false, reviewConsent: false, consentVersion: CONSENT_VERSION, turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
 });
 const createdOk = (name = 'Anna') => ({ ok: true, created: true, notify_email: 'recepcja@gabinet.pl', clinic: { name: 'Perfect Smile' }, location: LOC, request: { ...REQUEST, name, appointment: null } });
 
@@ -167,7 +168,7 @@ test('turnstileToken: za krótki, za długi, nie tekst → 400', () => {
 
 test('dodatkowe pola (slug, clinic_id, status, notatka) są ignorowane: RPC dostaje dokładnie ustalony zbiór kluczy', async () => {
   rpc.create_request = createdOk();
-  await api(post('/api/request', { ...valid(), slug: 'inna', clinic_id: 'x', status: 'odbyta', notatka: 'boli ząb', consentVersion: 'hacked', p_slug: 'inna' }));
+  await api(post('/api/request', { ...valid(), slug: 'inna', clinic_id: 'x', status: 'odbyta', notatka: 'boli ząb', p_slug: 'inna' }));
   const args = rpcArgs('create_request');
   assert.deepEqual(Object.keys(args).sort(), [
     'p_consent_version', 'p_days', 'p_email', 'p_kind', 'p_location', 'p_name', 'p_phone', 'p_recall_consent', 'p_request_id',

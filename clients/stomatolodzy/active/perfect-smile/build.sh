@@ -40,8 +40,13 @@ cp "$ROOT"/dsaas/client/vendor/*.js dist/js/dsaas/client/vendor/
 cp js/config.js dist/js/dsaas/config.js
 
 # Bezpiecznik: sekrety i pliki robocze nie mają prawa trafić do publikacji.
-# vendor/ pomijamy: biblioteka supabase-js zawiera literał 'sb_secret_' (rozpoznawanie typu klucza), to nie sekret.
-if grep -rIlE 'sb_secret_|service_role|TURNSTILE_SECRET|CRON_SECRET|RESEND_API_KEY' --exclude-dir=vendor dist; then
+# Wzorce: nazwy zmiennych z sekretami, klucze sb_secret_, JWT (service_role to JWT: eyJ….eyJ…) i klucze Resend (re_…).
+# Wyjątek tylko dla konkretnej ścieżki dist/js/dsaas/client/vendor (supabase-js zawiera literał 'sb_secret_' i
+# 'service_role' do rozpoznawania typu klucza; to nie sekret). Inne katalogi „vendor” są sprawdzane.
+SECRET_RE='sb_secret_|service_role|TURNSTILE_SECRET|CRON_SECRET|RESEND_API_KEY|SUPABASE_SECRET_KEY|SMTP_PASSWORD|eyJ[A-Za-z0-9_-]{20,}\.eyJ|(^|[^A-Za-z0-9])re_[A-Za-z0-9_]{20,}'
+HITS=$(grep -rIlE "$SECRET_RE" dist | grep -v '^dist/js/dsaas/client/vendor/' || true)
+if [ -n "$HITS" ]; then
+  echo "$HITS"
   echo "BŁĄD: w dist/ jest coś, co wygląda na sekret (lista wyżej). Przerywam." >&2
   exit 1
 fi

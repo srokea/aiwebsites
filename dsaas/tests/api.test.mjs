@@ -3,11 +3,11 @@
 // Uruchom: node --test dsaas/tests/api.test.mjs
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleApi, send, isReservedAddress } from '../server/api.js';
+import { handleApi, send, isReservedAddress, hostAllowed, siteOrigin } from '../server/api.js';
 import {
   requestClinicEmail, requestPatientEmail, appointmentEmail, appointmentIcs, reviewEmail, recallEmail, summaryEmail,
 } from '../server/emails.js';
-import { CONSENT_VERSION, KIND_CODES, TIME_CODES, kindLabel, VISIT_KINDS } from '../client/options.js';
+import { CONSENT_VERSION, CONSENT_VERSION_MESSAGE, KIND_CODES, TIME_CODES, kindLabel, VISIT_KINDS } from '../client/options.js';
 
 const ORIGIN = 'https://perfect-smile.pl';
 const ENV = {
@@ -66,7 +66,7 @@ const visible = (m) => `${m.subject}\n${m.text}\n${m.html.replace(/<style[\s\S]*
 
 const form = (over = {}) => ({
   requestId: REQ_ID, location: 'lok-1', kind: 'leczenie', days: [1, 3], timeOfDay: 'rano', name: 'Anna K.', phone: '600 100 200',
-  email: 'Anna@Poczta.pl', recallConsent: true, reviewConsent: false, turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', ...over,
+  email: 'Anna@Poczta.pl', recallConsent: true, reviewConsent: false, consentVersion: CONSENT_VERSION, turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', ...over,
 });
 const created = (over = {}) => ({
   ok: true, created: true, notify_email: 'recepcja@gabinet.pl', clinic: { name: 'Perfect Smile' }, location: LOC,
@@ -88,7 +88,7 @@ test('router: 404, 405, __proto__, stara trasa /api/reserve', async () => {
 
 test('request: dokładne argumenty RPC, slug z env, wersja zgody z serwera, klucz idempotencji Turnstile', async () => {
   rpc.create_request = created();
-  const { status, body } = await api(post('/api/request', form({ slug: 'inna', consentVersion: 'hacked', p_consent_version: 'x' })));
+  const { status, body } = await api(post('/api/request', form({ slug: 'inna', p_consent_version: 'x' })));
   assert.equal(status, 200);
   assert.deepEqual(body, { ok: true, email: 'sent' });
   assert.deepEqual(JSON.parse(calls[1].init.body), {
@@ -141,7 +141,7 @@ test('request: bez e-maila tylko M1, bez notify_email tylko M2, created:false be
 });
 
 test('request: kody błędów bazy, captcha, brak env', async () => {
-  for (const [err, status, code] of [['invalid', 422, 'invalid'], ['limit', 429, 'limit'], ['disabled', 409, 'disabled'], ['cokolwiek', 422, 'invalid']]) {
+  for (const [err, status, code] of [['invalid', 422, 'invalid'], ['limit', 429, 'limit'], ['busy', 429, 'busy'], ['disabled', 409, 'disabled'], ['cokolwiek', 422, 'invalid']]) {
     rpc.create_request = { ok: false, error: err };
     const r = await api(post('/api/request', form()));
     assert.equal(r.status, status, err);
@@ -376,4 +376,127 @@ test('escapowanie w mailach z danymi pacjenta', () => {
   const m = appointmentEmail({ kind: 'confirmed', request: { ...REQUEST, name: evil }, clinic: { name: '<b>G</b>' } });
   assert.ok(!m.html.includes('<script>') && !m.html.includes('<b>G'));
   assert.ok(appointmentIcs({ request: { ...REQUEST, name: evil }, clinic: { name: 'G' }, host: 'x.pl' }).content.indexOf('script') === -1);
+});
+
+
+// ——— poprawki z review 9.12 ———
+
+test('SITE_HOST: obcy host (pages.dev, Preview) → 403 bez wywołań; własna domena, localhost i brak zmiennej działają', async () => {
+  const env = { ...ENV, SITE_HOST: 'perfectsmile.pl' };
+  const at = (host, path = '/api/request', headers = {}) => new Request(`https://${host}${path}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: `https://${host}`, ...headers }, body: JSON.stringify(form()),
+  });
+  rpc.create_request = created();
+  const baseFetch = globalThis.fetch;
+  globalThis.fetch = (url, init) => (String(url).includes('turnstile')
+    ? Promise.resolve(Response.json({ success: true, hostname: 'perfectsmile.pl' })) : baseFetch(url, init));
+  for (const host of ['perfect-smile.pages.dev', 'abc123.perfect-smile.pages.dev', 'perfectsmile.pl.evil.example']) {
+    calls = [];
+    const r = await api(at(host), env);
+    assert.equal(r.status, 403, host);
+    assert.equal(calls.length, 0, `bez wywołań dla ${host}`);
+  }
+  assert.equal((await api(at('perfect-smile.pages.dev', '/api/cron', { authorization: `Bearer ${ENV.CRON_SECRET}` }), env)).status, 403);
+  assert.equal((await api(at('perfectsmile.pl'), env)).status, 200);
+  assert.equal(hostAllowed('https://PerfectSmile.pl/api/request', env), true);
+  assert.equal((await api(at('localhost'), env)).status, 200);
+  assert.equal((await api(at('127.0.0.1'), env)).status, 200);
+  assert.equal((await api(at('perfect-smile.pages.dev'), ENV)).status, 200, 'bez SITE_HOST jak dotąd');
+  assert.equal(hostAllowed('https://www.perfectsmile.pl/', { SITE_HOST: 'perfectsmile.pl, www.perfectsmile.pl' }), true);
+});
+
+test('SITE_HOST: Turnstile z innego hosta (data.hostname) → captcha 403 bez RPC; z właściwego → OK', async () => {
+  const env = { ...ENV, SITE_HOST: 'perfectsmile.pl' };
+  rpc.create_request = created();
+  for (const [hostname, status] of [['perfect-smile.pages.dev', 403], [undefined, 403], ['perfectsmile.pl', 200]]) {
+    calls = [];
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url: String(url), init });
+      if (String(url).includes('turnstile')) return Response.json({ success: true, hostname });
+      return new Response(JSON.stringify(created()), { status: 200 });
+    };
+    const r = await api(new Request('https://perfectsmile.pl/api/request', {
+      method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://perfectsmile.pl' }, body: JSON.stringify(form()),
+    }), env);
+    assert.equal(r.status, status, String(hostname));
+    if (status === 403) { assert.equal(r.body.error, 'captcha'); assert.ok(!calls.some((c) => c.url.includes('/rpc/'))); }
+  }
+  // bez SITE_HOST hostname nie ma znaczenia (RSaaS/Alticcio)
+  globalThis.fetch = async (url) => (String(url).includes('turnstile')
+    ? Response.json({ success: true, hostname: 'cokolwiek.example' }) : new Response(JSON.stringify(created()), { status: 200 }));
+  assert.equal((await api(post('/api/request', form()))).status, 200);
+});
+
+test('SITE_URL: linki w mailach z crona; bez niej fallback na host żądania z ostrzeżeniem w logu', async () => {
+  const items = [{ id: 'r1', to: 'x@poczta.pl', name: 'Anna', token: TOKEN, months: 6, patient_id: 'p1', location: LOC }];
+  rpc.claim_reminders = { ok: true, items: [] };
+  rpc.claim_review_requests = { ok: true, items };
+  rpc.claim_recalls = { ok: true, items };
+  rpc.claim_summary = { ok: true, due: false };
+  const cron = (env) => api(new Request('https://runner.example/api/cron', { method: 'POST', headers: { authorization: `Bearer ${ENV.CRON_SECRET}` } }), env);
+
+  mails = [];
+  await cron({ ...ENV, SITE_URL: 'https://perfectsmile.pl/cokolwiek?x=1' });
+  assert.equal(mails.length, 2);
+  for (const m of mails) {
+    const all = m.text + m.html;
+    assert.ok(all.includes(`https://perfectsmile.pl/wypis/#${TOKEN}`), 'wypis na SITE_URL');
+    assert.ok(!all.includes('runner.example'), 'bez hosta crona');
+  }
+
+  mails = [];
+  const warns = []; const w = console.warn; console.warn = (...a) => warns.push(a.join(' '));
+  try { await cron(ENV); } finally { console.warn = w; }
+  assert.ok(mails.every((m) => (m.text + m.html).includes('https://runner.example/wypis/#')), 'fallback na host żądania');
+  assert.equal(warns.length, 1);
+  assert.match(warns[0], /SITE_URL/);
+
+  assert.equal(siteOrigin({ SITE_URL: 'javascript:alert(1)' }, 'https://f.example'), 'https://f.example');
+  assert.equal(siteOrigin({ SITE_URL: 'http://obcy.example' }, 'https://f.example'), 'https://f.example', 'http tylko dla localhost');
+  assert.equal(siteOrigin({ SITE_URL: 'http://localhost:8788' }, 'https://f.example'), 'http://localhost:8788');
+});
+
+test('REVIEW_CONSENT_ENABLED: domyślnie serwer zeruje reviewConsent; po włączeniu zapisuje', async () => {
+  rpc.create_request = created();
+  await api(post('/api/request', form({ reviewConsent: true, recallConsent: false })));
+  assert.equal(JSON.parse(calls[1].init.body).p_review_consent, false, 'wyłączone → false');
+  for (const v of ['false', '', undefined]) {
+    calls = [];
+    await api(post('/api/request', form({ reviewConsent: true })), { ...ENV, REVIEW_CONSENT_ENABLED: v });
+    assert.equal(JSON.parse(calls[1].init.body).p_review_consent, false, String(v));
+  }
+  calls = [];
+  await api(post('/api/request', form({ reviewConsent: true })), { ...ENV, REVIEW_CONSENT_ENABLED: 'true' });
+  assert.equal(JSON.parse(calls[1].init.body).p_review_consent, true, 'włączone → true');
+  // zgoda na opinię bez e-maila nadal odrzucana składniowo
+  calls = [];
+  assert.equal((await api(post('/api/request', form({ reviewConsent: true, recallConsent: false, email: '' })))).status, 400);
+});
+
+test('consentVersion: zgodna → 200; stara, brak, nie-tekst → 409 z komunikatem, bez Turnstile i RPC', async () => {
+  rpc.create_request = created();
+  for (const bad of ['2026-10-v0', undefined, null, 5, '']) {
+    calls = [];
+    const r = await api(post('/api/request', form({ consentVersion: bad })));
+    assert.equal(r.status, 409, String(bad));
+    assert.equal(r.body.error, 'consent_version');
+    assert.equal(r.body.message, 'Formularz się zmienił — odśwież stronę i wyślij jeszcze raz.');
+    assert.equal(calls.length, 0);
+  }
+  assert.equal(CONSENT_VERSION_MESSAGE, 'Formularz się zmienił — odśwież stronę i wyślij jeszcze raz.');
+  assert.equal((await api(post('/api/request', form()))).status, 200);
+});
+
+test('consent-texts: plik bieżącej wersji zawiera dokładną treść obu etykiet', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { RECALL_CONSENT_LABEL, REVIEW_CONSENT_LABEL } = await import('../client/options.js');
+  const md = await readFile(new URL(`../consent-texts/${CONSENT_VERSION}.md`, import.meta.url), 'utf8');
+  assert.ok(md.includes(RECALL_CONSENT_LABEL), 'etykieta przeglądu');
+  assert.ok(md.includes(REVIEW_CONSENT_LABEL), 'etykieta opinii');
+});
+
+test('limit gabinetu (busy) ma osobny kod od limitu na dane osoby', async () => {
+  rpc.create_request = { ok: false, error: 'busy' };
+  const r = await api(post('/api/request', form()));
+  assert.deepEqual([r.status, r.body], [429, { ok: false, error: 'busy' }]);
 });

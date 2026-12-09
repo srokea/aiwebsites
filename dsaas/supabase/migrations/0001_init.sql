@@ -75,7 +75,9 @@ create table public.settings (
   patient_retention_months smallint not null default 12  check (patient_retention_months between 6 and 36),
   visit_duration_min       smallint not null default 30  check (visit_duration_min between 15 and 240),
   max_open_per_phone       smallint not null default 2   check (max_open_per_phone between 1 and 10),
-  max_requests_per_hour    smallint not null default 20  check (max_requests_per_hour between 5 and 200)
+  max_requests_per_hour    smallint not null default 20  check (max_requests_per_hour between 5 and 200),
+  max_requests_per_day     smallint not null default 100 check (max_requests_per_day between 10 and 2000),
+  max_open_per_email       smallint not null default 2   check (max_open_per_email between 1 and 10)
 );
 
 comment on table public.settings is
@@ -750,7 +752,7 @@ $$;
 -- =====================================================================
 
 -- Prośba z formularza. Woła WYŁĄCZNIE /api/request (po Turnstile). Slug z env serwera, nigdy z żądania.
--- Błędy: not_found · disabled · invalid · limit
+-- Błędy: not_found · disabled · invalid · limit (dane tej osoby: numer, e-mail) · busy (limit całego gabinetu: godzina, doba)
 create or replace function public.create_request(
   p_slug text, p_request_id uuid, p_location text, p_kind text, p_days int[], p_time_of_day text,
   p_name text, p_phone text, p_email text, p_recall_consent boolean, p_review_consent boolean,
@@ -832,15 +834,15 @@ begin
   if p_email is not null then
     select count(*) into v_open from public.appointment_requests
      where clinic_id = x.id and status in ('nowa', 'oddzwoniono') and patient_email = p_email;
-    if v_open >= 2 then
+    if v_open >= s.max_open_per_email then
       return jsonb_build_object('ok', false, 'error', 'limit');
     end if;
   end if;
   if (select count(*) from public.appointment_requests
        where clinic_id = x.id and created_at > now() - interval '1 hour') >= s.max_requests_per_hour
      or (select count(*) from public.appointment_requests
-          where clinic_id = x.id and created_at > now() - interval '24 hours') >= 100 then
-    return jsonb_build_object('ok', false, 'error', 'limit');
+          where clinic_id = x.id and created_at > now() - interval '24 hours') >= s.max_requests_per_day then
+    return jsonb_build_object('ok', false, 'error', 'busy');
   end if;
 
   insert into public.appointment_requests (

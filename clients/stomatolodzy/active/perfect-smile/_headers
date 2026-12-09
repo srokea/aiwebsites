@@ -5,6 +5,23 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 
+# CSP strony głównej i polityki prywatności: skrypty i style w plikach (bez 'unsafe-inline'); Turnstile (script + frame)
+# i mapy Google (frame); fetch tylko do własnego /api/*. Wygląd i działanie bez zmian.
+# UWAGA: nagłówki z kilku pasujących reguł się SUMUJĄ (dwa CSP = oba egzekwowane), a reguła /* pasuje do wszystkiego,
+# więc CSP NIE idzie przez /*: każda ścieżka ma dokładnie jedną regułę z CSP (/, /index.html, /privacy, /privacy.html,
+# /panel…, /wypis…). Nowa strona HTML (np. /opinia/) = nowa reguła z CSP poniżej. Pilnuje tego dsaas/tests/headers.test.mjs.
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com https://www.google.com; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'
+
+/index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com https://www.google.com; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'
+
+/privacy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com https://www.google.com; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'
+
+/privacy.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com https://www.google.com; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'
+
 # CSP /panel i /wypis: bez 'unsafe-inline' (skrypty i style w osobnych plikach), supabase-js lokalnie (js/dsaas/client/vendor/).
 # Adres Supabase = SUPABASE_URL z js/config.js; przy innym projekcie podmień oba (https i wss). Turnstile tu nie występuje (tylko formularz na stronie głównej).
 # Panel recepcji: poza wyszukiwarkami, bez osadzania w ramkach, bez cache.

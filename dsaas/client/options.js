@@ -4,6 +4,9 @@
 
 export const CONSENT_VERSION = '2026-11-v1';
 
+// Komunikat, gdy formularz w przeglądarce ma starą wersję zgód (serwer: 409 consent_version).
+export const CONSENT_VERSION_MESSAGE = 'Formularz się zmienił — odśwież stronę i wyślij jeszcze raz.';
+
 export const VISIT_KINDS = Object.freeze({
   przeglad: 'Przegląd / konsultacja',
   higienizacja: 'Higienizacja',

@@ -12,8 +12,9 @@ export const CLINIC_SLUG = 'perfect-smile';
 export const SUPABASE_URL = 'https://nvsizkzinpewrzywtsiu.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Z1Ut60Z1aJIoh3SRZ8IjMg_f3BFhk_m';
 
-// Klucz testowy Turnstile (zawsze przepuszcza). Przed publikacją: widget „Perfect Smile”
-// z hostnames domeny i <projekt>.pages.dev. Klucz publiczny z założenia.
+// Klucz witryny widgetu Turnstile „Perfect Smile” (prawdziwy, publiczny z założenia; sekret jest tylko w Cloudflare).
+// Hostnames widgetu: domena strony (po podpięciu domeny usunąć <projekt>.pages.dev). Na localhost widget
+// kończy błędem 110200 — do prób lokalnych można tymczasowo wpisać testowy klucz 1x00000000000000000000AA.
 export const TURNSTILE_SITE_KEY = '0x4AAAAAAGYZUvamJpuSYOwr';
 
 // Kody muszą być równe `locations.code` w bazie (dsaas/supabase/new_clinic.sql).

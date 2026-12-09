@@ -34,6 +34,7 @@ import { normalizePhone } from '../../rsaas/client/phone.js';
 import { normalizeEmail } from '../../rsaas/client/email.js';
 import {
   VISIT_KINDS, DAYS, TIMES_OF_DAY, KIND_CODES, TIME_CODES, RECALL_CONSENT_LABEL, REVIEW_CONSENT_LABEL,
+  CONSENT_VERSION, CONSENT_VERSION_MESSAGE,
 } from './options.js';
 
 const REQUEST_TIMEOUT_MS = 25000;
@@ -147,10 +148,10 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
 
   const phoneLink = (place) => h('a', { class: 'dr-phone-link', href: place.phoneHref, text: place.phone });
   /** „Proszę zadzwonić: 727 535 444.” z telefonem wybranej lokalizacji (albo ze wszystkimi, gdy nie wybrano). */
-  function callUs(lead) {
+  function callUs(lead, verb = 'Proszę zadzwonić') {
     const chosen = locations.find((l) => l.code === currentValues().location);
     const list = chosen ? [chosen] : locations;
-    const out = [`${lead} Proszę zadzwonić: `];
+    const out = [`${lead} ${verb}: `];
     list.forEach((place, i) => {
       if (i) out.push('; ');
       if (!chosen && list.length > 1) out.push(`${place.name} `);
@@ -292,7 +293,7 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
     state.submitting = true;
     status.textContent = '';
     renderSubmit();
-    const res = await postJson('/api/request', { requestId: state.requestId, ...payload, turnstileToken: state.token });
+    const res = await postJson('/api/request', { requestId: state.requestId, ...payload, consentVersion: CONSENT_VERSION, turnstileToken: state.token });
     state.submitting = false;
     renderSubmit();
 
@@ -311,7 +312,9 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
     status.classList.add('is-alert');
     status.replaceChildren(...({
       limit: callUs('Przyjęliśmy już kilka próśb z tych danych.'),
+      busy: callUs('Formularz chwilowo przeciążony —', 'prosimy zadzwonić'),
       disabled: callUs('Formularz jest chwilowo wyłączony.'),
+      consent_version: [CONSENT_VERSION_MESSAGE],
       captcha: ['Nie udało się potwierdzić zabezpieczenia. Proszę spróbować jeszcze raz.'],
       invalid: ['Nie udało się przyjąć formularza. Proszę sprawdzić dane i spróbować jeszcze raz.'],
       network: ['Brak połączenia. Dane zostały w formularzu, proszę spróbować ponownie.'],

@@ -40,6 +40,31 @@ export function optionalText(value, max) {
 }
 
 /**
+ * Czyta ciało jako tekst, ale przerywa po przekroczeniu maxBytes (null) — bez ładowania całości do pamięci,
+ * gdy nadawca skłamał w content-length albo wysyła chunked.
+ */
+async function readLimitedText(request, maxBytes) {
+  if (!request.body || typeof request.body.getReader !== 'function') return request.text();
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) { all.set(c, at); at += c.byteLength; }
+  return new TextDecoder().decode(all);
+}
+
+/**
  * Wspólne sprawdzenia żądania z przeglądarki: tylko z własnej strony, JSON, limit rozmiaru.
  * Zwraca { body } albo { error: Response }.
  */
@@ -51,7 +76,15 @@ export async function readJson(request, maxBytes = 4096) {
   if (!(request.headers.get('content-type') || '').includes('application/json')) {
     return { error: reply(415, { ok: false, error: 'invalid' }) };
   }
-  const raw = await request.text();
+  // Nagłówek content-length sprawdzamy przed wczytaniem ciała (tani odrzut dużych żądań).
+  const declared = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    return { error: reply(413, { ok: false, error: 'invalid' }) };
+  }
+  const raw = await readLimitedText(request, maxBytes);
+  if (raw === null) {
+    return { error: reply(413, { ok: false, error: 'invalid' }) };
+  }
   if (new TextEncoder().encode(raw).length > maxBytes) {
     return { error: reply(413, { ok: false, error: 'invalid' }) };
   }
@@ -60,6 +93,14 @@ export async function readJson(request, maxBytes = 4096) {
   } catch {
     return { error: reply(400, { ok: false, error: 'invalid' }) };
   }
+}
+
+/**
+ * Dozwolone hosty strony ze zmiennej SITE_HOST (np. „perfectsmile.pl” albo „perfectsmile.pl,www.perfectsmile.pl”).
+ * Pusta lista = zmienna nieustawiona (brak ograniczenia, jak dotąd).
+ */
+export function siteHosts(env) {
+  return String(env?.SITE_HOST ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
 }
 
 export async function verifyTurnstile(token, ip, idempotencyKey, env) {
@@ -76,7 +117,11 @@ export async function verifyTurnstile(token, ip, idempotencyKey, env) {
   });
   if (!res.ok) return false;
   const data = await res.json();
-  return data.success === true;
+  if (data.success !== true) return false;
+  // Gdy SITE_HOST ustawiony: token musi pochodzić z widgetu na naszej domenie (nie z pages.dev ani z cudzej strony).
+  const hosts = siteHosts(env);
+  if (hosts.length && !hosts.includes(String(data.hostname ?? '').toLowerCase())) return false;
+  return true;
 }
 
 /** RPC kluczem secret (rola service_role). null = błąd HTTP (szczegóły w logu). */

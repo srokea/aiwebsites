@@ -11,11 +11,11 @@
  * W logach tylko identyfikatory: bez adresów e-mail, telefonów i imion.
  */
 
-import { reply, readJson, verifyTurnstile, callRpc, safeEqual, methodNotAllowed, cleanName, UUID_RE, TOKEN_RE } from '../../rsaas/server/http.js';
+import { reply, readJson, verifyTurnstile, callRpc, safeEqual, methodNotAllowed, cleanName, siteHosts, UUID_RE, TOKEN_RE } from '../../rsaas/server/http.js';
 import { createMailer } from '../../rsaas/server/mailer.js';
 import { normalizePhone } from '../../rsaas/client/phone.js';
 import { normalizeEmail } from '../../rsaas/client/email.js';
-import { CONSENT_VERSION, KIND_CODES, TIME_CODES } from '../client/options.js';
+import { CONSENT_VERSION, CONSENT_VERSION_MESSAGE, KIND_CODES, TIME_CODES } from '../client/options.js';
 import {
   requestClinicEmail, requestPatientEmail, appointmentEmail, appointmentIcs, reviewEmail, recallEmail, summaryEmail,
 } from './emails.js';
@@ -28,6 +28,33 @@ const LOCATION_RE = /^[a-z0-9-]{1,20}$/;
 // Adresy zarezerwowane (demo, testy): mail na nie nie wychodzi.
 const RESERVED_RE = /@(?:[^@\s]*\.)?(?:example\.(?:com|org|net)|test|example|invalid|localhost)$/i;
 export const isReservedAddress = (address) => RESERVED_RE.test(String(address ?? '').trim());
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * SITE_HOST (opcjonalnie): gdy ustawiony, API odpowiada tylko na własnej domenie (+ localhost dla wrangler).
+ * Adres <projekt>.pages.dev i Preview inaczej omijałyby Turnstile i reguły WAF przypięte do domeny.
+ */
+export function hostAllowed(url, env) {
+  const hosts = siteHosts(env);
+  if (!hosts.length) return true;
+  const { hostname } = new URL(url);
+  return LOCAL_HOSTS.has(hostname) || hosts.includes(hostname.toLowerCase());
+}
+
+/**
+ * Bazowy adres do linków w mailach. SITE_URL (np. https://perfectsmile.pl) — bez ścieżki.
+ * Bez niej (albo przy złej wartości) bierzemy adres z żądania; w cronie to host wywołania z GitHuba,
+ * więc dajemy ostrzeżenie w logu (`warn`).
+ */
+export function siteOrigin(env, fallback, { warn = false } = {}) {
+  try {
+    const u = new URL(String(env.SITE_URL ?? ''));
+    if (u.protocol === 'https:' || (u.protocol === 'http:' && LOCAL_HOSTS.has(u.hostname))) return u.origin;
+  } catch { /* brak albo zły SITE_URL */ }
+  if (warn) console.warn('DSaaS: brak poprawnego SITE_URL — linki w mailach z adresu żądania (ustaw SITE_URL, np. https://domena.pl)');
+  return fallback;
+}
 
 function baseEnvOk(env) {
   return Boolean(env.CLINIC_SLUG && env.SUPABASE_URL && env.SUPABASE_SECRET_KEY);
@@ -48,7 +75,7 @@ const clinicOf = (payload, brand) => ({ name: payload?.clinic?.name ?? (typeof p
 // ——— /api/request ———
 
 /** Zwraca oczyszczone dane albo null. Pola spoza listy są ignorowane. */
-export function parseRequest(body) {
+export function parseRequest(body, { reviewConsentEnabled = false } = {}) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   const { requestId, location, kind, days, timeOfDay, name, phone, email, recallConsent, reviewConsent, turnstileToken } = body;
   if (typeof requestId !== 'string' || !UUID_RE.test(requestId)) return null;
@@ -84,8 +111,9 @@ export function parseRequest(body) {
     if (flag !== undefined && typeof flag !== 'boolean') return null;
   }
   const recall = recallConsent === true;
-  const review = reviewConsent === true;
-  if ((recall || review) && !cleanEmail) return null;
+  // Zgoda na opinię tylko gdy włączona zmienną serwera (formularz ją wtedy pokazuje); inaczej ją zerujemy.
+  const review = reviewConsentEnabled && reviewConsent === true;
+  if ((recall || reviewConsent === true) && !cleanEmail) return null;
 
   if (typeof turnstileToken !== 'string' || turnstileToken.length < 10 || turnstileToken.length > 2048) return null;
 
@@ -95,12 +123,19 @@ export function parseRequest(body) {
   };
 }
 
+/** REVIEW_CONSENT_ENABLED=true włącza zapis zgody na opinię (domyślnie wyłączone). */
+const reviewConsentEnabled = (env) => ['true', '1'].includes(String(env.REVIEW_CONSENT_ENABLED ?? '').toLowerCase());
+
 export async function handleRequest({ request, env }, { mailer, brand }) {
   if (!baseEnvOk(env) || !env.TURNSTILE_SECRET_KEY) return reply(500, { ok: false, error: 'server' });
   const { body, origin, error } = await readJson(request, 4096);
   if (error) return error;
-  const input = parseRequest(body);
+  const input = parseRequest(body, { reviewConsentEnabled: reviewConsentEnabled(env) });
   if (!input) return reply(400, { ok: false, error: 'invalid' });
+  // Formularz ze starą treścią zgód nie zapisuje zgód pod nową wersją.
+  if (body.consentVersion !== CONSENT_VERSION) {
+    return reply(409, { ok: false, error: 'consent_version', message: CONSENT_VERSION_MESSAGE });
+  }
 
   let human = false;
   try {
@@ -126,6 +161,7 @@ export async function handleRequest({ request, env }, { mailer, brand }) {
 
   if (!result.ok) {
     if (result.error === 'limit') return reply(429, { ok: false, error: 'limit' });
+    if (result.error === 'busy') return reply(429, { ok: false, error: 'busy' });
     if (result.error === 'disabled') return reply(409, { ok: false, error: 'disabled' });
     if (result.error === 'not_found') {
       console.error('DSaaS: gabinet albo lokalizacja nie istnieje', result.error);
@@ -143,7 +179,7 @@ export async function handleRequest({ request, env }, { mailer, brand }) {
   // Najpierw recepcja (to ważniejsze), potem potwierdzenie dla pacjenta. Błąd pierwszego nie blokuje drugiego.
   if (result.notify_email) {
     try {
-      const m = requestClinicEmail({ clinic, location, brand, panelUrl: `${origin}/panel/` });
+      const m = requestClinicEmail({ clinic, location, brand, panelUrl: `${siteOrigin(env, origin)}/panel/` });
       outcomes.push(await send(mailer, { fromName: clinic.name, to: result.notify_email, ...m }));
     } catch (err) {
       console.error('Mail do recepcji', id, safeMessage(err));
@@ -242,7 +278,7 @@ export async function handleCron({ request, env }, { mailer, brand }) {
   if (!(await safeEqual(auth, `Bearer ${env.CRON_SECRET}`))) {
     return reply(401, { ok: false, error: 'unauthorized' });
   }
-  const origin = new URL(request.url).origin;
+  const origin = siteOrigin(env, new URL(request.url).origin, { warn: true });
   const slug = env.CLINIC_SLUG;
   const out = {
     ok: true, reminders: { sent: 0, failed: 0 }, reviews: { sent: 0, failed: 0 }, recalls: { sent: 0, failed: 0 }, summary: 'skipped',
@@ -334,6 +370,7 @@ export async function handleApi(context, { brand = {}, connect, mailer } = {}) {
   const route = new URL(context.request.url).pathname.replace(/^\/api\//, '').replace(/\/+$/, '');
   const handler = Object.hasOwn(ROUTES, route) ? ROUTES[route] : null;
   if (!handler) return reply(404, { ok: false, error: 'not_found' });
+  if (!hostAllowed(context.request.url, context.env)) return reply(403, { ok: false, error: 'forbidden' });
   if (context.request.method !== 'POST') return methodNotAllowed();
   return handler(context, { brand, mailer: mailer ?? createMailer(context.env, { connect }) });
 }

@@ -1,6 +1,8 @@
 -- =====================================================================
 -- DSaaS — dodanie gabinetu. Uzupełnij wartości oznaczone DO UZUPEŁNIENIA, uruchom raz.
--- Plik idempotentny: ponowne uruchomienie aktualizuje dane, nie dubluje ich.
+-- Plik idempotentny: ponowne uruchomienie nie dubluje danych i NIE nadpisuje ustawień (settings) ani adresu
+-- recepcji; z gabinetu aktualizuje tylko nazwę, z lokalizacji nazwę, adres, telefon i kolejność.
+-- Ustawienia zmieniasz w Table Editor albo zwykłym `update public.settings …`.
 -- Dopóki w lokalizacjach zostaje tekst DO UZUPEŁNIENIA, skrypt przerywa się błędem
 -- i niczego nie zapisuje.
 --
@@ -31,33 +33,31 @@ $$;
 -- ---------------------------------------------------------------------
 -- 2. Gabinet. slug = to samo co CLINIC_SLUG w js/config.js i w zmiennych Cloudflare.
 -- notify_email null = brak maila do recepcji i brak podsumowania miesiąca.
+-- notify_email jest brane tylko przy pierwszym wstawieniu; później zmieniasz je ręcznie:
+--   update public.clinics set notify_email = '…' where slug = 'perfect-smile';
 -- ---------------------------------------------------------------------
 insert into public.clinics (slug, name, notify_email) values
   ('perfect-smile', 'Perfect Smile', null)
 on conflict (slug) do update
-  set name = excluded.name, notify_email = excluded.notify_email;
+  set name = excluded.name;
 
 
 -- ---------------------------------------------------------------------
--- 3. Ustawienia (wartości domyślne z dsaas/SPEC.md; okresy retencji do potwierdzenia z prawnikiem)
+-- 3. Ustawienia: wartości początkowe (z dsaas/SPEC.md; okresy retencji do potwierdzenia z prawnikiem).
+-- Tylko przy pierwszym uruchomieniu — kolejne nic nie zmieniają (on conflict do nothing).
 -- ---------------------------------------------------------------------
 insert into public.settings (
   clinic_id, timezone, requests_enabled, reminders, review_requests, review_delay_min,
   recall, recall_months, monthly_summary, summary_hour,
-  request_retention_days, patient_retention_months, visit_duration_min, max_open_per_phone, max_requests_per_hour
+  request_retention_days, patient_retention_months, visit_duration_min, max_open_per_phone, max_requests_per_hour,
+  max_requests_per_day, max_open_per_email
 )
 select id, 'Europe/Warsaw', true, true, false, 120,  -- review_requests = false, dopóki nie ma /opinia/
        true, 6, true, 8,
-       90, 12, 30, 2, 20
+       90, 12, 30, 2, 20,
+       100, 2
 from public.clinics where slug = 'perfect-smile'
-on conflict (clinic_id) do update set
-  timezone = excluded.timezone, requests_enabled = excluded.requests_enabled,
-  reminders = excluded.reminders, review_requests = excluded.review_requests,
-  review_delay_min = excluded.review_delay_min, recall = excluded.recall,
-  recall_months = excluded.recall_months, monthly_summary = excluded.monthly_summary,
-  summary_hour = excluded.summary_hour, request_retention_days = excluded.request_retention_days,
-  patient_retention_months = excluded.patient_retention_months, visit_duration_min = excluded.visit_duration_min,
-  max_open_per_phone = excluded.max_open_per_phone, max_requests_per_hour = excluded.max_requests_per_hour;
+on conflict (clinic_id) do nothing;
 
 
 -- ---------------------------------------------------------------------

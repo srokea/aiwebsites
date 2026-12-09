@@ -12,110 +12,8 @@
   <!-- TODO po domenie: og:url, og:image (zdjęcie gabinetu), canonical -->
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
-  <style>
-    @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 500; font-display: swap;
-      src: url('fonts/fraunces-latin-500.woff2') format('woff2');
-      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 500; font-display: swap;
-      src: url('fonts/fraunces-latin-ext-500.woff2') format('woff2');
-      unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-    @font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 500; font-display: swap;
-      src: url('fonts/fraunces-latin-500-italic.woff2') format('woff2');
-      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'Fraunces'; font-style: italic; font-weight: 500; font-display: swap;
-      src: url('fonts/fraunces-latin-ext-500-italic.woff2') format('woff2');
-      unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-    @font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 400 700; font-display: swap;
-      src: url('fonts/worksans-latin.woff2') format('woff2');
-      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'Work Sans'; font-style: normal; font-weight: 400 700; font-display: swap;
-      src: url('fonts/worksans-latin-ext.woff2') format('woff2');
-      unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-
-    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
-    body { background: #FFFFFF; color: #15211F; }
-    section[id] { scroll-margin-top: 78px; }
-    :focus-visible { outline: 2px solid #0F6F66; outline-offset: 3px; }
-
-    .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
-    .scrollbar-none::-webkit-scrollbar { display: none; }
-    .navlink {
-      display: inline-flex; align-items: center; min-height: 36px; flex-shrink: 0;
-      padding: 0 .7rem; border-radius: 999px; white-space: nowrap;
-      font-size: .84rem; font-weight: 600; letter-spacing: -.01em; color: #4A5B58;
-      transition: background-color .15s, color .15s;
-    }
-    .navlink:hover { color: #15211F; }
-    .navlink.active { background: #15211F; color: #FFFFFF; }
-
-    .hours th, .hours td { padding: .55rem .75rem; text-align: left; font-weight: 400; }
-    .hours th { color: #4A5B58; }
-    .hours tr + tr th, .hours tr + tr td { border-top: 1px solid rgba(21,33,31,.08); }
-    .hours .slot { display: inline-block; width: 6.5rem; height: 1.1rem; border: 1px dashed rgba(21,33,31,.28); border-radius: 999px; vertical-align: middle; }
-    tr.today th, tr.today td { background: rgba(15,111,102,.10); color: #15211F; font-weight: 600; }
-    tr.today th { border-radius: 10px 0 0 10px; }
-    tr.today td { border-radius: 0 10px 10px 0; }
-    .today-badge {
-      display: inline-flex; align-items: center; margin-left: .5rem; padding: .1rem .5rem;
-      border-radius: 999px; background: #0F6F66; color: #FFFFFF;
-      font-size: .64rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; vertical-align: middle;
-    }
-    .map { filter: grayscale(.5) contrast(1.02); }
-
-    /* Formularz DSaaS (dsaas/client/request.js, klasy dr-*) */
-    .dr-form { display: grid; gap: 1.5rem; }
-    .dr-group, .dr-consents { border: 0; margin: 0; padding: 0; min-width: 0; }
-    .dr-legend { padding: 0; margin-bottom: .6rem; font-weight: 600; font-size: .95rem; color: #15211F; }
-    .dr-options { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .dr-choice { position: relative; display: inline-flex; }
-    .dr-choice-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .dr-choice-text {
-      display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem;
-      border: 1px solid rgba(21,33,31,.18); border-radius: 999px; background: #FFFFFF;
-      font-size: .92rem; color: #15211F; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s;
-    }
-    .dr-choice-text:hover { border-color: #0F6F66; }
-    .dr-choice-input:checked + .dr-choice-text { background: #0F6F66; border-color: #0F6F66; color: #FFFFFF; font-weight: 600; }
-    .dr-choice-input:focus-visible + .dr-choice-text { outline: 2px solid #0F6F66; outline-offset: 2px; }
-    .dr-days .dr-choice-text { min-width: 3.4rem; justify-content: center; padding: 0 .6rem; }
-    .dr-field { display: grid; gap: .35rem; }
-    .dr-label { font-weight: 600; font-size: .95rem; }
-    .dr-input {
-      min-height: 48px; width: 100%; padding: 0 1rem; border: 1px solid rgba(21,33,31,.22); border-radius: .8rem;
-      background: #FFFFFF; font: inherit; color: #15211F;
-    }
-    .dr-input:focus { outline: 2px solid #0F6F66; outline-offset: 1px; border-color: #0F6F66; }
-    .dr-input[aria-invalid="true"] { border-color: #A3352A; }
-    .dr-hint { font-size: .85rem; color: #4A5B58; margin: 0; }
-    .dr-error { font-size: .85rem; color: #A3352A; margin: .2rem 0 0; }
-    .dr-error[hidden] { display: none; }
-    .dr-consents { display: grid; gap: .6rem; padding: 1rem; border-radius: 1rem; background: #EFF8F7; }
-    .dr-consents .dr-legend { float: left; width: 100%; margin-bottom: .2rem; }
-    .dr-consents .dr-legend + * { clear: both; }
-    .dr-consent { display: flex; gap: .7rem; align-items: flex-start; font-size: .92rem; line-height: 1.45; color: #15211F; cursor: pointer; }
-    .dr-consent-input { flex-shrink: 0; width: 20px; height: 20px; margin-top: .1rem; accent-color: #0F6F66; }
-    .dr-note, .dr-privacy { font-size: .85rem; color: #4A5B58; margin: 0; }
-    .dr-privacy a { color: #0F6F66; text-decoration: underline; text-underline-offset: 3px; }
-    .dr-submit {
-      display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 50px; padding: 0 1.8rem;
-      border: 0; border-radius: 999px; background: #0F6F66; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 1rem;
-      cursor: pointer; transition: background-color .15s; justify-self: start;
-    }
-    .dr-submit:hover { background: #0B5A53; }
-    .dr-submit[aria-disabled="true"] { opacity: .7; cursor: progress; }
-    .dr-spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #FFFFFF; border-radius: 50%; animation: dr-spin .8s linear infinite; }
-    @keyframes dr-spin { to { transform: rotate(360deg); } }
-    .dr-status { margin: 0; font-size: .92rem; color: #15211F; }
-    .dr-status:empty { display: none; }
-    .dr-status.is-alert { color: #A3352A; }
-    .dr-phone-link { color: #0F6F66; font-weight: 600; }
-    .dr-done { display: grid; gap: .6rem; padding: .5rem 0; }
-    .dr-done-title { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 1.6rem; margin: 0; }
-    .dr-done-text { margin: 0; color: #4A5B58; }
-    @media (max-width: 380px) { .dr-submit { width: 100%; } }
-  </style>
-  <!-- Tailwind v3 wygenerowany do pliku (config: tailwind.config.js w folderze strony); po <style>, jak wcześniej wstrzykiwał CDN -->
+  <link rel="stylesheet" href="css/site.css">
+  <!-- Tailwind v3 wygenerowany do pliku (config: tailwind.config.js w folderze strony); po css/site.css, jak wcześniej wstrzykiwał CDN -->
   <link rel="stylesheet" href="css/tw.css">
 
   <script type="application/ld+json">
@@ -408,56 +306,9 @@
   </div>
 </footer>
 
-<script>
-(function () {
-  if (!('IntersectionObserver' in window)) return;
-  var links = {};
-  document.querySelectorAll('.navlink[data-nav]').forEach(function (a) { links[a.dataset.nav] = a; });
-  var current = null;
-  var nav = document.querySelector('nav[aria-label="Sekcje strony"]');
-  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function centerInNav(link) {
-    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
-    var navRect = nav.getBoundingClientRect();
-    var linkRect = link.getBoundingClientRect();
-    var delta = (linkRect.left + linkRect.width / 2) - (navRect.left + navRect.width / 2);
-    nav.scrollBy({ left: delta, behavior: reduceMotion ? 'auto' : 'smooth' });
-  }
-  var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (!entry.isIntersecting) return;
-      if (current) current.classList.remove('active');
-      current = links[entry.target.id] || null;
-      if (current) { current.classList.add('active'); centerInNav(current); }
-    });
-  }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
-  Object.keys(links).forEach(function (id) {
-    var section = document.getElementById(id);
-    if (section) observer.observe(section);
-  });
-})();
-
-(function () {
-  var todayIdx = (new Date().getDay() + 6) % 7;
-  document.querySelectorAll('.hours tr[data-day="' + todayIdx + '"]').forEach(function (row) {
-    row.classList.add('today');
-    var th = row.querySelector('th');
-    if (th) {
-      var badge = document.createElement('span');
-      badge.className = 'today-badge';
-      badge.textContent = 'dziś';
-      th.appendChild(badge);
-    }
-  });
-})();
-</script>
+<script src="js/site.js"></script>
 
 <!-- Formularz DSaaS (dsaas/client/request.js, kopiowany przez build.sh do js/dsaas/) -->
-<script type="module">
-  import { TURNSTILE_SITE_KEY, LOCATIONS, REVIEW_CONSENT } from './js/config.js';
-  import { mountRequest } from './js/dsaas/client/request.js';
-  const el = document.getElementById('request-app');
-  if (el) mountRequest(el, { config: { TURNSTILE_SITE_KEY, LOCATIONS, REVIEW_CONSENT }, privacyUrl: 'privacy.html' });
-</script>
+<script type="module" src="js/form.js"></script>
 </body>
 </html>

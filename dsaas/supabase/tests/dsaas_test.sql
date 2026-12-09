@@ -201,11 +201,11 @@ begin
   v_n := 0;
   for i in 1..10 loop
     v_res := public.create_request(B, gen_random_uuid(), 'lok-1', 'leczenie', '{}', 'dowolna', 'H' || i, '+4899931' || lpad(i::text, 4, '0'), null, false, false, null);
-    exit when (v_res->>'error') = 'limit';
+    exit when (v_res->>'error') = 'busy';
     v_n := i;
   end loop;
   perform pg_temp.ok((select count(*) from public.appointment_requests where clinic_id = v_b) = 5 and v_n = 4,
-    'limit na godzinę: 5 prośb, potem limit');
+    'limit na godzinę: 5 prośb, potem busy (limit gabinetu, nie osoby)');
   update public.settings set max_requests_per_hour = 20 where clinic_id = v_b;
   delete from public.appointment_requests where clinic_id = v_b and id <> v_b_req;
   insert into public.appointment_requests (clinic_id, request_id, location_id, visit_kind, patient_name, patient_phone,
@@ -213,9 +213,30 @@ begin
   select v_b, gen_random_uuid(), (select id from public.locations where clinic_id = v_b and code = 'lok-1'), 'leczenie',
          'Masowy', '+4899932' || lpad(g::text, 4, '0'), 'nieumowiona', now() - interval '2 hours', now()
   from generate_series(1, 100) g;
-  perform pg_temp.ok(public.create_request(B, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'X', '+48999300099', null, false, false, null)->>'error' = 'limit',
-    'limit 100 prośb na dobę');
+  perform pg_temp.ok(public.create_request(B, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'X', '+48999300099', null, false, false, null)->>'error' = 'busy',
+    'limit 100 prośb na dobę (domyślny max_requests_per_day) -> busy');
   delete from public.appointment_requests where patient_name = 'Masowy';
+
+  -- limit dobowy z ustawień (zamiast 100 na sztywno) i limit otwartych prośb z e-maila z ustawień
+  perform pg_temp.ok((select max_requests_per_day = 100 and max_open_per_email = 2 from public.settings where clinic_id = v_b),
+    'domyślnie: 100 prośb na dobę i 2 otwarte z e-maila');
+  update public.settings set max_requests_per_day = 10 where clinic_id = v_b;
+  insert into public.appointment_requests (clinic_id, request_id, location_id, visit_kind, patient_name, patient_phone,
+                                           status, created_at, status_changed_at)
+  select v_b, gen_random_uuid(), (select id from public.locations where clinic_id = v_b and code = 'lok-1'), 'leczenie',
+         'Masowy', '+4899933' || lpad(g::text, 4, '0'), 'nieumowiona', now() - interval '2 hours', now()
+  from generate_series(1, 10) g;
+  perform pg_temp.ok(public.create_request(B, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'X', '+48999300098', null, false, false, null)->>'error' = 'busy',
+    'max_requests_per_day = 10 z ustawień -> busy');
+  update public.settings set max_requests_per_day = 100 where clinic_id = v_b;
+  delete from public.appointment_requests where patient_name = 'Masowy';
+  update public.settings set max_open_per_email = 1 where clinic_id = v_b;
+  perform pg_temp.ok(public.create_request(B, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'Bea2', '+48999300097', 'bea@example.com', false, false, null)->>'error' = 'limit',
+    'max_open_per_email = 1 z ustawień -> limit (dane osoby, nie busy)');
+  update public.settings set max_open_per_email = 2 where clinic_id = v_b;
+  perform pg_temp.ok(public.create_request(B, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'Bea2', '+48999300097', 'bea@example.com', false, false, null)->>'ok' = 'true',
+    'max_open_per_email = 2: druga prośba z e-maila przechodzi');
+  delete from public.appointment_requests where clinic_id = v_b and id <> v_b_req;
 
   -- ------------------------------------------------------------------
   -- 2. Statusy i umawianie

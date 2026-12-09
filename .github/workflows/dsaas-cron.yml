@@ -8,7 +8,11 @@
 #
 # Wymagane w Settings → Secrets and variables → Actions:
 #   secret   DSAAS_CRON_SECRET   losowe ≥32 znaki; TO SAMO co zmienna CRON_SECRET w każdym projekcie Pages
-#   variable DSAAS_SITES         adresy stron oddzielone spacją, np. "https://perfect-smile.pages.dev"
+#   variable DSAAS_SITES         adresy stron oddzielone spacją, np. "https://perfectsmile.pl"
+#                                (po ustawieniu SITE_HOST w Pages adres pages.dev dostaje 403, więc wpisz domenę)
+#
+# Linki w mailach (wypis, „Poproś o termin”, panel) NIE powstają z adresu wywołanego stąd, tylko ze zmiennej SITE_URL
+# w projekcie Pages (np. https://perfectsmile.pl). Bez niej API użyje hosta tego żądania i zapisze ostrzeżenie w logu.
 # Bez DSAAS_SITES albo sekretu workflow kończy się kodem 0 i nic nie robi.
 
 name: DSaaS cron

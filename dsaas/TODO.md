@@ -25,7 +25,7 @@ Kolejność = priorytet.
 - [x] API bez bazy: `GET /api/request` 405; POST bez Origin lub z obcym 403; puste ciało, nie-JSON, złośliwy JSON 400; ciało 10 kB 413; poprawny kształt z testowym Turnstile i niedostępną bazą 502 `{"error":"server"}`; `/api/confirm` bez Origin 403; `/api/cron` bez/ze złym sekretem 401. Żadnego 500, stack trace'a ani zmiennych w odpowiedziach i w logu.
 - [x] Formularz „Prośba o termin” renderuje się (zrzut `dist/`). Pusta karta na zrzutach `scripts/screenshot.mjs clients/stomatolodzy/active/perfect-smile` wynika z tego, że skrypt serwuje folder źródłowy, w którym nie ma `js/dsaas/` (powstaje w `dist/` po `build.sh`). Zrzuty robić na `.../perfect-smile/dist` po `sh build.sh`.
 - [ ] Do sprawdzenia dopiero na prawdziwym Supabase: ścieżka M1–M7 z maili, logowanie recepcji (Auth, reset hasła, rejestracja wyłączona), podgląd na żywo (realtime), RLS przez API (konto z innego gabinetu), `pg_cron` (`select * from cron.job;`), CSP na `/panel/` z prawdziwym połączeniem do `*.supabase.co` i `wss://` (realtime), Turnstile na prawdziwej domenie.
-- [ ] Klucz `TURNSTILE_SITE_KEY` w `js/config.js` to dziś `0x4AAAAAAGYZUvamJpuSYOwr` (nie testowy, mimo komentarza w pliku), więc na `localhost` widget kończy błędem 110200 i formularz pokazuje „Nie udało się uruchomić zabezpieczenia”. Do lokalnych prób podmienić na testowy `1x00000000000000000000AA`, na produkcję wstawić klucz widgetu z hostnames domeny i `<projekt>.pages.dev` (i uzgodnić komentarz w pliku).
+- [ ] Klucz `TURNSTILE_SITE_KEY` w `js/config.js` to prawdziwy klucz widgetu `0x4AAAAAAGYZUvamJpuSYOwr` (komentarz w pliku już to mówi). Na `localhost` widget kończy błędem 110200 i formularz pokazuje „Nie udało się uruchomić zabezpieczenia”; do prób lokalnych tymczasowo wpisać testowy `1x00000000000000000000AA`. Przed produkcją: hostnames widgetu = domena (bez `pages.dev`).
 
 ## 2. Przed pierwszym prawdziwym pacjentem (RODO)
 
@@ -65,3 +65,27 @@ Dane o zdrowiu (art. 9): sam fakt bycia pacjentem i rodzaj wizyty. Bez poniższe
 - [x] Cron może w rzadkim przypadku wysłać mail dwa razy (release po wyjątku SMTP po przyjęciu wiadomości) — akceptowalne dla przypomnień, opisane w README.
 - [ ] Role w `staff` (właściciel / recepcja) i dziennik usunięć; MFA.
 - [ ] Po domenie: `robots.txt`, `sitemap.xml`, `og:url`, `og:image`, `canonical`, `url` w JSON-LD.
+
+## Z review 9.12.2026 (Sonnet) — poprawki w kodzie zrobione, zostaje wdrożenie
+
+Zrobione w repo (testy Node dsaas + rsaas, test SQL na lokalnym Postgresie 17, build, zrzuty strony przed/po identyczne, konsola bez naruszeń CSP):
+- [x] `SITE_HOST`: `handleApi` odrzuca (403) inny host niż domena (poza `localhost`/`127.0.0.1`), `verifyTurnstile` sprawdza `hostname` (zmiana w `rsaas/server/http.js` wstecznie zgodna: bez `SITE_HOST` działa jak dotąd). README: hostnames Turnstile, Preview bez sekretów produkcyjnych, Cloudflare Access na pages.dev.
+- [x] `SITE_URL`: linki w mailach z crona (M5, M6, M7) i link do panelu w mailu do recepcji z tej zmiennej; bez niej fallback na host żądania + ostrzeżenie w logu. Komentarz w `dsaas-cron.yml`.
+- [x] `REVIEW_CONSENT_ENABLED` (domyślnie wyłączone): serwer zeruje `reviewConsent`.
+- [x] `consentVersion` z klienta; rozbieżność → 409 i komunikat po polsku w formularzu; archiwum `dsaas/consent-texts/2026-11-v1.md` (+ zasada w README, test pilnuje zgodności z `options.js`).
+- [x] `build.sh`: bezpiecznik łapie JWT, `re_…`, `SUPABASE_SECRET_KEY`, `SMTP_PASSWORD`; wyjątek tylko dla `dist/js/dsaas/client/vendor`. Sprawdzone na podrzuconych próbkach w kopii poza repo.
+- [x] `new_clinic.sql`: ponowne uruchomienie nie kasuje ustawień ani `notify_email` (sprawdzone na bazie).
+- [x] README: hasło min. 12 znaków + leaked password protection.
+- [x] Limit gabinetu osobnym kodem `busy` („Formularz chwilowo przeciążony — prosimy zadzwonić: …”); `max_requests_per_day` (100) i `max_open_per_email` (2) w `settings`. Poprawiona została migracja `0001_init.sql` bezpośrednio (projekt produkcyjny nie ma jeszcze żadnej migracji).
+- [x] `readJson`: odrzut po `content-length` i czytanie strumienia z limitem (413).
+- [x] CSP strony głównej i `/privacy` (jedna reguła CSP na ścieżkę, bez `/*`); skrypty i style inline przeniesione do `js/site.js`, `js/form.js`, `css/site.css`, `css/privacy.css`; test `dsaas/tests/headers.test.mjs`. W `frame-src` dodane też `https://www.google.com` (mapy w iframe), bez tego mapy by znikły.
+- [x] Komentarz przy `TURNSTILE_SITE_KEY` poprawiony.
+
+**Zostaje na wdrożeniu (ręcznie, panele Cloudflare / Supabase / GitHub):**
+- [ ] Pages (Production): `SITE_HOST` = domena (po podpięciu domeny), `SITE_URL` = `https://<domena>`; `REVIEW_CONSENT_ENABLED` zostaw nieustawione do czasu `/opinia/`.
+- [ ] Pages (Preview): bez sekretów produkcyjnych; opcjonalnie Cloudflare Access na `*.pages.dev`.
+- [ ] Turnstile: po podpięciu domeny usunąć `pages.dev` z hostnames widgetu.
+- [ ] GitHub: `DSAAS_SITES` = adres domeny (nie `pages.dev`), gdy `SITE_HOST` ustawiony.
+- [ ] Supabase: Authentication → Passwords: min. długość 12 + leaked password protection (jeśli dostępne w planie); uruchomić zmienioną `0001_init.sql` (pierwsza migracja projektu) i `dsaas_test.sql`.
+- [ ] Po wdrożeniu: pozycje z README „Sprawdzenie po wdrożeniu” (403 na pages.dev, jeden nagłówek CSP na `/` i `/privacy`, widget Turnstile na prawdziwej domenie i konsola bez `Refused to…`; ramka widgetu Turnstile i mapy nie dały się sprawdzić na localhost przy kluczu 110200).
+- [ ] Nowa strona HTML (np. `/opinia/`) wymaga własnej reguły CSP w `_headers` (test `headers.test.mjs` to wyłapie).
