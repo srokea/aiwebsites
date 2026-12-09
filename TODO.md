@@ -38,7 +38,7 @@ Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły 
 - [ ] Dokończyć instalację aplikacji Meta AI na telefonie i zalogować się (np. przez Facebooka)
 - [ ] Sprawdzić mail konta Meta (Centrum kont → Dane osobowe → Dane kontaktowe) i połączyć go w Developer Center: Team → Members → „Połącz konto…” → Get link → otworzyć na telefonie
 - [ ] W Meta AI: Settings → App Info → 5× w numer wersji → czy jest Developer Mode (bez okularów może się nie pojawić)
-- [ ] Z Claude'em: sprawdzić w dokumentacji, czy Web Apps na Display mają dostęp do kamery i przycisku (`sprawdź Web Apps Meta Display`)
+- [x] Sprawdzone 9.12.2026: Web Apps na Display to zwykły HTML/JS (sterowanie Neural Bandem i fokusem), ale **bez kamery i bez przycisku**. Kamerę i mikrofon daje tylko Device Access Toolkit (natywna aplikacja iOS/Android, rollout od 30.09.2026, tylko w „obsługiwanych krajach”, Polski na liście nie widać). Sklepu z Web Apps jeszcze nie ma, instalacja przez Developer Mode i URL. Wniosek: „klik → zdjęcie → odpowiedź” = natywna aplikacja z toolkitem; w Developer Center sprawdzić, czy konto z PL dostaje toolkit. Źródła: developers.meta.com/wearables/faq
 - [ ] Zapisać się na pokaz Meta Ray-Ban Display w DE (meta.com/de); na pokazie: czy ekran jest ostry bez okularów, zapytać o działanie w PL i gwarancję
 - [ ] Jeśli ekran nieostry: soczewka kontaktowa na prawe oko (optometrysta) albo plan B — Ray-Ban Meta Gen 3 z PL
 - [ ] Po zakupie: z Claude'em aplikacja „klik → zdjęcie → tryb → odpowiedź” (moduł Jarvisa, `docs/POMYSLY.md`)

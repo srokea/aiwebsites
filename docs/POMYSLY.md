@@ -26,6 +26,7 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
   koszt na zapytanie, co wysyła na zewnątrz. Klucze do `.env`, nigdy do repo.
 - **Stan:** niezainstalowane. Źródło: rolka https://www.instagram.com/reel/DgiM1K6JVHc/ (raport 2026-12-04).
   Pokrewne: Agent Reach wyżej (też czyta Reddit/X/YouTube) — wybrać jedno.
+- **Porównanie z Agent Reach (9.12.2026):** wygrywa last30days. Aktywny (commit 7.12.2026), instalacja jako plugin Claude Code, bez kluczy działa Reddit, HN, GitHub, Polymarket; opcjonalnie Brave Search (2000 zapytań/mies. za darmo). Na start: bez kluczy i bez logowania do Reddita/X. Agent Reach (CLI w Pythonie) ma sens tylko dla publicznych kanałów; kanały z logowaniem kopiują sesję z Chrome i grożą banem, więc nigdy na koncie firmowym. Do leadów i tak lepszy nasz `scrape-gmaps.mjs`.
 
 ## Mirroir MCP (Claude Code steruje iPhonem przez MacBooka)
 

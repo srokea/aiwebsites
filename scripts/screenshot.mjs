@@ -10,6 +10,11 @@
  *   --out DIR      katalog wyjściowy (domyślnie screenshots/<klient>/)
  *   --viewport     dodatkowo zrzuty samego viewportu (hero) zamiast tylko full-page
  *   --wide         dodatkowo zrzut 2560x1440 (kontrola kadrów hero na szerokim monitorze)
+ *   --no-build     nie uruchamiaj build.sh (zrzut surowego folderu klienta)
+ *
+ * Jeśli w folderze klienta jest build.sh, skrypt najpierw go uruchamia i robi zrzuty
+ * zbudowanego dist/ (tak jak strona wygląda po publikacji). Bez tego strony, które
+ * dociągają wspólny kod przy budowie (RSaaS/DSaaS), wyglądają na zepsute.
  *
  * Sam uruchamia lokalny serwer statyczny (relatywne ścieżki photos/ działają),
  * po zakończeniu go zamyka. Nazwy plików: <strona>-mobile.png, <strona>-desktop.png.
@@ -19,6 +24,7 @@ import puppeteer from 'puppeteer-core';
 import { createServer } from 'node:http';
 import { readFileSync, statSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { join, extname, basename, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 function findChrome() {
   if (process.env.PUPPETEER_EXECUTABLE_PATH) return process.env.PUPPETEER_EXECUTABLE_PATH;
@@ -65,13 +71,19 @@ if (!dir) {
   console.error('Podaj katalog klienta, np.: node scripts/screenshot.mjs clients/studio-fryzur-lidia');
   process.exit(1);
 }
-const root = resolve(dir);
+const clientDir = resolve(dir);
+const flag = (n) => args.includes(`--${n}`);
+let root = clientDir;
+if (existsSync(join(clientDir, 'build.sh')) && !flag('no-build')) {
+  console.error('build.sh → buduję dist/ …');
+  execFileSync('sh', [join(clientDir, 'build.sh')], { stdio: ['ignore', 'ignore', 'inherit'] });
+  root = join(clientDir, 'dist');
+}
 const pages = positional.length > 1
   ? positional.slice(1)
   : readdirSync(root).filter((f) => f.endsWith('.html'));
-const flag = (n) => args.includes(`--${n}`);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i !== -1 && args[i + 1] ? args[i + 1] : d; };
-const outDir = resolve(opt('out', join('screenshots', basename(root))));
+const outDir = resolve(opt('out', join('screenshots', basename(clientDir))));
 mkdirSync(outDir, { recursive: true });
 
 const server = createServer((req, res) => {
