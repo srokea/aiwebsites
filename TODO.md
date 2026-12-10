@@ -4,7 +4,7 @@ Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły 
 
 ## Do zrobienia przez Sylwestra (wymaga jego kont)
 
-- [ ] **Założyć konto w Uptime Kumie** (`http://ADRES_SERWERA:3001`), dodać domeny klientów i powiadomienia.
+- [ ] **Założyć konto w Uptime Kumie** (przekazane Sylwestrowi 10.12; pomysł na alarm przez Jarvisa na WhatsAppie: `docs/POMYSLY.md`) (`http://ADRES_SERWERA:3001`), dodać domeny klientów i powiadomienia.
 - [ ] **PILNE: odnowić token GitHuba przed 12.12.2026** (`github.com/settings/tokens`, zakresy `repo` i `workflow`).
 - [ ] (opcjonalnie, nie pilne) **Usunąć ręczny rekord DNS `www.psisalonpudelek.pl`** w panelu Cloudflare (adres z `www` zwraca błąd 522). Potem napisać Claude'owi `dodaj www Pudelkowi`: dopisze trasę `www` w `wrangler.jsonc` i wdroży. Samo usunięcie rekordu nie wystarczy.
 

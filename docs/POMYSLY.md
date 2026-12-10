@@ -175,3 +175,10 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 - **Te same materiały na Instagram:** karuzela albo rolka „jak wygląda panel rezerwacji”. Szkolenie dla klienta jest od razu reklamą dla kolejnych restauracji.
 - Nagrywane raz na demo (bez danych prawdziwych gości), aktualizowane przy większych zmianach panelu.
 - Argument sprzedażowy: stała kwota, zero prowizji od gościa, ustawienie i szkolenie po naszej stronie.
+
+## Alarm o awarii strony na WhatsAppie (Jarvis)
+
+<!-- ODNOGA JARVISA: moduł powiadomień. -->
+- Uptime Kuma (na serwerze, konfiguruje Sylwester od 10.12.2026) wykrywa, że strona klienta padła.
+- W przyszłości Jarvis dostaje to zdarzenie (webhook z Kumy) i pisze na WhatsAppie: która strona, od kiedy nie działa i co pewnie jest przyczyną (domena, Cloudflare, błąd po wdrożeniu).
+- Drugi komunikat, gdy strona wróci. Dodać przy budowie Jarvisa.
