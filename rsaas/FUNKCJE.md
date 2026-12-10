@@ -184,7 +184,7 @@ Na telefonie i komputerze, logowanie e-mailem i hasłem.
 
 Nowa rezerwacja pojawia się w panelu bez odświeżania strony.
 
-**Aplikacja na ekranie głównym i powiadomienia:** panel można dodać do ekranu głównego telefonu (ikona, pełny ekran, bez sklepu z aplikacjami). Pasek u góry: „Włącz powiadomienia na tym telefonie” / „Wyłącz”. Wylogowanie zdejmuje telefon z listy powiadomień, a kolejne logowanie przywraca go (jeśli zgoda w przeglądarce została).
+**Aplikacja na ekranie głównym i powiadomienia:** panel można dodać do ekranu głównego telefonu (ikona, pełny ekran, bez sklepu z aplikacjami). Zębatka → „Powiadomienia”: „Włącz powiadomienia na tym telefonie” / „Wyłącz”. Wylogowanie zdejmuje telefon z listy powiadomień, a kolejne logowanie przywraca go (jeśli zgoda w przeglądarce została).
 
 | Właściwość | Domyślnie | Zmiana |
 |---|---|---|
@@ -204,9 +204,7 @@ Nowa rezerwacja pojawia się w panelu bez odświeżania strony.
 - SMS-ów (przypomnienia są mailem). Płatny dodatek do dorobienia.
 - Powiadomień o rezerwacjach telefonicznych, odwołaniach i zmianach terminu (push dostaje tylko nowa rezerwacja online i nowe zapytanie). Panel nie działa offline: to aplikacja z ekranu głównego, ale bez zapisywania danych gości w telefonie.
 - Zadatków i przedpłat za rezerwację.
-- Mapy sali z przeciąganiem stolików.
 - „Reserve with Google” i natywnego przycisku na Instagramie.
-- Samodzielnej edycji ustawień przez restaurację (na razie przez nas).
 
 ---
 
