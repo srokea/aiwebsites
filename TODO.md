@@ -6,13 +6,11 @@ Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły 
 
 - [ ] **Założyć konto w Uptime Kumie** (`http://ADRES_SERWERA:3001`), dodać domeny klientów i powiadomienia.
 - [ ] **PILNE: odnowić token GitHuba przed 12.12.2026** (`github.com/settings/tokens`, zakresy `repo` i `workflow`).
-- [ ] **Uzupełnić link do opinii Google na karcie `001`** w panelu `/reviews.html` (przycisk zwraca „Brak linku").
-- [ ] **Usunąć ręczny rekord DNS `www.psisalonpudelek.pl`** w panelu Cloudflare (adres z `www` zwraca błąd 522). Potem napisać Claude'owi `dodaj www Pudelkowi`: dopisze trasę `www` w `wrangler.jsonc` i wdroży. Samo usunięcie rekordu nie wystarczy.
+- [ ] (opcjonalnie, nie pilne) **Usunąć ręczny rekord DNS `www.psisalonpudelek.pl`** w panelu Cloudflare (adres z `www` zwraca błąd 522). Potem napisać Claude'owi `dodaj www Pudelkowi`: dopisze trasę `www` w `wrangler.jsonc` i wdroży. Samo usunięcie rekordu nie wystarczy.
 
 ## Do przekazania Nikodemowi
 
 - [ ] Po `git pull` odtworzyć swój plik: `cp .claude/settings.local.example.json .claude/settings.local.json`.
-- [ ] Alticcio: w Google 164 opinie, na stronie 105. Licznik gotowy, wystarczy oznaczyć liczbę atrybutem `data-opinie`.
 - [ ] Aktualizacja webappa na serwerze tylko przez `sudo bash redeploy.sh`.
 
 ## Do zrobienia z Claude'em (wystarczy napisać)
@@ -25,11 +23,11 @@ Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły 
   - **Szkatulski:** `szkatulski.pages.dev` działa, ale to wersja sprzed 2 miesięcy; w repo jest nowsza (pokaz zdjęć w hero, worker z niewypełnionym `database_id` i `R2_PUBLIC_URL`). Canonical wskazuje `szkatulskiphotography.pl`, a ta domena nie ma DNS. Przed publikacją: worker, domena, potem `pages deploy`.
   - **Colibra:** brak konfiguracji wdrożenia i domeny, nie wiadomo, gdzie stoi. Ustalić z Sylwestrem.
   - **Alticcio:** `alticcio.pages.dev` (noindex), `alticcio.pl` wskazuje na OVH i nie odpowiada — czeka na klienta (RSaaS).
-  - **Filiżanka:** brak briefu, konfiguracji i domeny.
+  - **Filiżanka:** strona demo, nie klient. Nie publikujemy.
   - **Perfect Smile:** `perfect-smile.pages.dev`, poza kontrolą do czasu domeny.
   - `scripts/check-sites.mjs` czyta tylko `wrangler.jsonc` z `routes`; strony na Pages i z `wrangler.toml` pomija.
 - [ ] RSaaS ma własną listę: `rsaas/TODO.md`. Pierwszy punkt to rezerwacje telefoniczne w panelu. Alticcio czeka na listę stolików i domenę od klienta.
-- [ ] Puste linki na stronach Filiżanki i Szkatulskiego (potrzebne adresy od klientów)
+- Szkatulski: wstrzymane (10.12.2026), spór z klientem, przejął stronę. Nic nie robimy bez decyzji Sylwestra.
 
 ## Okulary Meta + Claude (Nikodem, raport: `docs/META-GLASSES.md`)
 
@@ -68,7 +66,7 @@ Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły 
 
 - Repo bazowe: agenci z modelami, skille, komendy, szablony, dokumentacja w `docs/`.
 - Zamknięty wyciek `brief.md` na trzech stronach, nagłówki bezpieczeństwa na siedmiu.
-- Licznik opinii Google działa na stronach Pudelek, NOVA i Atelier Piękna.
+- Licznik opinii Google działa na stronach Pudelek, NOVA, Atelier Piękna, Colibra, Psia Łapka (10.12) i Alticcio (10.12; w kodzie także Kotas). Granda ma tylko Booksy, Glasomus i Usługi Ogrodnicze nie pokazują liczb.
 - Liczniki skanów i kliknięć kart opinii (Worker i webapp na serwerze).
 - Codzienna kontrola stron w GitHub Actions, Uptime Kuma na serwerze.
 - Node 22 i Chrome na Macu, logowanie na serwer kluczem SSH.

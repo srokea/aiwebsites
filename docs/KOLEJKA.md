@@ -17,7 +17,7 @@ Kolejność = priorytet. Przy każdym: szacunek limitu okna 5-godzinnego. Po zro
 ## Czeka na użytkownika (Claude przygotowuje, nie wykonuje)
 
 - **DSaaS: wdrożenie Perfect Smile** — lista w `dsaas/TODO.md` pkt 1 i „Z review 9.12.2026”.
-- **Szkatulski:** worker (D1, R2), domena, potem publikacja — `TODO.md`.
+- **Szkatulski:** wstrzymane, spór z klientem (10.12).
 
 ## Zrobione
 

@@ -319,8 +319,8 @@
           <svg class="h-4 w-4 fill-current"><use href="#i-star"/></svg>
           <svg class="h-4 w-4 fill-current"><use href="#i-star"/></svg>
         </span>
-        <span class="whitespace-nowrap">5,0 w Google</span>
-        <span class="whitespace-nowrap"><span class="text-inkmuted/50" aria-hidden="true">·</span> 23 opinie, wszystkie na piątkę</span>
+        <span class="whitespace-nowrap"><span data-opinie="ocena">4,9</span> w Google Maps</span>
+        <span class="whitespace-nowrap"><span class="text-inkmuted/50" aria-hidden="true">·</span> <span data-opinie="liczba-slowo">84 opinie</span></span>
       </p>
     </div>
 
@@ -341,8 +341,8 @@
   <ul class="mx-auto grid max-w-content gap-7 px-5 py-10 sm:grid-cols-3 sm:gap-8 md:py-12">
     <!-- Każdy punkt oparty na konkretnej opinii z Google (patrz brief.md), nie na deklaracji salonu. -->
     <li>
-      <p class="text-base font-extrabold">5,0 w Google</p>
-      <p class="mt-1 text-sm leading-relaxed text-inkmuted">23 opinie i wszystkie na piątkę, najstarsze sprzed sześciu lat.</p>
+      <p class="text-base font-extrabold"><span data-opinie="ocena">4,9</span> w Google Maps</p>
+      <p class="mt-1 text-sm leading-relaxed text-inkmuted"><span data-opinie="liczba-slowo">84 opinie</span>, najstarsze sprzed sześciu lat.</p>
     </li>
     <li>
       <p class="text-base font-extrabold">Cierpliwość wraca w opiniach</p>
@@ -997,8 +997,8 @@
   ],
   "aggregateRating": {
     "@type": "AggregateRating",
-    "ratingValue": "5.0",
-    "reviewCount": "23"
+    "ratingValue": "4.9",
+    "reviewCount": "84"
   },
   "openingHoursSpecification": [
     {
@@ -1017,5 +1017,6 @@
 }
 </script>
 
+<script src="https://opinie-licznik.project6osss.workers.dev/o.js" data-klient="psia-lapka" defer></script>
 </body>
 </html>
