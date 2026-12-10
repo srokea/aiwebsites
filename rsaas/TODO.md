@@ -83,6 +83,8 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 
 **Do ustalenia:** domena agencji, której użyjemy. Potrzebny jest dostęp do jej DNS (zmiana DNS = po zgodzie).
 
+**Decyzja 10.12:** zamiast (albo obok) domeny agencji — maile z domeny samej restauracji, ta sama, którą kupujemy pod stronę, np. `rezerwacje@alticcio.pl`. W Resend: Domains → dodaj `alticcio.pl` → 3 rekordy DNS (SPF, DKIM, opcjonalnie DMARC) w Cloudflare → `MAIL_FROM=rezerwacje@alticcio.pl`, `REPLY_TO` = skrzynka restauracji. Skrzynka do odbioru nie jest potrzebna (odpowiedzi idą na `REPLY_TO`). Jedno konto Resend, każda restauracja/gabinet ze swoją domeną (darmowy plan: 1 domena, potem Pro). Robimy przy domknięciu Alticcio (połowa stycznia).
+
 ## 3. Druga restauracja: test na produkcji (OBOWIĄZKOWY po domknięciu Alticcio)
 
 **Kiedy:** gdy Alticcio jest zamknięte (prawdziwa sala, domena, klient działa) i wdrażamy drugą restaurację — przed oddaniem jej klientowi.
@@ -147,7 +149,7 @@ Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), ź
   - bio Instagrama → `https://<domena>/?ref=instagram#rezerwacja`, Facebook → `?ref=facebook`,
   - ulotki / kody QR → `?ref=ulotka` (albo inna nazwa). Szczegóły: README, „Przycisk Zarezerwuj”.
 
-- **Alticcio:** prawdziwa lista stolików i domena. Wtedy: `new_restaurant.sql` z prawdziwą salą, domena w Cloudflare Pages, zdjęcie `noindex` (też w `en/` i `de/`), pełne adresy w `hreflang` i `og:`, domena w Turnstile i w Supabase (`site_url` oraz adresy powrotne panelu), `RSAAS_SITES` na nową domenę, link w wizytówce Google i w bio Instagrama (README, „Przycisk Zarezerwuj…”).
+- **Alticcio:** prawdziwa lista stolików i domena. Wtedy: maile z `@alticcio.pl` przez Resend (sekcja maili wyżej), `new_restaurant.sql` z prawdziwą salą, domena w Cloudflare Pages, zdjęcie `noindex` (też w `en/` i `de/`), pełne adresy w `hreflang` i `og:`, domena w Turnstile i w Supabase (`site_url` oraz adresy powrotne panelu), `RSAAS_SITES` na nową domenę, link w wizytówce Google i w bio Instagrama (README, „Przycisk Zarezerwuj…”).
 - **Alticcio:** `notify_email` i decyzja o porannym mailu; treść zasad (PL/EN/DE).
 
 ## Kiedy będą płacący klienci
