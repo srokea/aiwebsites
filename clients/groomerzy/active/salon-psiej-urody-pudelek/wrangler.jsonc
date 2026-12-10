@@ -5,9 +5,8 @@
   "name": "lingering-pine-2285",
   "compatibility_date": "2026-11-12",
   "routes": [
-    // www.psisalonpudelek.pl ma w Cloudflare własny, ręcznie dodany rekord DNS - Worker nie może go przejąć,
-    // dopóki ktoś nie usunie tego rekordu w panelu (DNS -> Records).
-    { "pattern": "psisalonpudelek.pl", "custom_domain": true }
+    { "pattern": "psisalonpudelek.pl", "custom_domain": true },
+    { "pattern": "www.psisalonpudelek.pl", "custom_domain": true }
   ],
   "assets": {
     "directory": "."
