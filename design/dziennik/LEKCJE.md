@@ -105,6 +105,15 @@ wynikający z klienta: z logo, zawodu, miejsca albo sposobu pracy. Nie może to 
   występuje tylko w komentarzu). Dołożyć przy najbliższej zmianie.
 - **Pudelek**: ~~brak `og:image`, „☎” w przycisku~~ poprawione i wdrożone 9.12.
 
+## Panele i aplikacje (od 10.12.2026, zbierane na bieżąco)
+
+Szczegóły w `alticcio/log.md` i `perfect-smile/log.md`. Do zatwierdzenia jako zasada przy najbliższym `/design-lekcje`.
+
+- Ekran główny = tylko codzienne zakładki; rzadkie rzeczy i Wyloguj pod zębatką (Alticcio).
+- Ekran startowy w barwach ikony skrótu zamiast tekstu „Sprawdzam…” (Alticcio).
+- Akcja przenosząca element w inne miejsce zostawia widoczne potwierdzenie z przejściem tam (Perfect Smile).
+- Zero komunikatów technicznych na ekranie („null”) (Alticcio).
+
 ## Historia przeglądów
 
 | Data | Strony | Poprawek na stronę | Uwagi |
