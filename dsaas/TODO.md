@@ -5,7 +5,8 @@ Kolejność = priorytet.
 ## 1. Wdrożenie Perfect Smile (kod gotowy, każdy krok po zgodzie)
 
 - [x] Moduł `dsaas/` (baza, serwer, maile, klient, testy Node), podpięcie strony, workflow `dsaas-cron.yml`, README
-- [ ] Projekt Supabase „dsaas” (ref `nvsizkzinpewrzywtsiu`): migracja `0001_init.sql`, potem `supabase/tests/dsaas_test.sql` → `WSZYSTKIE TESTY OK`
+- [x] Projekt Supabase „dsaas” (ref `nvsizkzinpewrzywtsiu`): migracja `0001_init.sql`, potem `supabase/tests/dsaas_test.sql` → `WSZYSTKIE TESTY OK`
+  - 10.12: 0001 stała tam w wersji sprzed 9.12 (z danymi demo) → dopisana i uruchomiona `0002_limits.sql`; `dsaas_test.sql` OK na produkcji. Nowa baza: 0001 + 0002 (0002 nic wtedy nie zmienia).
 - [ ] `new_clinic.sql`: uzupełnić pełne adresy lokalizacji (zostało „DO UZUPEŁNIENIA”, skrypt przerywa się do tego czasu)
 - [ ] Wstawić klucz publishable do `clients/stomatolodzy/active/perfect-smile/js/config.js` (`DO_UZUPELNIENIA`)
 - [ ] Konto recepcji (hasło min. 12 znaków, jedno konto na osobę, rejestracja wyłączona) + wpis w `staff`
