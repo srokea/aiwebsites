@@ -1,0 +1,121 @@
+// Testy logiki planu sali (client/floor-plan.js), bez DOM-u i sieci.
+// Uruchom: node --test rsaas/tests/floor-plan.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf,
+} from '../client/floor-plan.js';
+
+const T = (id, label, seats = 4, extra = {}) => ({ id, label, seats, pos_x: null, pos_y: null, shape: 'square', rotation: 0, ...extra });
+const R = (label, start, end, extra = {}) => ({ table_label: label, start_time: start, end_time: end, status: 'confirmed', source: 'online', arrived_at: null, ...extra });
+const opts = { at: minutesOf('19:00'), live: true, graceMin: 15 };
+
+test('rozmiar: stolik mieści palec (>= ok. 44 px na sali 328 px) i rośnie z liczbą miejsc, prostokąt jest szerszy', () => {
+  const small = tableSize('square', 2);
+  assert.ok(small.w / 100 * 328 >= 44);
+  assert.ok(tableSize('square', 8).w > small.w);
+  assert.ok(tableSize('square', 30).w <= 20);
+  assert.ok(tableSize('rect', 4).w > tableSize('square', 4).w);
+  assert.equal(tableSize('round', 4).w, tableSize('square', 4).w);
+});
+
+test('obrót: co 45 stopni, zawija się, śmieci to 0', () => {
+  assert.equal(rotateBy(0, 1), 45);
+  assert.equal(rotateBy(315, 1), 0);
+  assert.equal(rotateBy(0, -1), 315);
+  assert.equal(normRotation('x'), 0);
+  assert.equal(normRotation(-90), 270);
+  assert.equal(normShape('oval'), 'square');
+  assert.equal(normShape('round'), 'round');
+});
+
+test('układ: zapisane pozycje zostają, reszta w siatce bez nakładania się na ustawione', () => {
+  const tables = [T(1, '1', 4, { pos_x: 50, pos_y: 50 }), ...[2, 3, 4, 5, 6, 7].map((i) => T(i, String(i)))];
+  const lay = effectiveLayout(tables);
+  assert.deepEqual([lay.get(1).x, lay.get(1).y, lay.get(1).auto], [50, 50, false]);
+  for (let i = 2; i <= 7; i++) {
+    const p = lay.get(i);
+    assert.equal(p.auto, true);
+    assert.ok(p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100);
+    const s = tableSize('square', 4);
+    const overlapsFixed = Math.abs(p.x - 50) < s.w && Math.abs(p.y - 50) < s.h;
+    assert.equal(overlapsFixed, false, `stolik ${i} nie może leżeć na stoliku 1`);
+  }
+  const keys = new Set([2, 3, 4, 5, 6, 7].map((i) => `${lay.get(i).x.toFixed(1)}:${lay.get(i).y.toFixed(1)}`));
+  assert.equal(keys.size, 6, 'każdy w innym miejscu');
+});
+
+test('układ: same stoliki bez pozycji, 20 sztuk — wszystkie w sali i różne', () => {
+  const tables = Array.from({ length: 20 }, (_, i) => T(i + 1, String(i + 1), 2 + (i % 5)));
+  const lay = effectiveLayout(tables);
+  assert.equal(lay.size, 20);
+  for (const p of lay.values()) assert.ok(p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100);
+  assert.equal(new Set([...lay.values()].map((p) => `${p.x.toFixed(1)}:${p.y.toFixed(1)}`)).size, 20);
+});
+
+test('układ: stare dane bez nowych kolumn (undefined) traktowane jak brak pozycji', () => {
+  const lay = effectiveLayout([{ id: 1, label: '1', seats: 2 }]);
+  assert.equal(lay.get(1).auto, true);
+  assert.equal(lay.get(1).shape, 'square');
+});
+
+test('clampCenter trzyma stolik w sali', () => {
+  const c = clampCenter(-5, 130, 'square', 4);
+  const s = tableSize('square', 4);
+  assert.equal(c.x, s.w / 2);
+  assert.equal(c.y, 100 - s.h / 2);
+});
+
+test('stan: wolny, zarezerwowany (trwa i w ciągu godziny), spóźnia się, są na miejscu', () => {
+  const tables = [T(1, 'wolny'), T(2, 'za-pol-godz'), T(3, 'za-2h'), T(4, 'trwa'), T(5, 'spozniony'), T(6, 'siedza'), T(7, 'z-ulicy'), T(8, 'po-nocy')];
+  const rows = [
+    R('za-pol-godz', '19:30', '21:30'),
+    R('za-2h', '21:00', '23:00'),
+    R('trwa', '18:55', '20:55'),                       // 5 min po starcie, jeszcze w czasie oczekiwania
+    R('spozniony', '18:30', '20:30'),                  // 30 min po starcie, nikt nie kliknął „Przyszli”
+    R('siedza', '18:30', '20:30', { arrived_at: '2026-12-09T17:40:00Z' }),
+    R('z-ulicy', '19:00', '20:00', { source: 'walk_in' }),
+    R('po-nocy', '23:00', '01:00'),
+  ];
+  const st = tableStates(tables, rows, opts);
+  const s = (id) => st.get(id).state;
+  assert.equal(s(1), 'free');
+  assert.equal(s(2), 'reserved');
+  assert.equal(s(3), 'free', 'za 2 godziny jeszcze wolny');
+  assert.equal(s(4), 'reserved');
+  assert.equal(s(5), 'late');
+  assert.equal(s(6), 'seated');
+  assert.equal(s(7), 'seated');
+  assert.equal(s(8), 'free');
+  assert.equal(st.get(2).next.start_time, '19:30');
+});
+
+test('stan: „nie przyszedł” i anulowane zwalniają stolik; anulowane nie pokazują się w szczegółach', () => {
+  const st = tableStates([T(1, 'a'), T(2, 'b')], [
+    R('a', '18:30', '20:30', { status: 'no_show' }),
+    R('b', '18:30', '20:30', { status: 'cancelled' }),
+  ], opts);
+  assert.equal(st.get(1).state, 'free');
+  assert.equal(st.get(1).rows.length, 1, 'nie przyszedł zostaje w szczegółach (wyszarzony)');
+  assert.equal(st.get(2).state, 'free');
+  assert.equal(st.get(2).rows.length, 0);
+});
+
+test('stan: inny dzień / wybrana godzina — nie ma „spóźnia się”, „przyszli” nadal działa', () => {
+  const rows = [R('a', '18:30', '20:30'), R('b', '18:30', '20:30', { arrived_at: 'x' })];
+  const st = tableStates([T(1, 'a'), T(2, 'b')], rows, { at: minutesOf('19:00'), live: false, graceMin: 15 });
+  assert.equal(st.get(1).state, 'reserved');
+  assert.equal(st.get(2).state, 'seated');
+});
+
+test('stan: najpoważniejszy stan wygrywa, gdy stolik ma kilka rezerwacji', () => {
+  const st = tableStates([T(1, 'a')], [R('a', '19:30', '21:00'), R('a', '17:00', '19:30', { arrived_at: 'x' })], opts);
+  assert.equal(st.get(1).state, 'seated');
+  assert.equal(st.get(1).rows.length, 2);
+  assert.equal(st.get(1).rows[0].start_time, '17:00', 'w szczegółach po godzinie');
+});
+
+test('payload do bazy: wszystkie stoliki, liczby zaokrąglone do 0,01', () => {
+  const p = layoutPayload(new Map([[3, { x: 12.3456, y: 40, shape: 'round', rotation: 45, auto: true }]]));
+  assert.deepEqual(p, [{ id: 3, x: 12.35, y: 40, shape: 'round', rotation: 45 }]);
+});

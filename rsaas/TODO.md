@@ -24,7 +24,7 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 **Wdrożenie (każdy krok po zgodzie):**
 - [x] **Wdrożone 28.11:** 0004 + `new_restaurant.sql` na Supabase, push (`5b1948a`), `CRON_SECRET` w Cloudflare, `RSAAS_CRON_SECRET` i `RSAAS_SITES` w GitHubie; `/api/cron` na żywo → `ok`, poranny mail wysłany. Alticcio `notify_email` = skrzynka testowa agencji (do podmiany na adres klienta).
 - [x] **Statystyki (0005), 28.11:** uruchomione w SQL Editor `migrations/0005_stats.sql` (opcjonalnie `tests/stats_test.sql`), potem push kodu panelu. Wizytówka Google Alticcio: pole *Witryna* = `https://<domena>/?ref=google` (po podpięciu domeny).
-- [ ] Uruchomić `migrations/0006_fixes.sql` w SQL Editor + `tests/fixes_0006_test.sql` (poprawki z przeglądu: blokady z kilku kawałków, odwołanie po zakończeniu). Potem push panelu (prettyPhone).
+- [x] **10.12: zrobione (migracja + test OK, push panelu).** Uruchomić `migrations/0006_fixes.sql` w SQL Editor + `tests/fixes_0006_test.sql` (poprawki z przeglądu: blokady z kilku kawałków, odwołanie po zakończeniu). Potem push panelu (prettyPhone).
 - [ ] Testy SQL na produkcji (`booking_test.sql`, `features_test.sql`) i lista „Sprawdzenie po wdrożeniu” z README: rezerwacja testowa w PL/EN/DE/UK, zmiana terminu z maila, zapytanie o grupę, panel („Przyszli”, „Nie przyszedł”, blokady).
 - [ ] Opcjonalnie do pokazu: `demo_tlok.sql` w SQL Editor, sprzątanie `demo_tlok_usun.sql`
 - [ ] Cloudflare (Alticcio): WAF rate limiting na `/api/*` zamiast samego `/api/reserve`
@@ -49,9 +49,17 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 - notatki o gościu: czy wpisywanie alergii (dane o zdrowiu, art. 9) jest dopuszczalne — panel prosi o „tylko to, co gość sam powiedział”,
 - umowa powierzenia: agencja ↔ restauracja (my przetwarzamy dane gości w ich imieniu).
 
-## 1. Restauracja sama zmienia godziny, stoliki i zasady (do zbudowania)
+## 1. Restauracja sama zmienia godziny, stoliki i zasady (kod gotowy 9.12, czeka na wdrożenie)
 
-**Odpowiedź: tak, da się.** Ten sam panel dostaje zakładkę „Ustawienia”, a uprawnienia działają tak jak przy rezerwacjach, czyli obsługa widzi i zmienia tylko swoją restaurację.
+**Zrobione:** zakładka „Ustawienia” w panelu (tylko rola `owner`), migracja `0007_settings.sql`, test `supabase/tests/settings_0007_test.sql`, walidacja `client/settings-validate.js` + `tests/settings.test.mjs`. Rola `staff.role` (`owner` / `staff`): ustawienia i usuwanie gości tylko owner, blokady dalej każdy z obsługi. Przełącznik rezerwacji online używa istniejącego `restaurants.active` (widget i komunikaty pl/en/de/uk już były).
+
+- [x] **10.12: zrobione (migracja + test OK, push panelu).** Wdrożenie: `0007_settings.sql` + `settings_0007_test.sql` w SQL Editor (po 0006), potem push panelu. Kolejność ważna: panel bez 0007 nie zna ról i ukryje „Ustawienia” i „Usuń gościa”.
+- [ ] **Zostało:** godziny na stronie (tabela i JSON-LD) wczytywane z bazy, bo dziś są w dwóch miejscach i zmiana godzin w panelu nie zmienia tekstu na stronie (patrz „Przy okazji” niżej).
+- [ ] Nie ma w panelu (świadomie, bo spoza zakresu): `slot_interval_min`, `timezone`, `retention_days`, `guest_retention_months`, `inquiries`, zmiana oznaczenia stolika, zarządzanie kontami obsługi i rolami (nadaje agencja w SQL, README).
+- [ ] Panel Alticcio ma CSS „Ustawienia” w `panel/index.html`; kolejne restauracje kopiują ten plik.
+- Znane, bardzo wąskie okno: rezerwacja zapisywana w tej samej milisekundzie, w której właściciel wyłącza stolik, może zdążyć przed wyłączeniem.
+
+**Pierwotny zakres (zrobiony poza punktem „Przy okazji”):** ten sam panel dostaje zakładkę „Ustawienia”, a uprawnienia działają tak jak przy rezerwacjach, czyli obsługa widzi i zmienia tylko swoją restaurację.
 
 **Zakres:**
 - **Godziny otwarcia:** każdy dzień tygodnia, w tym „zamknięte”.
@@ -62,7 +70,7 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 - ~~Dni wyjątkowe~~ — zrobione jako „Blokady” (pkt 0).
 - **Przy okazji:** godziny na stronie (tabela i JSON-LD) wczytywane z bazy. Znika wtedy problem „godziny w dwóch miejscach”.
 
-**Do ustalenia:** czy każdy pracownik może zmieniać ustawienia, czy tylko właściciel. Wtedy w tabeli `staff` potrzebna jest rola `owner` lub `staff`. To samo dotyczy usuwania gości i blokad (dziś może każdy z obsługi).
+**Ustalone:** ustawienia i usuwanie gości tylko `owner`, blokady każdy z obsługi.
 
 ## 2. Maile nie w spamie — kod gotowy, czeka na domenę
 
@@ -89,19 +97,22 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 
 To jednorazowa kontrola, ok. 20 minut przy wdrożeniu drugiego klienta.
 
-## Do decyzji: powiadomienie na telefon obsługi o nowej rezerwacji / zapytaniu
+## Powiadomienia na telefon obsługi (PWA + Web Push): kod gotowy 9.12, czeka na wdrożenie
 
-Pomysł z 28.11. Rezerwacje online są potwierdzane automatycznie, więc **nikt nie musi ich akceptować**. Powiadomienie służyłoby tylko do tego, żeby obsługa wiedziała na bieżąco, szczególnie o zapytaniach o grupy, na które trzeba odpisać.
-- **Najprostsze, bez nowej aplikacji:** panel jako aplikacja na ekranie głównym (PWA) + Web Push. Działa na Androidzie i na iPhonie (iOS 16.4+ po „Dodaj do ekranu początkowego”). Darmowe, bez sklepu z aplikacjami, ten sam login. Ok. 1 dzień pracy.
-- **ntfy:** darmowa aplikacja z gotowymi powiadomieniami, ale osobna rzecz do zainstalowania i dodatkowa usługa. Raczej nie.
-- **Osobna aplikacja (sklepy):** za dużo zachodu przy tej skali.
-
-Rekomendacja: PWA + Web Push, gdy któryś klient o to poprosi.
+- [x] Decyzja: PWA + Web Push (bez ntfy i bez osobnej aplikacji).
+- **Zrobione:** panel jako aplikacja (`panel/manifest.webmanifest`, ikony, `panel/sw.js` bez cache i bez `fetch`, tylko push i kliknięcie → właściwa zakładka), pasek „Włącz powiadomienia na tym telefonie” / „Wyłącz” (`client/panel-push.js`; instrukcja dla iPhone'a, gdy `PushManager` niedostępny poza trybem aplikacji), migracja `0008_push.sql` (tabela `push_subscriptions`, RLS, `staff_push_subscribe` / `staff_push_unsubscribe`, `push_targets` / `push_report` dla serwera, kaskada przy odebraniu dostępu), wysyłka na samym WebCrypto bez bibliotek (`server/webpush.js`: RFC 8291 + 8188 + VAPID RFC 8292, test wektora z RFC), wyzwalanie po rezerwacji online i zapytaniu przez `context.waitUntil`, `POST /api/push-config` (klucz publiczny dla panelu), `scripts/vapid-keys.mjs`. Testy: `tests/push.test.mjs`, `supabase/tests/push_0008_test.sql`.
+- [x] **10.12: zrobione (migracja + test OK, push panelu).** Wdrożenie: wygeneruj klucze (`node rsaas/scripts/vapid-keys.mjs`), ustaw `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (Secret), `VAPID_SUBJECT` w Pages (Production i Preview), uruchom `0008_push.sql` + `push_0008_test.sql` (po 0007), potem push kodu. Kolejność ważna: panel bez 0008 pokaże przycisk, ale włączenie zakończy się błędem.
+- [x] **10.12: zrobione (migracja + test OK, push panelu).** **Plan sali (0009):** po 0008 uruchom w SQL Editor `migrations/0009_floor_plan.sql`, potem `tests/floor_plan_0009_test.sql` (`WSZYSTKIE TESTY OK`). Dopiero potem push panelu: bez 0009 plan pokaże się z siatką automatyczną, ale „Zapisz” w edycji układu zakończy się błędem, a panel (`staff_config`) nadal działa.
+- [ ] Test na prawdziwych telefonach (nie dało się lokalnie): Android Chrome i iPhone (iOS 16.4+, z ikony na ekranie głównym): włączenie, rezerwacja testowa, zapytanie testowe, kliknięcie w powiadomienie (otwarcie właściwej zakładki), wyłączenie, wylogowanie.
+- [ ] Do sprawdzenia po wdrożeniu: że `/panel/sw.js` dostaje `Cache-Control: no-cache` (reguła `! Cache-Control` w `_headers`; przy kłopocie zostaje `no-store` z reguły `/panel/*`, co też działa).
+- Znane ograniczenia: powiadomienie tylko o nowej rezerwacji online i zapytaniu (nie o telefonicznych, odwołaniach, zmianach); zmiana pary VAPID wyłącza istniejące urządzenia (obsługa klika „Włącz” jeszcze raz); subskrypcje nieaktywne miesiącami nie są sprzątane (kasuje je dopiero 404/410 przy wysyłce); max 10 telefonów na osobę.
 
 ## Pomysł: plan sali (widok z góry) i wirtualny spacer
 
 Rozmowa z 28.11.
-- **Plan sali w panelu (realne, ok. 2–4 dni).** Stoliki dostają pozycję i kształt (`dining_tables`: x, y, kształt, obrót). Panel rysuje salę z góry w kolorach stanu: wolny, zarezerwowany, spóźnia się, są na miejscu. Klik w stolik pokazuje rezerwację, „+ Gość z ulicy” wybiera stolik na mapie, a w trybie edycji obsługa przeciąga stoliki. Na miejscu potrzebne: zdjęcie sali, szkic z wymiarami i numery stolików.
+- **Plan sali w panelu — jest wersja demo (kod gotowy, czeka na migrację 0009 i szkic sali od klienta).** Stoliki mają pozycję (% sali), kształt (okrągły / kwadratowy / prostokątny) i obrót (co 45°). Panel → „Rezerwacje” → przełącznik „Lista / Sala”: sala z góry, kolor i ikona wg stanu (wolny, zarezerwowany, spóźnia się, są na miejscu), godzina do podglądu, stuknięcie w stolik pokazuje jego rezerwacje z przyciskami z listy, „+ Gość z ulicy” ma wybór stolika na planie. Właściciel: „Edytuj układ” (przeciąganie palcem, kształt, obrót, jeden zapis). Stoliki bez pozycji panel układa sam w siatce. Pliki: `client/floor-plan.js`, `client/panel-floor.js`, `migrations/0009_floor_plan.sql`, testy `tests/floor-plan.test.mjs`, `supabase/tests/floor_plan_0009_test.sql`.
+  - [ ] Od klienta: zdjęcie sali, szkic z wymiarami i numery stolików — wtedy ustawiamy prawdziwy układ w „Edytuj układ”, kształty i obroty, i ewentualnie poprawiamy proporcje sali (teraz 4:3).
+  - [ ] Opcjonalnie: strzałki klawiatury w trybie edycji są (1% / Shift 5%); brak „cofnij” pojedynczego ruchu (jest „Anuluj” całości).
 - **Wybór stolika przez gościa na stronie:** dopiero po planie w panelu, jeśli klient chce. Wymaga dodatkowych reguł (np. „przy oknie” jako życzenie, nie gwarancja).
 - **Wirtualny spacer 360°:** osobno od rezerwacji. Panorama na stronie (np. Pannellum, darmowe) albo zdjęcia 360 w wizytówce Google. Klikalne stoliki w panoramie to dużo pracy przy małym zysku.
 

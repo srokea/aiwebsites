@@ -1,5 +1,5 @@
-// Jedno miejsce z przypiętą wersją supabase-js.
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm';
+// Jedno miejsce z przypiętą wersją supabase-js (2.116.0, lokalnie, bez CDN: patrz vendor/README.md).
+import { createClient } from './vendor/supabase-js-2.116.0.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../config.js';
 
 export function makeClient({ persistSession }) {

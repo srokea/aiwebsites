@@ -3,7 +3,7 @@
 Każda funkcja: **co robi**, **jak jest domyślnie**, **co da się zmienić**.
 
 Dwa rodzaje ustawień:
-- **⚙️ ustawienie restauracji.** Zmieniamy je dla jednego klienta: w `new_restaurant.sql` przy wdrożeniu albo jednym `update` w Supabase. Za jakiś czas sama restauracja w panelu (TODO pkt 1).
+- **⚙️ ustawienie restauracji.** Zmieniamy je dla jednego klienta: w `new_restaurant.sql` przy wdrożeniu albo jednym `update` w Supabase. Większość z nich właściciel zmienia sam w panelu, w zakładce „Ustawienia” (sekcja 13).
 - **🔒 stałe w systemie.** Jedna wartość dla wszystkich restauracji. Zmiana oznacza zmianę kodu i działa u wszystkich. Jeśli klient bardzo chce inaczej, przerabiamy taką wartość na ustawienie restauracji.
 
 Przy domknięciu klienta przejdź **kartę ustawień na końcu** i zapisz odpowiedzi.
@@ -105,7 +105,7 @@ Gość to numer telefonu w danej restauracji. Panel pokazuje przy każdej rezerw
 | Jak długo trzymamy same rezerwacje | 30 dni po wizycie | ⚙️ 1–365 dni (`retention_days`) |
 | Notatka o gościu | do 500 znaków, bez danych o zdrowiu ponad to, co gość sam powiedział | 🔒 |
 | Kiedy wizyta trafia do historii | co godzinę, po zakończeniu rezerwacji | 🔒 |
-| Kto może usuwać gości | każde konto obsługi | do ustalenia: rola „właściciel” (TODO pkt 1) |
+| Kto może usuwać gości | tylko konto z rolą **właściciel** (`owner`); obsługa (`staff`) dodaje notatki, ale nie usuwa | rolę nadaje agencja (README) |
 
 ## 8. Przypomnienie dzień przed
 
@@ -179,24 +179,30 @@ Na telefonie i komputerze, logowanie e-mailem i hasłem.
 - **Rezerwacje:** dzień po dniu, licznik „X rezerwacji · Y osób · z ulicy · nie przyszło”, odświeżanie na żywo.
 - **Zapytania:** z licznikiem nowych.
 - **Goście:** wyszukiwanie, historia, notatki.
-- **Blokady.**
+- **Blokady:** dodaje i usuwa każdy z obsługi.
+- **Ustawienia (tylko właściciel, zakładka niewidoczna dla obsługi):** rezerwacje online jednym przełącznikiem, godziny otwarcia każdego dnia (także „zamknięte”), stoliki (dodanie, liczba miejsc, „od ilu osób”, wyłączenie; bez usuwania), zasady (największa grupa online, czasy przy stoliku, wyprzedzenie, jak daleko naprzód, limit na numer, termin odwołania z maila, próg „nie przyszedł”, przypomnienia, poranny mail i jego godzina, skrzynka restauracji, treść zasad PL/EN/DE/UK).
 
 Nowa rezerwacja pojawia się w panelu bez odświeżania strony.
+
+**Aplikacja na ekranie głównym i powiadomienia:** panel można dodać do ekranu głównego telefonu (ikona, pełny ekran, bez sklepu z aplikacjami). Pasek u góry: „Włącz powiadomienia na tym telefonie” / „Wyłącz”. Wylogowanie zdejmuje telefon z listy powiadomień, a kolejne logowanie przywraca go (jeśli zgoda w przeglądarce została).
 
 | Właściwość | Domyślnie | Zmiana |
 |---|---|---|
 | Liczba kont obsługi | bez limitu (każde konto przypisane do jednej restauracji) | zakładamy w Supabase |
-| Role (właściciel / kelner) | brak, wszyscy mogą wszystko | do ustalenia (TODO pkt 1) |
+| Role | `owner` (właściciel: ustawienia, usuwanie gości) i `staff` (rezerwacje, goście bez usuwania, blokady). Istniejące konta = owner, nowe = staff. Egzekwuje baza, nie tylko ukrycie w panelu | ⚙️ kolumna `staff.role`, zmiana w SQL Editor (README) |
 | Każda restauracja widzi tylko swoje dane | tak (sprawdzone testami) | 🔒 |
-| Zmiana godzin, stolików i zasad przez samą restaurację | jeszcze nie, robi to agencja | TODO pkt 1 („Ustawienia” w panelu) |
-| Powiadomienie push na telefon o nowej rezerwacji | jeszcze nie | pomysł, patrz niżej |
+| Zmiana godzin, stolików i zasad przez samą restaurację | tak, właściciel w zakładce „Ustawienia”. Baza nie przepuści: największej grupy online większej niż największy włączony stolik ani zmiany, która unieważniłaby przyszłą potwierdzoną rezerwację (pokazuje, które rezerwacje trzeba najpierw przenieść) | ⚙️ |
+| Wyłączenie rezerwacji online | przełącznik w „Ustawieniach” (`restaurants.active`); gość widzi „Rezerwacje online są chwilowo wyłączone. Zadzwoń…” z telefonem w pl/en/de/uk, obsługa dalej wpisuje rezerwacje telefoniczne | ⚙️ |
+| Czego właściciel w panelu nie zmienia | co ile minut są godziny (`slot_interval_min`), strefa czasowa, retencja danych, włączenie formularza zapytań, godziny na samej stronie (tabela i JSON-LD) | agencja, SQL |
+| Powiadomienie na telefon o nowej rezerwacji online i nowym zapytaniu | tak, gdy agencja ustawi klucze VAPID (README). Każdy z obsługi (owner i staff) włącza je sam na swoim telefonie jednym przyciskiem u góry panelu. Treść bez danych gościa: „Nowa rezerwacja” + „sob 14.12, 19:00, 4 os.”, „Nowe zapytanie o grupę” + „15 os. na 20.12”. Informacyjne, rezerwacji nikt nie akceptuje. Android: od razu w przeglądarce; iPhone: po „Dodaj do ekranu początkowego”, iOS 16.4+ | ⚙️ zmienne `VAPID_*` w Cloudflare |
+| Plan sali z góry (wersja demo) | tak, w panelu: „Rezerwacje” → przełącznik „Lista / Sala”. Stoliki jako okrągłe, kwadratowe albo prostokątne, kolor i ikona wg stanu (wolny, zarezerwowany, spóźnia się, są na miejscu), legenda, godzina do podglądu. Stuknięcie w stolik pokazuje jego rezerwacje na dany dzień. W „+ Gość z ulicy” stolik można wybrać na planie. Właściciel ustawia układ sam: „Edytuj układ” (przeciąganie, kształt, obrót co 45°). Do czasu ustawienia stoliki są rozłożone automatycznie w siatce | ⚙️ migracja 0009; prawdziwy układ po szkicu sali od klienta |
 
 ---
 
 ## Czego NIE ma (żeby nie obiecać za dużo)
 
 - SMS-ów (przypomnienia są mailem). Płatny dodatek do dorobienia.
-- Powiadomień push na telefon obsługi. Do dorobienia: panel jako aplikacja na ekranie głównym telefonu, bez sklepu z aplikacjami (patrz rozmowa 28.11).
+- Powiadomień o rezerwacjach telefonicznych, odwołaniach i zmianach terminu (push dostaje tylko nowa rezerwacja online i nowe zapytanie). Panel nie działa offline: to aplikacja z ekranu głównego, ale bez zapisywania danych gości w telefonie.
 - Zadatków i przedpłat za rezerwację.
 - Mapy sali z przeciąganiem stolików.
 - „Reserve with Google” i natywnego przycisku na Instagramie.

@@ -1,6 +1,7 @@
 // Wszystko, co panel właściciela robi z Supabase. js/panel.js dostaje ten obiekt z zewnątrz.
 import { makeClient } from './supabase-client.js';
 import { RESTAURANT_SLUG } from '../config.js';
+import { currentSubscription } from './panel-push.js';
 
 export function createPanelApi() {
   const supabase = makeClient({ persistSession: true });
@@ -47,6 +48,14 @@ export function createPanelApi() {
     },
 
     async signOut() {
+      // Wylogowany telefon nie dostaje powiadomień: zdejmujemy go z listy (przeglądarka zachowuje zgodę,
+      // przy następnym logowaniu panel sam zapisze urządzenie z powrotem).
+      try {
+        const sub = await currentSubscription();
+        if (sub) await rpc('staff_push_unsubscribe', { p_slug: S, p_endpoint: sub.endpoint });
+      } catch (err) {
+        console.error('Panel: wypisanie urządzenia przy wylogowaniu', err);
+      }
       await supabase.auth.signOut();
     },
 
@@ -97,11 +106,38 @@ export function createPanelApi() {
       }
     },
 
+    /** Czy serwer ma skonfigurowane powiadomienia push i jaki jest klucz publiczny VAPID. Błąd = wyłączone. */
+    async pushConfig() {
+      try {
+        const res = await fetch('/api/push-config', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+        return res.ok ? await res.json() : { enabled: false };
+      } catch {
+        return { enabled: false };
+      }
+    },
+    /** Zapis urządzenia tej osoby: { endpoint, p256dh, auth, userAgent }. Odpowiedź { ok } albo { ok: false, error }. */
+    pushSubscribe: (s) => rpc('staff_push_subscribe', {
+      p_slug: S, p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth, p_user_agent: s.userAgent ?? null,
+    }),
+    pushUnsubscribe: (endpoint) => rpc('staff_push_unsubscribe', { p_slug: S, p_endpoint: endpoint }),
+
     closures: (date) => rpc('staff_closures', { p_slug: S, p_date: date ?? null }),
     createClosure: (c) => rpc('staff_create_closure', {
       p_slug: S, p_from: c.from, p_to: c.to ?? null, p_start: c.start ?? null, p_end: c.end ?? null, p_reason: c.reason ?? '',
     }),
     deleteClosure: (id) => rpc('staff_delete_closure', { p_id: id }),
+
+    // Ustawienia (tylko właściciel; baza odmawia komukolwiek innemu). Odpowiedź: { ok, … } albo { ok: false, error, message }.
+    getSettings: () => rpc('staff_get_settings', { p_slug: S }),
+    updateSettings: (patch) => rpc('staff_update_settings', { p_slug: S, p_patch: patch }),
+    setOpeningHours: (hours) => rpc('staff_set_opening_hours', { p_slug: S, p_hours: hours }),
+    addTable: (t) => rpc('staff_add_table', { p_slug: S, p_label: t.label, p_seats: t.seats, p_min_party: t.min_party ?? 1 }),
+    updateTable: (id, t) => rpc('staff_update_table', {
+      p_slug: S, p_table_id: id, p_seats: t.seats ?? null, p_min_party: t.min_party ?? null, p_active: t.active ?? null,
+    }),
+
+    /** Plan sali (tylko właściciel): items = [{ id, x, y, shape, rotation }], jedna transakcja. { ok, tables } albo { ok: false, message }. */
+    setTableLayout: (items) => rpc('staff_set_table_layout', { p_slug: S, p_layout: items }),
 
     inquiries: () => rpc('staff_inquiries', { p_slug: S }),
     setInquiryStatus: (id, status) => rpc('staff_set_inquiry_status', { p_id: id, p_status: status }),

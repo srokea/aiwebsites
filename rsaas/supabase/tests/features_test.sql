@@ -78,7 +78,8 @@ declare
   v_anon    jsonb := '{}'::jsonb;
 begin
   insert into auth.users (id) values (v_staff), (v_staff_b);
-  insert into public.staff (user_id, restaurant_id) values (v_staff, v_a), (v_staff_b, v_b);
+  -- od 0007 usuwanie gości wymaga roli owner (nowe konta domyślnie 'staff')
+  insert into public.staff (user_id, restaurant_id, role) values (v_staff, v_a, 'owner'), (v_staff_b, v_b, 'owner');
 
   -- ------------------------------------------------------------------
   -- 1. Rezerwacja online zapisuje język i źródło; gość trafia do bazy gości

@@ -18,6 +18,12 @@
   Content-Security-Policy: frame-ancestors 'none'
   Cache-Control: no-store
 
+# Service worker panelu: przeglądarka ma go sprawdzać przy każdym uruchomieniu, bez trzymania w cache.
+# (`!` zdejmuje no-store z reguły /panel/* wyżej; no-cache = „zawsze zapytaj serwer”.) Zakres /panel/, treść: rsaas/client/sw/panel-sw.js.
+/panel/sw.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
 # Odwołanie rezerwacji z linku w mailu: jak panel.
 /odwolaj
   X-Robots-Tag: noindex, nofollow

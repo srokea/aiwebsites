@@ -72,9 +72,10 @@ export function parseInput(body) {
 
 /**
  * @param {{ request: Request, env: object }} context
+ * `afterCreated(result)` (opcjonalne) leci po zapisie NOWEJ rezerwacji, np. powiadomienie push do obsługi. Jego błąd nic nie psuje.
  * @param {{ sendConfirmation: (env: object, mail: { to: string, lang: string, reservation: object, restaurant: { name: string, address: string, phone: string }, cancelUrl: string, cancelMinBefore: number, cancellable: boolean }) => Promise<void> }} deps
  */
-export async function handleReserve({ request, env }, { sendConfirmation }) {
+export async function handleReserve({ request, env }, { sendConfirmation, afterCreated }) {
   if (!env.RESTAURANT_SLUG || !env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY || !env.TURNSTILE_SECRET_KEY) {
     console.error('Brak zmiennych środowiskowych rezerwacji');
     return reply(500, { ok: false, error: 'server' });
@@ -124,6 +125,9 @@ export async function handleReserve({ request, env }, { sendConfirmation }) {
   }
 
   if (result.ok) {
+    if (result.created === true && afterCreated) {
+      try { afterCreated(result); } catch (err) { console.error('afterCreated', err?.message); }
+    }
     // Mail tylko przy nowej rezerwacji. Ponowiona wysyłka (created: false) nie dubluje maila.
     let email = 'skipped';
     if (result.created === true && typeof result.cancel_token === 'string' && TOKEN_RE.test(result.cancel_token)) {

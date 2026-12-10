@@ -6,6 +6,7 @@
  *   POST /api/change        zmiana terminu przez gościa (token z maila)             + mail z nowym terminem i .ics
  *   POST /api/inquiry       zapytanie o grupę / lokal na wyłączność (Turnstile)     + mail do restauracji i do gościa
  *   POST /api/confirm-mail  potwierdzenie rezerwacji dodanej w panelu z e-mailem    (token zna tylko obsługa)
+ *   POST /api/push-config   czy powiadomienia push są włączone + klucz publiczny VAPID (dla panelu)
  *   POST /api/cron          przypomnienia i poranny mail (GitHub Actions co godzinę, nagłówek z CRON_SECRET)
  *
  * Restaurację zawsze wskazuje RESTAURANT_SLUG ze zmiennych strony — nigdy treść żądania.
@@ -15,6 +16,7 @@ import { handleReserve, UNAVAILABLE } from './reserve-handler.js';
 import { reply, readJson, verifyTurnstile, callRpc, safeEqual, methodNotAllowed, optionalText, cleanName, DATE_RE, TIME_RE, TOKEN_RE, UUID_RE, LANG_RE } from './http.js';
 import { createMailer } from './mailer.js';
 import { confirmationEmail, reservationIcs, inquiryGuestEmail, inquiryRestaurantEmail, digestEmail } from './confirmation-email.js';
+import { pushEnabled, notifyNewReservation, notifyNewInquiry, inBackground } from './push.js';
 import { normalizePhone } from '../client/phone.js';
 import { normalizeEmail } from '../client/email.js';
 
@@ -111,7 +113,8 @@ export function parseInquiry(body) {
   };
 }
 
-export async function handleInquiry({ request, env }, { mailer, brand }) {
+export async function handleInquiry(ctx, { mailer, brand }) {
+  const { request, env } = ctx;
   if (!baseEnvOk(env) || !env.TURNSTILE_SECRET_KEY) return reply(500, { ok: false, error: 'server' });
   // Wiadomość do 1000 znaków + token Turnstile mogą razem przekroczyć 4 KB (polskie znaki i emoji to 2-4 bajty).
   const { body, origin, error } = await readJson(request, 8192);
@@ -151,6 +154,9 @@ export async function handleInquiry({ request, env }, { mailer, brand }) {
     return reply(422, { ok: false, error: 'invalid' });
   }
   if (result.created !== true) return reply(200, { ok: true, email: 'skipped' });
+
+  // Push do obsługi po odpowiedzi do gościa; jego błąd niczego nie psuje. Tylko termin i liczba osób.
+  inBackground(ctx, notifyNewInquiry(env, result.inquiry));
 
   // Najpierw restauracja (to ważniejsze), potem potwierdzenie dla gościa.
   let email = 'sent';
@@ -201,6 +207,16 @@ export async function handleConfirmMail({ request, env }, { mailer, brand }) {
     await callRpc(env, 'release_confirmation_mail', { p_slug: env.RESTAURANT_SLUG, p_token: body.token }).catch(() => {});
     return reply(200, { ok: true, email: 'failed' });
   }
+}
+
+// ——— /api/push-config ———
+
+/** Panel pyta, czy pokazać przycisk powiadomień. Klucz publiczny VAPID jest jawny z założenia. */
+export async function handlePushConfig({ request, env }) {
+  const { error } = await readJson(request, 256);
+  if (error) return error;
+  if (!pushEnabled(env)) return reply(200, { ok: true, enabled: false });
+  return reply(200, { ok: true, enabled: true, publicKey: env.VAPID_PUBLIC_KEY });
 }
 
 // ——— /api/cron ———
@@ -265,10 +281,12 @@ export async function handleCron({ request, env }, { mailer, brand }) {
 const ROUTES = {
   reserve: (ctx, deps) => handleReserve(ctx, {
     sendConfirmation: (env, mail) => sendReservationMail(deps.mailer, deps.brand, { kind: 'confirmed', ...mail }),
+    afterCreated: (result) => inBackground(ctx, notifyNewReservation(ctx.env, result.reservation)),
   }),
   change: handleChange,
   inquiry: handleInquiry,
   'confirm-mail': handleConfirmMail,
+  'push-config': handlePushConfig,
   cron: handleCron,
 };
 

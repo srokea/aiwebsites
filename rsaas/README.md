@@ -17,6 +17,7 @@ gość z maila ── /odwolaj/#<token> ── js/rsaas/cancel.js ── Supabas
                     (zmiana terminu) └─ POST /api/change ── mail z nowym terminem i .ics
 obsługa ── /panel/ ── js/rsaas/panel.js ─── Supabase (logowanie; widzi tylko swoje restauracje: tabela staff + RLS)
                     (rezerwacja tel. z e-mailem) └─ POST /api/confirm-mail ── mail z potwierdzeniem
+nowa rezerwacja online / zapytanie ── po odpowiedzi do gościa (waitUntil) ── rsaas/server/push.js ── Web Push (VAPID) ── telefony obsługi (/panel/sw.js)
 GitHub Actions ── codziennie: ping + zaszyfrowany pg_dump (artefakt, 30 dni)
                └─ co godzinę: POST /api/cron każdej strony ── przypomnienia „jutro u nas” + poranny mail z listą dnia
 ```
@@ -50,6 +51,7 @@ Pełna ściąga z wartościami domyślnymi i kartą ustawień do domknięcia kli
 | Blokady dni i godzin | panel → „Blokady” | gość nie zarezerwuje online; istniejące rezerwacje zostają, panel pokazuje listę do obdzwonienia |
 | Źródło rezerwacji | `?ref=google` / `?ref=instagram` w linku | plakietka „z Google” w panelu |
 | Statystyki źródeł | panel → „Statystyki” | Google / Instagram / strona bez źródła / telefon / z ulicy / własne dopiski; liczby dzienne w `daily_stats` (bez danych osobowych, zostają po usunięciu rezerwacji) |
+| Powiadomienie na telefon | panel → pasek u góry | nowa rezerwacja online i nowe zapytanie; PWA + Web Push, treść bez danych gościa, każdy z obsługi włącza na swoim telefonie; wymaga `VAPID_*` |
 
 ### Przycisk „Zarezerwuj” w Google i na Instagramie
 
@@ -73,11 +75,14 @@ Projekt Pages bez *watch paths* buduje się przy **każdym** commicie w repo —
 
 | Ścieżka | Co |
 |---|---|
-| `supabase/migrations/` | schemat, funkcje, uprawnienia + realtime + retencja. Po kolei 0001 → 0004 |
+| `supabase/migrations/` | schemat, funkcje, uprawnienia + realtime + retencja. Po kolei 0001 → 0009 |
 | `supabase/new_restaurant.sql` | szablon dodania restauracji (idempotentny) |
 | `supabase/tests/booking_test.sql`, `features_test.sql` | testy logiki i izolacji, kończą się `rollback` |
 | `client/` | kod przeglądarki: widget, zapytanie, panel, zmiana/odwołanie, teksty pl/en/de/uk (`i18n.js`). `build.sh` strony kopiuje go do `dist/js/rsaas/`. Importuje `../config.js` strony |
-| `server/` | `/api/*` (`api.js`), wysyłka (`mailer.js`: Resend / SMTP), treści maili, `.ics`. `build.sh` kopiuje go do `.rsaas/` strony |
+| `server/` | `/api/*` (`api.js`), wysyłka (`mailer.js`: Resend / SMTP), treści maili, `.ics`, powiadomienia push (`push.js`, `push-messages.js`, `webpush.js` na WebCrypto). `build.sh` kopiuje go do `.rsaas/` strony |
+| `client/floor-plan.js`, `client/panel-floor.js` | plan sali z góry w panelu: logika (stany, układ, bez DOM-u) i rysowanie (widok „Sala”, edycja, wybór stolika) |
+| `client/sw/panel-sw.js` | service worker panelu (tylko push), kopiowany do `panel/sw.js` |
+| `scripts/vapid-keys.mjs` | para kluczy VAPID dla powiadomień (wypisuje na ekran) |
 | `tests/` | testy Node (bez sieci) i test wyścigu |
 | `../.github/workflows/rsaas-backup.yml` | backup + ping |
 | `../.github/workflows/rsaas-cron.yml` | co godzinę `/api/cron` każdej strony (przypomnienia, poranny mail) |
@@ -91,8 +96,8 @@ Strona restauracji ma u siebie tylko to, co jej własne: `index.html` (+ `en/`, 
 1. Nowy projekt **rsaas**, **region: Central EU (Frankfurt)** (polityki prywatności restauracji się na to powołują).
 2. Organization → Legal Documents → zaakceptuj **DPA**.
 3. Migracje, po kolei, każdy plik w całości (SQL Editor albo `psql`, patrz [Praca lokalna](#praca-lokalna)):
-   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql` → `0004_features.sql` → `0005_stats.sql`.
-4. `supabase/tests/booking_test.sql` i `supabase/tests/features_test.sql` → w obu musi pojawić się `WSZYSTKIE TESTY OK` (część testów przypomnień działa tylko między 9 a 21 czasu warszawskiego).
+   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql` → `0004_features.sql` → `0005_stats.sql` → `0006_fixes.sql` → `0007_settings.sql` (istniejące konta obsługi dostają rolę `owner`, nowe `staff`) → `0008_push.sql` (powiadomienia na telefon) → `0009_floor_plan.sql` (plan sali: pozycja, kształt i obrót stolików).
+4. `supabase/tests/booking_test.sql`, `features_test.sql`, `settings_0007_test.sql`, `push_0008_test.sql` i `floor_plan_0009_test.sql` → w każdym musi pojawić się `WSZYSTKIE TESTY OK` (część testów przypomnień działa tylko między 9 a 21 czasu warszawskiego).
 5. **Authentication → Sign In / Providers:** wyłącz *Allow new users to sign up*. Provider *Email* zostaw.
 6. **Authentication → SMTP Settings:** włącz własne SMTP — skrzynka **agencji** (`smtp.gmail.com`, port 465, hasło do aplikacji Google). Bez tego Supabase wysyła tylko kilka maili z resetem hasła na godzinę dla wszystkich restauracji razem.
 7. **Authentication → URL Configuration:** *Site URL* = strona agencji; do *Redirect URLs* dopisuj `https://<domena>/panel/` każdej restauracji.
@@ -107,9 +112,16 @@ Od klienta: lista stolików (oznaczenie, miejsca, od ilu osób przy dużych), ma
 1. Skopiuj `supabase/new_restaurant.sql`, zamień `alticcio` na nowy slug (małe litery, cyfry, myślniki) i wpisz dane klienta. Uruchom.
 2. Konto obsługi: Authentication → Users → *Add user* (e-mail + hasło min. 10 znaków, *Auto Confirm*). Potem w SQL Editor:
    ```sql
-   insert into public.staff (user_id, restaurant_id)
-   select u.id, x.id from auth.users u, public.restaurants x
-   where u.email = 'obsluga@example.com' and x.slug = '<slug>';
+   -- właściciel (ustawienia, usuwanie gości). Bez 'owner' konto dostaje rolę 'staff'.
+   insert into public.staff (user_id, restaurant_id, role)
+   select u.id, x.id, 'owner' from auth.users u, public.restaurants x
+   where u.email = 'wlasciciel@example.com' and x.slug = '<slug>';
+   ```
+   Zwykła obsługa (rezerwacje, goście bez usuwania, blokady, bez „Ustawień”): ten sam zapis bez kolumny `role` albo z `'staff'`. Zmiana roli istniejącego konta:
+   ```sql
+   update public.staff set role = 'staff'  -- albo 'owner'
+   where restaurant_id = (select id from public.restaurants where slug = '<slug>')
+     and user_id = (select id from auth.users where email = 'osoba@example.com');
    ```
 3. Redirect URL panelu: `https://<domena>/panel/` (punkt 7 wyżej).
 4. Turnstile: Dashboard → Turnstile → *Add widget*, hostnames `<domena>` i `<projekt>.pages.dev`, tryb **Managed**.
@@ -136,12 +148,34 @@ Od klienta: lista stolików (oznaczenie, miejsca, od ilu osób przy dużych), ma
    | `SMTP_PASSWORD` | hasło do aplikacji |
    | `RESEND_API_KEY`, `MAIL_FROM`, `REPLY_TO` | zamiast SMTP, gdy agencja ma domenę w Resend: `MAIL_FROM` = np. `rezerwacje@<domena-agencji>`, `REPLY_TO` = skrzynka restauracji. Gdy są ustawione, mają pierwszeństwo przed SMTP |
    | `CRON_SECRET` | ten sam co sekret `RSAAS_CRON_SECRET` w GitHub Actions (≥ 32 losowe znaki) |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | powiadomienia na telefon, patrz [niżej](#powiadomienia-na-telefon-obsługi). Brak = funkcja wyłączona, przycisk w panelu się nie pokazuje. Prywatny klucz jako **Secret** |
 
    Potem GitHub → Settings → Secrets and variables → Actions: dopisz adres strony do zmiennej `RSAAS_SITES` (adresy oddzielone spacją). Bez tego nie wyjdą przypomnienia ani poranny mail.
 
 8. Security → WAF → *Rate limiting rules* (strefa domeny): `/api/*` (bez `/api/cron`), np. 10 żądań / 10 s na IP → Block. Darmowa reguła; uzupełnia Turnstile i limit na numer.
 9. `privacy.html` restauracji: podwykonawcy Supabase (Frankfurt), Cloudflare, Google. Usuń `noindex` z `index.html` i `privacy.html` (panel i `/odwolaj/` zostają `noindex`).
 10. [Sprawdzenie po wdrożeniu](#sprawdzenie-po-wdrożeniu).
+
+## Powiadomienia na telefon obsługi
+
+Nowa rezerwacja online i nowe zapytanie (grupa / lokal na wyłączność) wysyłają krótkie powiadomienie na telefony obsługi. Informacyjne: rezerwacji nikt nie akceptuje. Treść **bez danych gościa** („Nowa rezerwacja” + „sob 14.12, 19:00, 4 os.”), bo przechodzi przez usługi push Google / Apple / Mozilli i ląduje na ekranie blokady. Wysyłka idzie po odpowiedzi do gościa (`context.waitUntil`); jej błąd nigdy nie psuje rezerwacji.
+
+**Wdrożenie (raz na projekt, potem raz na restaurację):**
+1. `node rsaas/scripts/vapid-keys.mjs` — wypisuje parę kluczy na ekran, niczego nie zapisuje. Prywatnego nie wklejaj do repo ani czatu.
+2. Cloudflare Pages → Variables and Secrets (Production i Preview): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (**Secret**), `VAPID_SUBJECT` = `mailto:<skrzynka agencji>` (adres, pod który usługa push może napisać w razie problemów; np. `mailto:kontakt@example.com`, wpisz prawdziwy tylko w Cloudflare). Ta sama para może służyć wszystkim restauracjom; zmiana pary wyłącza istniejące telefony (trzeba kliknąć „Włącz” jeszcze raz).
+3. Supabase: `0008_push.sql`, potem `push_0008_test.sql` (`WSZYSTKIE TESTY OK`).
+4. Push kodu (Pages przebudowuje stronę; `build.sh` kopiuje `rsaas/client/sw/panel-sw.js` do `panel/sw.js`). Nowa restauracja: kopia `panel/` z Alticcio (manifest, ikony, `index.html`) i linijka `cp … panel/sw.js` z `build.sh`, `_headers` z regułą dla `/panel/sw.js`. W `manifest.webmanifest` zmień nazwę i kolory.
+5. Test na prawdziwym telefonie (lista w [Sprawdzenie po wdrożeniu](#sprawdzenie-po-wdrożeniu)).
+
+**Instrukcja dla obsługi (do wysłania klientowi):**
+- *Android (Chrome):* wejdź na `https://<domena>/panel/`, zaloguj się, u góry kliknij „Włącz powiadomienia na tym telefonie” i zezwól. Opcjonalnie menu ⋮ → „Zainstaluj aplikację” / „Dodaj do ekranu głównego”.
+- *iPhone (iOS 16.4 lub nowszy):* otwórz panel w **Safari** → „Udostępnij” → „Dodaj do ekranu początkowego” → otwórz panel **z nowej ikony** na ekranie, zaloguj się, kliknij „Włącz powiadomienia na tym telefonie” i zezwól. W zwykłej karcie Safari przycisku nie będzie, tylko ta instrukcja.
+- Każda osoba włącza je na swoim telefonie (właściciel i obsługa mogą). „Wyłącz” działa tylko na tym telefonie. Wylogowanie wyłącza powiadomienia do kolejnego logowania.
+- Nic nie przychodzi? Sprawdź, czy powiadomienia dla przeglądarki / aplikacji są dozwolone w ustawieniach telefonu i czy telefon nie ma włączonego oszczędzania baterii dla Chrome.
+
+**Co panel zapisuje w telefonie:** tylko service worker (`/panel/sw.js`), który obsługuje wyłącznie push. Nie cache'uje niczego i nie ma trybu offline, więc danych gości w telefonie nie zostaje.
+
+**Nagłówki:** panel ma tylko `frame-ancestors 'none'` (pełnego CSP nie ma), więc service worker i manifest niczego nie wymagają. `_headers` strony ustawia `/panel/sw.js` na `Cache-Control: no-cache`.
 
 ## Sprawdzenie po wdrożeniu
 
@@ -158,6 +192,8 @@ Od klienta: lista stolików (oznaczenie, miejsca, od ilu osób przy dużych), ma
 - [ ] Druga karta na tej samej dacie: zajęta godzina znika **bez odświeżania**
 - [ ] `/panel/`: logowanie, rezerwacja widoczna, „Na żywo”, anulowanie → godzina wraca u gościa
 - [ ] Konto obsługi innej restauracji na tym `/panel/` → „brak dostępu”
+- [ ] Powiadomienia (po ustawieniu `VAPID_*` i 0008): `POST /api/push-config` zwraca `enabled: true` i klucz publiczny; na Androidzie i iPhonie (z ikony) „Włącz powiadomienia” → rezerwacja testowa → przychodzi „Nowa rezerwacja” bez imienia i telefonu; zapytanie testowe → „Nowe zapytanie o grupę”; kliknięcie otwiera właściwą zakładkę; „Wyłącz” → kolejna rezerwacja nie powiadamia
+- [ ] `/panel/sw.js` → nagłówek `cache-control: no-cache`; `/panel/manifest.webmanifest` otwiera się
 - [ ] `https://<domena>/api/reserve` (GET) → `405`; `POST /api/cron` bez nagłówka → `401`
 - [ ] `https://<domena>/brief.md`, `/lib/smtp.js`, `/.rsaas/server/smtp.js` → nie pokazują treści
 - [ ] Nagłówki `/panel/` i `/odwolaj/`: `x-robots-tag: noindex`, `content-security-policy: frame-ancestors 'none'`
@@ -189,10 +225,10 @@ Limity Free przy kilkunastu restauracjach są daleko: baza 500 MB (rezerwacja �
 
 ## Codzienne utrzymanie
 
-**Stoliki, godziny, reguły** — Supabase → Table Editor: `dining_tables`, `opening_hours`, `settings` (filtr po `restaurant_id`), albo zmieniony `new_restaurant.sql` uruchomiony ponownie.
-- Stolika z rezerwacjami nie usuwaj — `active = false`.
-- ⚠️ Godziny otwarcia są w **dwóch miejscach**: `opening_hours` (rezerwacje) i `index.html` strony (tabela + JSON-LD). Zmieniaj oba.
-- Wyłączenie rezerwacji online (np. remont): `update public.restaurants set active = false where slug = '…';` — widget pokaże telefon.
+**Stoliki, godziny, reguły** — od 0007 zmienia je sam właściciel w panelu → „Ustawienia” (rola `owner`). Baza pilnuje spójności: największa grupa online ≤ największy włączony stolik, a zmiana nie może unieważnić przyszłej potwierdzonej rezerwacji. Poza panelem zostaje to, czego w nim nie ma: `slot_interval_min`, `timezone`, `retention_days`, `guest_retention_months`, `inquiries` (Table Editor albo `new_restaurant.sql`).
+- Stolika nie usuwaj — wyłącz go (panel albo `active = false`).
+- ⚠️ Godziny otwarcia są w **dwóch miejscach**: `opening_hours` (rezerwacje, edytowane w panelu) i `index.html` strony (tabela + JSON-LD, edytuje agencja). Po zmianie w panelu popraw też stronę (TODO pkt 1: wczytywanie z bazy).
+- Wyłączenie rezerwacji online (np. remont): przełącznik w „Ustawieniach” (albo `update public.restaurants set active = false where slug = '…';`) — widget pokaże telefon.
 
 **Odebranie dostępu do panelu:**
 `delete from public.staff where restaurant_id = (select id from public.restaurants where slug = '…') and user_id = (select id from auth.users where email = '…');`
@@ -201,7 +237,7 @@ Limity Free przy kilkunastu restauracjach są daleko: baza 500 MB (rezerwacja �
 
 **Pokaz panelu z ruchem** (prezentacja u klienta): `supabase/demo_tlok.sql` w SQL Editor wgrywa ok. 200 sztucznych rezerwacji na 14 dni, gości z historią, zapytania i blokadę (żadnych maili, numery +48 999…, adresy @example.com). Sprzątanie: `supabase/demo_tlok_usun.sql`. Nie na restauracji, która już przyjmuje prawdziwe rezerwacje.
 
-**Blokady na stałe** (np. co roku 24–26.12): dodaje je obsługa w panelu → „Blokady”. Godziny otwarcia nadal tylko w Table Editor (`opening_hours`) — patrz TODO pkt 2.
+**Blokady na stałe** (np. co roku 24–26.12): dodaje je obsługa w panelu → „Blokady”. Godziny otwarcia: właściciel w „Ustawieniach”.
 
 **Zmiana wspólnego kodu** (`rsaas/client`, `rsaas/server`): `node --test rsaas/tests/*.test.mjs`, potem push — Pages przebudowuje wszystkie strony z `rsaas/*` w watch paths. Zmiana SQL: nowa migracja `0004_…sql`, testy na projekcie, dopiero potem push kodu, który z niej korzysta.
 

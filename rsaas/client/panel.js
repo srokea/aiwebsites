@@ -1,5 +1,5 @@
 // Panel właściciela: logowanie, rezerwacje dnia (telefon, z ulicy, „nie przyszedł”), zapytania o grupy,
-// baza gości i blokady dni. mountPanel(root, api) — `api` z js/panel-api.js (albo atrapa w testach UI).
+// baza gości, blokady dni i (tylko właściciel) ustawienia. mountPanel(root, api) — `api` z js/panel-api.js (albo atrapa w testach UI).
 // Panel jest tylko po polsku.
 
 import { h } from './dom.js';
@@ -7,6 +7,9 @@ import { todayInWarsaw, addDays, formatLongDate, formatShortDate, formatPeople, 
 import { normalizePhone, prettyPhone } from './phone.js';
 import { normalizeEmail } from './email.js';
 import { flagElement } from './flags.js';
+import { settingsView } from './panel-settings.js';
+import { mountPushBar } from './panel-push.js';
+import { createFloor, createPlanPicker } from './panel-floor.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HIGHLIGHT_MS = 8000;
@@ -208,6 +211,8 @@ export function mountPanel(root, api) {
     stopView();
     view = 'app';
     const { settings, tables } = config;
+    // Rolę nadaje agencja w tabeli staff; brak roli w odpowiedzi (stara baza) = zwykła obsługa, bez ustawień.
+    const isOwner = config.role === 'owner';
 
     const liveDot = h('span', { class: 'pn-live', role: 'status' });
     const inquiryCount = h('span', { class: 'pn-tab-count' });
@@ -217,8 +222,10 @@ export function mountPanel(root, api) {
       ['goscie', 'Goście'],
       ['blokady', 'Blokady'],
       ['statystyki', 'Statystyki'],
+      ...(isOwner ? [['ustawienia', 'Ustawienia']] : []),
     ];
     const tabBar = h('nav', { class: 'pn-tabs', 'aria-label': 'Sekcje panelu' });
+    const pushBar = mountPushBar(api);
     const body = h('div', { class: 'pn-body' });
     let current = null;
     let viewStops = [];
@@ -229,6 +236,7 @@ export function mountPanel(root, api) {
         liveDot,
         h('button', { type: 'button', class: 'pn-link', text: 'Wyloguj', onclick: () => api.signOut() }),
       ]),
+      pushBar.node,
       tabBar,
       body,
     ]);
@@ -245,12 +253,24 @@ export function mountPanel(root, api) {
         href: `#widok=${id}`, class: 'pn-tab', 'aria-current': id === tab ? 'page' : null,
         onclick: (e) => { e.preventDefault(); open(id); },
       }, [label, id === 'zapytania' ? inquiryCount : null])));
-      const ctx = { body, settings, tables, setHash, onStop: (fn) => viewStops.push(fn), open };
+      const ctx = { body, settings, tables, setHash, onStop: (fn) => viewStops.push(fn), open, isOwner };
       if (tab === 'zapytania') inquiriesView(ctx);
+      else if (tab === 'ustawienia' && isOwner) settingsView(ctx, api, { onSaved: refreshConfig });
       else if (tab === 'goscie') guestsView(ctx, opts);
       else if (tab === 'blokady') closuresView(ctx);
       else if (tab === 'statystyki') statsView(ctx);
       else dayView(ctx, opts.date ?? (DATE_RE.test(hashParams().get('dzien') ?? '') ? hashParams().get('dzien') : todayInWarsaw()));
+    }
+
+    // Po zmianie ustawień widok dnia (stoliki do wyboru, domyślny czas, próg „nie przyszedł”) ma działać na nowych wartościach.
+    async function refreshConfig() {
+      try {
+        const fresh = await api.config();
+        Object.assign(settings, fresh.settings);
+        tables.splice(0, tables.length, ...fresh.tables);
+      } catch (err) {
+        console.error('Panel: odświeżenie konfiguracji', err);
+      }
     }
 
     async function refreshInquiryCount() {
@@ -269,7 +289,16 @@ export function mountPanel(root, api) {
     open(tabs.some(([id]) => id === start) ? start : 'dzien');
     refreshInquiryCount();
 
+    // Kliknięcie w powiadomienie przy otwartym panelu: service worker przysyła wiadomość z zakładką.
+    const onSwMessage = (e) => {
+      if (e.data?.type !== 'rsaas-open') return;
+      const tab = tabs.some(([id]) => id === e.data.tab) ? e.data.tab : 'dzien';
+      open(tab, tab === 'dzien' && DATE_RE.test(e.data.date ?? '') ? { date: e.data.date } : {});
+    };
+    navigator.serviceWorker?.addEventListener('message', onSwMessage);
+
     stops.push(
+      () => { navigator.serviceWorker?.removeEventListener('message', onSwMessage); pushBar.dispose(); },
       () => { for (const stop of viewStops) stop?.(); },
       api.onReservationsChange(
         () => current === 'dzien' && body.dispatchEvent(new CustomEvent('pn-refresh')),
@@ -288,7 +317,7 @@ export function mountPanel(root, api) {
   // ——— Widok dnia ———
 
   function dayView(ctx, initialDate) {
-    const { body, settings, tables, setHash, onStop, open } = ctx;
+    const { body, settings, tables, setHash, onStop, open, isOwner } = ctx;
     let date = initialDate;
     let rows = [];
     let closures = [];
@@ -297,6 +326,8 @@ export function mountPanel(root, api) {
     let showCancelled = false;
     let loadSeq = 0;
     let adding = null;            // null | 'phone' | 'walk_in'
+    let dayMode = 'list';         // 'list' | 'floor' (plan sali z góry)
+    let picker = null;            // wybór stolika na planie w formularzu „Gość z ulicy”
 
     const dateLabel = h('h1', { class: 'pn-date', 'aria-live': 'polite' });
     const dateInput = h('input', { type: 'date', class: 'pn-input pn-date-input', 'aria-label': 'Wybierz dzień' });
@@ -308,6 +339,13 @@ export function mountPanel(root, api) {
     const closureBox = h('div');
     const formBox = h('div');
     const list = h('ol', { class: 'pn-list', 'aria-label': 'Rezerwacje' });
+    const floor = createFloor({ api, tables, settings, isOwner, getRows: () => rows, getDate: () => date, getToday: todayInWarsaw, renderRow });
+    floor.node.hidden = true;
+    const modeBtn = (mode, label) => h('button', {
+      type: 'button', class: 'pn-btn', text: label, 'aria-pressed': String(mode === dayMode),
+      onclick: () => setMode(mode),
+    });
+    const modeBox = h('div', { class: 'pn-segment pn-viewmode', role: 'group', 'aria-label': 'Widok dnia' });
 
     body.replaceChildren(
       h('div', { class: 'pn-nav' }, [
@@ -324,9 +362,12 @@ export function mountPanel(root, api) {
       closureBox,
       h('div', { class: 'pn-summary' }, [counters, cancelledToggle]),
       status,
+      modeBox,
       actionStatus,
       list,
+      floor.node,
     );
+    renderModeBox();
 
     todayBtn.addEventListener('click', () => go(todayInWarsaw()));
     dateInput.addEventListener('change', () => { if (DATE_RE.test(dateInput.value)) go(dateInput.value); });
@@ -338,6 +379,19 @@ export function mountPanel(root, api) {
     const tick = setInterval(() => renderList(), TICK_MS);
     onStop(() => clearInterval(tick));
     onStop(() => { for (const t of fresh.values()) clearTimeout(t); });
+    onStop(() => floor.dispose());
+
+    function renderModeBox() {
+      modeBox.replaceChildren(modeBtn('list', 'Lista'), modeBtn('floor', 'Sala'));
+    }
+
+    function setMode(mode) {
+      dayMode = mode;
+      renderModeBox();
+      list.hidden = mode === 'floor';
+      floor.node.hidden = mode !== 'floor';
+      renderList();
+    }
 
     function go(next) {
       if (next === date) return;
@@ -357,7 +411,7 @@ export function mountPanel(root, api) {
     }
 
     function renderForm() {
-      if (!adding) { formBox.replaceChildren(); return; }
+      if (!adding) { picker = null; formBox.replaceChildren(); return; }
       const walkIn = adding === 'walk_in';
       const f = (label, { tag, options, ...attrs }, wide) => {
         const input = tag === 'select'
@@ -380,6 +434,13 @@ export function mountPanel(root, api) {
       const langF = f('Język maila', { tag: 'select', options: [['pl', 'polski'], ['en', 'angielski'], ['de', 'niemiecki'], ['uk', 'ukraiński']].map(([v, l]) => h('option', { value: v, text: l })) });
       const commentF = f('Komentarz', { type: 'text', maxlength: '500', autocomplete: 'off' }, true);
       const tableF = f('Stolik', { tag: 'select', options: tableOptions });
+      picker = walkIn && tables.length
+        ? createPlanPicker({
+          tables, settings, getRows: () => rows, isToday: () => date === todayInWarsaw(),
+          onPick: (id) => { tableF.input.value = id === null ? '' : String(id); },
+        })
+        : null;
+      tableF.input.addEventListener('change', () => picker?.set(tableF.input.value ? Number(tableF.input.value) : null));
       const formStatus = h('p', { class: 'pn-status', role: 'alert' });
       const submit = h('button', { type: 'submit', class: 'pn-btn pn-btn-primary', text: walkIn ? 'Posadź teraz' : 'Zapisz rezerwację' });
       let requestId = crypto.randomUUID();
@@ -390,7 +451,7 @@ export function mountPanel(root, api) {
           ...(walkIn ? [] : [dateF.node, timeF.node]),
           partyF.node, durF.node, nameF.node, phoneF.node,
           ...(walkIn ? [] : [emailF.node, langF.node]),
-          tableF.node, commentF.node,
+          tableF.node, ...(picker ? [h('div', { class: 'pn-field pn-wide' }, [h('span', { class: 'pn-label', text: 'Albo stuknij stolik na planie' }), picker.node])] : []), commentF.node,
         ]),
         h('p', { class: 'pn-hint', text: walkIn
           ? 'Stolik będzie zajęty od teraz na wybrany czas, więc online nikt go w tym czasie nie zarezerwuje.'
@@ -507,6 +568,8 @@ export function mountPanel(root, api) {
     }
 
     function renderList() {
+      if (dayMode === 'floor') floor.update();
+      picker?.redraw();
       const active = rows.filter((r) => r.status === 'confirmed');
       const noShows = rows.filter((r) => r.status === 'no_show').length;
       const cancelled = rows.filter((r) => r.status === 'cancelled').length;
@@ -517,7 +580,7 @@ export function mountPanel(root, api) {
         ? 'Brak rezerwacji'
         : `${formatReservations(active.length)} · ${formatPeople(guests)}${walkIns ? ` · w tym z ulicy: ${walkIns}` : ''}${noShows ? ` · nie przyszło: ${noShows}` : ''}`;
 
-      cancelledToggle.hidden = cancelled === 0;
+      cancelledToggle.hidden = cancelled === 0 || dayMode === 'floor';
       cancelledToggle.setAttribute('aria-pressed', String(showCancelled));
       cancelledToggle.textContent = showCancelled ? `Ukryj anulowane (${cancelled})` : `Pokaż anulowane (${cancelled})`;
 
@@ -732,7 +795,7 @@ export function mountPanel(root, api) {
 
   // ——— Baza gości ———
 
-  function guestsView({ body, settings, setHash }, { guestId } = {}) {
+  function guestsView({ body, settings, setHash, isOwner }, { guestId } = {}) {
     setHash({ widok: 'goscie' });
     const search = h('input', { type: 'search', class: 'pn-input', placeholder: 'Imię albo fragment numeru', 'aria-label': 'Szukaj gościa', autocomplete: 'off' });
     const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
@@ -743,7 +806,7 @@ export function mountPanel(root, api) {
 
     body.replaceChildren(
       h('h1', { class: 'pn-section-title', text: 'Goście' }),
-      h('p', { class: 'pn-hint', text: `Gość = numer telefonu. Historia wizyt znika sama po ${settings.guest_retention_months} mies. od ostatniej rezerwacji. Gdy gość poprosi o usunięcie danych, otwórz go i kliknij „Usuń gościa”. W notatce tylko to, co gość sam powiedział i co pomaga go obsłużyć.` }),
+      h('p', { class: 'pn-hint', text: `Gość = numer telefonu. Historia wizyt znika sama po ${settings.guest_retention_months} mies. od ostatniej rezerwacji. ${isOwner ? 'Gdy gość poprosi o usunięcie danych, otwórz go i kliknij „Usuń gościa”.' : 'Usunięcie gościa na jego prośbę robi właściciel restauracji.'} W notatce tylko to, co gość sam powiedział i co pomaga go obsłużyć.` }),
       search, status, detail, list,
     );
 
@@ -810,17 +873,18 @@ export function mountPanel(root, api) {
               } catch (err) { console.error(err); noteStatus.textContent = 'Nie udało się zapisać.'; }
             },
           }),
-          h('button', {
+          isOwner ? h('button', {
             type: 'button', class: 'pn-btn pn-btn-danger', text: 'Usuń gościa',
             onclick: async () => {
               if (!window.confirm(`Usunąć ${g.name} (${prettyPhone(g.phone)}) z bazy gości?\n\nZniknie historia wizyt i notatka. Bieżące rezerwacje zostaną.`)) return;
               try {
                 const r = await api.deleteGuest(g.id);
+                if (r?.error === 'owner_only') { noteStatus.textContent = r.message || 'Gości może usuwać tylko właściciel restauracji.'; return; }
                 detail.replaceChildren(h('p', { class: 'pn-status', text: r?.ok ? `Usunięto ${g.name} z bazy gości.` : 'Tego gościa już nie ma w bazie.' }));
                 find();
               } catch (err) { console.error(err); noteStatus.textContent = 'Nie udało się usunąć.'; }
             },
-          }),
+          }) : null,
           h('button', { type: 'button', class: 'pn-link', text: 'Zamknij', onclick: () => detail.replaceChildren() }),
         ]),
         noteStatus,

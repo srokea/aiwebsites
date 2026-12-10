@@ -1,0 +1,151 @@
+// Plan sali: czysta logika bez DOM-u (rozmiary, rozkład stolików bez pozycji, stan stolika w danej chwili).
+// Rysowaniem zajmuje się panel-floor.js. Współrzędne to procenty sali: x — szerokości, y — wysokości.
+
+export const SHAPES = ['round', 'square', 'rect'];
+export const SHAPE_LABEL = { round: 'Okrągły', square: 'Kwadratowy', rect: 'Prostokątny' };
+/** Sala jest rysowana w proporcjach 4:3 (szerokość : wysokość). Rozmiar stolika liczymy w procentach sali. */
+export const STAGE_ASPECT = 4 / 3;
+/** Rezerwacja zaczynająca się w ciągu tylu minut już „zajmuje” stolik na planie. */
+export const SOON_MIN = 60;
+/** Jak długo po „nie przyszedł po czasie oczekiwania” stolik jest żółty — tak samo jak na liście rezerwacji. */
+export const LATE_WINDOW_MIN = 180;
+
+export const STATE_LABEL = {
+  free: 'wolny',
+  reserved: 'zarezerwowany',
+  late: 'spóźnia się',
+  seated: 'są na miejscu',
+};
+
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+/** Szerokość i wysokość stolika w procentach sali. Min. ok. 44 px przy sali szerokiej na 328 px (telefon 360). */
+export function tableSize(shape, seats) {
+  const base = clamp(14.2 + (Math.max(1, Number(seats) || 1) - 2) * 0.7, 14.2, 20);
+  if (shape === 'rect') return { w: base * 1.5, h: base * STAGE_ASPECT };
+  return { w: base, h: base * STAGE_ASPECT };
+}
+
+export const normShape = (s) => (SHAPES.includes(s) ? s : 'square');
+export const normRotation = (r) => {
+  const n = Number(r);
+  return Number.isFinite(n) ? ((Math.round(n) % 360) + 360) % 360 : 0;
+};
+/** Obrót o 45° w prawo (dir = 1) albo w lewo (dir = -1), wynik 0–359. */
+export const rotateBy = (rotation, dir) => normRotation(normRotation(rotation) + 45 * (dir < 0 ? -1 : 1));
+
+const hasPos = (t) => t.pos_x !== null && t.pos_x !== undefined && t.pos_y !== null && t.pos_y !== undefined
+  && Number.isFinite(Number(t.pos_x)) && Number.isFinite(Number(t.pos_y));
+
+/** Środek stolika tak, żeby cały mieścił się w sali. */
+export function clampCenter(x, y, shape, seats) {
+  const { w, h } = tableSize(shape, seats);
+  return {
+    x: clamp(x, Math.min(w / 2, 50), Math.max(100 - w / 2, 50)),
+    y: clamp(y, Math.min(h / 2, 50), Math.max(100 - h / 2, 50)),
+  };
+}
+
+/**
+ * Układ do narysowania: Map id → { x, y, shape, rotation, auto }.
+ * Stoliki z zapisaną pozycją zostają tam, gdzie są. Pozostałe (null) trafiają do wolnych komórek siatki,
+ * omijając stoliki już ustawione. `auto: true` = pozycja wyliczona, nie zapisana w bazie.
+ */
+export function effectiveLayout(tables) {
+  const out = new Map();
+  const placed = [];
+  const loose = [];
+  for (const t of tables) {
+    const shape = normShape(t.shape);
+    const size = tableSize(shape, t.seats);
+    if (hasPos(t)) {
+      const rec = { x: Number(t.pos_x), y: Number(t.pos_y), shape, rotation: normRotation(t.rotation), auto: false };
+      out.set(t.id, rec);
+      placed.push({ ...rec, ...size });
+    } else {
+      loose.push({ t, shape, size });
+    }
+  }
+  if (!loose.length) return out;
+
+  const maxW = Math.max(...loose.map((l) => l.size.w));
+  const maxH = Math.max(...loose.map((l) => l.size.h));
+  const cols = Math.max(1, Math.floor(100 / (maxW * 1.04)));
+  const rows = Math.max(1, Math.floor(100 / (maxH * 1.04)));
+  const cells = [];
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) cells.push({ x: ((i + 0.5) * 100) / cols, y: ((j + 0.5) * 100) / rows });
+  }
+  const free = (c) => !placed.some((p) => Math.abs(p.x - c.x) < (p.w + maxW) / 2 && Math.abs(p.y - c.y) < (p.h + maxH) / 2);
+  const slots = cells.filter(free);
+  loose.forEach((l, i) => {
+    // zabrakło wolnych komórek: reszta w dolnym rzędzie (nakłada się, ale w trybie edycji da się je przeciągnąć)
+    const c = slots[i] ?? { x: 10 + (((i - slots.length) * 17) % 80), y: 100 };
+    const pos = clampCenter(c.x, c.y, l.shape, l.t.seats);
+    out.set(l.t.id, { ...pos, shape: l.shape, rotation: normRotation(l.t.rotation), auto: true });
+  });
+  return out;
+}
+
+const toMin = (hhmm) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm ?? ''));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+export { toMin as minutesOf };
+
+/** Początek i koniec rezerwacji w minutach doby (koniec po północy = +1440). */
+export function spanOf(r) {
+  const start = toMin(r.start_time);
+  let end = toMin(r.end_time);
+  if (start === null || end === null) return null;
+  if (end <= start) end += 1440;
+  return { start, end };
+}
+
+const RANK = { free: 0, reserved: 1, late: 2, seated: 3 };
+
+/**
+ * Stan każdego stolika o godzinie `at` (minuty doby, czas Warszawy).
+ * Zwraca Map id → { state, next, rows }:
+ *   state: 'free' | 'reserved' | 'late' | 'seated'
+ *   next:  rezerwacja, która ten stan wywołała (do podpisu: godzina), albo null
+ *   rows:  wszystkie rezerwacje stolika z tego dnia poza anulowanymi (do szczegółów po stuknięciu)
+ * `live` = patrzymy na „teraz” — tylko wtedy można być „spóźnionym”.
+ * „Są na miejscu”: rezerwacja trwa i obsługa kliknęła „Przyszli” (albo to gość z ulicy — siedzi od momentu wpisania).
+ * „Spóźnia się”: trwa, nikt nie kliknął „Przyszli”, minął czas oczekiwania z ustawień — jak żółty wiersz na liście.
+ * „Nie przyszedł” i anulowane nie zajmują stolika.
+ */
+export function tableStates(tables, rows, { at, live, graceMin }) {
+  const out = new Map();
+  for (const t of tables) {
+    const mine = rows.filter((r) => r.table_label === t.label && r.status !== 'cancelled');
+    let best = { state: 'free', next: null };
+    for (const r of mine) {
+      if (r.status !== 'confirmed') continue;
+      const span = spanOf(r);
+      if (!span) continue;
+      const contains = span.start <= at && at < span.end;
+      const soon = span.start > at && span.start - at <= SOON_MIN;
+      let state = 'free';
+      if (contains) {
+        const arrived = Boolean(r.arrived_at) || r.source === 'walk_in';
+        const late = live && !arrived && at - span.start >= graceMin && at - span.start < graceMin + LATE_WINDOW_MIN;
+        state = arrived ? 'seated' : late ? 'late' : 'reserved';
+      } else if (soon) {
+        state = 'reserved';
+      }
+      if (RANK[state] > RANK[best.state] || (state === best.state && state === 'reserved' && best.next && span.start < (spanOf(best.next)?.start ?? Infinity))) {
+        best = { state, next: r };
+      }
+    }
+    out.set(t.id, { ...best, rows: mine.sort((a, b) => (spanOf(a)?.start ?? 0) - (spanOf(b)?.start ?? 0)) });
+  }
+  return out;
+}
+
+/** Zmiany do wysłania do bazy: wszystkie stoliki z ich bieżącymi (także wyliczonymi) pozycjami. */
+export function layoutPayload(draft) {
+  return [...draft.entries()].map(([id, d]) => ({
+    id, x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, shape: d.shape, rotation: d.rotation,
+  }));
+}
