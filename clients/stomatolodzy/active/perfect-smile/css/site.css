@@ -22,8 +22,17 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 body { background: #FFFFFF; color: #15211F; }
 section[id] { scroll-margin-top: 78px; }
+@media (max-width: 639px) { section[id] { scroll-margin-top: 118px; } }
 :focus-visible { outline: 2px solid #0F6F66; outline-offset: 3px; }
 
+/* Logo: cel dotyku min. 44 px bez zmiany wyglądu (padding równoważony ujemnym marginesem) */
+.logo-link { display: inline-block; padding-block: 13px; margin-block: -13px; }
+/* Wąskie ekrany: nawigacja w drugim rzędzie nagłówka, wszystkie etykiety w całości (bez ucinania) */
+@media (max-width: 639px) {
+  header .site-bar { flex-wrap: wrap; row-gap: .25rem; }
+  header .logo-link { margin-right: auto; }
+  header .site-nav { order: 3; flex: 1 1 100%; justify-content: space-between; overflow-x: auto; padding-inline: 2px; }
+}
 .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
 .navlink {
@@ -52,7 +61,10 @@ tr.today td { border-radius: 0 10px 10px 0; }
 /* Formularz DSaaS (dsaas/client/request.js, klasy dr-*) */
 .dr-form { display: grid; gap: 1.5rem; }
 .dr-form > * { min-width: 0; }
+@media (max-width: 400px) { .form-card { padding: 1rem; } }
 .dr-captcha { overflow-x: auto; }
+.dr-retry { justify-self: start; min-height: 44px; padding: 0 1.2rem; border: 1px solid #0F6F66; border-radius: 999px; background: #FFFFFF; color: #0F6F66; font: inherit; font-weight: 600; cursor: pointer; }
+.dr-retry:hover { background: #EFF8F7; }
 .dr-group, .dr-consents { border: 0; margin: 0; padding: 0; min-width: 0; }
 .dr-legend { padding: 0; margin-bottom: .6rem; font-weight: 600; font-size: .95rem; color: #15211F; }
 .dr-options { display: flex; flex-wrap: wrap; gap: .5rem; }

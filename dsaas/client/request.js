@@ -133,8 +133,10 @@ function loadTurnstile() {
 
 async function mountCaptcha(el, siteKey, { onToken, onExpire, onError }) {
   const turnstile = await loadTurnstile();
+  // 'flexible' ma min. 300 px; w węższym pojemniku widget byłby ucięty, więc wtedy 'compact' (150 px).
+  const size = el.clientWidth && el.clientWidth < 300 ? 'compact' : 'flexible';
   const id = turnstile.render(el, {
-    sitekey: siteKey, theme: 'light', language: 'pl', size: 'flexible',
+    sitekey: siteKey, theme: 'light', language: 'pl', size,
     callback: onToken, 'expired-callback': onExpire, 'error-callback': onError,
   });
   return { reset: () => turnstile.reset(id), remove: () => turnstile.remove(id) };
@@ -216,6 +218,15 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
   const captchaBox = h('div', { class: 'dr-captcha' });
   const submit = h('button', { type: 'submit', class: 'dr-submit' });
   const status = h('p', { class: 'dr-status', role: 'status', 'aria-live': 'polite' });
+  // „Spróbuj ponownie”: zeruje widget Turnstile (nowy token) i czyści komunikat.
+  const retry = h('button', { type: 'button', class: 'dr-retry', hidden: true, text: 'Spróbuj ponownie' });
+  retry.addEventListener('click', () => {
+    state.token = null;
+    retry.hidden = true;
+    status.classList.remove('is-alert');
+    status.textContent = '';
+    state.captcha?.reset?.();
+  });
 
   const form = h('form', { class: 'dr-form', novalidate: true }, [
     loc.group, kind.group, days.group, time.group,
@@ -226,6 +237,7 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
     captchaBox,
     submit,
     status,
+    retry,
   ]);
 
   const checkedValue = (inputs) => inputs.find((i) => i.checked)?.value ?? '';
@@ -273,6 +285,7 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
     e.preventDefault();
     if (state.submitting) return;
     state.tried = true;
+    retry.hidden = true;
     const { errors: found, payload } = validate();
     showErrors(found);
     status.classList.remove('is-alert');
@@ -286,6 +299,7 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
     if (!state.token) {
       status.classList.add('is-alert');
       status.textContent = 'Proszę poczekać na sprawdzenie zabezpieczenia i spróbować ponownie.';
+      retry.hidden = false;
       return;
     }
 
@@ -346,6 +360,7 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
       state.token = null;
       status.classList.add('is-alert');
       status.replaceChildren(...callUs('Nie udało się uruchomić zabezpieczenia formularza.'));
+      retry.hidden = false;
     },
   }).then((c) => { state.captcha = c; }).catch((e) => {
     console.error('Formularz: Turnstile', e);
