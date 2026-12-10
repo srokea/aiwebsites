@@ -221,7 +221,7 @@ export function mountPanel(root, api) {
       ['zapytania', 'Zapytania'],
       ['goscie', 'Goście'],
     ];
-    // Ustawienia (pod zębatką): powiadomienia, blokady, statystyki i — dla właściciela — ustawienia restauracji.
+    // Pod zębatką: powiadomienia, blokady, statystyki i — dla właściciela — ustawienia restauracji.
     const subTabs = [
       ['powiadomienia', 'Powiadomienia'],
       ['blokady', 'Blokady'],
@@ -237,11 +237,11 @@ export function mountPanel(root, api) {
     let viewStops = [];
 
     const menu = h('div', { class: 'pn-menu', id: 'pn-menu', hidden: true }, [
-      h('button', { type: 'button', class: 'pn-menu-item', text: 'Ustawienia', onclick: () => { closeMenu(); open('powiadomienia'); } }),
-      h('button', { type: 'button', class: 'pn-menu-item', text: 'Wyloguj', onclick: () => api.signOut() }),
+      ...subTabs.map(([id, label]) => h('button', { type: 'button', class: 'pn-menu-item', text: label, onclick: () => { closeMenu(); open(id); } })),
+      h('button', { type: 'button', class: 'pn-menu-item pn-menu-logout', text: 'Wyloguj', onclick: () => api.signOut() }),
     ]);
     const gearBtn = h('button', {
-      type: 'button', class: 'pn-gear', 'aria-label': 'Ustawienia i wylogowanie', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-controls': 'pn-menu',
+      type: 'button', class: 'pn-gear', 'aria-label': 'Więcej: powiadomienia, blokady, statystyki, wyloguj', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-controls': 'pn-menu',
       onclick: (e) => { e.stopPropagation(); menu.hidden ? openMenu(e.detail === 0) : closeMenu(); },
     });
     gearBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
@@ -275,18 +275,8 @@ export function mountPanel(root, api) {
         href: `#widok=${id}`, class: 'pn-tab', 'aria-current': id === tab ? 'page' : null,
         onclick: (e) => { e.preventDefault(); open(id); },
       }, [label, id === 'zapytania' ? inquiryCount : null])));
-      const inSettings = subTabs.some(([id]) => id === tab);
-      let target = body;
-      if (inSettings) {
-        target = h('div');
-        body.replaceChildren(
-          h('nav', { class: 'pn-subtabs', 'aria-label': 'Ustawienia' }, subTabs.map(([id, label]) => h('a', {
-            href: `#widok=${id}`, class: 'pn-subtab', 'aria-current': id === tab ? 'page' : null,
-            onclick: (e) => { e.preventDefault(); open(id); },
-          }, label))),
-          target,
-        );
-      }
+      const target = body;
+      gearBtn.classList.toggle('is-active', subTabs.some(([id]) => id === tab));
       const ctx = { body: target, settings, tables, setHash, onStop: (fn) => viewStops.push(fn), open, isOwner };
       if (tab === 'zapytania') inquiriesView(ctx);
       else if (tab === 'powiadomienia') {

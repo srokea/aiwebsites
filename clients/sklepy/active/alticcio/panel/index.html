@@ -218,19 +218,9 @@
     background: transparent; color: var(--ink); font-family: var(--ui); font-size: 1rem; font-weight: 700; text-align: left; cursor: pointer;
   }
   .pn-menu-item:hover, .pn-menu-item:focus-visible { background: var(--surface); }
-  .pn-menu-item + .pn-menu-item { color: var(--red); }
+  .pn-menu-logout { margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0 0 10px 10px; color: var(--red); }
+  .pn-gear.is-active { background: var(--red); color: var(--cream); }
 
-  /* ——— Ustawienia: podzakładki ——— */
-  .pn-subtabs { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 16px; padding-bottom: 4px; scrollbar-width: none; }
-  .pn-subtab {
-    display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px;
-    font-family: var(--ui); font-size: .9rem; font-weight: 700; color: var(--muted); text-decoration: none; white-space: nowrap;
-  }
-  .pn-subtab[aria-current="page"] { border-color: var(--red); background: var(--red); color: var(--cream); }
-  @media (max-width: 479px) {
-    .pn-subtabs { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
-    .pn-subtab { justify-content: center; }
-  }
   .pn-push-none { font-family: var(--ui); color: var(--muted); }
   .pn-push:not([hidden]) + .pn-push-none { display: none; }
   .pn-section-title { margin: 24px 0 8px; font-size: 1.5rem; line-height: 1.2; }
@@ -391,7 +381,7 @@
   mountPanel(document.getElementById('panel'), createPanelApi());
 </script>
 <script>
-  // Chowa ekran startowy, gdy panel pokaże coś innego niż „Sprawdzam uprawnienia…” (min. 0,6 s, max 10 s).
+  // Chowa ekran startowy, gdy panel pokaże coś innego niż napis ładowania (.pn-center: „Wczytuję…”, „Sprawdzam uprawnienia…”); min. 0,6 s, max 15 s.
   (function () {
     var splash = document.getElementById('splash'), panel = document.getElementById('panel'), t0 = Date.now(), done = false;
     function hide() {
@@ -400,10 +390,10 @@
     }
     function check() {
       var el = panel.firstElementChild;
-      if (el && el.tagName !== 'NOSCRIPT' && !/^Sprawdzam/.test(el.textContent.trim())) hide();
+      if (el && el.tagName !== 'NOSCRIPT' && !el.classList.contains('pn-center')) hide();
     }
     var obs = new MutationObserver(check); obs.observe(panel, { childList: true });
-    setTimeout(hide, 10000);
+    setTimeout(hide, 15000);
   })();
 </script>
 </body>
