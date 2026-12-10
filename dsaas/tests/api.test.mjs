@@ -3,7 +3,8 @@
 // Uruchom: node --test dsaas/tests/api.test.mjs
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleApi, send, isReservedAddress, hostAllowed, siteOrigin } from '../server/api.js';
+import { createMailer } from '../../rsaas/server/mailer.js';
+import { handleApi, send, isReservedAddress, hostAllowed, siteOrigin, hashIp } from '../server/api.js';
 import {
   requestClinicEmail, requestPatientEmail, appointmentEmail, appointmentIcs, reviewEmail, recallEmail, summaryEmail,
 } from '../server/emails.js';
@@ -33,7 +34,7 @@ const realFetch = globalThis.fetch;
 let turnstile;
 
 beforeEach(() => {
-  calls = []; mails = []; mailFail = () => false; rpc = {}; turnstile = true;
+  calls = []; mails = []; mailFail = () => false; rpc = { claim_clinic_notifications: { ok: true, items: [] } }; turnstile = true;
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), init });
     if (String(url).includes('turnstile')) return Response.json({ success: turnstile });
@@ -53,8 +54,8 @@ const post = (path, body, { origin = ORIGIN } = {}) => new Request(`${ORIGIN}${p
   headers: { 'content-type': 'application/json', ...(origin && { origin }) },
   body: JSON.stringify(body),
 });
-const api = async (req, env = ENV) => {
-  const res = await handleApi({ request: req, env }, { brand: { accent: '#123456' }, mailer });
+const api = async (req, env = ENV, extra = {}) => {
+  const res = await handleApi({ request: req, env, ...extra }, { brand: { accent: '#123456' }, mailer });
   return { status: res.status, body: await res.json() };
 };
 const quiet = async (fn) => {
@@ -90,11 +91,11 @@ test('request: dokładne argumenty RPC, slug z env, wersja zgody z serwera, kluc
   rpc.create_request = created();
   const { status, body } = await api(post('/api/request', form({ slug: 'inna', p_consent_version: 'x' })));
   assert.equal(status, 200);
-  assert.deepEqual(body, { ok: true, email: 'sent' });
+  assert.deepEqual(body, { ok: true, email: 'queued' });
   assert.deepEqual(JSON.parse(calls[1].init.body), {
     p_slug: 'perfect-smile', p_request_id: REQ_ID, p_location: 'lok-1', p_kind: 'leczenie', p_days: [1, 3], p_time_of_day: 'rano',
     p_name: 'Anna K.', p_phone: '+48600100200', p_email: 'anna@poczta.pl', p_recall_consent: true, p_review_consent: false,
-    p_consent_version: CONSENT_VERSION,
+    p_consent_version: CONSENT_VERSION, p_ip_hash: null,
   });
   assert.equal(calls[1].init.headers.apikey, 'sb_secret_test');
   const sentForm = calls[0].init.body;
@@ -127,26 +128,37 @@ test('request: bez e-maila tylko M1, bez notify_email tylko M2, created:false be
   await api(post('/api/request', form({ email: undefined, recallConsent: false })));
   assert.deepEqual(mails.map((m) => m.to), ['recepcja@gabinet.pl']);
 
-  mails = [];
+  mails = []; calls = [];
   rpc.create_request = created({ notify_email: null });
   const r = await api(post('/api/request', form()));
   assert.deepEqual(mails.map((m) => m.to), ['anna@poczta.pl']);
-  assert.equal(r.body.email, 'sent');
+  assert.equal(r.body.email, 'queued');
+  assert.ok(!calls.some((c) => c.url.endsWith('/mark_clinic_notified')), 'bez notify_email nie ma znacznika M1');
 
   mails = [];
   rpc.create_request = { ok: true, created: false };
   const again = await api(post('/api/request', form()));
-  assert.deepEqual(again.body, { ok: true, email: 'skipped' });
+  assert.deepEqual(again.body, { ok: true, replay: true });
   assert.equal(mails.length, 0);
 });
 
 test('request: kody błędów bazy, captcha, brak env', async () => {
-  for (const [err, status, code] of [['invalid', 422, 'invalid'], ['limit', 429, 'limit'], ['busy', 429, 'busy'], ['disabled', 409, 'disabled'], ['cokolwiek', 422, 'invalid']]) {
+  for (const [err, status, code] of [['invalid', 422, 'invalid'], ['busy', 429, 'busy'], ['disabled', 409, 'disabled'], ['cokolwiek', 422, 'invalid']]) {
     rpc.create_request = { ok: false, error: err };
     const r = await api(post('/api/request', form()));
     assert.equal(r.status, status, err);
     assert.equal(r.body.error, code, err);
   }
+  // limit „osoby” wygląda dla klienta jak sukces, ale bez maili
+  rpc.create_request = { ok: false, error: 'limit' };
+  mails = [];
+  const limited = await api(post('/api/request', form()));
+  assert.equal(limited.status, 200);
+  assert.deepEqual(limited.body, { ok: true, email: 'queued' });
+  assert.equal(mails.length, 0);
+  rpc.create_request = created();
+  assert.deepEqual((await api(post('/api/request', form()))).body, limited.body, 'sukces i limit: identyczna odpowiedź');
+
   rpc.create_request = { ok: false, error: 'not_found' };
   assert.equal((await quiet(() => api(post('/api/request', form())))).value.status, 500);
 
@@ -165,14 +177,72 @@ test('request: kody błędów bazy, captcha, brak env', async () => {
   assert.equal((await api(post('/api/request', form(), { origin: 'https://evil.example' }))).status, 403);
 });
 
-test('request: błąd M1 → 200 failed, M2 i tak próbowany; w logach brak adresu', async () => {
+test('request: błąd M1 → 200, M2 i tak próbowany, bez znacznika M1; w logach brak adresu', async () => {
   rpc.create_request = created();
   mailFail = (m) => m.to === 'recepcja@gabinet.pl';
   const { value, logs } = await quiet(() => api(post('/api/request', form())));
   assert.equal(value.status, 200);
-  assert.equal(value.body.email, 'failed');
+  assert.equal(value.body.email, 'queued');
   assert.deepEqual(mails.map((m) => m.to), ['recepcja@gabinet.pl', 'anna@poczta.pl']);
   assert.ok(logs.length > 0 && !logs.join('\n').includes('@poczta.pl'), 'log bez adresu');
+  assert.ok(!calls.some((c) => c.url.endsWith('/mark_clinic_notified')), 'M1 nie wyszedł: bez znacznika (cron ponowi)');
+});
+
+test('request: po wysłaniu M1 znacznik clinic_notified_at (RPC mark_clinic_notified)', async () => {
+  rpc.create_request = created();
+  await api(post('/api/request', form()));
+  const mark = calls.filter((c) => c.url.endsWith('/mark_clinic_notified')).map((c) => JSON.parse(c.init.body));
+  assert.deepEqual(mark, [{ p_slug: 'perfect-smile', p_id: REQUEST.id }]);
+  assert.equal(calls.findIndex((c) => c.url.endsWith('/mark_clinic_notified')) > calls.findIndex((c) => c.url.endsWith('/create_request')), true);
+});
+
+test('request: z context.waitUntil odpowiedź wraca przed wysyłką maili, maile idą w tle', async () => {
+  rpc.create_request = created();
+  const pending = [];
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const slowMailer = { channel: 'test', async send(m) { await gate; mails.push(m); } };
+  const res = await handleApi({ request: post('/api/request', form()), env: ENV, waitUntil: (p) => pending.push(p) }, { brand: {}, mailer: slowMailer });
+  assert.deepEqual(await res.json(), { ok: true, email: 'queued' });
+  assert.equal(mails.length, 0, 'odpowiedź nie czeka na maile');
+  assert.equal(pending.length, 1);
+  release();
+  await Promise.all(pending);
+  assert.deepEqual(mails.map((m) => m.to), ['recepcja@gabinet.pl', 'anna@poczta.pl']);
+});
+
+test('request: skrót IP (sól IP_SALT albo slug), bez surowego adresu; brak nagłówka = null', async () => {
+  rpc.create_request = created();
+  const withIp = (env) => api(new Request(`${ORIGIN}/api/request`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.7' },
+    body: JSON.stringify(form()),
+  }), env);
+  await withIp(ENV);
+  const hash1 = JSON.parse(calls.find((c) => c.url.endsWith('/create_request')).init.body).p_ip_hash;
+  assert.match(hash1, /^[0-9a-f]{64}$/);
+  assert.equal(hash1, await hashIp('203.0.113.7', ENV));
+  assert.equal(hash1, await hashIp(' 203.0.113.7 ', { CLINIC_SLUG: 'perfect-smile' }), 'bez IP_SALT sól = CLINIC_SLUG');
+  assert.notEqual(hash1, await hashIp('203.0.113.7', { ...ENV, IP_SALT: 'inna-sol' }));
+  assert.notEqual(hash1, await hashIp('203.0.113.8', ENV));
+  assert.equal(await hashIp('', ENV), null);
+  assert.equal(await hashIp(null, ENV), null);
+  calls = [];
+  await withIp({ ...ENV, IP_SALT: 'inna-sol' });
+  assert.equal(JSON.parse(calls.find((c) => c.url.endsWith('/create_request')).init.body).p_ip_hash, await hashIp('203.0.113.7', { ...ENV, IP_SALT: 'inna-sol' }));
+  assert.ok(!calls.some((c) => String(c.init?.body && typeof c.init.body === 'string' ? c.init.body : '').includes('203.0.113.7')), 'surowy IP nie idzie do Supabase');
+});
+
+test('request: odpowiedzi API mają x-content-type-options: nosniff, a fetch ma limit czasu', async () => {
+  rpc.create_request = created();
+  const res = await handleApi({ request: post('/api/request', form()), env: ENV }, { brand: {}, mailer });
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.ok(calls.length >= 2);
+  for (const c of calls) assert.ok(c.init.signal instanceof AbortSignal, `brak signal: ${c.url}`);
+  const notFound = await handleApi({ request: new Request(`${ORIGIN}/api/nic`, { method: 'POST' }), env: ENV }, { mailer });
+  assert.equal(notFound.headers.get('x-content-type-options'), 'nosniff');
+  const wrongMethod = await handleApi({ request: new Request(`${ORIGIN}/api/request`), env: ENV }, { mailer });
+  assert.equal(wrongMethod.headers.get('x-content-type-options'), 'nosniff');
 });
 
 test('request: adresy zarezerwowane (@example.com i inne) → send nie wołany, email skipped', async () => {
@@ -184,8 +254,16 @@ test('request: adresy zarezerwowane (@example.com i inne) → send nie wołany, 
 
   rpc.create_request = created({ notify_email: 'recepcja@example.com' });
   const r = await api(post('/api/request', form({ email: 'anna@example.com' })));
-  assert.deepEqual(r.body, { ok: true, email: 'skipped' });
+  assert.deepEqual(r.body, { ok: true, email: 'queued' });
   assert.equal(mails.length, 0);
+  assert.ok(calls.some((c) => c.url.endsWith('/mark_clinic_notified')), 'adres zarezerwowany: znacznik M1 ustawiony, cron nie ponawia');
+});
+
+test('mailer Resend: fetch z limitem czasu (AbortSignal)', async () => {
+  let init;
+  const m = createMailer({ RESEND_API_KEY: 're_test', MAIL_FROM: 'a@b.pl' }, { fetch: async (_url, i) => { init = i; return new Response('{}', { status: 200 }); } });
+  await m.send({ fromName: 'X', to: 'anna@poczta.pl', subject: 's', text: 't', html: 'h' });
+  assert.ok(init.signal instanceof AbortSignal);
 });
 
 // ——— /api/confirm ———
@@ -283,7 +361,7 @@ test('cron: cztery rodzaje wysyłek, linki, release przy porażce, brak adresów
 
   const { value, logs } = await quiet(() => api(cronReq()));
   assert.equal(value.status, 200);
-  assert.deepEqual(value.body, { ok: true, reminders: { sent: 1, failed: 1 }, reviews: { sent: 1, failed: 0 }, recalls: { sent: 1, failed: 0 }, summary: 'sent' });
+  assert.deepEqual(value.body, { ok: true, clinicNotices: { sent: 0, failed: 0 }, reminders: { sent: 1, failed: 1 }, reviews: { sent: 1, failed: 0 }, recalls: { sent: 1, failed: 0 }, summary: 'sent' });
   assert.equal(mails.length, 5);
   const review = mails.find((m) => m.to === 'c@poczta.pl');
   assert.ok(review.text.includes(`${ORIGIN}/opinia/`) && review.text.includes(`${ORIGIN}/wypis/#${T2}`));
@@ -295,6 +373,32 @@ test('cron: cztery rodzaje wysyłek, linki, release przy porażce, brak adresów
   const released = calls.filter((c) => c.url.endsWith('/release_reminder')).map((c) => JSON.parse(c.init.body));
   assert.deepEqual(released, [{ p_slug: 'perfect-smile', p_id: 'r2' }]);
   assert.ok(!/@poczta\.pl/.test(logs.join('\n')), 'logi bez adresów');
+});
+
+test('cron: ponowienie M1 dla próśb bez znacznika, release przy porażce, bez danych pacjenta', async () => {
+  rpc.claim_clinic_notifications = { ok: true, clinic: { name: 'Perfect Smile' }, to: 'recepcja@gabinet.pl', items: [
+    { id: 'n1', location: LOC },
+    { id: 'n2', location: { name: 'Perfect Smile Osiedle', address: 'x', phone: '575 535 444' } },
+  ] };
+  rpc.claim_reminders = { ok: true, items: [] };
+  rpc.claim_review_requests = { ok: true, items: [] };
+  rpc.claim_recalls = { ok: true, items: [] };
+  rpc.claim_summary = { ok: true, due: false };
+  mailFail = (m) => m.subject.includes('Osiedle');
+  const { value } = await quiet(() => api(cronReq()));
+  assert.equal(value.status, 200);
+  assert.deepEqual(value.body.clinicNotices, { sent: 1, failed: 1 });
+  assert.deepEqual(JSON.parse(calls.find((c) => c.url.endsWith('/claim_clinic_notifications')).init.body), { p_slug: 'perfect-smile', p_limit: 10 });
+  const sent = mails.find((m) => m.subject === 'Nowa prośba o termin: Perfect Smile Centrum');
+  assert.equal(sent.to, 'recepcja@gabinet.pl');
+  assert.ok(sent.html.includes(`href="${ORIGIN}/panel/"`));
+  assert.ok(!/Anna|600|\+48|leczenie/i.test(sent.text), 'M1 bez danych pacjenta');
+  const released = calls.filter((c) => c.url.endsWith('/release_clinic_notification')).map((c) => JSON.parse(c.init.body));
+  assert.deepEqual(released, [{ p_slug: 'perfect-smile', p_id: 'n2' }]);
+
+  // błąd claim → 502
+  rpc.claim_clinic_notifications = { ok: false };
+  assert.equal((await api(cronReq())).status, 502);
 });
 
 test('cron: porażka review, recall i podsumowania → odpowiednie release', async () => {

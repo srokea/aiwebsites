@@ -329,8 +329,10 @@ begin
     case when r.review_consent then r.consent_version end,
     now())
   on conflict (clinic_id, phone) do update set
-    name  = excluded.name,
-    email = coalesce(excluded.email, p.email),
+    -- Imię i adres już zapisane przy pacjencie zostają: obca prośba z cudzym numerem nie podmieni
+    -- adresu, na który idą przypomnienia i prośby o opinię. Puste pole uzupełniamy.
+    name  = coalesce(nullif(btrim(p.name), ''), excluded.name),
+    email = coalesce(nullif(p.email, ''), excluded.email),
     recall_consent_at = case
       when r.recall_consent and (p.consent_withdrawn_at is null or p.consent_withdrawn_at < r.created_at)
         then r.created_at else p.recall_consent_at end,
@@ -577,6 +579,7 @@ declare
   v_pid     uuid;
   v_token   text;
   v_changed boolean;
+  v_reset   boolean;
 begin
   select q.* into r from public.appointment_requests q
    where q.id = p_id and public.is_staff(q.clinic_id)
@@ -615,8 +618,12 @@ begin
          or r.appointment_location_id is distinct from v_loc
          or r.appointment_min is distinct from p_duration::smallint);
 
+  -- Nowy token i zerowanie znaczników wysyłki tylko, gdy termin się zmienił albo prośba nie ma jeszcze
+  -- tokenu (pierwsze umówienie, powrót z „nieumówiona”). Zapis tego samego terminu niczego nie resetuje.
+  v_reset := v_changed or r.confirm_token_hash is null;
+
   v_pid := private.upsert_patient(r);
-  if r.patient_email is not null then
+  if v_reset and r.patient_email is not null then
     v_token := private.new_token();
   end if;
 
@@ -626,12 +633,12 @@ begin
          appointment_min = p_duration,
          appointment_location_id = v_loc,
          revision = case when v_changed then least(revision + 1, 32000) else revision end,
-         reminder_sent_at = null,
-         confirmation_sent_at = null,
-         scheduled_at = now(),
+         reminder_sent_at = case when v_reset then null else reminder_sent_at end,
+         confirmation_sent_at = case when v_reset then null else confirmation_sent_at end,
+         scheduled_at = case when v_reset then now() else scheduled_at end,
          done_at = null,
          patient_id = v_pid,
-         confirm_token_hash = private.token_hash(v_token),
+         confirm_token_hash = case when v_reset then private.token_hash(v_token) else confirm_token_hash end,
          status_changed_at = now(),
          status_by = auth.uid()
    where id = r.id

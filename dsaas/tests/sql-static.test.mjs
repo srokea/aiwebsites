@@ -206,3 +206,123 @@ test('migracja nie zmienia rsaas i nie zawiera sekretów', () => {
   assert.ok(!/sb_secret_|eyJ[a-zA-Z0-9]{20,}/.test(raw));
   assert.ok(!/btree_gist/i.test(raw), 'bez btree_gist');
 });
+
+// ——— Migracje 0002 i 0003 ———
+
+/** Pełny tekst funkcji (od create … function do zamykającego $$;), bez komentarzy i z ujednoliconymi spacjami. */
+const functionText = (sql, name) => {
+  const m = strip(sql).match(new RegExp(`create\\s+or\\s+replace\\s+function\\s+${name.replace('.', '\\.')}\\s*\\([\\s\\S]*?\\n\\$\\$;`, 'i'));
+  assert.ok(m, `brak funkcji ${name}`);
+  return m[0].replace(/\s+/g, ' ').trim();
+};
+const M0001 = read('migrations/0001_init.sql');
+const M0002 = read('migrations/0002_limits.sql');
+const M0003 = read('migrations/0003_review.sql');
+
+test('create_request w 0001 i 0002 jest identyczne (0002 nie cofa poprawek z 0001)', () => {
+  assert.equal(functionText(M0002, 'public.create_request'), functionText(M0001, 'public.create_request'));
+});
+
+test('0003 powtarza funkcje z 0001 słowo w słowo (nowa baza: 0001+0002+0003 = baza po aktualizacji)', () => {
+  for (const name of ['private.upsert_patient', 'public.staff_schedule_request']) {
+    assert.equal(functionText(M0003, name), functionText(M0001, name), name);
+  }
+});
+
+test('upsert_patient: niepusty email i imię nie są nadpisywane', () => {
+  const f = functionText(M0001, 'private.upsert_patient');
+  assert.match(f, /name = coalesce\(nullif\(btrim\(p\.name\), ''\), excluded\.name\)/);
+  assert.match(f, /email = coalesce\(nullif\(p\.email, ''\), excluded\.email\)/);
+  assert.ok(!/name\s*=\s*excluded\.name\s*,/.test(f), 'imię nie może być nadpisywane wprost');
+  assert.ok(!/coalesce\(excluded\.email, p\.email\)/.test(f), 'email z prośby nie może mieć pierwszeństwa');
+});
+
+test('staff_schedule_request: token i znaczniki wysyłki zerowane tylko przy zmianie terminu albo braku tokenu', () => {
+  const f = functionText(M0001, 'public.staff_schedule_request');
+  assert.match(f, /v_reset := v_changed or r\.confirm_token_hash is null;/);
+  assert.match(f, /if v_reset and r\.patient_email is not null then v_token := private\.new_token\(\);/);
+  assert.match(f, /confirmation_sent_at = case when v_reset then null else confirmation_sent_at end/);
+  assert.match(f, /reminder_sent_at = case when v_reset then null else reminder_sent_at end/);
+  assert.match(f, /confirm_token_hash = case when v_reset then private\.token_hash\(v_token\) else confirm_token_hash end/);
+  assert.ok(!/reminder_sent_at = null,|confirmation_sent_at = null,/.test(f), 'bezwarunkowe zerowanie znaczników');
+});
+
+test('0003: kolumny, limit 5/h na skrót IP, brak surowego IP, stara wersja create_request usunięta', () => {
+  const sql = strip(M0003);
+  assert.match(sql, /add column clinic_notified_at timestamptz/i);
+  assert.match(sql, /add column if not exists ip_hash text check \(ip_hash is null or ip_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/i);
+  assert.ok(!/\b(ip|ip_address|remote_addr|client_ip)\s+(text|inet|cidr)/i.test(sql), 'surowy adres IP w bazie');
+  assert.match(sql, /drop function if exists public\.create_request\(text, uuid, text, text, int\[\], text, text, text, text, boolean, boolean, text\);/i);
+  const f = functionText(M0003, 'public.create_request');
+  assert.match(f, /p_consent_version text, p_ip_hash text default null \) returns jsonb/);
+  assert.match(f, /ip_hash = p_ip_hash and created_at > now\(\) - interval '1 hour'\) >= 5 then return jsonb_build_object\('ok', false, 'error', 'busy'\)/);
+  assert.match(f, /consent_version, ip_hash\) values/);
+  // reszta funkcji jak w 0002: ten sam kod poza parametrem, walidacją skrótu, limitem i insertem
+  const strip3 = (t) => t
+    .replace(', p_ip_hash text default null', '')
+    .replace(/ and \(p_ip_hash is null or p_ip_hash ~ '[^']+'\)/, '')
+    .replace(/ if p_ip_hash is not null and \(select count\(\*\).*?>= 5 then return jsonb_build_object\('ok', false, 'error', 'busy'\); end if;/, '')
+    .replace(', ip_hash)', ')')
+    .replace(', p_ip_hash)', ')');
+  assert.equal(strip3(f), functionText(M0002, 'public.create_request'));
+});
+
+test('0003: nowe funkcje mają search_path, revoke z anon/authenticated i właściwy grant', () => {
+  const s = strip(M0003);
+  const fns = [...s.matchAll(/create\s+or\s+replace\s+function\s+((?:public|private)\.[a-z_]+)\s*\(/gi)].map((m) => m[1]);
+  assert.deepEqual(fns, ['private.upsert_patient', 'public.staff_schedule_request', 'public.create_request', 'public.mark_clinic_notified',
+    'public.claim_clinic_notifications', 'public.release_clinic_notification', 'public.staff_resend_confirmation']);
+  for (const name of fns) {
+    const m = s.match(new RegExp(`create\\s+or\\s+replace\\s+function\\s+${name.replace('.', '\\.')}\\s*\\([\\s\\S]*?\\bas\\s+\\$\\$`, 'i'));
+    assert.match(m[0], /set\s+search_path\s*=\s*''/i, `brak search_path: ${name}`);
+  }
+  const server = ['mark_clinic_notified', 'claim_clinic_notifications', 'release_clinic_notification', 'create_request'];
+  for (const short of [...server, 'staff_resend_confirmation']) {
+    assert.match(s, new RegExp(`revoke\\s+all\\s+on\\s+function\\s+public\\.${short}\\s*\\([^)]*\\)\\s+from\\s+public,\\s*anon,\\s*authenticated;`, 'i'), `brak revoke: ${short}`);
+    const g = s.match(new RegExp(`grant\\s+execute\\s+on\\s+function\\s+public\\.${short}\\s*\\([^)]*\\)\\s+to\\s+([a-z_, ]+);`, 'i'));
+    assert.ok(g, `brak grantu: ${short}`);
+    assert.equal(g[1].trim(), server.includes(short) ? 'service_role' : 'authenticated', short);
+  }
+  assert.ok(!/\banon\b[^;]*;/.test(s.replace(/revoke[^;]*;/gi, '')), 'anon poza revoke');
+});
+
+test('0003: odczyt appointment_requests przez authenticated bez confirm_token_hash, status_by, ip_hash, clinic_notified_at', () => {
+  const s = strip(M0003);
+  assert.match(s, /revoke select on public\.appointment_requests from authenticated;/i);
+  const g = s.match(/grant select \(([\s\S]*?)\) on public\.appointment_requests to authenticated;/i);
+  assert.ok(g, 'brak grantu kolumnowego');
+  const cols = g[1].split(',').map((c) => c.trim());
+  for (const hidden of ['confirm_token_hash', 'status_by', 'ip_hash', 'clinic_notified_at']) assert.ok(!cols.includes(hidden), hidden);
+  for (const needed of ['id', 'clinic_id', 'status', 'patient_phone', 'appointment_at', 'review_sent_at', 'created_at']) assert.ok(cols.includes(needed), needed);
+  // każda kolumna z grantu istnieje w tabeli (0001 + kolumny dodane w 0003)
+  const table = strip(M0001).match(/create\s+table\s+public\.appointment_requests\s*\(([\s\S]*?)\n\);/i)[1];
+  const real = new Set([...table.split('\n')].map((l) => l.match(/^ {2}([a-z_]+)\s/i)?.[1]).filter(Boolean));
+  for (const c of cols) assert.ok(real.has(c), `kolumna spoza tabeli: ${c}`);
+});
+
+test('panel (dsaas/client) nie czyta tabeli appointment_requests wprost ani przez select *', () => {
+  for (const f of ['panel.js', 'panel-api.js', 'unsubscribe.js', 'request.js']) {
+    const src = readFileSync(join(SUPABASE, '..', 'client', f), 'utf8');
+    assert.ok(!/\.from\(\s*['"`]/.test(src), `${f}: .from(...)`);
+    assert.ok(!/select\(\s*['"`]\s*\*/.test(src), `${f}: select('*')`);
+    assert.ok(!/confirm_token_hash|status_by|ip_hash|clinic_notified_at/.test(src), `${f}: kolumna techniczna`);
+  }
+});
+
+test('0003: M1 ponawiany po 15 minutach dla „nowa” bez znacznika, resend tworzy nowy token', () => {
+  const claim = functionText(M0003, 'public.claim_clinic_notifications');
+  assert.match(claim, /status = 'nowa' and clinic_notified_at is null and created_at < now\(\) - interval '15 minutes'/);
+  assert.match(claim, /for update skip locked/);
+  assert.ok(!/patient_name|patient_phone|patient_email|visit_kind/.test(claim), 'M1 bez danych pacjenta');
+  const resend = functionText(M0003, 'public.staff_resend_confirmation');
+  assert.match(resend, /r\.status <> 'umowiona' or r\.patient_email is null/);
+  assert.match(resend, /private\.new_token\(\)/);
+  assert.match(resend, /confirmation_sent_at = null/);
+  assert.match(resend, /public\.is_staff\(q\.clinic_id\)/);
+});
+
+test('dsaas_test.sql obejmuje poprawki z 0003', () => {
+  const sql = strip(read('tests/dsaas_test.sql'));
+  for (const part of ["repeat('a', 64)", 'ip_hash', 'claim_clinic_notifications', 'mark_clinic_notified', 'staff_resend_confirmation', 'upsert_patient',
+    'ten sam termin', 'confirm_token_hash', 'status_by']) assert.ok(sql.includes(part), part);
+});

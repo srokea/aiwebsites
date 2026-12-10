@@ -21,7 +21,7 @@ cp -R "$ROOT/dsaas/server" "$ROOT/dsaas/client" .dsaas/dsaas/
 rm -rf dist
 mkdir dist
 [ -e index.html ] || echo "UWAGA: brak index.html — dist/ będzie bez strony głównej." >&2
-for f in index.html privacy.html favicon.svg _headers robots.txt sitemap.xml; do
+for f in index.html privacy.html 404.html favicon.svg _headers robots.txt sitemap.xml; do
   if [ -e "$f" ]; then cp "$f" dist/; fi
 done
 for d in css js img fonts photos panel wypis opinia; do

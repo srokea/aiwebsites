@@ -43,6 +43,7 @@ export function createMailer(env, { connect, fetch: doFetch = globalThis.fetch }
         const res = await doFetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
+          signal: AbortSignal.timeout(8000),
           body: JSON.stringify({
             from: `${cleanName(fromName)} <${env.MAIL_FROM}>`,
             to: [to],

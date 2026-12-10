@@ -172,8 +172,8 @@ test('dodatkowe pola (slug, clinic_id, status, notatka) są ignorowane: RPC dost
   const args = rpcArgs('create_request');
   assert.deepEqual(Object.keys(args).sort(), [
     'p_consent_version', 'p_days', 'p_email', 'p_kind', 'p_location', 'p_name', 'p_phone', 'p_recall_consent', 'p_request_id',
-    'p_review_consent', 'p_slug', 'p_time_of_day',
-  ]);
+    'p_review_consent', 'p_slug', 'p_time_of_day', 'p_ip_hash',
+  ].sort());
   assert.equal(args.p_slug, 'perfect-smile');
   assert.equal(args.p_consent_version, '2026-11-v1');
   assert.ok(!JSON.stringify(args).includes('boli'));
@@ -214,11 +214,11 @@ test('brak lub obcy origin → 403, zły content-type → 415; bez wywołań', a
 
 test('to samo żądanie dwa razy: jeden komplet maili, ten sam requestId do bazy', async () => {
   rpc.create_request = createdOk();
-  assert.equal((await api(post('/api/request', valid()))).body.email, 'sent');
+  assert.equal((await api(post('/api/request', valid()))).body.email, 'queued');
   assert.equal(mails.length, 2);
   rpc.create_request = { ok: true, created: false };
   const second = await api(post('/api/request', valid()));
-  assert.deepEqual(second.body, { ok: true, email: 'skipped' });
+  assert.deepEqual(second.body, { ok: true, replay: true });
   assert.equal(mails.length, 2, 'drugi komplet nie wychodzi');
   assert.equal(rpcArgs('create_request').p_request_id, valid().requestId);
 });

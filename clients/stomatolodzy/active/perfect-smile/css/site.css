@@ -51,6 +51,8 @@ tr.today td { border-radius: 0 10px 10px 0; }
 
 /* Formularz DSaaS (dsaas/client/request.js, klasy dr-*) */
 .dr-form { display: grid; gap: 1.5rem; }
+.dr-form > * { min-width: 0; }
+.dr-captcha { overflow-x: auto; }
 .dr-group, .dr-consents { border: 0; margin: 0; padding: 0; min-width: 0; }
 .dr-legend { padding: 0; margin-bottom: .6rem; font-weight: 600; font-size: .95rem; color: #15211F; }
 .dr-options { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -79,7 +81,7 @@ tr.today td { border-radius: 0 10px 10px 0; }
 .dr-consents { display: grid; gap: .6rem; padding: 1rem; border-radius: 1rem; background: #EFF8F7; }
 .dr-consents .dr-legend { float: left; width: 100%; margin-bottom: .2rem; }
 .dr-consents .dr-legend + * { clear: both; }
-.dr-consent { display: flex; gap: .7rem; align-items: flex-start; font-size: .92rem; line-height: 1.45; color: #15211F; cursor: pointer; }
+.dr-consent { display: flex; gap: .7rem; align-items: flex-start; min-height: 44px; font-size: .92rem; line-height: 1.45; color: #15211F; cursor: pointer; }
 .dr-consent-input { flex-shrink: 0; width: 20px; height: 20px; margin-top: .1rem; accent-color: #0F6F66; }
 .dr-note, .dr-privacy { font-size: .85rem; color: #4A5B58; margin: 0; }
 .dr-privacy a { color: #0F6F66; text-decoration: underline; text-underline-offset: 3px; }
@@ -89,7 +91,7 @@ tr.today td { border-radius: 0 10px 10px 0; }
   cursor: pointer; transition: background-color .15s; justify-self: start;
 }
 .dr-submit:hover { background: #0B5A53; }
-.dr-submit[aria-disabled="true"] { opacity: .7; cursor: progress; }
+.dr-submit[aria-disabled="true"] { background: #0B5A53; cursor: progress; }
 .dr-spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #FFFFFF; border-radius: 50%; animation: dr-spin .8s linear infinite; }
 @keyframes dr-spin { to { transform: rotate(360deg); } }
 .dr-status { margin: 0; font-size: .92rem; color: #15211F; }

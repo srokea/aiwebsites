@@ -1,5 +1,5 @@
 -- =====================================================================
--- DSaaS — testy bazy (migracja 0001): prośby, umawianie, maile w tle, wypis,
+-- DSaaS — testy bazy (migracje 0001-0003): prośby, umawianie, maile w tle, wypis,
 -- podsumowanie, retencja i izolacja dwóch gabinetów A/B.
 --
 -- Jedna transakcja zakończona ROLLBACK, niczego nie zostawia. Uruchom na pustym
@@ -95,6 +95,7 @@ declare
   v_staff_a uuid := gen_random_uuid();
   v_staff_b uuid := gen_random_uuid();
   v_today   date := (now() at time zone 'Europe/Warsaw')::date;
+  v_d       date;
   v_res     jsonb;
   v_res2    jsonb;
   v_id      uuid;
@@ -568,6 +569,8 @@ begin
   begin perform public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'Hacker', '+48999999991', null, false, false, null); v_leak := v_leak || '{"a_create":true}'; exception when insufficient_privilege then null; end;
   begin perform public.claim_reminders(A, 1); v_leak := v_leak || '{"a_claim":true}'; exception when insufficient_privilege then null; end;
   begin perform public.unsubscribe(A, TOKEN0); v_leak := v_leak || '{"a_unsub":true}'; exception when insufficient_privilege then null; end;
+  begin perform public.claim_clinic_notifications(A, 1); v_leak := v_leak || '{"a_notify":true}'; exception when insufficient_privilege then null; end;
+  begin perform public.staff_resend_confirmation(gen_random_uuid()); v_leak := v_leak || '{"a_resend":true}'; exception when insufficient_privilege then null; end;
   begin perform public.staff_requests(A); v_leak := v_leak || '{"a_staff":true}'; exception when insufficient_privilege then null; end;
   begin perform public.is_staff(v_a); v_leak := v_leak || '{"a_is_staff":true}'; exception when insufficient_privilege then null; end;
   begin perform public.my_clinics(); v_leak := v_leak || '{"a_my":true}'; exception when insufficient_privilege then null; end;
@@ -584,6 +587,14 @@ begin
   begin perform public.claim_summary(A); v_leak := v_leak || '{"u_summary":true}'; exception when insufficient_privilege then null; end;
   begin perform public.release_summary(A); v_leak := v_leak || '{"u_release":true}'; exception when insufficient_privilege then null; end;
   begin perform public.unsubscribe(A, TOKEN0); v_leak := v_leak || '{"u_unsub":true}'; exception when insufficient_privilege then null; end;
+  begin perform public.claim_clinic_notifications(A, 1); v_leak := v_leak || '{"u_notify":true}'; exception when insufficient_privilege then null; end;
+  begin perform public.mark_clinic_notified(A, gen_random_uuid()); v_leak := v_leak || '{"u_mark":true}'; exception when insufficient_privilege then null; end;
+  begin perform public.release_clinic_notification(A, gen_random_uuid()); v_leak := v_leak || '{"u_release_n":true}'; exception when insufficient_privilege then null; end;
+  begin perform public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'Hacker', '+48999999994', null, false, false, null, repeat('a', 64)); v_leak := v_leak || '{"u_create_ip":true}'; exception when insufficient_privilege then null; end;
+  begin perform confirm_token_hash from public.appointment_requests; v_leak := v_leak || '{"u_token_hash":true}'; exception when insufficient_privilege then null; end;
+  begin perform status_by from public.appointment_requests; v_leak := v_leak || '{"u_status_by":true}'; exception when insufficient_privilege then null; end;
+  begin perform ip_hash from public.appointment_requests; v_leak := v_leak || '{"u_ip_hash":true}'; exception when insufficient_privilege then null; end;
+  begin perform id, patient_name, status, appointment_at, review_sent_at from public.appointment_requests limit 1; exception when insufficient_privilege then v_leak := v_leak || '{"u_panel_cols":true}'; end;
   begin perform count(*) from public.patients; v_leak := v_leak || '{"u_patients":true}'; exception when insufficient_privilege then null; end;
   begin perform count(*) from public.mail_tokens; v_leak := v_leak || '{"u_tokens":true}'; exception when insufficient_privilege then null; end;
   begin perform count(*) from public.clinics; v_leak := v_leak || '{"u_clinics":true}'; exception when insufficient_privilege then null; end;
@@ -676,6 +687,124 @@ begin
                      and not exists (select 1 from public.mail_tokens where token_hash = sha256(convert_to('tok-del', 'UTF8'))), 'pacjent, jego prośby i tokeny usunięte');
   perform pg_temp.ok(exists (select 1 from public.patients where phone = '+48999420002' and clinic_id = v_a), 'inni pacjenci zostają');
   perform pg_temp.ok(exists (select 1 from public.appointment_requests where clinic_id = v_a and patient_phone = '+48999420002'), 'prośby innych pacjentów zostają');
+
+
+  -- ------------------------------------------------------------------
+  -- 11. Poprawki z review (migracja 0003)
+  -- ------------------------------------------------------------------
+  perform pg_temp.as_user(null);
+  delete from public.appointment_requests where clinic_id = v_a;
+  delete from public.patients where clinic_id = v_a;
+  update public.settings set max_requests_per_hour = 200, max_requests_per_day = 2000 where clinic_id = v_a;
+
+  -- limit 5 próśb na godzinę z jednego skrótu IP; inny skrót i brak skrótu nie są dotknięte
+  for i in 1..5 loop
+    v_res := public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'IP' || i, '+4899950' || lpad(i::text, 4, '0'), null, false, false, null, repeat('a', 64));
+    perform pg_temp.ok((v_res->>'ok')::boolean, 'IP: prośba ' || i || ' przechodzi');
+  end loop;
+  perform pg_temp.ok(public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'IP6', '+48999500006', null, false, false, null, repeat('a', 64))->>'error' = 'busy',
+                     'IP: szósta prośba z jednego skrótu -> busy');
+  perform pg_temp.ok((public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'IP7', '+48999500007', null, false, false, null, repeat('b', 64))->>'ok')::boolean, 'IP: inny skrót przechodzi');
+  perform pg_temp.ok((public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'IP8', '+48999500008', null, false, false, null)->>'ok')::boolean, 'IP: bez skrótu (12 argumentów) przechodzi');
+  perform pg_temp.ok(public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'IP9', '+48999500009', null, false, false, null, 'nie-hex')->>'error' = 'invalid', 'IP: zły skrót -> invalid');
+  update public.appointment_requests set created_at = now() - interval '2 hours' where ip_hash = repeat('a', 64);
+  perform pg_temp.ok((public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'IP10', '+48999500010', null, false, false, null, repeat('a', 64))->>'ok')::boolean, 'IP: po godzinie limit się zwalnia');
+  perform pg_temp.ok((select count(*) from public.appointment_requests where ip_hash = repeat('a', 64)) = 6, 'skrót zapisany przy prośbie');
+  delete from public.appointment_requests where clinic_id = v_a;
+
+  -- upsert_patient: niepusty adres i imię pacjenta nie są nadpisywane przez obcą prośbę z tym numerem
+  v_id := pg_temp.mk(A, '+48999510001', 'wlasciciel@example.com', false, false, v_staff_a, false);
+  perform pg_temp.as_user(null);
+  v_res := public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'Ktos Obcy', '+48999510001', 'obcy@example.com', false, false, null);
+  perform pg_temp.as_user(v_staff_a);
+  perform public.staff_schedule_request((v_res->'request'->>'id')::uuid, v_today + 9, '11:00', 'lok-1', 30);
+  perform pg_temp.ok((select email = 'wlasciciel@example.com' and name = 'Pacjent 0001' from public.patients where clinic_id = v_a and phone = '+48999510001'),
+                     'upsert_patient: email i imię zostają przy konflikcie');
+  -- puste pole zostaje uzupełnione
+  v_id := pg_temp.mk(A, '+48999510002', null, false, false, v_staff_a, false);
+  perform pg_temp.as_user(null);
+  v_res := public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'Ten Sam', '+48999510002', 'nowy@example.com', false, false, null);
+  perform pg_temp.as_user(v_staff_a);
+  perform public.staff_schedule_request((v_res->'request'->>'id')::uuid, v_today + 9, '11:30', 'lok-1', 30);
+  perform pg_temp.ok((select email = 'nowy@example.com' from public.patients where clinic_id = v_a and phone = '+48999510002'), 'upsert_patient: brakujący email jest uzupełniany');
+
+  -- staff_schedule_request: ten sam termin niczego nie zeruje, zmiana terminu tak
+  v_id := pg_temp.mk(A, '+48999510003', 'tok@example.com', false, false, v_staff_a, false);
+  perform pg_temp.as_user(null);
+  update public.appointment_requests set confirmation_sent_at = now() - interval '1 hour', reminder_sent_at = now() - interval '30 minutes' where id = v_id;
+  perform pg_temp.as_user(v_staff_a);
+  v_d := (select (r.appointment_at at time zone st.timezone)::date from public.appointment_requests r
+          join public.settings st on st.clinic_id = r.clinic_id where r.id = v_id);
+  v_res := public.staff_schedule_request(v_id, v_d, '10:00', 'lok-1', 30);   -- ten sam termin co w mk()
+  perform pg_temp.ok((v_res->>'ok')::boolean and v_res->>'confirm_token' is null, 'ten sam termin: bez nowego tokenu');
+  perform pg_temp.ok((select confirmation_sent_at is not null and reminder_sent_at is not null and revision = 0 from public.appointment_requests where id = v_id),
+                     'ten sam termin: znaczniki wysyłki zostają');
+  v_res := public.staff_schedule_request(v_id, v_d + 1, '10:00', 'lok-1', 30);
+  perform pg_temp.ok(length(v_res->>'confirm_token') = 64, 'zmiana terminu: nowy token');
+  perform pg_temp.ok((select confirmation_sent_at is null and reminder_sent_at is null and revision = 1
+                             and confirm_token_hash = sha256(convert_to(v_res->>'confirm_token', 'UTF8'))
+                      from public.appointment_requests where id = v_id), 'zmiana terminu: znaczniki wyzerowane, revision + 1');
+  -- powrót z „nieumówiona”: brak tokenu = nowy token
+  perform public.staff_set_request_status(v_id, 'nieumowiona');
+  v_res := public.staff_schedule_request(v_id, v_d + 2, '10:00', 'lok-1', 30);
+  perform pg_temp.ok(length(v_res->>'confirm_token') = 64, 'po „nieumówiona” umówienie daje nowy token');
+
+  -- „Wyślij potwierdzenie ponownie”
+  v_token := v_res->>'confirm_token';
+  perform pg_temp.as_user(null);
+  perform public.claim_confirmation(A, v_token);
+  perform pg_temp.as_user(v_staff_a);
+  v_res := public.staff_resend_confirmation(v_id);
+  perform pg_temp.ok((v_res->>'ok')::boolean and length(v_res->>'confirm_token') = 64 and v_res->>'confirm_token' <> v_token, 'resend: nowy token');
+  perform pg_temp.ok((select confirmation_sent_at is null from public.appointment_requests where id = v_id), 'resend: znacznik wysyłki wyzerowany');
+  perform pg_temp.as_user(null);
+  perform pg_temp.ok(public.claim_confirmation(A, v_token)->>'error' = 'not_found', 'resend: stary token nie działa');
+  perform pg_temp.ok((public.claim_confirmation(A, v_res->>'confirm_token')->>'ok')::boolean, 'resend: nowy token działa');
+  perform pg_temp.as_user(v_staff_a);
+  perform pg_temp.ok(public.staff_resend_confirmation(gen_random_uuid())->>'error' = 'not_found', 'resend: nieznana prośba -> not_found');
+  v_id2 := pg_temp.mk(A, '+48999510004', null, false, false, v_staff_a, false);
+  perform pg_temp.as_user(v_staff_a);
+  perform pg_temp.ok(public.staff_resend_confirmation(v_id2)->>'error' = 'invalid_transition', 'resend: bez e-maila -> invalid_transition');
+  perform pg_temp.as_user(v_staff_b);
+  perform pg_temp.ok(public.staff_resend_confirmation(v_id)->>'error' = 'not_found', 'resend: obsługa B nie rusza próśb A');
+  perform pg_temp.as_user(null);
+  delete from public.appointment_requests where clinic_id = v_a;
+  delete from public.patients where clinic_id = v_a;
+
+  -- M1 do recepcji: znacznik, ponawianie po 15 minutach
+  update public.clinics set notify_email = 'recepcja@example.com' where id = v_a;
+  v_res := public.create_request(A, gen_random_uuid(), 'lok-1', 'przeglad', '{}', 'rano', 'M1 test', '+48999520001', null, false, false, null);
+  v_id := (v_res->'request'->>'id')::uuid;
+  perform pg_temp.ok((select clinic_notified_at is null from public.appointment_requests where id = v_id), 'nowa prośba: bez znacznika M1');
+  perform pg_temp.ok(jsonb_array_length(public.claim_clinic_notifications(A, 10)->'items') = 0, 'cron: świeża prośba (< 15 min) nie jest ponawiana');
+  update public.appointment_requests set created_at = now() - interval '20 minutes' where id = v_id;
+  v_res := public.claim_clinic_notifications(A, 10);
+  perform pg_temp.ok(v_res->>'to' = 'recepcja@example.com' and jsonb_array_length(v_res->'items') = 1 and (v_res->'items'->0->>'id')::uuid = v_id
+                     and v_res->'items'->0->'location'->>'name' = 'A Centrum', 'cron: prośba > 15 min bez znacznika jest do ponowienia: ' || v_res::text);
+  perform pg_temp.ok(position('M1 test' in v_res::text) = 0 and position('+48999520001' in v_res::text) = 0, 'claim M1 bez danych pacjenta');
+  perform pg_temp.ok(jsonb_array_length(public.claim_clinic_notifications(A, 10)->'items') = 0, 'claim ustawia znacznik: drugi raz pusto');
+  perform public.release_clinic_notification(A, v_id);
+  perform pg_temp.ok(jsonb_array_length(public.claim_clinic_notifications(A, 10)->'items') = 1, 'release przywraca do kolejki');
+  perform public.release_clinic_notification(A, v_id);
+  perform public.mark_clinic_notified(A, v_id);
+  perform pg_temp.ok(jsonb_array_length(public.claim_clinic_notifications(A, 10)->'items') = 0, 'mark_clinic_notified: koniec ponawiania');
+  perform public.release_clinic_notification(A, v_id);
+  perform public.mark_clinic_notified(B, v_id);
+  perform pg_temp.ok(jsonb_array_length(public.claim_clinic_notifications(A, 10)->'items') = 1, 'mark_clinic_notified przez slug B nie rusza prośby A');
+  update public.appointment_requests set status = 'oddzwoniono', clinic_notified_at = null where id = v_id;
+  perform pg_temp.ok(jsonb_array_length(public.claim_clinic_notifications(A, 10)->'items') = 0, 'prośba już obsłużona (nie „nowa”) nie jest ponawiana');
+  update public.appointment_requests set status = 'nowa', created_at = now() - interval '4 days' where id = v_id;
+  perform pg_temp.ok(jsonb_array_length(public.claim_clinic_notifications(A, 10)->'items') = 0, 'prośba starsza niż 3 dni nie jest ponawiana');
+  update public.appointment_requests set created_at = now() - interval '20 minutes' where id = v_id;
+  update public.clinics set notify_email = null where id = v_a;
+  v_res := public.claim_clinic_notifications(A, 10);
+  perform pg_temp.ok((v_res->>'ok')::boolean and jsonb_array_length(v_res->'items') = 0, 'bez notify_email nic do ponowienia');
+  delete from public.appointment_requests where clinic_id = v_a;
+
+  -- backfill: kolumny dodane przez 0003 mają znaczniki
+  perform pg_temp.ok(exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'appointment_requests' and column_name = 'clinic_notified_at')
+                     and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'appointment_requests' and column_name = 'ip_hash'), 'kolumny z 0003 istnieją');
+  perform pg_temp.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'create_request') = 1, 'create_request: jedna wersja (bez przeciążenia 12 argumentów)');
 
   perform pg_temp.as_user(null);
   raise notice 'WSZYSTKIE TESTY OK';

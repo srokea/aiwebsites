@@ -13,16 +13,19 @@ const read = (path) => readFileSync(path, 'utf8');
 const strip = (sql) => sql.replace(/--[^\n]*/g, '');
 
 const SQL = strip(read(join(DSAAS, 'supabase', 'migrations', '0001_init.sql')));
+// Funkcje i granty: wszystkie migracje (0003 dodaje funkcje serwerowe i nową wersję create_request).
+const SQL_ALL = ['0001_init.sql', '0002_limits.sql', '0003_review.sql']
+  .map((f) => strip(read(join(DSAAS, 'supabase', 'migrations', f)))).join('\n');
 const API = read(join(DSAAS, 'server', 'api.js'));
 const PANEL_API = read(join(DSAAS, 'client', 'panel-api.js'));
 
 // funkcja → zbiór ról z `grant execute`
 const grants = new Map();
-for (const m of SQL.matchAll(/grant\s+execute\s+on\s+function\s+public\.([a-z_]+)\s*\([^)]*\)\s*to\s+([a-z_]+)/gi)) {
+for (const m of SQL_ALL.matchAll(/grant\s+execute\s+on\s+function\s+public\.([a-z_]+)\s*\([^)]*\)\s*to\s+([a-z_]+)/gi)) {
   if (!grants.has(m[1])) grants.set(m[1], new Set());
   grants.get(m[1]).add(m[2].toLowerCase());
 }
-const defined = new Set([...SQL.matchAll(/create\s+(?:or\s+replace\s+)?function\s+public\.([a-z_]+)\s*\(/gi)].map((m) => m[1]));
+const defined = new Set([...SQL_ALL.matchAll(/create\s+(?:or\s+replace\s+)?function\s+public\.([a-z_]+)\s*\(/gi)].map((m) => m[1]));
 
 test('każda funkcja wołana przez api.js istnieje w migracji i ma grant dla service_role', () => {
   const names = new Set([...API.matchAll(/(?:callRpc\(\s*env,|claim\()\s*'([a-z_]+)'/g)].map((m) => m[1]));

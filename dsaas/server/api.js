@@ -2,10 +2,10 @@
  * DSaaS. Wszystkie funkcje /api/* strony gabinetu. Plik strony functions/api/[[path]].js
  * podaje tylko to, co jej własne: wygląd maili (brand) i gniazda TCP (cloudflare:sockets, dla SMTP).
  *
- *   POST /api/request      formularz „Poproś o termin” (Turnstile)   + mail do recepcji (bez danych pacjenta) i do pacjenta
+ *   POST /api/request      formularz „Poproś o termin” (Turnstile)   + mail do recepcji (bez danych pacjenta) i do pacjenta (w tle)
  *   POST /api/confirm      potwierdzenie terminu z panelu             (token zna tylko obsługa) + .ics
  *   POST /api/unsubscribe  wypis z przypomnień i próśb o opinię       (token z maila, przycisk na /wypis/)
- *   POST /api/cron         przypomnienia, opinie, przeglądy, podsumowanie (GitHub Actions co godzinę, CRON_SECRET)
+ *   POST /api/cron         ponowienie maili do recepcji, przypomnienia, opinie, przeglądy, podsumowanie (GitHub Actions co godzinę, CRON_SECRET)
  *
  * Gabinet zawsze wskazuje CLINIC_SLUG ze zmiennych strony, nigdy treść żądania. Wersję zgody ustawia serwer.
  * W logach tylko identyfikatory: bez adresów e-mail, telefonów i imion.
@@ -123,10 +123,23 @@ export function parseRequest(body, { reviewConsentEnabled = false } = {}) {
   };
 }
 
+/**
+ * Skrót adresu IP do limitu próśb na godzinę: SHA-256 z solą (IP_SALT, a gdy jej brak: CLINIC_SLUG).
+ * Surowy adres nie trafia do bazy ani do logów. Brak adresu (np. lokalnie) = null, limit na IP wtedy nie działa.
+ */
+export async function hashIp(ip, env) {
+  const value = String(ip ?? '').trim();
+  if (!value) return null;
+  const salt = env.IP_SALT || env.CLINIC_SLUG;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${value}`));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** REVIEW_CONSENT_ENABLED=true włącza zapis zgody na opinię (domyślnie wyłączone). */
 const reviewConsentEnabled = (env) => ['true', '1'].includes(String(env.REVIEW_CONSENT_ENABLED ?? '').toLowerCase());
 
-export async function handleRequest({ request, env }, { mailer, brand }) {
+export async function handleRequest(context, { mailer, brand }) {
+  const { request, env } = context;
   if (!baseEnvOk(env) || !env.TURNSTILE_SECRET_KEY) return reply(500, { ok: false, error: 'server' });
   const { body, origin, error } = await readJson(request, 4096);
   if (error) return error;
@@ -137,9 +150,10 @@ export async function handleRequest({ request, env }, { mailer, brand }) {
     return reply(409, { ok: false, error: 'consent_version', message: CONSENT_VERSION_MESSAGE });
   }
 
+  const ip = request.headers.get('CF-Connecting-IP');
   let human = false;
   try {
-    human = await verifyTurnstile(input.turnstileToken, request.headers.get('CF-Connecting-IP'), input.requestId, env);
+    human = await verifyTurnstile(input.turnstileToken, ip, input.requestId, env);
   } catch (err) {
     console.error('Turnstile', safeMessage(err));
     return reply(502, { ok: false, error: 'server' });
@@ -148,10 +162,11 @@ export async function handleRequest({ request, env }, { mailer, brand }) {
 
   let result;
   try {
+    const ipHash = await hashIp(ip, env);
     result = await callRpc(env, 'create_request', {
       p_slug: env.CLINIC_SLUG, p_request_id: input.requestId, p_location: input.location, p_kind: input.kind,
       p_days: input.days, p_time_of_day: input.timeOfDay, p_name: input.name, p_phone: input.phone, p_email: input.email,
-      p_recall_consent: input.recallConsent, p_review_consent: input.reviewConsent, p_consent_version: CONSENT_VERSION,
+      p_recall_consent: input.recallConsent, p_review_consent: input.reviewConsent, p_consent_version: CONSENT_VERSION, p_ip_hash: ipHash,
     });
   } catch (err) {
     console.error('Supabase', safeMessage(err));
@@ -160,7 +175,9 @@ export async function handleRequest({ request, env }, { mailer, brand }) {
   if (!result) return reply(502, { ok: false, error: 'server' });
 
   if (!result.ok) {
-    if (result.error === 'limit') return reply(429, { ok: false, error: 'limit' });
+    // Limit „osoby” (numer, e-mail): odpowiedź jak przy sukcesie, bez maila. Dzięki temu formularz nie zdradza,
+    // czy dany numer albo adres ma już otwartą prośbę.
+    if (result.error === 'limit') return reply(200, QUEUED);
     if (result.error === 'busy') return reply(429, { ok: false, error: 'busy' });
     if (result.error === 'disabled') return reply(409, { ok: false, error: 'disabled' });
     if (result.error === 'not_found') {
@@ -169,35 +186,56 @@ export async function handleRequest({ request, env }, { mailer, brand }) {
     }
     return reply(422, { ok: false, error: 'invalid' });
   }
-  if (result.created !== true) return reply(200, { ok: true, email: 'skipped' });
+  // Powtórka tej samej prośby (to samo requestId): maili nie wysyłamy drugi raz.
+  if (result.created !== true) return reply(200, { ok: true, replay: true });
 
+  // Maile po odpowiedzi do pacjenta: formularz nie czeka na SMTP. Bez waitUntil (testy, lokalnie) czekamy.
+  const work = sendRequestMails({ env, mailer, brand, result, input, origin });
+  if (typeof context.waitUntil === 'function') inBackground(context, work);
+  else await work;
+  return reply(200, QUEUED);
+}
+
+/**
+ * Praca „po odpowiedzi”: context.waitUntil (Pages Functions) trzyma ją przy życiu po zwróceniu odpowiedzi.
+ * Wzór: rsaas/server/push.js (inBackground), bez ciągnięcia kodu Web Push.
+ */
+function inBackground(context, promise) {
+  const safe = Promise.resolve(promise).catch(() => {});
+  context.waitUntil(safe);
+  return safe;
+}
+
+/** Jedna odpowiedź na sukces i na limit osoby; wynik wysyłki maili nie jest znany w chwili odpowiedzi. */
+const QUEUED = { ok: true, email: 'queued' };
+
+/**
+ * M1 do recepcji (po wysłaniu znacznik clinic_notified_at; bez niego cron ponowi mail po 15 min)
+ * i M2 do pacjenta. Błąd pierwszego nie blokuje drugiego. Prośba jest w bazie i w panelu nawet bez maila.
+ */
+async function sendRequestMails({ env, mailer, brand, result, input, origin }) {
   const clinic = { name: result.clinic?.name ?? 'Gabinet' };
   const location = result.location ?? {};
   const id = result.request?.id;
-  const outcomes = [];
 
-  // Najpierw recepcja (to ważniejsze), potem potwierdzenie dla pacjenta. Błąd pierwszego nie blokuje drugiego.
   if (result.notify_email) {
     try {
       const m = requestClinicEmail({ clinic, location, brand, panelUrl: `${siteOrigin(env, origin)}/panel/` });
-      outcomes.push(await send(mailer, { fromName: clinic.name, to: result.notify_email, ...m }));
+      await send(mailer, { fromName: clinic.name, to: result.notify_email, ...m });
+      await callRpc(env, 'mark_clinic_notified', { p_slug: env.CLINIC_SLUG, p_id: id })
+        .catch((err) => console.error('Znacznik M1', id, safeMessage(err)));
     } catch (err) {
       console.error('Mail do recepcji', id, safeMessage(err));
-      outcomes.push('failed');
     }
   }
   if (input.email) {
     try {
       const m = requestPatientEmail({ request: result.request, clinic, location, brand });
-      outcomes.push(await send(mailer, { fromName: clinic.name, to: input.email, ...m }));
+      await send(mailer, { fromName: clinic.name, to: input.email, ...m });
     } catch (err) {
       console.error('Mail do pacjenta', id, safeMessage(err));
-      outcomes.push('failed');
     }
   }
-  // Prośba jest w bazie i w panelu nawet bez maila.
-  const email = outcomes.includes('failed') ? 'failed' : outcomes.includes('sent') ? 'sent' : 'skipped';
-  return reply(200, { ok: true, email });
 }
 
 // ——— /api/confirm ———
@@ -281,10 +319,25 @@ export async function handleCron({ request, env }, { mailer, brand }) {
   const origin = siteOrigin(env, new URL(request.url).origin, { warn: true });
   const slug = env.CLINIC_SLUG;
   const out = {
-    ok: true, reminders: { sent: 0, failed: 0 }, reviews: { sent: 0, failed: 0 }, recalls: { sent: 0, failed: 0 }, summary: 'skipped',
+    ok: true, clinicNotices: { sent: 0, failed: 0 }, reminders: { sent: 0, failed: 0 }, reviews: { sent: 0, failed: 0 }, recalls: { sent: 0, failed: 0 }, summary: 'skipped',
   };
   const claim = (name, args) => callRpc(env, name, args).catch((err) => { console.error(name, safeMessage(err)); return null; });
   const unsubscribeUrl = (token) => `${origin}/wypis/#${token}`;
+
+  // M1 ponowienie maila do recepcji (prośby „nowa” starsze niż 15 min, o których recepcja nie dostała maila)
+  const notices = await claim('claim_clinic_notifications', { p_slug: slug, p_limit: MAX_PER_RUN });
+  if (!notices?.ok) { out.ok = false; out.clinicNotices.error = 'claim'; } else {
+    const clinic = clinicOf(notices, brand);
+    await sendBatch(notices.items ?? [], out.clinicNotices, {
+      label: 'Ponowienie maila do recepcji',
+      build: (item) => {
+        if (!notices.to) throw new Error('brak adresu recepcji');
+        const m = requestClinicEmail({ clinic, location: item.location ?? {}, brand, panelUrl: `${origin}/panel/` });
+        return send(mailer, { fromName: clinic.name, to: notices.to, ...m });
+      },
+      release: (item) => callRpc(env, 'release_clinic_notification', { p_slug: slug, p_id: item.id }),
+    });
+  }
 
   // M4 przypomnienia o wizycie
   const reminders = await claim('claim_reminders', { p_slug: slug, p_limit: MAX_PER_RUN });

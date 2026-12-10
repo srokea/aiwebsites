@@ -299,7 +299,7 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
 
     if (res?.ok) {
       state.captcha?.remove?.();
-      showDone(payload, res.email);
+      showDone(payload, res);
       return;
     }
     const code = res?.error ?? 'server';
@@ -321,11 +321,13 @@ export function mountRequest(root, { config, privacyUrl = 'privacy.html' }) {
     }[code] ?? callUs('Coś poszło nie tak po naszej stronie.')));
   });
 
-  function showDone(p, emailResult) {
+  function showDone(p, res) {
     const heading = h('h3', { class: 'dr-done-title', tabindex: '-1', text: `Dziękujemy, ${p.name}.` });
-    const mailLine = !p.email ? null : (emailResult === 'failed'
-      ? `Nie udało się wysłać potwierdzenia na adres ${p.email}. Oddzwonimy mimo to.`
-      : `Potwierdzenie wysłaliśmy na adres ${p.email}.`);
+    // Powtórka tej samej prośby (replay): maila nie wysyłamy drugi raz, więc tekst nie obiecuje „wysłaliśmy”.
+    // Przy zwykłym zgłoszeniu mail idzie w tle, więc też nie twierdzimy, że już wyszedł.
+    const mailLine = !p.email ? null : (res?.replay
+      ? 'Ta prośba jest już u nas. Oddzwonimy na podany numer.'
+      : `Potwierdzenie przyjdzie na adres ${p.email}.`);
     root.replaceChildren(h('div', { class: 'dr-done', role: 'status' }, [
       heading,
       h('p', { class: 'dr-done-text', text: `Oddzwonimy na numer ${prettyPhone(p.phone)}.` }),

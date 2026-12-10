@@ -90,6 +90,14 @@ test('requestActions: przejścia z każdego statusu', () => {
   assert.deepEqual(keys({ status: 'cokolwiek' }), ['delete']);
 });
 
+test('requestActions: „Wyślij potwierdzenie ponownie” tylko dla umówionej z adresem e-mail', () => {
+  const appointment = { starts_at: at(5 * 3600000, NOW) };
+  assert.deepEqual(keys({ status: 'umowiona', email: 'a@poczta.pl', appointment }), ['done', 'reschedule', 'resend', 'not_scheduled', 'delete']);
+  assert.equal(find({ status: 'umowiona', email: 'a@poczta.pl', appointment }, 'resend').type, 'resend');
+  assert.equal(find({ status: 'umowiona', email: null, appointment }, 'resend'), undefined);
+  for (const status of ['nowa', 'oddzwoniono', 'odbyta', 'nieumowiona']) assert.equal(find({ status, email: 'a@poczta.pl' }, 'resend'), undefined, status);
+});
+
 test('requestActions: „Odbyta” odblokowana od godziny przed terminem', () => {
   const r = (offset) => ({ status: 'umowiona', appointment: { starts_at: at(offset, NOW) } });
   assert.equal(find(r(3600000 + 1000), 'done').disabled, true);

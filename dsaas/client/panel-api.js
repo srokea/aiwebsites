@@ -79,6 +79,8 @@ export function createPanelApi() {
     schedule: (id, { date, time, location, duration }) => rpc('staff_schedule_request', {
       p_id: id, p_date: date, p_time: time, p_location: location, p_duration: duration,
     }),
+    /** { ok, request, confirm_token } — nowy token potwierdzenia dla umówionej prośby z e-mailem. */
+    resendConfirmation: (id) => rpc('staff_resend_confirmation', { p_id: id }),
     deleteRequest: (id) => rpc('staff_delete_request', { p_id: id }),
 
     patients: (query) => rpc('staff_patients', { p_slug: S, p_query: query ?? '' }),

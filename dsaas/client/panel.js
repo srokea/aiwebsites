@@ -31,7 +31,7 @@ const hashParams = () => new URLSearchParams(location.hash.slice(1));
 
 /**
  * Akcje dostępne dla prośby w jej statusie (lustro reguł z `staff_set_request_status` i `staff_schedule_request`).
- * Zwraca [{ key, label, type: 'status' | 'schedule' | 'delete', to?, disabled?, reason? }].
+ * Zwraca [{ key, label, type: 'status' | 'schedule' | 'resend' | 'delete', to?, disabled?, reason? }].
  * „Odbyta” jest zablokowana do godziny przed terminem; cofnięcie odbytej, gdy poszła prośba o opinię.
  * `now`: Date albo liczba (ms).
  */
@@ -54,6 +54,7 @@ export function requestActions(request, now = Date.now()) {
     const early = !Number.isFinite(startsAt) || startsAt > nowMs + HOUR_MS;
     toStatus('done', 'Odbyta', 'odbyta', early ? { disabled: true, reason: 'Można oznaczyć od godziny przed terminem.' } : {});
     actions.push({ key: 'reschedule', label: 'Zmień termin', type: 'schedule' });
+    if (request?.email) actions.push({ key: 'resend', label: 'Wyślij potwierdzenie ponownie', type: 'resend' });
     toStatus('not_scheduled', 'Nie umówiono', 'nieumowiona');
   } else if (status === 'odbyta') {
     const locked = Boolean(request?.review_sent_at);
@@ -417,7 +418,7 @@ export function mountPanel(root, api) {
           text: act.label,
           disabled: act.disabled || busyId === r.id,
           title: act.reason ?? null,
-          onclick: () => act.type === 'schedule' ? openForm(r) : act.type === 'delete' ? removeRequest(r) : changeStatus(r, act),
+          onclick: () => act.type === 'schedule' ? openForm(r) : act.type === 'delete' ? removeRequest(r) : act.type === 'resend' ? resendConfirmation(r) : changeStatus(r, act),
         }))),
         draft?.id === r.id ? scheduleForm(r) : null,
         notes.has(r.id) ? h('p', { class: 'pn-status', role: 'status', text: notes.get(r.id) }) : null,
@@ -436,6 +437,29 @@ export function mountPanel(root, api) {
       } catch (err) {
         console.error('Panel: zmiana statusu', err);
         notes.set(r.id, 'Nie udało się zmienić statusu. Proszę spróbować ponownie.');
+      }
+      busyId = null;
+      await load();
+    }
+
+    // Nowy token po stronie bazy, potem ten sam mail z potwierdzeniem co po umówieniu.
+    async function resendConfirmation(r) {
+      busyId = r.id;
+      notes.delete(r.id);
+      renderList();
+      try {
+        const res = await api.resendConfirmation(r.id);
+        if (!res?.ok || !res.confirm_token) {
+          notes.set(r.id, 'Nie można teraz wysłać potwierdzenia. Lista została odświeżona.');
+        } else {
+          const sent = await api.sendConfirmation(res.confirm_token);
+          notes.set(r.id, sent?.ok && sent.email === 'sent' ? 'Potwierdzenie wysłane ponownie.'
+            : sent?.ok && sent.email === 'skipped' ? 'Potwierdzenie nie zostało wysłane (adres testowy).'
+              : 'Potwierdzenie nie wyszło, proszę zadzwonić do pacjenta albo spróbować jeszcze raz.');
+        }
+      } catch (err) {
+        console.error('Panel: ponowne potwierdzenie', err);
+        notes.set(r.id, 'Nie udało się wysłać potwierdzenia. Proszę spróbować ponownie.');
       }
       busyId = null;
       await load();

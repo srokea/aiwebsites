@@ -13,9 +13,13 @@ export function reply(status, body) {
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
     },
   });
 }
+
+// Wspólny limit czasu zapytań wychodzących: zawieszony Supabase/Turnstile nie trzyma funkcji w nieskończoność.
+export const FETCH_TIMEOUT_MS = 8000;
 
 // Znaki sterujące (poza \n i \t) i niewidzialne, np. z wklejonego tekstu wysłanego wprost do API.
 // \u0000 wywala zapis w Postgresie, a „osierocony” surrogate wywala JSON w PostgREST.
@@ -114,6 +118,7 @@ export async function verifyTurnstile(token, ip, idempotencyKey, env) {
   const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
     method: 'POST',
     body: form,
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) return false;
   const data = await res.json();
@@ -136,6 +141,7 @@ export async function callRpc(env, name, args) {
     method: 'POST',
     headers,
     body: JSON.stringify(args),
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) {
     // Bez treści odpowiedzi: komunikat PostgREST potrafi zawierać dane gościa (np. „Key (phone)=…”).
@@ -166,6 +172,6 @@ export async function safeEqual(a, b) {
 export function methodNotAllowed() {
   return new Response(JSON.stringify({ ok: false, error: 'method_not_allowed' }), {
     status: 405,
-    headers: { allow: 'POST', 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    headers: { allow: 'POST', 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
   });
 }
