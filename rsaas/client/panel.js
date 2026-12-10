@@ -891,6 +891,7 @@ export function mountPanel(root, api) {
           h('span', { class: `pn-guest-stat${g.no_shows ? ' is-warn' : ''}`, text: `nie przyszedł: ${g.no_shows}×` }),
         ]),
         h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Notatka' }), note]),
+        h('p', { class: 'pn-hint', text: 'Tylko preferencje, np. ulubiony stolik. Bez informacji o zdrowiu (alergie, dieta z powodów zdrowotnych): te wpisuj w komentarzu do jednej rezerwacji, znika razem z nią.' }),
         h('div', { class: 'pn-actions' }, [
           h('button', {
             type: 'button', class: 'pn-btn', text: 'Zapisz notatkę',

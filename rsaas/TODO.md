@@ -46,8 +46,15 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 - czy prawnie uzasadniony interes wystarcza jako podstawa historii wizyt i licznika niestawień, czy potrzebna zgoda,
 - czy 24 miesiące to obronny okres przechowywania (dziś: `settings.guest_retention_months = 24`, usuwa `pg_cron` o 03:17 UTC),
 - treść klauzuli „Historia wizyt” w `privacy.html` i obowiązek informacyjny przy rezerwacji telefonicznej i walk-inie (gość nie widzi wtedy strony),
-- notatki o gościu: czy wpisywanie alergii (dane o zdrowiu, art. 9) jest dopuszczalne — panel prosi o „tylko to, co gość sam powiedział”,
+- ~~notatki o gościu a alergie~~ **Decyzja 10.12:** w notatce o gościu żadnych danych o zdrowiu (panel ma podpowiedź, privacy w 4 językach poprawione). Alergia tylko w komentarzu do jednej rezerwacji, usuwanym po `retention_days` (30). Do potwierdzenia z prawnikiem, czy sam komentarz z alergią wymaga dodatkowej klauzuli,
 - umowa powierzenia: agencja ↔ restauracja (my przetwarzamy dane gości w ich imieniu).
+- rejestr czynności przetwarzania i lista podprzetwarzających (Supabase, Cloudflare, Resend, GitHub) do załącznika umowy powierzenia,
+- kto ma dostęp: konta obsługi imienne, usuwanie kont po odejściu pracownika (dziś przez nas w SQL), role owner/staff.
+
+**Zasady sprzedaży (feedback 10.12):**
+- W ofercie zawsze dwie osobne sekcje: „Działa dziś” i „Plan rozwoju (bez terminu i gwarancji)”. Nic z planu nie sprzedajemy jako dostępne.
+- Powiadomienia opisujemy z warunkami: iPhone tylko po dodaniu panelu do ekranu początkowego (iOS 16.4+) i zgodzie na każdym telefonie; dostarczenie zależy od telefonu i systemu, panel jest źródłem prawdy.
+- Prośba o opinię Google idzie do każdego gościa po wizycie, bez pytania o zadowolenie i bez odsiewania (zgodne z `templates/automations/opinie-google`).
 
 ## 1. Restauracja sama zmienia godziny, stoliki i zasady (kod gotowy 9.12, czeka na wdrożenie)
 
@@ -127,7 +134,7 @@ Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), ź
 **Etap 1: mailem, prawie bez kosztów**
 - [ ] Zgoda marketingowa: osobny, **niezaznaczony** checkbox w widgecie i przy QR, rejestr zgód (kiedy, skąd, treść zgody), wypis jednym kliknięciem z każdego maila. Rabat nie może zależeć od zgody.
 - [ ] QR na stole → krótki formularz (imię, telefon/e-mail, zgoda; urodziny opcjonalnie) → kod na przystawkę ważny 14 dni, realizacja w panelu („Kod użyty”).
-- [ ] Prośba o opinię Google ~2 h po zakończonej wizycie (z historii wizyt). Spójne z produktem Opinie Google (`templates/automations/`) — nie dublować.
+- [ ] Prośba o opinię Google ~2 h po zakończonej wizycie (z historii wizyt), do KAŻDEGO gościa, bez pytania o zadowolenie (zakaz odsiewania wg zasad Google). Spójne z produktem Opinie Google (`templates/automations/`) — nie dublować.
 - [ ] „Dawno Cię nie było”: X dni bez wizyty → mail z kodem (tylko gościom ze zgodą).
 - [ ] Urodziny: tydzień przed → zaproszenie (tylko ze zgodą i podaną datą).
 - [ ] Podsumowanie tygodnia w porannym mailu w poniedziałek: nowi goście, użyte kody, opinie.
