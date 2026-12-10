@@ -16,12 +16,13 @@ Kolejność = priorytet. Przy każdym: szacunek limitu okna 5-godzinnego. Po zro
 
 ## Czeka na użytkownika (Claude przygotowuje, nie wykonuje)
 
-- **RSaaS: migracje w SQL Editor** po kolei `0006_fixes.sql`, `0007_settings.sql`, `0008_push.sql`, `0009_floor_plan.sql` i testy z `rsaas/supabase/tests/`; potem Claude pushuje panel (Alticcio publikuje się z gita sam). Kroki: `rsaas/TODO.md`.
 - **DSaaS: wdrożenie Perfect Smile** — lista w `dsaas/TODO.md` pkt 1 i „Z review 9.12.2026”.
 - **Testerzy AI (pilotaż):** `claude setup-token` w terminalu (logowanie w przeglądarce, 2 min), potem Claude robi resztę. Opis: `docs/POMYSLY.md`.
 - **Szkatulski:** worker (D1, R2), domena, potem publikacja — `TODO.md`.
-- **Colibra:** gdzie stoi i jaka domena → wtedy robots/sitemap.
+- **Colibra:** robots/sitemap/canonical i usunięty `noindex` w repo (10.12); Pages na innym koncie Cloudflare niż wrangler — publikacja po wskazaniu konta.
 
 ## Zrobione
+
+- 10.12.2026: migracje RSaaS 0006–0009 przez API Supabase + VAPID w Cloudflare + push panelu (powiadomienia potwierdzone na telefonie), godziny Alticcio z bazy, poprawka „null” w pasku powiadomień, DSaaS 0002 + test na produkcji, Perfect Smile wdrożony (privacy bez Tailwind CDN, poprawki 9.12), Colibra SEO w repo.
 
 - 9.12.2026: skill `zdjecia`, RSaaS 0006 i 0007 (Ustawienia + role), DSaaS test lokalny + review + 10 poprawek, Pudelek og:image (wdrożone), Szkatulski JSON-LD, check-sites ze stronami Pages, TODO/LEKCJE uporządkowane.
