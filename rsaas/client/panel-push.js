@@ -50,7 +50,7 @@ export function mountPushBar(api) {
   function show(children) {
     if (disposed) return;
     node.hidden = false;
-    node.replaceChildren(...[].concat(children));
+    node.replaceChildren(...[].concat(children).filter(Boolean));
   }
 
   const status = (text) => h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite', text });
