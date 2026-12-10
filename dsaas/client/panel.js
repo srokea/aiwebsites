@@ -321,9 +321,22 @@ export function mountPanel(root, api) {
     const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
     const pills = h('div', { class: 'pn-pills', role: 'group', 'aria-label': 'Filtr próśb' });
     const list = h('ol', { class: 'pn-list', 'aria-label': 'Prośby o termin' });
+    // Pasek po umówieniu: prośba znika z „Nowe”, więc potwierdzenie musi być widoczne tutaj, nie przy wierszu.
+    const flash = h('div', { class: 'pn-flash', role: 'status', 'aria-live': 'polite', hidden: true });
+    function showFlash(text, toPill) {
+      flash.hidden = false;
+      flash.replaceChildren(
+        h('p', { class: 'pn-flash-text', text }),
+        toPill && toPill !== pill
+          ? h('button', { type: 'button', class: 'pn-link', text: 'Pokaż w „Umówione”', onclick: () => { pill = toPill; flash.hidden = true; renderPills(); renderList(); } })
+          : null,
+        h('button', { type: 'button', class: 'pn-link', 'aria-label': 'Zamknij', text: 'Zamknij', onclick: () => { flash.hidden = true; } }),
+      );
+      flash.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
     body.replaceChildren(
       h('h1', { class: 'pn-section-title', text: 'Prośby o termin' }),
-      pills, status, list,
+      pills, flash, status, list,
     );
 
     const onRefresh = () => load();
@@ -541,6 +554,7 @@ export function mountPanel(root, api) {
           save.disabled = false;
           return;
         }
+        const draft0 = draft;
         draft = null;
         let note;
         if (res.confirm_token) {
@@ -552,6 +566,8 @@ export function mountPanel(root, api) {
           note = 'Termin zapisany. Brak adresu e-mail, potwierdzenia nie wysłano.';
         }
         notes.set(r.id, note);
+        const when = `${draft0.date.split('-').reverse().join('.')}, ${draft0.time}`;
+        showFlash(`${note} ${r.name}: ${when}.`, 'umowione');
         await load();
       });
       return form;
