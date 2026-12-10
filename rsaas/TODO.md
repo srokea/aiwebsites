@@ -54,7 +54,7 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 **Zrobione:** zakładka „Ustawienia” w panelu (tylko rola `owner`), migracja `0007_settings.sql`, test `supabase/tests/settings_0007_test.sql`, walidacja `client/settings-validate.js` + `tests/settings.test.mjs`. Rola `staff.role` (`owner` / `staff`): ustawienia i usuwanie gości tylko owner, blokady dalej każdy z obsługi. Przełącznik rezerwacji online używa istniejącego `restaurants.active` (widget i komunikaty pl/en/de/uk już były).
 
 - [x] **10.12: zrobione (migracja + test OK, push panelu).** Wdrożenie: `0007_settings.sql` + `settings_0007_test.sql` w SQL Editor (po 0006), potem push panelu. Kolejność ważna: panel bez 0007 nie zna ról i ukryje „Ustawienia” i „Usuń gościa”.
-- [ ] **Zostało:** godziny na stronie (tabela i JSON-LD) wczytywane z bazy, bo dziś są w dwóch miejscach i zmiana godzin w panelu nie zmienia tekstu na stronie (patrz „Przy okazji” niżej).
+- [x] **Zrobione 10.12** (`rsaas/client/hours.js`, z `get_public_config`, bez migracji; godziny w HTML zostają jako zapas; wiersz „otwarte teraz” też z bazy): godziny na stronie (tabela i JSON-LD) wczytywane z bazy, bo dziś są w dwóch miejscach i zmiana godzin w panelu nie zmienia tekstu na stronie (patrz „Przy okazji” niżej).
 - [ ] Nie ma w panelu (świadomie, bo spoza zakresu): `slot_interval_min`, `timezone`, `retention_days`, `guest_retention_months`, `inquiries`, zmiana oznaczenia stolika, zarządzanie kontami obsługi i rolami (nadaje agencja w SQL, README).
 - [ ] Panel Alticcio ma CSS „Ustawienia” w `panel/index.html`; kolejne restauracje kopiują ten plik.
 - Znane, bardzo wąskie okno: rezerwacja zapisywana w tej samej milisekundzie, w której właściciel wyłącza stolik, może zdążyć przed wyłączeniem.

@@ -1131,8 +1131,8 @@
 
 /* ——— Godziny: podświetlenie dzisiejszego wiersza + stan „otwarte / zamknięte" ——— */
 (function () {
-  /* poniedziałek = 0; godzina zamknięcia 24 = północ */
-  var HOURS = [[12,23],[12,23],[12,23],[12,23],[12,24],[12,24],[12,22]];
+  /* poniedziałek = 0; minuty od północy, 1440 = północ */
+  var HOURS = [[720,1380],[720,1380],[720,1380],[720,1380],[720,1440],[720,1440],[720,1320]];
   var now = new Date();
   var idx = (now.getDay() + 6) % 7;
 
@@ -1148,14 +1148,21 @@
     }
   }
 
-  var el = document.getElementById('open-state');
-  if (!el) return;
-  var open = HOURS[idx][0], close = HOURS[idx][1];
-  var mins = now.getHours() * 60 + now.getMinutes();
-  var isOpen = mins >= open * 60 && mins < close * 60;
-  var fmt = function (h) { return (h === 24 ? '00' : String(h).padStart(2, '0')) + ':00'; };
-  el.textContent = (isOpen ? 'Відкрито зараз \u00b7 сьогодні до ' + fmt(close)
-                           : 'Закрито \u00b7 сьогодні ' + fmt(open) + ' – ' + fmt(close));
+  /* Tekst „otwarte teraz”; godziny z bazy nadpisują HOURS (zdarzenie rsaas:hours z js/rsaas/hours.js).
+     Minuty od północy, null = zamknięte, 1440 = północ. */
+  var fmt = function (m) { m = m % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  var renderState = function () {
+    var el = document.getElementById('open-state');
+    if (!el) return;
+    var h = HOURS[idx];
+    if (!h) { el.textContent = 'Сьогодні зачинено'; return; }
+    var mins = now.getHours() * 60 + now.getMinutes();
+    var isOpen = mins >= h[0] && mins < h[1];
+    el.textContent = (isOpen ? 'Відкрито зараз \u00b7 сьогодні до ' + fmt(h[1])
+                             : 'Закрито \u00b7 сьогодні ' + fmt(h[0]) + ' – ' + fmt(h[1]));
+  };
+  renderState();
+  document.addEventListener('rsaas:hours', function (e) { HOURS = e.detail; renderState(); });
 })();
 
 /* ——— Karta: zakładki kategorii ——— */
@@ -1187,6 +1194,9 @@
   });
 })();
 </script>
+
+<!-- Godziny z bazy (zamiast tych z HTML-a, gdy baza odpowie): js/rsaas/hours.js -->
+<script type="module" src="../js/rsaas/hours.js"></script>
 
 <script type="module">
 /* ——— Rezerwacje: ładowane dopiero, gdy sekcja zbliża się do ekranu ———
