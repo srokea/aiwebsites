@@ -12,7 +12,6 @@ Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły 
 ## Do przekazania Nikodemowi
 
 - [ ] Po `git pull` odtworzyć swój plik: `cp .claude/settings.local.example.json .claude/settings.local.json`.
-- [ ] Przy następnym wdrożeniu Colibry licznik opinii wejdzie sam (jest już w kodzie).
 - [ ] Alticcio: w Google 164 opinie, na stronie 105. Licznik gotowy, wystarczy oznaczyć liczbę atrybutem `data-opinie`.
 - [ ] Aktualizacja webappa na serwerze tylko przez `sudo bash redeploy.sh`.
 

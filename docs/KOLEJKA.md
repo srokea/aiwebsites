@@ -18,10 +18,9 @@ Kolejność = priorytet. Przy każdym: szacunek limitu okna 5-godzinnego. Po zro
 
 - **DSaaS: wdrożenie Perfect Smile** — lista w `dsaas/TODO.md` pkt 1 i „Z review 9.12.2026”.
 - **Szkatulski:** worker (D1, R2), domena, potem publikacja — `TODO.md`.
-- **Colibra:** robots/sitemap/canonical i usunięty `noindex` w repo (10.12); Pages na innym koncie Cloudflare niż wrangler — publikacja po wskazaniu konta.
 
 ## Zrobione
 
-- 10.12.2026: migracje RSaaS 0006–0009 przez API Supabase + VAPID w Cloudflare + push panelu (powiadomienia potwierdzone na telefonie), godziny Alticcio z bazy, poprawka „null” w pasku powiadomień, DSaaS 0002 + test na produkcji, Perfect Smile wdrożony (privacy bez Tailwind CDN, poprawki 9.12), Colibra SEO w repo.
+- 10.12.2026: Colibra wdrożona (bez noindex, robots/sitemap, www), maile demo Perfect Smile przez Resend, repo testery-ai; migracje RSaaS 0006–0009 przez API Supabase + VAPID w Cloudflare + push panelu (powiadomienia potwierdzone na telefonie), godziny Alticcio z bazy, poprawka „null” w pasku powiadomień, DSaaS 0002 + test na produkcji, Perfect Smile wdrożony (privacy bez Tailwind CDN, poprawki 9.12), Colibra SEO w repo.
 
 - 9.12.2026: skill `zdjecia`, RSaaS 0006 i 0007 (Ustawienia + role), DSaaS test lokalny + review + 10 poprawek, Pudelek og:image (wdrożone), Szkatulski JSON-LD, check-sites ze stronami Pages, TODO/LEKCJE uporządkowane.
