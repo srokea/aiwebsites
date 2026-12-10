@@ -166,7 +166,7 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
     i cichych błędów.
 - **Plan:** pilotaż na jednej stronie z formularzem (Perfect Smile). Jeśli raport znajdzie coś
   prawdziwego, krok w `/ship` dla stron z formularzem albo rezerwacją, Haiku domyślnie.
-- **Stan:** repo sprawdzone 9.12.2026, nic nie zainstalowane. Wymaga zgody na publiczne repo na GitHubie.
+- **Stan (10.12.2026):** repo `xNickyy4/testery-ai` (publiczne, z szablonu), lokalnie `~/Documents/testery-ai`. Sekrety: `CLAUDE_CODE_OAUTH_TOKEN` (subskrypcja), `ARTIFACT_PASSPHRASE`. Klucz prywatny do raportów tylko na laptopie: `~/.mobile-agent-testers/xNickyy4_testery-ai.pem`. Polskie persony web: `halina` (68 lat, iPhone SE), `kuba` (spieszy się, Pixel 7). Uruchomienie: `gh workflow run agent-testers.yml -f web_personas=halina,kuba,tom -f android_personas=none -f ios_personas=none -f web_url=<adres> -f model=haiku`, wyniki: `bash scripts/collect.sh <run id>`. Push do tego repo: konto `xNickyy4` przez `gh` (git lokalnie loguje się jako `srokea`). Pilotaż: Perfect Smile 10.12.
 
 ## RSaaS: ustawienie systemu i szkolenie obsługi w cenie pakietu (9.12.2026)
 

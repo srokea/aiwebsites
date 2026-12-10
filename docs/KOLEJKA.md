@@ -17,7 +17,6 @@ Kolejność = priorytet. Przy każdym: szacunek limitu okna 5-godzinnego. Po zro
 ## Czeka na użytkownika (Claude przygotowuje, nie wykonuje)
 
 - **DSaaS: wdrożenie Perfect Smile** — lista w `dsaas/TODO.md` pkt 1 i „Z review 9.12.2026”.
-- **Testerzy AI (pilotaż):** `claude setup-token` w terminalu (logowanie w przeglądarce, 2 min), potem Claude robi resztę. Opis: `docs/POMYSLY.md`.
 - **Szkatulski:** worker (D1, R2), domena, potem publikacja — `TODO.md`.
 - **Colibra:** robots/sitemap/canonical i usunięty `noindex` w repo (10.12); Pages na innym koncie Cloudflare niż wrangler — publikacja po wskazaniu konta.
 
