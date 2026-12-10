@@ -141,6 +141,12 @@ Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), ź
 
 **Do ustalenia:** cena pakietu, kto pisze treści kampanii (my czy restauracja), umowa powierzenia obejmująca marketing.
 
+## Wycena Alticcio (pierwszy klient)
+
+- [ ] **Cena partnerska na start:** zniżka w zamian za zgodę na case study (opis wdrożenia, zrzuty panelu, liczby z „Statystyk”) i referencję (cytat właściciela, logo na naszej stronie, ewentualnie telefon do polecenia). Zgoda na piśmie w umowie, razem z tym, co wolno pokazać.
+- [ ] Ustalić: wysokość zniżki, na jak długo (np. pierwszy rok), co po tym okresie (cena regularna).
+- Lista atutów do oferty: `FUNKCJE.md` + rozmowa 10.12.2026 (strona, rezerwacje, panel, bezpieczeństwo, obsługa, plany).
+
 ## Czeka na klienta
 
 - **Przy domknięciu KAŻDEJ restauracji (po podpięciu domeny), żeby działały statystyki źródeł:**
