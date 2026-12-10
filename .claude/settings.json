@@ -22,15 +22,9 @@
       "Bash(npx wrangler dev *)"
     ],
     "ask": [
-      "Bash(npx wrangler deploy *)",
-      "Bash(npx wrangler deploy)",
-      "Bash(npx wrangler pages deploy *)",
       "Bash(npx wrangler secret *)",
       "Bash(npx wrangler d1 *)",
       "Bash(npx wrangler r2 *)",
-      "Bash(wrangler deploy *)",
-      "Bash(wrangler deploy)",
-      "Bash(wrangler pages deploy *)",
       "Bash(wrangler secret *)",
       "Bash(node scripts/ovh.mjs *)",
       "Bash(./redeploy.sh *)",
