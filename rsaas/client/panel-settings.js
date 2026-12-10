@@ -33,7 +33,7 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
   const rulesBox = h('section', { class: 'pn-set', 'aria-labelledby': 'pn-set-rules' });
 
   body.replaceChildren(
-    h('h1', { class: 'pn-section-title', text: 'Ustawienia' }),
+    h('h1', { class: 'pn-section-title', text: 'Ustawienia restauracji' }),
     h('p', { class: 'pn-hint', text: 'Widzi i zmienia je tylko właściciel. Zmiany działają od razu u gości. Baza nie pozwoli zapisać zmiany, która unieważniłaby rezerwację na przyszłość — pokaże, które rezerwacje trzeba najpierw przenieść albo anulować.' }),
     loadStatus, onlineBox, hoursBox, tablesBox, rulesBox,
   );
