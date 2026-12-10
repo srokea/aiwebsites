@@ -91,6 +91,7 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 - **Zdjęcia na stronę:** `node scripts/zdjecia.mjs <plik-lub-folder> [--crop 4:3] [--srcset]` — WebP, zmniejszenie, kadr, bez GPS. Zasady w skillu `zdjecia`.
 - **Kod QR do druku:** `node scripts/qr.mjs <adres> <plik.svg>`.
 - **Domeny (OVH → Cloudflare):** `node scripts/ovh.mjs` — zmienia DNS na żywo, tylko po zgodzie.
+- **DNS w Cloudflare:** token `CLOUDFLARE_DNS_TOKEN` w `~/.zshrc` (Edit zone DNS, wszystkie strefy), przez API `api.cloudflare.com/client/v4/zones/…/dns_records`. Zmiana rekordu to zmiana na żywo — tylko po zgodzie.
 - **Przeglądarka na żywo:** MCP `chrome-devtools` (skonfigurowany w `.mcp.json`) — do interaktywnego oglądania stron, debugowania i audytów `/impeccable`.
 
 ## Projektowanie i budowa stron
