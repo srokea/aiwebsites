@@ -5,7 +5,7 @@ Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły 
 ## Do zrobienia przez Sylwestra (wymaga jego kont)
 
 - [ ] **Założyć konto w Uptime Kumie** (przekazane Sylwestrowi 10.12; pomysł na alarm przez Jarvisa na WhatsAppie: `docs/POMYSLY.md`) (`http://ADRES_SERWERA:3001`), dodać domeny klientów i powiadomienia.
-- [ ] **PILNE: odnowić token GitHuba przed 12.12.2026** (`github.com/settings/tokens`, zakresy `repo` i `workflow`).
+- [x] Token GitHuba odnowiony 10.12.2026, ważny do 9.12.2027.
 
 ## Do przekazania Nikodemowi
 

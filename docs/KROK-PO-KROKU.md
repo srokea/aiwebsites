@@ -162,7 +162,7 @@ Klucz już działa w workerze. Zostało zabezpieczenie, bo był wklejony w rozmo
    e-mail.
 
 **2. Token GitHuba**
-Zrobione 12.11.2026. Token wygasa 12.12.2026: po tej dacie `git push` przestanie działać i trzeba
+Odnowiony 10.12.2026. Token wygasa 9.12.2027: po tej dacie `git push` przestanie działać i trzeba
 wygenerować nowy na `github.com/settings/tokens` (zaznacz `repo` i `workflow`).
 
 **3. Hasło SSH do serwera**
