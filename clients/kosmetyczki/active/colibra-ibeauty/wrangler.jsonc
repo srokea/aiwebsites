@@ -4,7 +4,8 @@
   "name": "colibra-ibeauty",
   "compatibility_date": "2026-10-03",
   "routes": [
-    { "pattern": "colibraspatomaszow.pl", "custom_domain": true }
+    { "pattern": "colibraspatomaszow.pl", "custom_domain": true },
+    { "pattern": "www.colibraspatomaszow.pl", "custom_domain": true }
   ],
   "assets": {
     "directory": "."
