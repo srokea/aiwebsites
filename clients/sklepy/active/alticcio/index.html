@@ -292,7 +292,8 @@
   /* ——— Telefon (poniżej 768px): mniejszy navbar, hero w kolejności nazwa → rezerwacja → hasło, pasek opinii w jednej linii ——— */
   @media (max-width:767px){
     .site-header>div{gap:4px !important;padding:4px 14px !important}
-    .hdr-logo{height:10px !important}
+    .hdr-logo{height:22px !important;flex-shrink:0 !important}
+    .site-header a[href="#top"]{width:16px !important;overflow:hidden !important;justify-content:flex-start !important} /* samo „A” z wordmarku (A zajmuje ~0,72 wysokości) */
     .navlink{font-size:.6rem !important;letter-spacing:.08em !important;padding:0 6px !important;min-height:32px !important}
     .lang summary{gap:2px !important;padding:0 3px !important;min-height:32px !important}
     .lang summary img{width:15px !important;height:10px !important}
@@ -304,7 +305,8 @@
     .hdr-tel{min-height:30px !important;min-width:30px !important;padding:0 !important}
     .hdr-tel svg{width:12px !important;height:12px !important}
     .hero-id{order:1 !important;padding:34px 20px 56px !important}
-    .hero-id>div{width:72% !important}
+    .hero-id{text-align:center !important}
+    .hero-id>div{width:72% !important;margin-left:auto !important;margin-right:auto !important}
     .hero-id>div .font-ui{font-size:.72rem !important}
     .hero-id .eyebrow{white-space:nowrap !important;font-size:min(.8rem,2.55vw) !important;letter-spacing:.1em !important}
     .hero .book{order:2 !important;text-align:center !important}
