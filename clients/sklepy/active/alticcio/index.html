@@ -268,12 +268,13 @@
   /* ——— Header: krawędź dopiero po przewinięciu ——— */
   .rev-view{padding-bottom:20px}
   .rev-track{display:grid}
-  .rev-slide{grid-area:1/1;position:relative;background:#C41E1E;color:#F5EFE3;border-radius:30px;padding:2.2rem 2.6rem;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s .6s}
-  .rev-slide.on{opacity:1;visibility:visible;transition:opacity .6s ease .15s,visibility 0s}
+  .rev-slide{grid-area:1/1;position:relative;background:#C41E1E;color:#F5EFE3;border-radius:30px;padding:2.2rem 2.6rem;opacity:0;visibility:hidden;transform:translateY(28px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1),visibility 0s .6s}
+  .rev-slide.up{transform:translateY(-28px)}
+  .rev-slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease .15s,transform .7s cubic-bezier(.2,.7,.2,1) .15s,visibility 0s}
   .rev-slide::after{content:"";position:absolute;left:48px;bottom:-18px;border:10px solid transparent;border-top:12px solid #C41E1E;border-left:14px solid #C41E1E}
   .rev-btn{width:36px;height:36px;border:1px solid #14110F;border-radius:999px;font-size:.95rem;transition:background-color .2s,color .2s}
   .rev-btn:hover{background:#14110F;color:#F5EFE3}
-  @media (prefers-reduced-motion:reduce){.rev-slide,.rev-slide.on{transition:none}}
+  @media (prefers-reduced-motion:reduce){.rev-slide,.rev-slide.on{transition:none;transform:none}}
   .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
   .site-header.scrolled { border-bottom-color:#DDD1BD; }
   @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
@@ -1331,7 +1332,7 @@ if ('IntersectionObserver' in window) {
 </script>
 <script>
 (function(){var r=document.querySelector('.rev');if(!r)return;var t=r.querySelector('.rev-track'),n=t.children.length,i=0;
-r.querySelectorAll('.rev-btn').forEach(function(b){b.addEventListener('click',function(){var j=i;i=(i+(+b.dataset.dir)+n)%n;t.children[j].classList.remove('on');t.children[i].classList.add('on');});});})();
+r.querySelectorAll('.rev-btn').forEach(function(b){b.addEventListener('click',function(){var j=i;i=(i+(+b.dataset.dir)+n)%n;var d=+b.dataset.dir,o=t.children[j],e=t.children[i];e.style.transition='none';e.classList.toggle('up',d<0);e.offsetWidth;e.style.transition='';o.classList.toggle('up',d>0);o.classList.remove('on');e.classList.add('on');});});})();
 </script>
 </body>
 </html>
