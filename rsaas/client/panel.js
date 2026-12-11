@@ -246,6 +246,12 @@ export function mountPanel(root, api) {
     });
     gearBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
     const gear = h('div', { class: 'pn-gear-wrap' }, [gearBtn, menu]);
+    // Odśwież: ikona obok zębatki. Widok dnia i zapytania słuchają 'pn-refresh'; pozostałe widoki otwieramy od nowa.
+    const refreshBtn = h('button', {
+      type: 'button', class: 'pn-gear', 'aria-label': 'Odśwież', title: 'Odśwież',
+      onclick: () => { if (current === 'dzien' || current === 'zapytania') body.dispatchEvent(new CustomEvent('pn-refresh')); else open(current); },
+    });
+    refreshBtn.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
     const onDocClick = (e) => { if (!gear.contains(e.target)) closeMenu(); };
     const onKey = (e) => { if (e.key === 'Escape' && !menu.hidden) { closeMenu(); gearBtn.focus(); } };
     function openMenu(fromKeyboard) { menu.hidden = false; gearBtn.setAttribute('aria-expanded', 'true'); if (fromKeyboard) menu.firstElementChild.focus(); }
@@ -258,6 +264,7 @@ export function mountPanel(root, api) {
       h('header', { class: 'pn-bar' }, [
         tabBar,
         liveDot,
+        refreshBtn,
         gear,
       ]),
       body,
@@ -331,7 +338,8 @@ export function mountPanel(root, api) {
       api.onReservationsChange(
         () => current === 'dzien' && body.dispatchEvent(new CustomEvent('pn-refresh')),
         (live) => {
-          liveDot.textContent = live ? 'Na żywo' : 'Bez podglądu na żywo';
+          liveDot.textContent = live ? 'Live' : 'Offline';
+          liveDot.title = live ? 'Zmiany pojawiają się same' : 'Brak podglądu na żywo, użyj Odśwież';
           liveDot.classList.toggle('is-off', !live);
         },
       ),
@@ -361,7 +369,7 @@ export function mountPanel(root, api) {
     // kalendarz otwiera systemowy wybór dnia z ukrytego pola daty.
     const dateText = h('span');
     const todayBtn = h('button', { type: 'button', class: 'pn-date-today', text: 'dziś' });
-    const dateLabel = h('h1', { class: 'pn-date', 'aria-live': 'polite' }, [dateText, h('span', { 'aria-hidden': 'true', text: ' · ' }), todayBtn]);
+    const dateLabel = h('h1', { class: 'pn-date', 'aria-live': 'polite' }, [dateText]);
     const dateInput = h('input', { type: 'date', class: 'pn-date-picker', tabindex: '-1', 'aria-hidden': 'true' });
     const calBtn = h('button', { type: 'button', class: 'pn-cal', 'aria-label': 'Wybierz dzień z kalendarza' });
     calBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>';
@@ -386,13 +394,12 @@ export function mountPanel(root, api) {
     body.replaceChildren(
       h('div', { class: 'pn-nav' }, [
         h('button', { type: 'button', class: 'pn-round', 'aria-label': 'Poprzedni dzień', text: '‹', onclick: () => go(addDays(date, -1)) }),
-        h('div', { class: 'pn-date-wrap' }, [dateLabel, h('span', { class: 'pn-cal-wrap' }, [calBtn, dateInput])]),
+        h('div', { class: 'pn-date-wrap' }, [dateLabel, h('span', { class: 'pn-cal-wrap' }, [calBtn, dateInput]), todayBtn]),
         h('button', { type: 'button', class: 'pn-round', 'aria-label': 'Następny dzień', text: '›', onclick: () => go(addDays(date, 1)) }),
       ]),
       h('div', { class: 'pn-add' }, [
         h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Rezerwacja telefoniczna', onclick: () => toggleForm('phone') }),
         h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => toggleForm('walk_in') }),
-        h('button', { type: 'button', class: 'pn-btn', text: 'Odśwież', onclick: () => load() }),
       ]),
       formBox,
       closureBox,
