@@ -247,6 +247,21 @@
   .book-map { display:inline-block; margin-top:10px; padding:6px 0 5px; font-weight:700; background-image:linear-gradient(currentColor,currentColor); background-size:100% 1px; background-position:0 calc(100% - 4px); background-repeat:no-repeat; transition:opacity .25s ease; }
   .book-map:hover { opacity:.6; }
   @media (prefers-reduced-motion: reduce) { .book-cta, .book-tel, .book-map { transition:none; } }
+  /* ——— Przełącznik języka: tylko flaga bieżącego, po kliknięciu lista z nazwami ——— */
+  .lang { position:relative; }
+  .lang summary { list-style:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px; border-radius:999px; cursor:pointer; color:#5F5349; transition:background-color .15s; }
+  .lang summary::-webkit-details-marker { display:none; }
+  .lang summary:hover { background:#EDE4D3; }
+  .lang summary img, .lang-item img { display:block; width:24px; height:16px; object-fit:cover; border-radius:2px; box-shadow:0 0 0 1px rgba(20,17,15,.18); }
+  .lang-chev { transition:transform .2s ease; }
+  .lang[open] .lang-chev { transform:rotate(180deg); }
+  .lang-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:50; min-width:200px; padding:8px; background:#F5EFE3; border:1px solid #DDD1BD; border-radius:12px; box-shadow:0 12px 32px rgba(20,17,15,.14); }
+  .lang-head { padding:6px 10px 8px; font-family:'Archivo Narrow',system-ui,sans-serif; font-size:.74rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:#C41E1E; }
+  .lang-item { display:flex; align-items:center; gap:12px; min-height:44px; padding:0 10px; border-radius:8px; font-family:'Archivo Narrow',system-ui,sans-serif; font-size:.95rem; font-weight:600; letter-spacing:.04em; color:#14110F; }
+  .lang-item:hover { background:#EDE4D3; }
+  .lang-item[aria-current="page"] { color:#C41E1E; }
+  .lang-item[aria-current="page"]::after { content:"✓"; margin-left:auto; }
+  @media (prefers-reduced-motion: reduce) { .lang-chev { transition:none; } }
   /* ——— Header: krawędź dopiero po przewinięciu ——— */
   .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
   .site-header.scrolled { border-bottom-color:#DDD1BD; }
@@ -290,12 +305,16 @@
     </nav>
 
     <div class="flex shrink-0 items-center gap-1.5">
-      <nav aria-label="Język strony" class="flex items-center">
-        <a href="/" lang="pl" hreflang="pl" aria-current="page" class="langlink" aria-label="Polski" title="Polski"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#fff" d="M0 0h30v10H0z"/><path fill="#DC143C" d="M0 10h30v10H0z"/></svg></a>
-        <a href="/en/" lang="en" hreflang="en" class="langlink" aria-label="English" title="English"><svg viewBox="0 0 60 30" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30M60 0L0 30"/><path stroke="#C8102E" stroke-width="2" d="M0 0l60 30M60 0L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></a>
-        <a href="/de/" lang="de" hreflang="de" class="langlink" aria-label="Deutsch" title="Deutsch"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#000" d="M0 0h30v6.67H0z"/><path fill="#D00" d="M0 6.67h30v6.66H0z"/><path fill="#FFCE00" d="M0 13.33h30V20H0z"/></svg></a>
-        <a href="/uk/" lang="uk" hreflang="uk" class="langlink" aria-label="Українська" title="Українська"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#0057B7" d="M0 0h30v10H0z"/><path fill="#FFD700" d="M0 10h30v10H0z"/></svg></a>
-      </nav>
+      <details class="lang">
+        <summary aria-label="Język strony: Polski. Zmień język" title="Język"><img src="/img/flags/pl.webp" width="24" height="16" alt=""><svg class="lang-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+        <nav class="lang-menu" aria-label="Język strony">
+          <p class="lang-head">Język</p>
+          <a href="/" lang="pl" hreflang="pl" aria-current="page" class="lang-item"><img src="/img/flags/pl.webp" width="24" height="16" alt=""><span>Polski</span></a>
+          <a href="/en/" lang="en" hreflang="en" class="lang-item"><img src="/img/flags/en.webp" width="24" height="16" alt=""><span>English</span></a>
+          <a href="/de/" lang="de" hreflang="de" class="lang-item"><img src="/img/flags/de.webp" width="24" height="16" alt=""><span>Deutsch</span></a>
+          <a href="/uk/" lang="uk" hreflang="uk" class="lang-item"><img src="/img/flags/uk.webp" width="24" height="16" alt=""><span>Українська</span></a>
+        </nav>
+      </details>
       <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" aria-label="Instagram Alticcio"
          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:bg-ink hover:text-cream">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.25.07 1.62.07 4.81s0 3.56-.07 4.81c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38 3.7 3.7 0 0 1-1.38.9c-.42.16-1.06.36-2.23.41-1.25.06-1.62.07-4.85.07s-3.6 0-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.21 15.56 2.2 15.19 2.2 12s0-3.56.07-4.81c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.44 2.21 8.8 2.2 12 2.2m0 1.98c-3.14 0-3.51.01-4.75.07-1.15.05-1.77.24-2.18.4-.55.21-.94.47-1.35.88-.41.41-.67.8-.88 1.35-.16.41-.35 1.03-.4 2.18-.06 1.24-.07 1.61-.07 4.75s.01 3.51.07 4.75c.05 1.15.24 1.77.4 2.18.21.55.47.94.88 1.35.41.41.8.67 1.35.88.41.16 1.03.35 2.18.4 1.24.06 1.61.07 4.75.07s3.51-.01 4.75-.07c1.15-.05 1.77-.24 2.18-.4.55-.21.94-.47 1.35-.88.41-.41.67-.8.88-1.35.16-.41.35-1.03.4-2.18.06-1.24.07-1.61.07-4.75s-.01-3.51-.07-4.75c-.05-1.15-.24-1.77-.4-2.18a3.6 3.6 0 0 0-.88-1.35 3.6 3.6 0 0 0-1.35-.88c-.41-.16-1.03-.35-2.18-.4-1.24-.06-1.61-.07-4.75-.07m0 3.37a5.45 5.45 0 1 1 0 10.9 5.45 5.45 0 0 1 0-10.9m0 8.99a3.54 3.54 0 1 0 0-7.08 3.54 3.54 0 0 0 0 7.08m6.94-9.21a1.27 1.27 0 1 1-2.55 0 1.27 1.27 0 0 1 2.55 0"/></svg>
@@ -348,7 +367,7 @@
       </div>
     </div>
 
-    <div class="mt-14 md:mt-60">
+    <div class="mt-14 md:mt-52">
       <p class="font-tagline text-[clamp(1.6rem,5.2vw,2.9rem)] leading-[1.2]">
         A new kind of Italian.
       </p>
@@ -1246,6 +1265,9 @@ if ('IntersectionObserver' in window) {
   (function(){ var h=document.querySelector('.site-header'); if(!h) return;
     function u(){ h.classList.toggle('scrolled', window.scrollY>4); }
     u(); window.addEventListener('scroll', u, {passive:true}); })();
+  (function(){ var d=document.querySelector('details.lang'); if(!d) return;
+    document.addEventListener('click', function(e){ if(d.open && !d.contains(e.target)) d.open=false; });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape' && d.open){ d.open=false; d.querySelector('summary').focus(); } }); })();
 </script>
 </body>
 </html>

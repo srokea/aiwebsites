@@ -18,7 +18,7 @@ cp -R "$RSAAS/client" "$RSAAS/server" .rsaas/
 rm -rf dist
 mkdir dist
 cp index.html privacy.html favicon.svg _headers dist/
-cp -R logo fonts css js panel odwolaj en de uk dist/
+cp -R logo fonts css js img panel odwolaj en de uk dist/
 mkdir -p dist/js/rsaas
 cp "$RSAAS"/client/*.js dist/js/rsaas/
 # supabase-js lokalnie (bez jsDelivr): rsaas/client/vendor → dist/js/rsaas/vendor
