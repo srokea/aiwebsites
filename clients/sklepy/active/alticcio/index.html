@@ -85,9 +85,8 @@
              wąski grotesk wersalikami w nazwach pozycji. Logo jest wektorem, nie fontem. */
           serif: ['"PT Serif"', 'Georgia', 'serif'],
           ui:    ['"Archivo Narrow"', 'system-ui', 'sans-serif'],
-          /* Hasła (taglines). Znaki spoza wersji próbnej Nuances (polskie diakrytyki, apostrof)
-             spadają na PT Serif — patrz komentarz przy @font-face. */
-          tagline: ['"Nuances Condensed"', '"PT Serif"', 'Georgia', 'serif'],
+          /* Hasła (taglines): Celatic Editorial. Brak ą ę ń ś ź ż — te znaki spadają na PT Serif. */
+          tagline: ['"Celatic Editorial"', '"PT Serif"', 'Georgia', 'serif'],
         },
         maxWidth: { content: '46rem', wide: '72rem' },
       }
@@ -127,6 +126,10 @@
      zakupu pełnej licencji WWW z kompletem znaków. */
   @font-face { font-family:'Nuances Condensed'; font-style:normal; font-weight:400; font-display:swap;
     src:url('fonts/nuancescondensed-regular-400.woff2') format('woff2'); }
+  /* Celatic Editorial (Rahagita Studio, 2024) — wybór użytkownika 11.12.2026. Licencję komercyjną
+     sprawdzić przed publikacją. Zestaw znaków bez ą ę ń ś ź ż (mają ł i ó) → spadają na PT Serif. */
+  @font-face { font-family:'Celatic Editorial'; font-style:normal; font-weight:400; font-display:swap;
+    src:url('fonts/celaticeditorial-regular-400.woff2') format('woff2'); }
 
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
