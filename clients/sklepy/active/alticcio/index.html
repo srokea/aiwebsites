@@ -284,7 +284,11 @@
   .menu-all:hover svg{background:#C41E1E;color:#F5EFE3}
   .menu-all[aria-expanded="true"] svg{transform:rotate(180deg)}
   #karta.all [role="tabpanel"]{margin-top:4.5rem}
-  .ico{display:block;transition:opacity .2s} a:hover>.ico{opacity:.55}
+  /* ikony z Pobranych jako maska (data URI, żeby działało też z file://) — kolor z currentColor, hover na czerwono */
+  .ico{display:block;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;transition:background-color .2s}
+  a:hover>.ico{background:#C41E1E}
+  .ico-ig{--i:url(data:image/webp;base64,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);width:18px;height:18px}
+  .ico-fb{--i:url(data:image/webp;base64,UklGRioBAABXRUJQVlA4TB4BAAAvMMAXEHDctpEkMf+8Z+3yby8gAs5t26ae/ZmxXdlOfoBtVrba9HaqtLZtm6U623ZyzwTAKQ0+8g3bd+8bQ/79+vTs2pEdq4bVK5Z1QMRPk1NUreGJtY3aLZbGUb8k2h0ak+sPjUnD0Bh3X2iMpgO0pgatsfE5pxat0fM4JxXNGZ6j4rLk260TR88JV6zhQ6tIFjQokj8n4lDRLjc4VVBwxQRu1RfkwbHBzAfjK9OZfcIrc5kZmNO/p+d9ZTbTXaARWs4M00jJwG3oJ/PlNpUGaF34HMZ1zhujOScU5mzizOmFOdV7cvYEzfnnOOeZ/pwD0jmrOHM6YU45AHgJ/WV+vbwuGQAYhFYzowxeJ4XcbKYbrs1lev6VmfWfYroL);width:10px;height:19px}
   .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
   .site-header.scrolled { border-bottom-color:#DDD1BD; }
   @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
@@ -339,11 +343,11 @@
       </details>
       <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" aria-label="Instagram Alticcio"
          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:text-red">
-        <img src="img/ikony/instagram.webp" alt="" width="18" height="18" class="ico">
+        <span class="ico ico-ig" aria-hidden="true"></span>
       </a>
       <a href="https://www.facebook.com/profile.php?id=61575473254882" target="_blank" rel="noopener" aria-label="Facebook Alticcio"
          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:text-red">
-        <img src="img/ikony/facebook.webp" alt="" width="10" height="19" class="ico">
+        <span class="ico ico-fb" aria-hidden="true"></span>
       </a>
       <a href="tel:+48531122360" aria-label="Zadzwoń: 531 122 360"
          class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-red px-3 font-ui text-[.86rem] font-bold tracking-[.06em] text-cream transition-colors hover:bg-reddeep sm:px-5">
@@ -1046,6 +1050,10 @@
      Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
      pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
      Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
+<!-- Przejście opinie → o nas: spokojny pas w kolorze surface, łagodniejszy niż czerwony -->
+<div class="border-b border-border bg-surface px-5 py-10 text-center sm:py-12">
+  <p class="font-tagline text-[clamp(1.5rem,3.4vw,2.3rem)] leading-[1.25] text-red">To nie jest trattoria z ceratą w kratkę.</p>
+</div>
 <section id="o-nas" class="grid border-b border-border lg:grid-cols-2">
   <!-- Zdjęcie: Instagram Alticcio (zrodla/zdjecia/wnetrze-1.jpg), szef kuchni przy stoliku, sala w Hali Targowej -->
   <div class="relative h-[70vh] min-h-[420px] lg:h-auto lg:min-h-[92vh]">
@@ -1068,9 +1076,6 @@
           Obok niego pizza, karta aperitivo i wina z Włoch, Hiszpanii, Australii,
           Nowej Zelandii, Chile, Mołdawii i Szampanii: od kieliszka za 19 zł
           po butelkę, którą otwiera się przy specjalnej okazji.
-        </p>
-        <p class="font-tagline text-[1.35rem] leading-[1.5] text-red">
-          To nie jest trattoria z ceratą w kratkę.
         </p>
       </div>
   </div>
