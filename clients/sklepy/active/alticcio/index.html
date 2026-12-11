@@ -291,21 +291,17 @@
   .ico-fb{--i:url(data:image/webp;base64,UklGRioBAABXRUJQVlA4TB4BAAAvMMAXEHDctpEkMf+8Z+3yby8gAs5t26ae/ZmxXdlOfoBtVrba9HaqtLZtm6U623ZyzwTAKQ0+8g3bd+8bQ/79+vTs2pEdq4bVK5Z1QMRPk1NUreGJtY3aLZbGUb8k2h0ak+sPjUnD0Bh3X2iMpgO0pgatsfE5pxat0fM4JxXNGZ6j4rLk260TR88JV6zhQ6tIFjQokj8n4lDRLjc4VVBwxQRu1RfkwbHBzAfjK9OZfcIrc5kZmNO/p+d9ZTbTXaARWs4M00jJwG3oJ/PlNpUGaF34HMZ1zhujOScU5mzizOmFOdV7cvYEzfnnOOeZ/pwD0jmrOHM6YU45AHgJ/WV+vbwuGQAYhFYzowxeJ4XcbKYbrs1lev6VmfWfYroL);width:10px;height:19px}
   /* ——— Telefon (poniżej 768px): mniejszy navbar, hero w kolejności nazwa → rezerwacja → hasło, pasek opinii w jednej linii ——— */
   @media (max-width:767px){
-    .site-header>div{gap:4px !important;padding:4px 14px !important}
-    .hdr-logo{height:16px !important;flex-shrink:0 !important;clip-path:inset(0 calc(100% - 11.6px) 0 0)}
-    .site-header a[href="#top"]{width:16px !important;overflow:hidden !important;justify-content:flex-start !important} /* samo „A” z wordmarku (A zajmuje ~0,72 wysokości) */
-    .site-header nav[aria-label="Sekcje strony"]{padding-left:22px !important}
-    .navlink[data-nav="faq"]{display:none !important}
-    .navlink{font-size:.6rem !important;letter-spacing:.08em !important;padding:0 6px !important;min-height:32px !important}
-    .lang summary{gap:2px !important;padding:0 3px !important;min-height:32px !important}
-    .lang summary img{width:15px !important;height:10px !important}
-    .lang summary .lang-chev{width:9px !important;height:9px !important}
-    .site-header .ico-ig{width:13px !important;height:13px !important}
-    .site-header .ico-fb{width:7px !important;height:13px !important}
+    /* Navbar na telefonie: logo, flaga, telefon i „trzy kreski”; sekcje w rozwijanym menu pod paskiem. */
+    .site-header>div{gap:8px !important;padding:10px 20px !important}
+    .hdr-logo{height:18px !important}
+    .site-header nav[aria-label="Sekcje strony"]{display:none !important}
+    .site-header.menu-open nav[aria-label="Sekcje strony"]{display:flex !important;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0 !important;padding:8px 20px 20px !important;background:#F5EFE3;border-bottom:1px solid #DDD1BD;box-shadow:0 14px 28px rgba(20,17,15,.12)}
+    .site-header.menu-open .navlink{justify-content:flex-start;min-height:52px !important;padding:0 4px !important;border-radius:0;border-bottom:1px solid #DDD1BD;font-size:1.05rem !important;letter-spacing:.1em !important;color:#14110F}
+    .site-header.menu-open .navlink:last-child{border-bottom:0}
+    .site-header.menu-open .navlink.active{background:none;color:#C41E1E}
+    .site-header>div>div.shrink-0{margin-left:auto}
     .site-header a:has(>.ico){display:none !important}
-    .site-header a[href="#top"]{min-height:32px !important}
-    .hdr-tel{min-height:30px !important;min-width:30px !important;padding:0 !important}
-    .hdr-tel svg{width:12px !important;height:12px !important}
+    .hdr-burger{display:inline-flex !important}
     .hero-id{order:1 !important;padding:34px 20px 56px !important}
     .hero-id{text-align:center !important}
     .hero-id>div{width:80% !important;margin-left:auto !important;margin-right:auto !important}
@@ -331,6 +327,11 @@
     .rev-strip .text-\[\.86rem\]{font-size:.6rem !important;letter-spacing:.06em !important;margin-top:3px !important;white-space:nowrap !important}
     .rev-strip .text-\[1\.1rem\]{font-size:.72rem !important;white-space:nowrap !important}
   }
+  .hdr-burger svg path{transition:transform .25s ease,opacity .2s ease;transform-origin:12px 12px}
+  .menu-open .hdr-burger .b1{transform:translateY(5px) rotate(45deg)}
+  .menu-open .hdr-burger .b2{opacity:0}
+  .menu-open .hdr-burger .b3{transform:translateY(-5px) rotate(-45deg)}
+  @media (prefers-reduced-motion:reduce){.hdr-burger svg path{transition:none}}
   .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
   .site-header.scrolled { border-bottom-color:#DDD1BD; }
   @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
@@ -363,7 +364,7 @@
       <svg class="hdr-logo h-[15px] w-auto sm:h-[17px]" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
     </a>
 
-    <nav aria-label="Sekcje strony"
+    <nav id="sekcje-menu" aria-label="Sekcje strony"
          class="scrollbar-none flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto sm:justify-center sm:gap-1.5">
       <a href="#karta"      data-nav="karta"      class="navlink">Karta</a>
       <a href="#rezerwacja" data-nav="rezerwacja" class="navlink">Rezerwacja</a>
@@ -396,6 +397,9 @@
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
         <span class="hidden sm:inline">531 122 360</span>
       </a>
+      <button type="button" class="hdr-burger hidden h-11 w-11 items-center justify-center rounded-full text-ink" aria-label="Menu" aria-expanded="false" aria-controls="sekcje-menu">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="b1" d="M4 7h16"/><path class="b2" d="M4 12h16"/><path class="b3" d="M4 17h16"/></svg>
+      </button>
     </div>
   </div>
 </header>
@@ -1467,6 +1471,18 @@ if ('IntersectionObserver' in window) {
 <script>
 (function(){var r=document.querySelector('.rev');if(!r)return;var t=r.querySelector('.rev-track'),n=t.children.length,i=0;
 r.querySelectorAll('.rev-btn').forEach(function(b){b.addEventListener('click',function(){var j=i;i=(i+(+b.dataset.dir)+n)%n;var d=+b.dataset.dir,o=t.children[j],e=t.children[i];e.style.transition='none';e.classList.toggle('up',d<0);e.offsetWidth;e.style.transition='';o.classList.toggle('up',d>0);o.classList.remove('on');e.classList.add('on');});});})();
+</script>
+<script>
+/* Menu „trzy kreski” na telefonie: otwiera/zamyka listę sekcji, zamyka się po kliknięciu sekcji, Esc albo poza menu. */
+(function(){
+  var hd=document.querySelector('.site-header'), b=hd&&hd.querySelector('.hdr-burger'); if(!b) return;
+  function set(o){ hd.classList.toggle('menu-open',o); b.setAttribute('aria-expanded',String(o)); b.setAttribute('aria-label',o?'Zamknij menu':'Menu'); }
+  b.addEventListener('click',function(e){ e.stopPropagation(); set(!hd.classList.contains('menu-open')); });
+  hd.querySelectorAll('#sekcje-menu a').forEach(function(a){ a.addEventListener('click',function(){ set(false); }); });
+  document.addEventListener('click',function(e){ if(!hd.contains(e.target)) set(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && hd.classList.contains('menu-open')){ set(false); b.focus(); } });
+  matchMedia('(min-width:768px)').addEventListener('change',function(m){ if(m.matches) set(false); });
+})();
 </script>
 </body>
 </html>
