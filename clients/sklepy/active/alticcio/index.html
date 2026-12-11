@@ -231,6 +231,26 @@
   .photo-slot img { width:100%; height:100%; object-fit:cover; display:block; }
 
   .map { filter:grayscale(.7) contrast(1.05); }
+  /* ——— Hero: panel rezerwacji w czerwonym prostokącie (układ 1:1 jak hero__book w Empire) ——— */
+  .book { display:flex; flex-direction:column; gap:clamp(28px,4vw,56px); padding:clamp(22px,2.6vw,40px); background:#C41E1E; color:#F5EFE3; }
+  .book-mono { font-family:'Archivo Narrow',system-ui,sans-serif; font-size:.86rem; line-height:1.45; letter-spacing:.14em; text-transform:uppercase; }
+  .book-eyebrow { font-weight:700; }
+  .book .dash { display:inline-block; width:1.6em; height:1px; margin:0 .5em; vertical-align:middle; background:currentColor; opacity:.5; }
+  .book-cta { display:block; border:2px solid #F5EFE3; padding:clamp(18px,2.2vw,30px); transition:background-color .3s ease, color .3s ease; }
+  .book-cta:hover, .book-cta:focus-visible, .book-tel:hover, .book-tel:focus-visible { background:#F5EFE3; color:#C41E1E; }
+  .book-cta-w { display:block; font-family:'Archivo Narrow',system-ui,sans-serif; font-weight:700; font-size:clamp(34px,3.6vw,58px); line-height:.98; letter-spacing:-.01em; text-transform:lowercase; }
+  .book-sub { padding-top:12px; opacity:.8; }
+  .book-alt { margin-top:auto; border-top:1px solid rgba(245,239,227,.35); padding-top:clamp(16px,2vw,24px); }
+  .book-label { opacity:.8; padding-bottom:10px; }
+  .book-tel { display:block; border:2px solid #F5EFE3; padding:12px 20px; font-family:'Archivo Narrow',system-ui,sans-serif; font-weight:700; font-size:clamp(28px,2.6vw,44px); line-height:1; letter-spacing:-.01em; text-transform:lowercase; transition:background-color .3s ease, color .3s ease; }
+  .book-addr { padding-top:14px; opacity:.8; }
+  .book-map { display:inline-block; margin-top:10px; padding:6px 0 5px; font-weight:700; background-image:linear-gradient(currentColor,currentColor); background-size:100% 1px; background-position:0 calc(100% - 4px); background-repeat:no-repeat; transition:opacity .25s ease; }
+  .book-map:hover { opacity:.6; }
+  @media (prefers-reduced-motion: reduce) { .book-cta, .book-tel, .book-map { transition:none; } }
+  /* ——— Header: krawędź dopiero po przewinięciu ——— */
+  .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
+  .site-header.scrolled { border-bottom-color:#DDD1BD; }
+  @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
 </style>
 <link rel="stylesheet" href="css/booking.css">
 </head>
@@ -250,7 +270,7 @@
 <a href="#karta" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-red focus:px-5 focus:py-3 focus:text-cream">Przejdź do karty</a>
 
 <!-- ============================== HEADER ============================== -->
-<header class="sticky top-0 z-40 border-b border-border bg-cream/95 backdrop-blur">
+<header class="site-header sticky top-0 z-40 bg-cream/95 backdrop-blur">
   <!-- Pełna szerokość, bez max-w: logo ma siedzieć przy samej lewej krawędzi (flush-left).
        Odstępy px-5/sm:px-8 takie same jak w hero — logo w headerze stoi w jednej pionowej
        linii z wordmarkiem i treścią sekcji poniżej. -->
@@ -338,16 +358,6 @@
         i karta win, która nie kończy się na prosecco.
       </p>
 
-      <div class="mt-9 flex flex-wrap items-center gap-3">
-        <a href="#rezerwacja"
-           class="inline-flex min-h-[48px] items-center rounded-full bg-red px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-cream transition-colors hover:bg-reddeep">
-          Zarezerwuj stolik
-        </a>
-        <a href="#karta"
-           class="inline-flex min-h-[48px] items-center rounded-full border border-ink px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-ink transition-colors hover:bg-ink hover:text-cream">
-          Zobacz kartę
-        </a>
-      </div>
 
       <p class="mt-9 font-ui text-[.86rem] tracking-[.06em] text-muted">
         <span id="open-state" class="font-bold text-ink">Dziś otwarte 12:00 – 23:00</span>
@@ -358,7 +368,19 @@
 
   <!-- Czysta płaszczyzna koloru marki. Zaczyna się niżej niż lewa kolumna (odsłonięty pas kremu
        pod navbarem), na mobile jest pełnej szerokości paskiem pod treścią. -->
-  <div class="min-h-[200px] bg-red md:min-h-0 md:mt-28" aria-hidden="true"></div>
+  <div class="book on-red md:mt-28">
+    <p class="book-mono book-eyebrow">Rezerwacja <span class="dash"></span> online</p>
+    <div>
+      <a class="book-cta" href="#rezerwacja"><span class="book-cta-w">Zarezerwuj<br>stolik</span></a>
+      <p class="book-mono book-sub">Wybierz dzień, godzinę i liczbę osób</p>
+    </div>
+    <div class="book-alt">
+      <p class="book-mono book-label">Najpierw karta?</p>
+      <a class="book-tel" href="#karta">Zobacz kartę</a>
+      <p class="book-mono book-addr">Hala Targowa, poziom +1 &middot; Plac Dominikański 1, Gdańsk</p>
+      <a class="book-mono book-map" href="https://www.google.com/maps/search/?api=1&amp;query=Alticcio%20Hala%20Targowa%20Gda%C5%84sk" target="_blank" rel="noopener">Otwórz w Mapach Google</a>
+    </div>
+  </div>
 
 </section>
 
@@ -1219,5 +1241,11 @@ if ('IntersectionObserver' in window) {
 </script>
 
 <script src="https://opinie-licznik.project6osss.workers.dev/o.js" data-klient="alticcio" defer></script>
+<script>
+  /* Krawędź headera: niewidoczna na samej górze, pojawia się po przewinięciu. */
+  (function(){ var h=document.querySelector('.site-header'); if(!h) return;
+    function u(){ h.classList.toggle('scrolled', window.scrollY>4); }
+    u(); window.addEventListener('scroll', u, {passive:true}); })();
+</script>
 </body>
 </html>
