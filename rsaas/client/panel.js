@@ -369,10 +369,11 @@ export function mountPanel(root, api) {
     // kalendarz otwiera systemowy wybór dnia z ukrytego pola daty.
     const dateText = h('span');
     const todayBtn = h('button', { type: 'button', class: 'pn-date-today', text: 'dziś' });
-    const dateLabel = h('h1', { class: 'pn-date', 'aria-live': 'polite' }, [dateText]);
     const dateInput = h('input', { type: 'date', class: 'pn-date-picker', tabindex: '-1', 'aria-hidden': 'true' });
-    const calBtn = h('button', { type: 'button', class: 'pn-cal', 'aria-label': 'Wybierz dzień z kalendarza' });
-    calBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>';
+    // Cały napis z datą + ikona to jeden przycisk otwierający kalendarz.
+    const calBtn = h('button', { type: 'button', class: 'pn-cal', title: 'Wybierz dzień z kalendarza' }, [dateText]);
+    const dateLabel = h('h1', { class: 'pn-date', 'aria-live': 'polite' }, [h('span', { class: 'pn-cal-wrap' }, [calBtn, dateInput])]);
+    calBtn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>');
     calBtn.addEventListener('click', () => {
       try { dateInput.showPicker(); } catch { dateInput.focus(); dateInput.click(); }
     });
@@ -394,7 +395,7 @@ export function mountPanel(root, api) {
     body.replaceChildren(
       h('div', { class: 'pn-nav' }, [
         h('button', { type: 'button', class: 'pn-round', 'aria-label': 'Poprzedni dzień', text: '‹', onclick: () => go(addDays(date, -1)) }),
-        h('div', { class: 'pn-date-wrap' }, [dateLabel, h('span', { class: 'pn-cal-wrap' }, [calBtn, dateInput]), todayBtn]),
+        h('div', { class: 'pn-date-wrap' }, [dateLabel, todayBtn]),
         h('button', { type: 'button', class: 'pn-round', 'aria-label': 'Następny dzień', text: '›', onclick: () => go(addDays(date, 1)) }),
       ]),
       h('div', { class: 'pn-add' }, [

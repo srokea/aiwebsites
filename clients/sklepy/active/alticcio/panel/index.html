@@ -116,12 +116,15 @@
   }
   .pn-date-today:hover { border-color: var(--ink); background: var(--ink); color: var(--cream); }
   .pn-date-today.is-today { border-color: var(--ink); }
-  .pn-cal-wrap { position: relative; flex-shrink: 0; }
+  .pn-cal-wrap { position: relative; min-width: 0; }
   .pn-cal {
-    display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
-    border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 12px; min-height: 48px; max-width: 100%; padding: 2px 14px 2px 18px;
+    border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; text-align: left;
+    transition: border-color .15s, background-color .15s;
   }
-  .pn-cal:hover { border-color: var(--ink); background: var(--ink); color: var(--cream); }
+  .pn-cal:hover, .pn-cal:focus-visible { border-color: var(--ink); background: #fff; }
+  .pn-cal svg { flex-shrink: 0; }
+  .pn-cal > span::first-letter { text-transform: uppercase; }
   .pn-date-picker { position: absolute; left: 0; bottom: 0; width: 44px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 
   .pn-summary {
@@ -198,7 +201,7 @@
   .pn-push-ios summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 
   .pn-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-  .pn-bar { flex-wrap: wrap; }
+  .pn-bar { flex-wrap: wrap; gap: 4px 6px; }
   .pn-tab {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px;
     font-family: var(--ui); font-size: .9rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
@@ -216,7 +219,7 @@
   }
 
   /* ——— Zębatka: Ustawienia i Wyloguj ——— */
-  .pn-gear-wrap { position: relative; margin-left: auto; }
+  .pn-gear-wrap { position: relative; }
   .pn-gear {
     display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px;
     background: transparent; color: var(--ink); cursor: pointer;
