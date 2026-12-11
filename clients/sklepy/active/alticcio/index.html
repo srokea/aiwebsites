@@ -297,9 +297,9 @@
 
     <nav aria-label="Sekcje strony"
          class="scrollbar-none flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto sm:justify-center sm:gap-1.5">
-      <a href="#o-nas"      data-nav="o-nas"      class="navlink">O nas</a>
       <a href="#karta"      data-nav="karta"      class="navlink">Karta</a>
       <a href="#rezerwacja" data-nav="rezerwacja" class="navlink">Rezerwacja</a>
+      <a href="#o-nas"      data-nav="o-nas"      class="navlink">O nas</a>
       <a href="#faq"        data-nav="faq"        class="navlink">FAQ</a>
       <a href="#kontakt"    data-nav="kontakt"    class="navlink">Kontakt</a>
     </nav>
@@ -350,7 +350,7 @@
 
       <!-- Blok identyfikacji węższy niż kolumna (na desktopie 70% szerokości), przycięty od prawej.
            Na telefonie zostaje pełna szerokość, żeby wordmark nie zrobił się mikroskopijny. -->
-      <div class="md:ml-[6%] md:mt-10 md:w-[70%]">
+      <div class="md:ml-[6%] md:mt-10 md:w-[78%]">
         <h1 class="mt-6">
           <span class="sr-only">Alticcio</span>
           <svg class="block w-full text-red" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
@@ -409,48 +409,6 @@
     The night starts here.
   </p>
 </section>
-
-<!-- ============================== O NAS ============================== -->
-<!-- PLACEHOLDER: klient dośle własny tekst „o nas".
-     Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
-     pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
-     Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
-<section id="o-nas" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
-  <div class="mx-auto max-w-wide">
-    <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-20">
-
-      <div>
-        <p class="eyebrow text-red">O nas</p>
-        <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
-          Włoska kuchnia<br>w środku Hali&nbsp;Targowej
-        </h2>
-      </div>
-
-      <div class="space-y-5 text-[1.08rem] leading-[1.85]">
-        <p>
-          Alticcio działa w Hali Targowej w Gdańsku — pod tym samym dachem, pod którym
-          od lat kupuje się tu jedzenie. Makaron powstaje u nas na miejscu, każdego dnia.
-        </p>
-        <p>
-          Obok niego pizza, karta aperitivo i wina z Włoch, Hiszpanii, Australii,
-          Nowej Zelandii, Chile, Mołdawii i Szampanii: od kieliszka za 19 zł
-          po butelkę, którą otwiera się przy specjalnej okazji.
-        </p>
-        <p class="font-tagline text-[1.35rem] leading-[1.5] text-red">
-          To nie jest trattoria z ceratą w kratkę.
-        </p>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<!-- ——— Przerywnik fotograficzny 1 (pełna szerokość) ——— -->
-<!-- ZDJĘCIE OD KLIENTA: wklej <img src="photos/NAZWA.jpg" alt="…" loading="lazy" width="…" height="…">
-     do środka .photo-slot — ramka placeholdera zniknie sama. -->
-<figure class="photo-slot h-[240px] w-full sm:h-[420px]">
-  <figcaption class="eyebrow">Miejsce na zdjęcie &middot; makaron / pizza &middot; pełna szerokość</figcaption>
-</figure>
 
 <!-- ============================== KARTA ============================== -->
 <section id="karta" class="border-y border-border px-5 py-20 sm:px-8 sm:py-28">
@@ -855,6 +813,120 @@
   </div>
 </div>
 
+
+<!-- ============================== REZERWACJA ============================== -->
+<!-- System rezerwacji RSaaS (wspólny dla restauracji): js/rsaas/booking.js (UI) + js/rsaas/booking-api.js
+     (Supabase, Turnstile) + functions/api/[[path]].js (zapis, zapytania o grupy, maile). Kod i wdrożenie: rsaas/README.md w repo.
+     Ciemne tło zamiast czerwonego pasma, bo karta ze wzoru (UI.png) jest ciemna. -->
+<section id="rezerwacja" class="bg-ink px-5 py-20 text-cream sm:px-8 sm:py-28">
+  <div class="mx-auto max-w-wide">
+    <p class="eyebrow text-[#EF6A5F]">Rezerwacja</p>
+    <h2 class="mt-5 max-w-content font-serif text-[clamp(2rem,5.4vw,3.4rem)] font-bold leading-[1.15]">
+      Zarezerwuj stolik
+    </h2>
+    <p class="mt-4 max-w-content text-[1.08rem] leading-[1.8] text-[#A89B89]">
+      Wybierz dzień, liczbę gości i godzinę. Wolny termin blokujemy od razu, bez czekania na potwierdzenie.
+    </p>
+
+    <!-- -mx-5 na telefonie: karta od krawędzi do krawędzi, patrz css/booking.css -->
+    <div id="booking-app" class="bk -mx-5 mt-10 sm:mx-0">
+      <noscript>
+        <div class="bk-card"><div class="bk-message"><p>
+          Rezerwacja online wymaga włączonego JavaScriptu. Zadzwoń, a zarezerwujemy stolik telefonicznie:
+          <a href="tel:+48531122360">531&nbsp;122&nbsp;360</a>.
+        </p></div></div>
+      </noscript>
+    </div>
+
+    <p class="mt-6 font-ui text-[.86rem] tracking-[.06em] text-[#A89B89]">
+      Wolisz zadzwonić? <a href="tel:+48531122360" class="font-bold text-cream underline decoration-[#4A4038] underline-offset-4 hover:decoration-cream">531&nbsp;122&nbsp;360</a>
+    </p>
+  </div>
+</section>
+
+<!-- ============================== OPINIE ============================== -->
+<section id="opinie" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
+  <div class="mx-auto max-w-wide">
+    <p class="eyebrow text-red">Opinie</p>
+
+    <div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
+      <p class="font-ui text-[clamp(4rem,15vw,8rem)] font-bold leading-[.85] text-red">4,8</p>
+      <div class="pb-2">
+        <div class="flex gap-1 text-red" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
+        </div>
+        <p class="mt-3 font-ui text-[1.08rem] tracking-[.04em]">
+          <span class="font-bold" data-opinie="liczba-slowo">105 opinii</span> w Google
+        </p>
+      </div>
+    </div>
+
+    <!-- PLACEHOLDER: treści pojedynczych opinii klient dośle później.
+         Szablon karty do skopiowania (odkomentuj i powiel):
+         <blockquote class="border-l-2 border-red pl-5">
+           <p class="font-serif text-[1.08rem] italic leading-[1.8]">„TREŚĆ OPINII"</p>
+           <footer class="mt-3 font-ui text-[.86rem] uppercase tracking-[.12em] text-muted">IMIĘ &middot; Google</footer>
+         </blockquote>
+    -->
+
+    <!-- TODO: podmienić na bezpośredni link do wizytówki Google (place_id od klienta).
+         Poniżej celowo NIEzgadywane place_id, tylko zwykłe wyszukiwanie w Mapach. -->
+    <p class="mt-10">
+      <a href="https://www.google.com/maps/search/?api=1&amp;query=Alticcio%20Plac%20Dominika%C5%84ski%201%20Gda%C5%84sk"
+         target="_blank" rel="noopener"
+         class="inline-flex min-h-[48px] items-center rounded-full border border-ink px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-ink transition-colors hover:bg-ink hover:text-cream">
+        Zobacz opinie w Google
+      </a>
+    </p>
+  </div>
+</section>
+
+<!-- ============================== O NAS ============================== -->
+<!-- PLACEHOLDER: klient dośle własny tekst „o nas".
+     Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
+     pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
+     Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
+<section id="o-nas" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
+  <div class="mx-auto max-w-wide">
+    <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-20">
+
+      <div>
+        <p class="eyebrow text-red">O nas</p>
+        <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
+          Włoska kuchnia<br>w środku Hali&nbsp;Targowej
+        </h2>
+      </div>
+
+      <div class="space-y-5 text-[1.08rem] leading-[1.85]">
+        <p>
+          Alticcio działa w Hali Targowej w Gdańsku — pod tym samym dachem, pod którym
+          od lat kupuje się tu jedzenie. Makaron powstaje u nas na miejscu, każdego dnia.
+        </p>
+        <p>
+          Obok niego pizza, karta aperitivo i wina z Włoch, Hiszpanii, Australii,
+          Nowej Zelandii, Chile, Mołdawii i Szampanii: od kieliszka za 19 zł
+          po butelkę, którą otwiera się przy specjalnej okazji.
+        </p>
+        <p class="font-tagline text-[1.35rem] leading-[1.5] text-red">
+          To nie jest trattoria z ceratą w kratkę.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ——— Przerywnik fotograficzny 1 (pełna szerokość) ——— -->
+<!-- ZDJĘCIE OD KLIENTA: wklej <img src="photos/NAZWA.jpg" alt="…" loading="lazy" width="…" height="…">
+     do środka .photo-slot — ramka placeholdera zniknie sama. -->
+<figure class="photo-slot h-[240px] w-full sm:h-[420px]">
+  <figcaption class="eyebrow">Miejsce na zdjęcie &middot; makaron / pizza &middot; pełna szerokość</figcaption>
+</figure>
+
 <!-- ============================== FAQ ============================== -->
 <section id="faq" class="faq border-y border-border px-5 py-20 sm:px-8 sm:py-28">
   <div class="mx-auto max-w-wide">
@@ -934,77 +1006,6 @@
   </div>
 </section>
 
-<!-- ============================== REZERWACJA ============================== -->
-<!-- System rezerwacji RSaaS (wspólny dla restauracji): js/rsaas/booking.js (UI) + js/rsaas/booking-api.js
-     (Supabase, Turnstile) + functions/api/[[path]].js (zapis, zapytania o grupy, maile). Kod i wdrożenie: rsaas/README.md w repo.
-     Ciemne tło zamiast czerwonego pasma, bo karta ze wzoru (UI.png) jest ciemna. -->
-<section id="rezerwacja" class="bg-ink px-5 py-20 text-cream sm:px-8 sm:py-28">
-  <div class="mx-auto max-w-wide">
-    <p class="eyebrow text-[#EF6A5F]">Rezerwacja</p>
-    <h2 class="mt-5 max-w-content font-serif text-[clamp(2rem,5.4vw,3.4rem)] font-bold leading-[1.15]">
-      Zarezerwuj stolik
-    </h2>
-    <p class="mt-4 max-w-content text-[1.08rem] leading-[1.8] text-[#A89B89]">
-      Wybierz dzień, liczbę gości i godzinę. Wolny termin blokujemy od razu, bez czekania na potwierdzenie.
-    </p>
-
-    <!-- -mx-5 na telefonie: karta od krawędzi do krawędzi, patrz css/booking.css -->
-    <div id="booking-app" class="bk -mx-5 mt-10 sm:mx-0">
-      <noscript>
-        <div class="bk-card"><div class="bk-message"><p>
-          Rezerwacja online wymaga włączonego JavaScriptu. Zadzwoń, a zarezerwujemy stolik telefonicznie:
-          <a href="tel:+48531122360">531&nbsp;122&nbsp;360</a>.
-        </p></div></div>
-      </noscript>
-    </div>
-
-    <p class="mt-6 font-ui text-[.86rem] tracking-[.06em] text-[#A89B89]">
-      Wolisz zadzwonić? <a href="tel:+48531122360" class="font-bold text-cream underline decoration-[#4A4038] underline-offset-4 hover:decoration-cream">531&nbsp;122&nbsp;360</a>
-    </p>
-  </div>
-</section>
-
-<!-- ============================== OPINIE ============================== -->
-<section id="opinie" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
-  <div class="mx-auto max-w-wide">
-    <p class="eyebrow text-red">Opinie</p>
-
-    <div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
-      <p class="font-ui text-[clamp(4rem,15vw,8rem)] font-bold leading-[.85] text-red">4,8</p>
-      <div class="pb-2">
-        <div class="flex gap-1 text-red" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>
-        </div>
-        <p class="mt-3 font-ui text-[1.08rem] tracking-[.04em]">
-          <span class="font-bold" data-opinie="liczba-slowo">105 opinii</span> w Google
-        </p>
-      </div>
-    </div>
-
-    <!-- PLACEHOLDER: treści pojedynczych opinii klient dośle później.
-         Szablon karty do skopiowania (odkomentuj i powiel):
-         <blockquote class="border-l-2 border-red pl-5">
-           <p class="font-serif text-[1.08rem] italic leading-[1.8]">„TREŚĆ OPINII"</p>
-           <footer class="mt-3 font-ui text-[.86rem] uppercase tracking-[.12em] text-muted">IMIĘ &middot; Google</footer>
-         </blockquote>
-    -->
-
-    <!-- TODO: podmienić na bezpośredni link do wizytówki Google (place_id od klienta).
-         Poniżej celowo NIEzgadywane place_id, tylko zwykłe wyszukiwanie w Mapach. -->
-    <p class="mt-10">
-      <a href="https://www.google.com/maps/search/?api=1&amp;query=Alticcio%20Plac%20Dominika%C5%84ski%201%20Gda%C5%84sk"
-         target="_blank" rel="noopener"
-         class="inline-flex min-h-[48px] items-center rounded-full border border-ink px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-ink transition-colors hover:bg-ink hover:text-cream">
-        Zobacz opinie w Google
-      </a>
-    </p>
-  </div>
-</section>
-
 <!-- ——— Przerywnik fotograficzny 3 (wąski, pionowy, przy tekście) ——— -->
 <div class="px-5 py-20 sm:px-8 sm:py-24">
   <div class="mx-auto max-w-wide">
@@ -1022,6 +1023,7 @@
     </div>
   </div>
 </div>
+
 
 <!-- ============================== KONTAKT ============================== -->
 <section id="kontakt" class="border-t border-border pt-20 sm:pt-28">
