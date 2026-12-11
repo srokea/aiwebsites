@@ -291,23 +291,28 @@
   .ico-fb{--i:url(data:image/webp;base64,UklGRioBAABXRUJQVlA4TB4BAAAvMMAXEHDctpEkMf+8Z+3yby8gAs5t26ae/ZmxXdlOfoBtVrba9HaqtLZtm6U623ZyzwTAKQ0+8g3bd+8bQ/79+vTs2pEdq4bVK5Z1QMRPk1NUreGJtY3aLZbGUb8k2h0ak+sPjUnD0Bh3X2iMpgO0pgatsfE5pxat0fM4JxXNGZ6j4rLk260TR88JV6zhQ6tIFjQokj8n4lDRLjc4VVBwxQRu1RfkwbHBzAfjK9OZfcIrc5kZmNO/p+d9ZTbTXaARWs4M00jJwG3oJ/PlNpUGaF34HMZ1zhujOScU5mzizOmFOdV7cvYEzfnnOOeZ/pwD0jmrOHM6YU45AHgJ/WV+vbwuGQAYhFYzowxeJ4XcbKYbrs1lev6VmfWfYroL);width:10px;height:19px}
   /* ——— Telefon (poniżej 768px): mniejszy navbar, hero w kolejności nazwa → rezerwacja → hasło, pasek opinii w jednej linii ——— */
   @media (max-width:767px){
-    .site-header>div{gap:6px !important;padding-top:6px !important;padding-bottom:6px !important}
-    .hdr-logo{height:12px !important}
-    .navlink{font-size:.72rem !important;padding-left:8px !important;padding-right:8px !important}
-    .lang summary{gap:3px !important;padding:0 4px !important;min-height:40px !important}
-    .lang summary img{width:18px !important;height:12px !important}
-    .lang summary .lang-chev{width:11px !important;height:11px !important}
-    .site-header .ico-ig{width:15px !important;height:15px !important}
-    .site-header .ico-fb{width:8px !important;height:15px !important}
-    .site-header a:has(>.ico){min-width:34px !important;min-height:40px !important}
-    .hdr-tel{min-height:36px !important;min-width:36px !important;padding:0 !important}
-    .hdr-tel svg{width:13px !important;height:13px !important}
-    .hero-left{display:contents !important}
+    .site-header>div{gap:4px !important;padding:4px 14px !important}
+    .hdr-logo{height:10px !important}
+    .navlink{font-size:.6rem !important;letter-spacing:.08em !important;padding:0 6px !important;min-height:32px !important}
+    .lang summary{gap:2px !important;padding:0 3px !important;min-height:32px !important}
+    .lang summary img{width:15px !important;height:10px !important}
+    .lang summary .lang-chev{width:9px !important;height:9px !important}
+    .site-header .ico-ig{width:13px !important;height:13px !important}
+    .site-header .ico-fb{width:7px !important;height:13px !important}
+    .site-header a:has(>.ico){min-width:28px !important;min-height:32px !important}
+    .site-header a[href="#top"]{min-height:32px !important}
+    .hdr-tel{min-height:30px !important;min-width:30px !important;padding:0 !important}
+    .hdr-tel svg{width:12px !important;height:12px !important}
     .hero-id{order:1 !important;padding:28px 20px 32px !important}
     .hero-id .eyebrow{white-space:nowrap !important;font-size:min(.8rem,2.55vw) !important;letter-spacing:.1em !important}
     .hero .book{order:2 !important;text-align:center !important}
     .hero .book-alt{padding-bottom:0 !important}
-    .hero-pitch{order:3 !important;margin-top:0 !important;padding:36px 20px 44px !important}
+    .hero .book-addr{display:none !important}
+    main#top{display:flex !important;flex-direction:column !important}
+    main#top>*{order:10 !important}
+    main#top>.hero,.hero-left{display:contents !important}
+    main#top>.rev-strip{order:3 !important}
+    .hero-pitch{order:4 !important;margin-top:0 !important;padding:36px 20px 44px !important}
     .rev-strip{padding-top:16px !important;padding-bottom:16px !important}
     .rev-strip>div{grid-template-columns:1fr 1fr !important;row-gap:0 !important}
     .rev-strip a{gap:8px !important}
