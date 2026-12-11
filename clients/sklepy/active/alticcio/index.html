@@ -275,6 +275,10 @@
   .rev-btn{width:36px;height:36px;border:1px solid #14110F;border-radius:999px;font-size:.95rem;transition:background-color .2s,color .2s}
   .rev-btn:hover{background:#14110F;color:#F5EFE3}
   @media (prefers-reduced-motion:reduce){.rev-slide,.rev-slide.on{transition:none;transform:none}}
+  .menu-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
+  .menu-h{font-family:"Archivo Narrow",system-ui,sans-serif;font-weight:700;text-transform:uppercase;color:#C41E1E;font-size:clamp(2.2rem,6vw,3.4rem);line-height:1;letter-spacing:.01em}
+  .menu-orn{height:72px;width:auto;flex-shrink:0}
+  @media (min-width:640px){.menu-orn{height:96px}}
   .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
   .site-header.scrolled { border-bottom-color:#DDD1BD; }
   @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
@@ -446,7 +450,7 @@
   <div class="mx-auto max-w-[56rem]">
 
     <p class="eyebrow text-red">Karta</p>
-    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Wina, aperitivo i reszta</h2>
+    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Jedzenie, wino i aperitivo</h2>
     <p class="mt-4 max-w-content text-[1.08rem] leading-[1.8] text-muted">
       Ceny w złotych. Kartę aktualizujemy razem z sezonem. O dostępność
       konkretnej butelki najlepiej zapytać na miejscu.
@@ -455,15 +459,117 @@
     <!-- Zakładki kategorii: karta jest bardzo długa, jedna lista byłaby nieczytelna na telefonie. -->
     <div role="tablist" aria-label="Kategorie karty"
          class="scrollbar-none -mx-5 mt-10 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
-      <button type="button" role="tab" id="tab-wina"      aria-controls="panel-wina"      aria-selected="true"  class="tab">Wina</button>
+      <button type="button" role="tab" id="tab-pizza" aria-controls="panel-pizza" aria-selected="true" class="tab">Pizza</button>
+      <button type="button" role="tab" id="tab-pasta" aria-controls="panel-pasta" aria-selected="false" class="tab" tabindex="-1">Pasta fresca</button>
+      <button type="button" role="tab" id="tab-przystawki" aria-controls="panel-przystawki" aria-selected="false" class="tab" tabindex="-1">Przystawki i zupy</button>
+      <button type="button" role="tab" id="tab-glowne" aria-controls="panel-glowne" aria-selected="false" class="tab" tabindex="-1">Dania główne i desery</button>
+      <button type="button" role="tab" id="tab-koktajle" aria-controls="panel-koktajle" aria-selected="false" class="tab" tabindex="-1">Koktajle</button>
+      <button type="button" role="tab" id="tab-wina"      aria-controls="panel-wina"      aria-selected="false" class="tab" tabindex="-1">Wina</button>
       <button type="button" role="tab" id="tab-aperitivo" aria-controls="panel-aperitivo" aria-selected="false" class="tab" tabindex="-1">Aperitivo</button>
       <button type="button" role="tab" id="tab-napoje"    aria-controls="panel-napoje"    aria-selected="false" class="tab" tabindex="-1">Piwa i napoje</button>
       <button type="button" role="tab" id="tab-kawy"      aria-controls="panel-kawy"      aria-selected="false" class="tab" tabindex="-1">Kawa i herbata</button>
       <button type="button" role="tab" id="tab-mocne"     aria-controls="panel-mocne"     aria-selected="false" class="tab" tabindex="-1">Alkohole mocne</button>
     </div>
 
+    <!-- ——— JEDZENIE + KOKTAJLE: przepisane z oficjalnej karty (zrodla/menu-oficjalne/, 11.12.2026) ——— -->
+    <div role="tabpanel" id="panel-pizza" aria-labelledby="tab-pizza" class="mt-12">
+      <div class="menu-head"><h3 class="menu-h">Pizza</h3><img src="img/menu/pizza.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Margherita</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / liście świeżej bazylii</p></div><span class="price shrink-0">35 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Cotto</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / Prosciutto Cotto</p></div><span class="price shrink-0">40 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salame Napoli</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / Salame Napoli – łagodne salami</p></div><span class="price shrink-0">43 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Diavola Salami Picante</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / Spianata Romana Piccante – pikantne salami / czerwona cebula / peperoncino – ostra papryczka</p></div><span class="price shrink-0">46 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Burrata Vege</p><p class="item-meta mt-1">sos z pomidorów / burrata / mozzarella Fior di latte / pomidorki cherry / oliwki liguryjskie / pesto bazyliowe / pistacje / krem balsamiczny</p></div><span class="price shrink-0">56 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Crudo</p><p class="item-meta mt-1">sos z pomidorów / Prosciutto Crudo / Grana Padano DOP / rukola</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gamberi</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / krewetki / czosnek / pietruszka / pomidorki cherry</p></div><span class="price shrink-0">65 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gorgonzola z gruszką</p><p class="item-meta mt-1">Gorgonzola DOP Certosa – ser pleśniowy / mozzarella Fior di latte / orzechy włoskie / miód</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">’Nduja z Kalabrii</p><p class="item-meta mt-1">sos z pomidorów / ’Nduja – pikantna kiełbasa / mozzarella Fior di latte / Spianata Romana Piccante – pikantne salami / mascarpone</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Burrata z ’ndują</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / ’Nduja / Scamorza Affumicata – włoski ser wędzony / Prosciutto Cotto / burrata / liście świeżej bazylii</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tonno</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / Tonno all’olio d’oliva – tuńczyk / czerwona cebula / oliwki liguryjskie</p></div><span class="price shrink-0">51 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salami Piccante z kremem z czarnej trufli</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / krem z czarnej trufli / Spianata Romana Piccante – włoskie pikantne salami / mascarpone</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Quattro Formaggi</p><p class="item-meta mt-1">kremowy sos z Grana Padano DOP / mozzarella Fior di latte / Scamorza Affumicata – ser wędzony / Gorgonzola DOP Certosa – ser pleśniowy / płatki parmezanu</p></div><span class="price shrink-0">51 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alticcio ze świeżą truflą</p><p class="item-meta mt-1">mozzarella Fior di latte / krem z białej trufli / carpaccio z cukinii / świeża trufla / liście świeżej bazylii / oliwa truflowa biała</p></div><span class="price shrink-0">84 <small>PLN</small></span></li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="panel-pasta" aria-labelledby="tab-pasta" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Pasty fresca</h3><img src="img/menu/spaghetti.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Pomodoro</p><p class="item-meta mt-1">sos pomidorowy / czosnek / bazylia / oliwa extra vergine / Grana Padano DOP / pomidorki cherry</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Carbonara</p><p class="item-meta mt-1">żółtka / pancetta – włoski boczek dojrzewający / Grana Padano DOP / Pecorino Romano DOP / pieprz czarny</p></div><span class="price shrink-0">46 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Cacio e Pepe</p><p class="item-meta mt-1">Pecorino Romano DOP / pieprz czarny</p></div><span class="price shrink-0">42 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliatelle Bolognese</p><p class="item-meta mt-1">wołowina duszona / warzywa / wino / pancetta – włoski boczek / Grana Padano DOP</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliatelle z polędwicą z grzybami</p><p class="item-meta mt-1">polędwica wołowa / grzyby / czosnek / pietruszka / pomidorki cherry / rukola / Grana Padano DOP</p></div><span class="price shrink-0">82 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliolini ze świeżą truflą</p><p class="item-meta mt-1">świeża trufla / krem z białej trufli / wino białe / masło / oliwa truflowa / Grana Padano DOP</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti z owocami morza</p><p class="item-meta mt-1">krewetki / mule / kalmary / czosnek / pietruszka / białe wino / kremowy sos pomidorowy</p></div><span class="price shrink-0">85 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti z krewetkami</p><p class="item-meta mt-1">krewetki / czosnek / pietruszka / białe wino / oliwa z oliwek / pomidorki cherry</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Risotto z burratą</p><p class="item-meta mt-1">puree z groszku / szpinak / szparagi / fasolka / groszek cukrowy / Grana Padano DOP / pomidorki konfitowane</p></div><span class="price shrink-0">66 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gnocchi z borowikami</p><p class="item-meta mt-1">borowiki / masło / szałwia / Grana Padano DOP / oliwa ziołowa</p></div><span class="price shrink-0">63 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Pierożki Rotondi</p><p class="item-meta mt-1">ossobuco – długo duszona gicz cielęca / masło / szałwia / Pecorino Romano DOP</p></div><span class="price shrink-0">68 <small>PLN</small></span></li>
+      </ul>
+      <ul class="mt-6 space-y-1 font-ui text-[.8rem] uppercase tracking-[.08em] text-red"><li>Pasta fresca – wszystkie nasze makarony są świeże</li><li>Pasta z pszenicy durum – spaghetti dostępne na zapytanie gościa, w przypadku gdy nie może lub nie chce zjeść makaronu fresca</li><li>Pasty bezglutenowe – dostępne dla osób, które nie mogą spożywać standardowego makaronu</li></ul>
+    </div>
+    <div role="tabpanel" id="panel-przystawki" aria-labelledby="tab-przystawki" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Przystawki</h3><img src="img/menu/szaszlyk.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Carpaccio z polędwicy wołowej</p><p class="item-meta mt-1">świeża trufla / rukola / oliwa Terra di Bari / Grana Padano DOP</p></div><span class="price shrink-0">62 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Krewetki na maśle</p><p class="item-meta mt-1">15 szt. krewetek / chilli / cytryna / czosnek / białe wino / pietruszka / chrupiąca grzanka</p></div><span class="price shrink-0">59 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tatar z wołowiny z pudrem z borowika</p><p class="item-meta mt-1">wołowina / podwędzane żółtko / cebula / borowik / musztarda francuska / chips z ziemniaka / chleb na zakwasie żytnim / palone masło</p></div><span class="price shrink-0">56 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Carpaccio z troci fiordowej</p><p class="item-meta mt-1">krem z awokado-wasabi / chrupiący ryż / ogórek piklowany / szczypiorek / dressing miód-musztarda / chips z jabłka</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Selekcja serów włoskich</p><p class="item-meta mt-1">Scamorza Affumicata – ser wędzony / Gorgonzola DOP Certosa – ser pleśniowy / Grana Padano DOP / Pecorino Romano DOP / konfitura / focaccia / oliwki liguryjskie</p></div><span class="price shrink-0">68 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Pieczywo własnego wypieku</p><p class="item-meta mt-1">chleb na zakwasie z palonym masłem lub nasza focaccia z rozmarynem i solą morską</p></div><span class="price shrink-0">15/25 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Zupy</h3><img src="img/menu/ryba.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Toskańska zupa rybna z owocami morza / Cacciucco alla livornese</p><p class="item-meta mt-1">ryba / kalmary / mule / krewetki / czosnek / peperoncino / pietruszka / białe wino / grzanki</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="panel-glowne" aria-labelledby="tab-glowne" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Sałaty</h3><img src="img/menu/salata.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sałata z krewetkami</p><p class="item-meta mt-1">krewetki / pomidorki cherry / rukola / fryza / ogórek / cebula piklowana / dressing vinaigrette</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sałata z gorgonzolą z orzechami włoskimi</p><p class="item-meta mt-1">gorgonzola / orzechy włoskie / gruszka / pomidor cherry / ogórek / dressing vinaigrette</p></div><span class="price shrink-0">42 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Dania główne</h3></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Halibut w sosie cytrynowym</p><p class="item-meta mt-1">ziemniaki pieczone / masło / szałwia / koper włoski / groszek cukrowy / cukinia</p></div><span class="price shrink-0">92 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Schab w chrupiącej skórce / Cotoletta di maiale</p><p class="item-meta mt-1">puree z ziemniaka / sałata mieszana / ogórek / pomidor / crème fraîche / świeże zioła</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Plastry polędwicy z grilla / Tagliata di manzo</p><p class="item-meta mt-1">borowiki na maśle / rukola / Grana Padano DOP / rozmaryn / czosnek / ziemniaki pieczone / pomidorki cherry</p></div><span class="price shrink-0">159 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Bakłażany zapiekane z mozzarellą / Parmigiana</p><p class="item-meta mt-1">Parmigiana di melanzane – zapiekane bakłażany / sos z włoskich pomidorów / mozzarella / Grana Padano DOP / bazylia</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Desery</h3></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tiramisu</p><p class="item-meta mt-1">likier amaretto / mascarpone / czekoladowe tuile / kakao / wiśnie</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tarta Tatin</p><p class="item-meta mt-1">kruche ciasto / gruszki / lody waniliowe</p></div><span class="price shrink-0">38 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Deser dnia</p><p class="item-meta mt-1">Zapytaj kelnera, co dziś dla Ciebie przygotowaliśmy!</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="panel-koktajle" aria-labelledby="tab-koktajle" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Spritz</h3><img src="img/menu/spritz.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Aperol Spritz</p><p class="item-meta mt-1">Aperol / Lamia prosecco / soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Campari Spritz</p><p class="item-meta mt-1">Campari / Lamia prosecco / soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sarti Spritz</p><p class="item-meta mt-1">Sarti / Lamia prosecco / soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Autorskie</h3><img src="img/menu/martini.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sole</p><p class="item-meta mt-1">Buffalo Trace / Arancello Silvio Carta / Aperol / Giffard Madagascar Vanilla / kardamon / tamaryndowiec</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alba</p><p class="item-meta mt-1">Planteray 3* Rum / Giffard William Pear / Bergamotto Silvio Carta / orzech laskowy / biała herbata</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Rubino</p><p class="item-meta mt-1">Żubrówka Czarna / Giffard Wild Rose / granat / wanilia</p></div><span class="price shrink-0">43 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Negroni</h3><img src="img/menu/negroni.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Hojicha & Cacao Negroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Amaro Montenegro / hojicha / cacao</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Figroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Dolin Rouge / figa / tymianek</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sakura Negroni</p><p class="item-meta mt-1">Whitley Neill / Sarti / Sakura Vermouth Mancino</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Mocktaile</h3><img src="img/menu/coupe.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Crodino Spritz</p><p class="item-meta mt-1">Crodino / Lamia prosecco 0% / soda</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Italian Buck Zero Proof</p><p class="item-meta mt-1">Amaro Lucano 0% / Three Cents Ginger Beer</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
+      </ul>
+    </div>
     <!-- ——— WINA ——— -->
-    <div role="tabpanel" id="panel-wina" aria-labelledby="tab-wina" class="mt-12">
+    <div role="tabpanel" id="panel-wina" aria-labelledby="tab-wina" class="mt-12" hidden>
 
       <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Białe</h3>
       <div class="mt-4 flex items-end justify-end gap-3 border-b border-border pb-2">
@@ -718,10 +824,10 @@
         <div>
           <h4 class="eyebrow border-b border-border pb-2 text-ink">Wódka</h4>
           <ul class="mt-4 space-y-3">
-            <li class="flex items-baseline gap-2"><span class="item-name">Żubrówka Black</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Żubrówka Czarna</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Żubrówka Bison Grass</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Belvedere</span><span class="leader"></span><span class="price">35 <small>PLN</small></span></li>
-            <li class="flex items-baseline gap-2"><span class="item-name">Beluga Noble Vodka</span><span class="leader"></span><span class="price">27 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Altamura Vodka</span><span class="leader"></span><span class="price">32 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Titos Vodka</span><span class="leader"></span><span class="price">27 <small>PLN</small></span></li>
           </ul>
         </div>
@@ -791,7 +897,7 @@
             <li class="flex items-baseline gap-2"><span class="item-name">Metaxa 12</span><span class="leader"></span><span class="price">31 <small>PLN</small></span></li>
             <!-- Pisownia „Metaca" przeniesiona 1:1 z karty klienta (photos/) — prawdopodobna literówka
                  po stronie klienta (powinno być „Metaxa Grande Fine"). Do potwierdzenia u klienta. -->
-            <li class="flex items-baseline gap-2"><span class="item-name">Metaca Grande Fine</span><span class="leader"></span><span class="price">37 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Metaxa Grande Fine</span><span class="leader"></span><span class="price">37 <small>PLN</small></span></li>
           </ul>
         </div>
 
@@ -801,6 +907,7 @@
             <li class="flex items-baseline gap-2"><span class="item-name">Campari</span><span class="leader"></span><span class="price">19 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Sarti</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Disaronno Amaretto</span><span class="leader"></span><span class="price">18 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Aperol</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
           </ul>
         </div>
 
