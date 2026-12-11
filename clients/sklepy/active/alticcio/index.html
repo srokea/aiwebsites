@@ -279,6 +279,11 @@
   .menu-h{font-family:"Archivo Narrow",system-ui,sans-serif;font-weight:700;text-transform:uppercase;color:#C41E1E;font-size:clamp(2.2rem,6vw,3.4rem);line-height:1;letter-spacing:.01em}
   .menu-orn{height:72px;width:auto;flex-shrink:0}
   @media (min-width:640px){.menu-orn{height:96px}}
+  .menu-all{display:inline-flex;flex-direction:column;align-items:center;gap:.4rem;font-family:"Archivo Narrow",system-ui,sans-serif;font-size:.86rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:#C41E1E;padding:.5rem 1rem}
+  .menu-all svg{width:44px;height:44px;padding:10px;border:1px solid #C41E1E;border-radius:999px;transition:transform .35s ease,background-color .2s,color .2s}
+  .menu-all:hover svg{background:#C41E1E;color:#F5EFE3}
+  .menu-all[aria-expanded="true"] svg{transform:rotate(180deg)}
+  #karta.all [role="tabpanel"]{margin-top:4.5rem}
   .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
   .site-header.scrolled { border-bottom-color:#DDD1BD; }
   @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
@@ -923,6 +928,14 @@
       </div>
     </div>
 
+    <!-- Cała karta naraz: dla tych, którzy wolą przewijać niż klikać zakładki -->
+    <div class="mt-14 flex justify-center">
+      <button type="button" class="menu-all" aria-expanded="false" aria-controls="karta">
+        <span class="menu-all-t">Rozwiń całą kartę</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+
   </div>
 </section>
 
@@ -1357,6 +1370,23 @@
   var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
   if (!tabs.length) return;
 
+  var karta = document.getElementById('karta'), allBtn = karta && karta.querySelector('.menu-all');
+  function collapse() {
+    if (!karta.classList.contains('all')) return;
+    karta.classList.remove('all'); allBtn.setAttribute('aria-expanded','false');
+    allBtn.querySelector('.menu-all-t').textContent = 'Rozwiń całą kartę';
+  }
+  if (allBtn) allBtn.addEventListener('click', function () {
+    if (karta.classList.contains('all')) {
+      collapse(); select(tabs.filter(function(t){return t.getAttribute('aria-selected')==='true';})[0] || tabs[0]);
+      karta.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      karta.classList.add('all'); allBtn.setAttribute('aria-expanded','true');
+      allBtn.querySelector('.menu-all-t').textContent = 'Zwiń kartę';
+      tabs.forEach(function (t) { var p = document.getElementById(t.getAttribute('aria-controls')); if (p) p.hidden = false; });
+    }
+  });
+
   function select(tab, focus) {
     tabs.forEach(function (t) {
       var on = t === tab;
@@ -1369,7 +1399,7 @@
   }
 
   tabs.forEach(function (tab, i) {
-    tab.addEventListener('click', function () { select(tab); });
+    tab.addEventListener('click', function () { collapse(); select(tab); });
     tab.addEventListener('keydown', function (e) {
       var next = null;
       if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
