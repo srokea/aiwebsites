@@ -346,7 +346,7 @@
 
   <!-- Rytm jak w Empire: blok identyfikacji przy górnej krawędzi, blok sprzedażowy przy dolnej,
        pustka rozpycha je między sobą (justify-between). -->
-  <div class="flex flex-col justify-start px-5 py-11 sm:px-10 sm:py-12 lg:px-12">
+  <div class="flex flex-col justify-start px-5 pt-5 pb-11 sm:px-10 sm:pt-6 sm:pb-12 lg:px-12">
 
     <div class="md:pt-4">
       <p class="eyebrow text-red md:ml-[6%]">Hala Targowa &middot; Plac Dominikański 1 &middot; Gdańsk</p>
@@ -406,11 +406,27 @@
 
 </section>
 
-<!-- ——— Pasmo hasła: slajd przejściowy z Instagrama marki ——— -->
-<section class="on-red bg-red px-5 py-16 text-cream sm:py-24">
-  <p class="mx-auto max-w-wide font-tagline text-[clamp(2rem,7vw,4.4rem)] leading-[1.1]">
-    The night starts here.
-  </p>
+<!-- ——— Pasek opinii pod hero (Google + Facebook) ——— -->
+<section class="on-red bg-red px-5 py-7 text-cream sm:px-8" aria-label="Opinie gości">
+  <div class="mx-auto grid max-w-wide grid-cols-1 gap-y-5 sm:grid-cols-2 sm:divide-x sm:divide-cream/30">
+    <a href="https://www.google.com/maps/search/?api=1&amp;query=Alticcio%20Plac%20Dominika%C5%84ski%201%20Gda%C5%84sk" target="_blank" rel="noopener"
+       class="group flex items-center gap-5 sm:pr-8">
+      <span class="font-ui text-[2.6rem] font-bold leading-none">4,8</span>
+      <span>
+        <span class="flex gap-0.5" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></span>
+        <span class="mt-1.5 block font-ui text-[.86rem] uppercase tracking-[.12em]"><span data-opinie="liczba-slowo">105 opinii</span> w Google <span class="inline-block transition-transform group-hover:translate-x-1">&rarr;</span></span>
+      </span>
+    </a>
+    <!-- TODO: ocena i liczba poleceń z Facebooka – brak w briefie, uzupełnić od klienta (nie zgadywać). -->
+    <a href="https://www.facebook.com/profile.php?id=61575473254882&amp;sk=reviews" target="_blank" rel="noopener"
+       class="group flex items-center gap-5 sm:pl-8">
+      <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>
+      <span>
+        <span class="block font-ui text-[1.1rem] font-bold">Polecają nas na Facebooku</span>
+        <span class="mt-1.5 block font-ui text-[.86rem] uppercase tracking-[.12em]">Zobacz opinie <span class="inline-block transition-transform group-hover:translate-x-1">&rarr;</span></span>
+      </span>
+    </a>
+  </div>
 </section>
 
 <!-- ============================== KARTA ============================== -->
