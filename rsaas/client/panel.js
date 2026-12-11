@@ -254,12 +254,12 @@ export function mountPanel(root, api) {
     document.addEventListener('keydown', onKey);
 
     const layout = h('div', { class: 'pn-day' }, [
+      // Zakładki od razu w górnym pasku (zamiast samego napisu „Rezerwacje”).
       h('header', { class: 'pn-bar' }, [
-        h('span', { class: 'pn-brand', text: 'Rezerwacje' }),
+        tabBar,
         liveDot,
         gear,
       ]),
-      tabBar,
       body,
     ]);
 
@@ -357,9 +357,17 @@ export function mountPanel(root, api) {
     let dayMode = 'list';         // 'list' | 'floor' (plan sali z góry)
     let picker = null;            // wybór stolika na planie w formularzu „Gość z ulicy”
 
-    const dateLabel = h('h1', { class: 'pn-date', 'aria-live': 'polite' });
-    const dateInput = h('input', { type: 'date', class: 'pn-input pn-date-input', 'aria-label': 'Wybierz dzień' });
-    const todayBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Dziś' });
+    // Wiersz daty: „Piątek, 11 grudnia 2026 · dziś” + ikona kalendarza. „dziś” to przycisk (wraca na dziś),
+    // kalendarz otwiera systemowy wybór dnia z ukrytego pola daty.
+    const dateText = h('span');
+    const todayBtn = h('button', { type: 'button', class: 'pn-date-today', text: 'dziś' });
+    const dateLabel = h('h1', { class: 'pn-date', 'aria-live': 'polite' }, [dateText, h('span', { 'aria-hidden': 'true', text: ' · ' }), todayBtn]);
+    const dateInput = h('input', { type: 'date', class: 'pn-date-picker', tabindex: '-1', 'aria-hidden': 'true' });
+    const calBtn = h('button', { type: 'button', class: 'pn-cal', 'aria-label': 'Wybierz dzień z kalendarza' });
+    calBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>';
+    calBtn.addEventListener('click', () => {
+      try { dateInput.showPicker(); } catch { dateInput.focus(); dateInput.click(); }
+    });
     const counters = h('p', { class: 'pn-counters' });
     const cancelledToggle = h('button', { type: 'button', class: 'pn-link', 'aria-pressed': 'false' });
     const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
@@ -378,13 +386,13 @@ export function mountPanel(root, api) {
     body.replaceChildren(
       h('div', { class: 'pn-nav' }, [
         h('button', { type: 'button', class: 'pn-round', 'aria-label': 'Poprzedni dzień', text: '‹', onclick: () => go(addDays(date, -1)) }),
-        dateLabel,
+        h('div', { class: 'pn-date-wrap' }, [dateLabel, h('span', { class: 'pn-cal-wrap' }, [calBtn, dateInput])]),
         h('button', { type: 'button', class: 'pn-round', 'aria-label': 'Następny dzień', text: '›', onclick: () => go(addDays(date, 1)) }),
       ]),
-      h('div', { class: 'pn-tools' }, [todayBtn, dateInput, h('button', { type: 'button', class: 'pn-btn', text: 'Odśwież', onclick: () => load() })]),
       h('div', { class: 'pn-add' }, [
         h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Rezerwacja telefoniczna', onclick: () => toggleForm('phone') }),
         h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => toggleForm('walk_in') }),
+        h('button', { type: 'button', class: 'pn-btn', text: 'Odśwież', onclick: () => load() }),
       ]),
       formBox,
       closureBox,
@@ -556,9 +564,10 @@ export function mountPanel(root, api) {
     async function load() {
       const seq = ++loadSeq;
       const isToday = date === todayInWarsaw();
-      dateLabel.textContent = `${formatLongDate(date)}${isToday ? ' · dziś' : ''}`;
+      dateText.textContent = formatLongDate(date);
       dateInput.value = date;
-      todayBtn.disabled = isToday;
+      todayBtn.classList.toggle('is-today', isToday);
+      todayBtn.setAttribute('aria-label', isToday ? 'Dziś (pokazany dzień)' : 'Wróć na dziś');
       if (knownIds === null) {
         list.replaceChildren();
         status.textContent = 'Wczytuję…';
