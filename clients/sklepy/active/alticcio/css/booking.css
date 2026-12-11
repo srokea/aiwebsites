@@ -20,7 +20,7 @@
   --bk-off: #5E554C;
 
   color: var(--bk-text);
-  font-family: 'PT Serif', Georgia, serif;
+  font-family: 'Archivo Narrow', system-ui, sans-serif;
 }
 
 /* :where() = zerowa specyficzność, żeby reset nie nadpisywał klas komponentów (.bk-day, .bk-pill…) */
@@ -161,7 +161,7 @@
 .bk-input {
   display: block; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 14px;
   border: 1px solid var(--bk-edge); background: var(--bk-field); color: var(--bk-text);
-  font-family: 'PT Serif', Georgia, serif; font-size: 1.08rem;   /* ≥16px: iOS nie przybliża pola */
+  font-family: 'Archivo Narrow', system-ui, sans-serif; font-size: 1.08rem;   /* ≥16px: iOS nie przybliża pola */
   transition: border-color .15s;
 }
 .bk-input::placeholder { color: var(--bk-muted); opacity: 1; }

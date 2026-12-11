@@ -83,7 +83,7 @@
           /* Two-Typeface Rule: PT Serif do tekstu i haseł, Archivo Narrow do etykiet/cen.
              Dokładnie tak działa drukowana karta klienta — serif w opisach,
              wąski grotesk wersalikami w nazwach pozycji. Logo jest wektorem, nie fontem. */
-          serif: ['"PT Serif"', 'Georgia', 'serif'],
+          serif: ['"Archivo Narrow"', 'system-ui', 'sans-serif'],  /* 11.12.2026: tekst też w Archivo Narrow (decyzja użytkownika); klucz 'serif' zostaje, żeby nie ruszać klas */
           ui:    ['"Archivo Narrow"', 'system-ui', 'sans-serif'],
           /* Hasła (taglines): Celatic Editorial. Brak ą ę ń ś ź ż — te znaki spadają na PT Serif. */
           tagline: ['"Celatic Editorial"', '"PT Serif"', 'Georgia', 'serif'],
