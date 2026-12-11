@@ -266,13 +266,14 @@
   .lang-item[aria-current="page"]::after { content:"✓"; margin-left:auto; }
   @media (prefers-reduced-motion: reduce) { .lang-chev { transition:none; } }
   /* ——— Header: krawędź dopiero po przewinięciu ——— */
-  .rev-view{overflow:hidden;padding-bottom:22px}
-  .rev-track{display:flex;align-items:flex-start;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
-  .rev-slide{flex:0 0 100%;position:relative;background:#C41E1E;color:#F5EFE3;border-radius:28px;padding:2rem 2.2rem}
-  .rev-slide::after{content:"";position:absolute;left:44px;bottom:-18px;border:10px solid transparent;border-top:12px solid #C41E1E;border-left:14px solid #C41E1E}
-  .rev-btn{width:44px;height:44px;border:1px solid #14110F;border-radius:999px;font-size:1.1rem;transition:background-color .2s,color .2s}
+  .rev-view{padding-bottom:20px}
+  .rev-track{display:grid}
+  .rev-slide{grid-area:1/1;position:relative;background:#C41E1E;color:#F5EFE3;border-radius:30px;padding:2.2rem 2.6rem;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s .6s}
+  .rev-slide.on{opacity:1;visibility:visible;transition:opacity .6s ease .15s,visibility 0s}
+  .rev-slide::after{content:"";position:absolute;left:48px;bottom:-18px;border:10px solid transparent;border-top:12px solid #C41E1E;border-left:14px solid #C41E1E}
+  .rev-btn{width:36px;height:36px;border:1px solid #14110F;border-radius:999px;font-size:.95rem;transition:background-color .2s,color .2s}
   .rev-btn:hover{background:#14110F;color:#F5EFE3}
-  @media (prefers-reduced-motion:reduce){.rev-track{transition:none}}
+  @media (prefers-reduced-motion:reduce){.rev-slide,.rev-slide.on{transition:none}}
   .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
   .site-header.scrolled { border-bottom-color:#DDD1BD; }
   @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
@@ -871,10 +872,10 @@
 </section>
 
 <!-- ============================== OPINIE ============================== -->
-<section id="opinie" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
+<section id="opinie" class="border-b border-border px-5 py-20 sm:px-8 sm:py-[84px]">
   <div class="mx-auto max-w-wide">
     <p class="eyebrow text-red">Opinie</p>
-   <div class="grid grid-cols-1 gap-12 md:grid-cols-2 md:items-center">
+   <div class="grid grid-cols-1 gap-12 md:grid-cols-[2fr_3fr] md:items-center">
    <div>
     <div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
       <p class="font-ui text-[clamp(4rem,15vw,8rem)] font-bold leading-[.85] text-red">4,8</p>
@@ -906,7 +907,7 @@
     <!-- Opinie z Google (5★), skrócone fragmenty, pobrane z wizytówki 11.12.2026. Imię + inicjał. -->
     <div class="rev" aria-roledescription="karuzela" aria-label="Opinie gości z Google">
       <div class="rev-view"><div class="rev-track" aria-live="polite">
-        <blockquote class="rev-slide">
+        <blockquote class="rev-slide on">
           <p class="font-serif text-[1.15rem] leading-[1.7]">„Wspaniałe i klimatyczne miejsce, super obsługa, jedzenie pyszne i pięknie podane. Ogromne uznanie dla kucharzy. Widać, że restauracja dba o każdy szczegół.”</p>
           <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Martyna K. &middot; Google &middot; ★★★★★</footer>
         </blockquote>
@@ -923,7 +924,7 @@
           <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Monika W. &middot; Google &middot; ★★★★★</footer>
         </blockquote>
       </div></div>
-      <div class="mt-14 flex items-center justify-center gap-4">
+      <div class="mt-6 flex items-center justify-center gap-3">
         <button type="button" class="rev-btn" data-dir="-1" aria-label="Poprzednia opinia">&larr;</button>
         <button type="button" class="rev-btn" data-dir="1" aria-label="Następna opinia">&rarr;</button>
       </div>
@@ -1330,7 +1331,7 @@ if ('IntersectionObserver' in window) {
 </script>
 <script>
 (function(){var r=document.querySelector('.rev');if(!r)return;var t=r.querySelector('.rev-track'),n=t.children.length,i=0;
-r.querySelectorAll('.rev-btn').forEach(function(b){b.addEventListener('click',function(){i=(i+(+b.dataset.dir)+n)%n;t.style.transform='translateX('+(-100*i)+'%)';});});})();
+r.querySelectorAll('.rev-btn').forEach(function(b){b.addEventListener('click',function(){var j=i;i=(i+(+b.dataset.dir)+n)%n;t.children[j].classList.remove('on');t.children[i].classList.add('on');});});})();
 </script>
 </body>
 </html>
