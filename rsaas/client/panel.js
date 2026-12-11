@@ -435,10 +435,10 @@ export function mountPanel(root, api) {
 
     function toggleForm(kind) {
       adding = adding === kind ? null : kind;
-      renderForm();
+      renderForm(true);
     }
 
-    function renderForm() {
+    function renderForm(reveal = false) {
       if (!adding) { picker = null; formBox.replaceChildren(); return; }
       const walkIn = adding === 'walk_in';
       const f = (label, { tag, options, ...attrs }, wide) => {
@@ -543,7 +543,12 @@ export function mountPanel(root, api) {
       });
 
       formBox.replaceChildren(form);
-      (walkIn ? partyF : dateF).input.focus();
+      // Po kliknięciu „+ Rezerwacja telefoniczna” / „+ Gość z ulicy” przewiń tak, żeby było widać pola formularza.
+      (walkIn ? partyF : dateF).input.focus({ preventScroll: reveal });
+      if (reveal) {
+        const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        form.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      }
     }
 
     // ——— Lista ———
