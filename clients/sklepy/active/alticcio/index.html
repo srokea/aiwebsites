@@ -297,7 +297,11 @@
     .site-header nav[aria-label="Sekcje strony"]{display:none !important}
     .site-header.menu-open nav[aria-label="Sekcje strony"]{display:flex !important;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0 !important;padding:8px 20px 20px !important;background:#F5EFE3;border-bottom:1px solid #DDD1BD;box-shadow:0 14px 28px rgba(20,17,15,.12)}
     .site-header.menu-open .navlink{justify-content:flex-start;min-height:52px !important;padding:0 4px !important;border-radius:0;border-bottom:1px solid #DDD1BD;font-size:1.05rem !important;letter-spacing:.1em !important;color:#14110F}
-    .site-header.menu-open .navlink:last-child{border-bottom:0}
+    .site-header details.lang{display:none !important}
+    .site-header.menu-open .menu-langs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:16px}
+    .menu-langs a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid #DDD1BD;border-radius:999px;font-family:'Archivo Narrow',system-ui,sans-serif;font-size:.95rem;font-weight:600;color:#14110F}
+    .menu-langs a[aria-current="page"]{border-color:#C41E1E;color:#C41E1E}
+    .menu-langs img{width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(20,17,15,.18)}
     .site-header.menu-open .navlink.active{background:none;color:#C41E1E}
     .site-header>div>div.shrink-0{margin-left:auto}
     .site-header a:has(>.ico){display:none !important}
@@ -327,6 +331,7 @@
     .rev-strip .text-\[\.86rem\]{font-size:.6rem !important;letter-spacing:.06em !important;margin-top:3px !important;white-space:nowrap !important}
     .rev-strip .text-\[1\.1rem\]{font-size:.72rem !important;white-space:nowrap !important}
   }
+  .menu-langs{display:none}
   .hdr-burger svg path{transition:transform .25s ease,opacity .2s ease;transform-origin:12px 12px}
   .menu-open .hdr-burger .b1{transform:translateY(5px) rotate(45deg)}
   .menu-open .hdr-burger .b2{opacity:0}
@@ -371,6 +376,13 @@
       <a href="#o-nas"      data-nav="o-nas"      class="navlink">O nas</a>
       <a href="#faq"        data-nav="faq"        class="navlink">FAQ</a>
       <a href="#kontakt"    data-nav="kontakt"    class="navlink">Kontakt</a>
+      <!-- Język w menu „trzy kreski” (tylko telefon) -->
+      <div class="menu-langs" aria-label="Język strony" role="group">
+        <a href="/" lang="pl" hreflang="pl" aria-current="page"><img src="img/flags/pl.webp" width="24" height="16" alt=""><span>Polski</span></a>
+        <a href="/en/" lang="en" hreflang="en"><img src="img/flags/en.webp" width="24" height="16" alt=""><span>English</span></a>
+        <a href="/de/" lang="de" hreflang="de"><img src="img/flags/de.webp" width="24" height="16" alt=""><span>Deutsch</span></a>
+        <a href="/uk/" lang="uk" hreflang="uk"><img src="img/flags/uk.webp" width="24" height="16" alt=""><span>Українська</span></a>
+      </div>
     </nav>
 
     <div class="flex shrink-0 items-center gap-1.5">
