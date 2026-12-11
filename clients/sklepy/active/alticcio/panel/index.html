@@ -125,6 +125,13 @@
   .pn-cal:hover, .pn-cal:focus-visible { border-color: var(--ink); background: #fff; }
   .pn-cal svg { flex-shrink: 0; }
   .pn-cal > span::first-letter { text-transform: uppercase; }
+  @media (max-width: 600px) {
+    .pn-nav { gap: 4px; }
+    .pn-date-wrap { flex-direction: column; gap: 6px; }
+    .pn-date { font-size: 1.08rem; white-space: nowrap; }
+    .pn-cal { gap: 8px; padding: 2px 10px; }
+    .pn-cal svg { width: 18px; height: 18px; }
+  }
   .pn-date-picker { position: absolute; left: 0; bottom: 0; width: 44px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 
   .pn-summary {
