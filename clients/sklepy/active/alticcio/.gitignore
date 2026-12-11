@@ -5,3 +5,5 @@ dist/
 .wrangler/
 # kopia rsaas/ robiona przez build.sh dla functions/
 .rsaas/
+# oryginały: font z licencją "All rights reserved" – nie publikujemy w publicznym repo
+zrodla/fonty/
