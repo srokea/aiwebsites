@@ -284,6 +284,7 @@
   .menu-all:hover svg{background:#C41E1E;color:#F5EFE3}
   .menu-all[aria-expanded="true"] svg{transform:rotate(180deg)}
   #karta.all [role="tabpanel"]{margin-top:4.5rem}
+  .ico{display:block;transition:opacity .2s} a:hover>.ico{opacity:.55}
   .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
   .site-header.scrolled { border-bottom-color:#DDD1BD; }
   @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
@@ -338,11 +339,11 @@
       </details>
       <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" aria-label="Instagram Alticcio"
          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:text-red">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r=".6" fill="currentColor"/></svg>
+        <img src="img/ikony/instagram.webp" alt="" width="18" height="18" class="ico">
       </a>
       <a href="https://www.facebook.com/profile.php?id=61575473254882" target="_blank" rel="noopener" aria-label="Facebook Alticcio"
          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:text-red">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M13.6 22v-8.1h2.7l.4-3.2h-3.1V8.7c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.3H7.5v3.2h2.8V22z"/></svg>
+        <img src="img/ikony/facebook.webp" alt="" width="10" height="19" class="ico">
       </a>
       <a href="tel:+48531122360" aria-label="Zadzwoń: 531 122 360"
          class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-red px-3 font-ui text-[.86rem] font-bold tracking-[.06em] text-cream transition-colors hover:bg-reddeep sm:px-5">
@@ -1045,18 +1046,20 @@
      Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
      pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
      Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
-<section id="o-nas" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
-  <div class="mx-auto max-w-wide">
-    <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-20">
-
-      <div>
-        <p class="eyebrow text-red">O nas</p>
-        <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
-          Włoska kuchnia<br>w środku Hali&nbsp;Targowej
-        </h2>
-      </div>
-
-      <div class="space-y-5 text-[1.08rem] leading-[1.85]">
+<section id="o-nas" class="grid border-b border-border lg:grid-cols-2">
+  <!-- Zdjęcie: Instagram Alticcio (zrodla/zdjecia/wnetrze-1.jpg), szef kuchni przy stoliku, sala w Hali Targowej -->
+  <div class="relative h-[70vh] min-h-[420px] lg:h-auto lg:min-h-[92vh]">
+    <img src="img/onas/wnetrze-1.webp" srcset="img/onas/wnetrze-1-800.webp 800w, img/onas/wnetrze-1.webp 1204w" sizes="(min-width:1024px) 50vw, 100vw"
+         width="1204" height="1600" loading="lazy" decoding="async"
+         alt="Szef kuchni Alticcio w czerwonym fartuchu rozmawia z gośćmi przy stoliku, nad nimi neon ALTICCIO w Hali Targowej"
+         class="absolute inset-0 h-full w-full object-cover object-[50%_6%]">
+  </div>
+  <div class="flex flex-col justify-center px-5 py-20 sm:px-10 lg:px-16 xl:px-24">
+    <p class="eyebrow text-red">O nas</p>
+    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
+      Włoska kuchnia<br>w środku Hali&nbsp;Targowej
+    </h2>
+    <div class="mt-10 max-w-content space-y-5 text-[1.08rem] leading-[1.85]">
         <p>
           Alticcio działa w Hali Targowej w Gdańsku — pod tym samym dachem, pod którym
           od lat kupuje się tu jedzenie. Makaron powstaje u nas na miejscu, każdego dnia.
@@ -1070,17 +1073,8 @@
           To nie jest trattoria z ceratą w kratkę.
         </p>
       </div>
-
-    </div>
   </div>
 </section>
-
-<!-- ——— Przerywnik fotograficzny 1 (pełna szerokość) ——— -->
-<!-- ZDJĘCIE OD KLIENTA: wklej <img src="photos/NAZWA.jpg" alt="…" loading="lazy" width="…" height="…">
-     do środka .photo-slot — ramka placeholdera zniknie sama. -->
-<figure class="photo-slot h-[240px] w-full sm:h-[420px]">
-  <figcaption class="eyebrow">Miejsce na zdjęcie &middot; makaron / pizza &middot; pełna szerokość</figcaption>
-</figure>
 
 <!-- ============================== FAQ ============================== -->
 <section id="faq" class="faq border-y border-border px-5 py-20 sm:px-8 sm:py-28">
