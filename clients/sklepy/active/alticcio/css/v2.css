@@ -1,0 +1,119 @@
+/* Alticcio — wersja 2 (index-v2.html). Nadpisuje tylko to, co v2 zmienia; reszta z index.html. */
+
+/* ——— Przyciski ——— */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 1.6rem;border-radius:999px;
+  font-family:'Archivo Narrow',system-ui,sans-serif;font-size:.95rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  transition:background-color .2s,color .2s,border-color .2s,transform .2s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:#C41E1E;color:#F5EFE3;border:2px solid #C41E1E}
+.btn-primary:hover{background:#8E1414;border-color:#8E1414}
+.btn-secondary{border:2px solid #14110F;color:#14110F}
+.btn-secondary:hover{background:#14110F;color:#F5EFE3}
+
+/* ——— Placeholdery zdjęć: ciepły gradient + podpis; po wrzuceniu pliku zdjęcie przykrywa podpis ——— */
+.ph{position:relative;margin:0;overflow:hidden;
+  background:radial-gradient(120% 90% at 20% 10%,#E9B48A 0%,transparent 55%),
+             radial-gradient(90% 80% at 90% 90%,#8E1414 0%,transparent 60%),
+             linear-gradient(160deg,#D9A273 0%,#B8452E 55%,#5A1A12 100%)}
+.ph img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
+.ph figcaption{position:absolute;left:0;right:0;bottom:0;padding:1rem 1.1rem;color:#F5EFE3;
+  font-family:'Archivo Narrow',system-ui,sans-serif;font-size:.8rem;line-height:1.4;letter-spacing:.04em;
+  background:linear-gradient(transparent,rgba(20,17,15,.45))}
+.ph figcaption b{display:block;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;opacity:.85;margin-bottom:2px}
+
+/* ——— Hero ——— */
+.v2-hero{display:grid;grid-template-columns:1fr;border-bottom:1px solid #DDD1BD}
+.v2-hero-txt{padding:28px 20px 32px;text-align:center}
+.v2-hero-logo{margin:18px auto 0;width:min(86%,420px)}
+.v2-claim{margin-top:22px;font-size:clamp(1.7rem,6.4vw,3rem);line-height:1.15}
+.v2-lead{margin:14px auto 0;max-width:34rem;font-size:1.02rem;line-height:1.7}
+.v2-ctas{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+.v2-open{display:inline-flex;align-items:center;gap:8px;margin-top:20px;font-size:.86rem;letter-spacing:.06em;font-weight:700}
+.v2-dot{width:8px;height:8px;border-radius:50%;background:#2F8F4E;box-shadow:0 0 0 3px rgba(47,143,78,.18)}
+.v2-hero-img{aspect-ratio:4/3;order:0}
+@media (max-width:767px){
+  /* na telefonie: logo → hasło → zdjęcie → przycisk */
+  .v2-hero-txt{display:flex;flex-direction:column;align-items:center}
+  .v2-hero-txt .eyebrow{font-size:.7rem;letter-spacing:.18em}
+  .v2-lead{display:none}
+  .v2-hero{display:flex;flex-direction:column}
+  .v2-hero-img{order:1;margin:0 20px;border-radius:14px;aspect-ratio:16/11}
+  .v2-hero-txt{display:contents}
+  .v2-hero-txt>*{margin-left:20px;margin-right:20px}
+  .v2-hero-txt .eyebrow{order:0;margin-top:22px;text-align:center}
+  .v2-hero-logo{order:0}
+  .v2-claim{order:0;text-align:center;margin-bottom:18px}
+  .v2-ctas{order:2;margin-top:16px}
+  .v2-ctas .btn{flex:1}
+  .v2-open{order:3;justify-content:center;margin-bottom:26px}
+  .v2-lead{order:4}
+}
+@media (min-width:768px){
+  .v2-hero{grid-template-columns:1fr 1fr;min-height:min(calc(100svh - 68px),62vw)}
+  .v2-hero-txt{display:flex;flex-direction:column;justify-content:center;padding:56px 5vw;text-align:left}
+  .v2-hero-logo{margin:28px 0 0;width:min(100%,560px)}
+  .v2-lead{margin-left:0}
+  .v2-ctas{justify-content:flex-start;margin-top:32px}
+  .v2-hero-img{aspect-ratio:auto;min-height:100%}
+}
+
+/* ——— Karta: zakładki przewijane z fade na krawędzi, znaczek „polecamy” ——— */
+@media (max-width:639px){
+  .tabs-scroll{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+  .tabs-scroll.at-end{-webkit-mask-image:none;mask-image:none}
+  #karta li .item-name{font-size:.95rem}
+}
+.badge{display:inline-block;margin-left:.4rem;padding:.08rem .5rem;border-radius:999px;background:#14110F;color:#F5EFE3;
+  font-size:.62rem;letter-spacing:.14em;vertical-align:.15em;white-space:nowrap}
+
+/* ——— Galeria ——— */
+.v2-gal{display:grid;grid-auto-flow:column;grid-auto-columns:72%;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;background:#14110F;padding:6px;scrollbar-width:none}
+.v2-gal::-webkit-scrollbar{display:none}
+.v2-gal .ph{aspect-ratio:4/5;scroll-snap-align:start}
+@media (min-width:768px){.v2-gal{grid-auto-flow:row;grid-template-columns:repeat(6,1fr);overflow:visible}.v2-gal .ph{aspect-ratio:3/4}}
+
+/* ——— O nas: wyróżnione zdanie ——— */
+.v2-quote{margin-top:2rem !important;padding-left:1.2rem;border-left:3px solid #C41E1E;font-size:clamp(1.5rem,3.4vw,2.2rem) !important;line-height:1.3 !important}
+
+/* ——— Opinie na czerwonym: jasne karty, na desktopie trzy naraz ——— */
+#opinie .text-red{color:#F5EFE3}
+#opinie a.border-ink{border-color:#F5EFE3;color:#F5EFE3}
+#opinie a.border-ink:hover{background:#F5EFE3;color:#C41E1E}
+#opinie .rev-slide{background:#F5EFE3;color:#14110F}
+#opinie .rev-slide::after{border-top-color:#F5EFE3;border-left-color:#F5EFE3}
+#opinie .rev-slide footer{color:#5F5349}
+#opinie .rev-btn{border-color:#F5EFE3;color:#F5EFE3}
+#opinie .rev-btn:hover{background:#F5EFE3;color:#C41E1E}
+@media (min-width:1024px){
+  #opinie .md\:grid-cols-\[2fr_3fr\]{grid-template-columns:1fr}
+  #opinie .rev-track{grid-template-columns:repeat(3,1fr);gap:24px}
+  #opinie .rev-slide{grid-area:auto;opacity:1;visibility:visible;transform:none;padding:2rem}
+  #opinie .rev-slide:nth-child(n+4){display:none}
+  #opinie .rev>div:last-child{display:none}
+}
+
+/* ——— Stopka, mapa ——— */
+#kontakt iframe{display:block}
+#kontakt{padding-bottom:0}
+
+/* ——— Telefon: pasek akcji, logo w navbarze dopiero po zjechaniu z hero ——— */
+.mbar{display:none}
+@media (max-width:767px){
+  .mbar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:grid;grid-template-columns:1fr 1.4fr;gap:8px;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(245,239,227,.96);backdrop-filter:blur(8px);border-top:1px solid #DDD1BD}
+  .mbar a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:999px;
+    font-family:'Archivo Narrow',system-ui,sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.12em;text-transform:uppercase}
+  .mbar-tel{border:2px solid #14110F;color:#14110F}
+  .mbar-rez{background:#C41E1E;color:#F5EFE3}
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .site-header .hdr-logo{transition:opacity .2s}
+  .site-header.logo-off .hdr-logo{opacity:0}
+  .site-header .hdr-tel{display:none !important}
+}
+
+/* ——— Wejścia sekcji ——— */
+.js .rv{opacity:0;transform:translateY(12px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}}
+.btn{white-space:nowrap}
+@media (max-width:767px){.v2-ctas .btn{padding:0 .8rem;letter-spacing:.08em;font-size:.88rem}.v2-hero-txt .eyebrow{margin-top:6px}}
