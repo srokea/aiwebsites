@@ -231,6 +231,21 @@
   .photo-slot img { width:100%; height:100%; object-fit:cover; display:block; }
 
   .map { filter:grayscale(.7) contrast(1.05); }
+  /* ——— Hero: duże przyciski w czerwonym panelu (rezerwacja w 1/3, karta w 3/3) ——— */
+  .hero-box {
+    display:flex; align-items:center; width:100%; min-height:96px; padding:1.25rem 1.75rem;
+    border:2px solid #F5EFE3; font-family:'Archivo Narrow',system-ui,sans-serif;
+    font-size:clamp(1.5rem,2.6vw,2.4rem); font-weight:700; letter-spacing:.06em; line-height:1.1;
+    text-transform:uppercase; transition:background-color .15s, color .15s;
+  }
+  .hero-box.solid { background:#F5EFE3; color:#C41E1E; }
+  .hero-box.solid:hover { background:#14110F; border-color:#14110F; color:#F5EFE3; }
+  .hero-box.line { color:#F5EFE3; }
+  .hero-box.line:hover { background:#F5EFE3; color:#C41E1E; }
+  /* ——— Header: krawędź dopiero po przewinięciu ——— */
+  .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
+  .site-header.scrolled { border-bottom-color:#DDD1BD; }
+  @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
 </style>
 <link rel="stylesheet" href="../css/booking.css">
 </head>
@@ -250,7 +265,7 @@
 <a href="#karta" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-red focus:px-5 focus:py-3 focus:text-cream">Skip to the menu</a>
 
 <!-- ============================== HEADER ============================== -->
-<header class="sticky top-0 z-40 border-b border-border bg-cream/95 backdrop-blur">
+<header class="site-header sticky top-0 z-40 bg-cream/95 backdrop-blur">
   <!-- Pełna szerokość, bez max-w: logo ma siedzieć przy samej lewej krawędzi (flush-left).
        Odstępy px-5/sm:px-8 takie same jak w hero — logo w headerze stoi w jednej pionowej
        linii z wordmarkiem i treścią sekcji poniżej. -->
@@ -338,16 +353,6 @@
         and a wine list that doesn't stop at prosecco.
       </p>
 
-      <div class="mt-9 flex flex-wrap items-center gap-3">
-        <a href="#rezerwacja"
-           class="inline-flex min-h-[48px] items-center rounded-full bg-red px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-cream transition-colors hover:bg-reddeep">
-          Book a table
-        </a>
-        <a href="#karta"
-           class="inline-flex min-h-[48px] items-center rounded-full border border-ink px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-ink transition-colors hover:bg-ink hover:text-cream">
-          See the menu
-        </a>
-      </div>
 
       <p class="mt-9 font-ui text-[.86rem] tracking-[.06em] text-muted">
         <span id="open-state" class="font-bold text-ink">Open today 12:00 – 23:00</span>
@@ -358,7 +363,11 @@
 
   <!-- Czysta płaszczyzna koloru marki. Zaczyna się niżej niż lewa kolumna (odsłonięty pas kremu
        pod navbarem), na mobile jest pełnej szerokości paskiem pod treścią. -->
-  <div class="min-h-[200px] bg-red md:min-h-0 md:mt-28" aria-hidden="true"></div>
+  <div class="on-red grid min-h-[320px] grid-rows-3 bg-red px-5 py-8 sm:px-10 md:mt-28 md:min-h-0 md:py-0 lg:px-12">
+    <div class="flex items-center"><a href="#rezerwacja" class="hero-box solid">Book a table</a></div>
+    <div aria-hidden="true"></div>
+    <div class="flex items-center"><a href="#karta" class="hero-box line">See the menu</a></div>
+  </div>
 
 </section>
 
@@ -1218,5 +1227,11 @@ if ('IntersectionObserver' in window) {
 </script>
 
 <script src="https://opinie-licznik.project6osss.workers.dev/o.js" data-klient="alticcio" defer></script>
+<script>
+  /* Krawędź headera: niewidoczna na samej górze, pojawia się po przewinięciu. */
+  (function(){ var h=document.querySelector('.site-header'); if(!h) return;
+    function u(){ h.classList.toggle('scrolled', window.scrollY>4); }
+    u(); window.addEventListener('scroll', u, {passive:true}); })();
+</script>
 </body>
 </html>
