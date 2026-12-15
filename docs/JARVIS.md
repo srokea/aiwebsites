@@ -67,7 +67,7 @@ działają, które nie, (2) śledzi, jak mówisz (wyraźność, tempo, ton, emoc
 | Statystyka „co działa” | 🟡 wymaga danych | Sensowne wnioski od ~50–100 rozmów; poniżej to anegdoty, nie wzorce |
 | Tempo, pauzy, „yyy”, przerywanie | ✅ łatwe | Liczone ze znaczników czasu transkrypcji (słowa/min, długość pauz, kto ile mówi) |
 | Wyraźność | 🟡 przybliżenie | Pewność rozpoznania mowy per słowo jako miara; nie idealne, ale pokazuje trend |
-| Ton, emocje | 🟡 osobne narzędzie | Claude czyta tekst, nie słyszy głosu. Potrzebny model od emocji w audio (np. Hume AI) albo model audio typu GPT-4o / Gemini, który dostaje sam plik. Działa, ale ocena jest „orientacyjna”, nie wyrocznia |
+| Ton, emocje | 🟡 osobne narzędzie (lokalnie: emotion2vec + Parselmouth/openSMILE, opcjonalnie Qwen2.5-Omni; Hume i GPT-4o tylko w chmurze) | Claude czyta tekst, nie słyszy głosu. Potrzebny model od emocji w audio (np. Hume AI) albo model audio typu GPT-4o / Gemini, który dostaje sam plik. Działa, ale ocena jest „orientacyjna”, nie wyrocznia |
 | Wirtualny klient | ✅ wykonalne | ElevenLabs Conversational AI / OpenAI Realtime: głos + persona zbudowana z bazy (typy klientów, ich obiekcje, sposób odmawiania, poziom trudności). Dzwonisz, AI gra np. „zajętego barbera, który nie ma czasu”, potem dostajesz ocenę jak po prawdziwej rozmowie |
 
 **Kolejność budowy:** transkrypcja → raport po każdej rozmowie → raport tygodniowy (hooki) → metryki głosu →
@@ -96,6 +96,10 @@ gdzie mówi tylko on, i zrobić z nich klon głosu mówiący po polsku.
   użytku na własnym Macu ryzyko jest niskie, ale: nigdy w rozmowach z klientami, w reklamach, rolkach
   ani niczym publicznym, i nie wrzucamy modelu ani nagrań do repo (repo jest publiczne).
 
-**Rekomendacja:** zacząć od głosu zaprojektowanego w ElevenLabs Voice Design („spokojny brytyjski kamerdyner,
+**Decyzja 15.12.2026:** klon tylko prywatnie, lokalnie na Macu, wyłącznie do mówienia do Ciebie w pokoju.
+Plan: Demucs/UVR → pyannote → 10–30 min czystych fragmentów → XTTS-v2 (ma polski) albo polski TTS + RVC.
+Nagrania i model trzymamy poza repo (folder poza `Websites/`).
+
+**Wcześniejsza rekomendacja (zapas):** zacząć od głosu zaprojektowanego w ElevenLabs Voice Design („spokojny brytyjski kamerdyner,
 ciepły, lekko ironiczny”, po polsku) — legalny, od razu działa przez API i w rozmowach WhatsApp. Klon Bettany'ego
 ewentualnie jako prywatny eksperyment lokalny, nie jako głos produkcyjny.
