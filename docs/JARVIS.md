@@ -11,6 +11,8 @@ Jeszcze nie zbudowany. Tu zbieramy jego moduły („odnogi”), żeby przy budow
 | Oczy (okulary Meta) | Klik na oprawce → zdjęcie → odpowiedź Claude'a | czeka na okulary | `docs/POMYSLY.md` „Okulary Meta + Claude”, `docs/META-GLASSES.md` |
 | CallJarvis | Nagranie cold calla → brief → Przypomnienia/Kontakty | pomysł | wzmianka w `docs/POMYSLY.md` (Mirroir) |
 | Cold calle (webapp) | Odczyt leadów i follow-upów z webappu | API gotowe, read-only | `webapp/JARVIS_API.md` |
+| **Trener cold calli** | Analiza każdego nagrania (hooki, tempo, ton) + wirtualny klient do treningu | pomysł 15.12.2026, wykonalne | niżej |
+| **Głos Jarvisa** | Polski głos w stylu filmowego Jarvisa | pomysł 15.12.2026, technicznie tak, prawnie ryzyko | niżej |
 
 ## Rdzeń
 
@@ -49,3 +51,51 @@ Kod robią agenci na Sonnecie (taniej dla limitu), główna sesja tylko składa 
   harmonogram („środa 18:00 i czwartek 12:00”).
 - Uruchamianie bez okna terminala: `claude -p` z ustawieniami uprawnień z repo, logi do pliku, limit czasu.
 - Bezpieczeństwo: tryb nienadzorowany tylko dla zadań z sekcji „Może zrobić sam” w kolejce.
+
+## Trener cold calli (pomysł 15.12.2026)
+
+**Pomysł:** każdy cold call jest już nagrywany. Jarvis (1) analizuje każdą rozmowę i daje poprawki: które hooki
+działają, które nie, (2) śledzi, jak mówisz (wyraźność, tempo, ton, emocje), (3) z bazy nagrań składa
+**wirtualnego klienta** — gdy dawno nie dzwoniłeś, rozgrzewasz się na AI zamiast palić prawdziwe leady.
+
+**Ocena wykonalności:**
+
+| Część | Wykonalność | Jak |
+|---|---|---|
+| Transkrypcja + kto mówi | ✅ łatwe, od zaraz | Whisper (lokalnie) albo ElevenLabs Scribe — z podziałem na mówców i znacznikami czasu |
+| Analiza hooków i przebiegu | ✅ łatwe | Claude czyta transkrypt + wynik z webappu (umówione / odmowa / oddzwonić) → co padło w pierwszych 15 s, przy jakim zdaniu klient się zamknął, jakie obiekcje wracają |
+| Statystyka „co działa” | 🟡 wymaga danych | Sensowne wnioski od ~50–100 rozmów; poniżej to anegdoty, nie wzorce |
+| Tempo, pauzy, „yyy”, przerywanie | ✅ łatwe | Liczone ze znaczników czasu transkrypcji (słowa/min, długość pauz, kto ile mówi) |
+| Wyraźność | 🟡 przybliżenie | Pewność rozpoznania mowy per słowo jako miara; nie idealne, ale pokazuje trend |
+| Ton, emocje | 🟡 osobne narzędzie | Claude czyta tekst, nie słyszy głosu. Potrzebny model od emocji w audio (np. Hume AI) albo model audio typu GPT-4o / Gemini, który dostaje sam plik. Działa, ale ocena jest „orientacyjna”, nie wyrocznia |
+| Wirtualny klient | ✅ wykonalne | ElevenLabs Conversational AI / OpenAI Realtime: głos + persona zbudowana z bazy (typy klientów, ich obiekcje, sposób odmawiania, poziom trudności). Dzwonisz, AI gra np. „zajętego barbera, który nie ma czasu”, potem dostajesz ocenę jak po prawdziwej rozmowie |
+
+**Kolejność budowy:** transkrypcja → raport po każdej rozmowie → raport tygodniowy (hooki) → metryki głosu →
+wirtualny klient (najlepszy, gdy baza ma już kilkadziesiąt rozmów).
+
+**Uwaga prawna (RODO):** nagrywanie rozmów z firmami wymaga poinformowania rozmówcy (np. „rozmowa jest nagrywana”)
+i podstawy prawnej. Do bazy treningowej brać transkrypty bez danych osobowych (imiona, numery → zanonimizowane),
+nagrania kasować po okresie, który ustalimy. Do sprawdzenia, jak to wygląda dziś w webappie.
+
+## Głos Jarvisa (pomysł 15.12.2026)
+
+**Pomysł:** głos Paula Bettany'ego (filmowy Jarvis) — nie ma go w ElevenLabs. Wyciąć z filmów Marvela fragmenty,
+gdzie mówi tylko on, i zrobić z nich klon głosu mówiący po polsku.
+
+**Technicznie: tak, da się.**
+- Wycinanie: AI to ogarnia — oddzielenie głosu od muzyki i efektów (Demucs / UVR), rozpoznanie, kto mówi
+  (pyannote), wybór czystych fragmentów. Wystarczy 10–30 min czystego głosu, więcej nie trzeba.
+- Polski z angielskich nagrań: współczesne modele klonują głos między językami (XTTS, F5-TTS, Fish Speech —
+  lokalnie, darmowo). Barwa zostanie, akcent będzie lekko „angielski”, co tu nawet pasuje.
+  Alternatywa: dowolny polski TTS + konwersja barwy (RVC) na jego głos.
+
+**Prawnie i regulaminowo: ryzyko.**
+- ElevenLabs i podobne usługi **zabraniają** klonowania cudzego głosu bez zgody (profesjonalny klon wymaga
+  weryfikacji głosem właściciela) — tam to nie przejdzie i grozi blokadą konta.
+- Głos to dobro osobiste (art. 23 KC), a audio z filmów jest chronione prawem autorskim. Do **czysto prywatnego**
+  użytku na własnym Macu ryzyko jest niskie, ale: nigdy w rozmowach z klientami, w reklamach, rolkach
+  ani niczym publicznym, i nie wrzucamy modelu ani nagrań do repo (repo jest publiczne).
+
+**Rekomendacja:** zacząć od głosu zaprojektowanego w ElevenLabs Voice Design („spokojny brytyjski kamerdyner,
+ciepły, lekko ironiczny”, po polsku) — legalny, od razu działa przez API i w rozmowach WhatsApp. Klon Bettany'ego
+ewentualnie jako prywatny eksperyment lokalny, nie jako głos produkcyjny.
