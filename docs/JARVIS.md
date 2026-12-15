@@ -103,3 +103,13 @@ Nagrania i model trzymamy poza repo (folder poza `Websites/`).
 **Wcześniejsza rekomendacja (zapas):** zacząć od głosu zaprojektowanego w ElevenLabs Voice Design („spokojny brytyjski kamerdyner,
 ciepły, lekko ironiczny”, po polsku) — legalny, od razu działa przez API i w rozmowach WhatsApp. Klon Bettany'ego
 ewentualnie jako prywatny eksperyment lokalny, nie jako głos produkcyjny.
+
+**Plan wykonania (15.12.2026):**
+- Źródła (legalnie, płyty Blu-ray): **WandaVision cały sezon** (barwa — Vision, czysty głos) + **Iron Man 1**
+  (sposób mówienia Jarvisa; 10–20 s czystego Jarvisa jako klip referencyjny przy generowaniu). Disney+ nie daje plików.
+- Jarvis vs Vision: ta sama barwa, inny sposób mówienia i obróbka. Model uczony głównie na Visionie, styl z referencji
+  Jarvisa, na końcu lekki pogłos/EQ jak w filmach.
+- Skrypty: `~/JarvisVoice/` (poza repo) → kopiujemy na PC (Win11, RTX 3060 12 GB, 32 GB RAM). Demucs → pyannote →
+  dopasowanie do referencji (ECAPA) → filtr jakości → faster-whisper → `dataset/` (wavs + metadata.csv pod XTTS-v2).
+- Pierwszy test: odcinek 3 (kolor, bez śmiechów publiczności), potem dobór `--threshold` z `report_borderline.csv`.
+- Następny krok po bazie: fine-tune XTTS-v2 (jeszcze nie napisany).
