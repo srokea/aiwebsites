@@ -15,6 +15,10 @@ Jeszcze nie zbudowany. Tu zbieramy jego moduły („odnogi”), żeby przy budow
 | **Głos Jarvisa** | Polski głos w stylu filmowego Jarvisa | pomysł 15.12.2026, technicznie tak, prawnie ryzyko | niżej |
 | **Nauka z ekranu** | Nagrywasz dzień pracy → Claude w nocy opisuje zadania i błędy → krótki raport z klipami → douczanie modelu do klikania | plan 15.12.2026, budujemy niedługo | niżej |
 | Alarm o awarii strony | Uptime Kuma → WhatsApp: która strona padła i dlaczego | pomysł, Kuma stawia Sylwek | `docs/POMYSLY.md` „Alarm o awarii strony” |
+| Powiadomienie „limit wrócił” | Po resecie okna Claude'a wiadomość na WhatsAppie: limit jest, można pracować | luźny pomysł 15.12.2026, mały | niżej, „Luźne pomysły” |
+| Clicky (AI buddy) | Asystent przy kursorze na ekranie | luźny pomysł 15.12.2026 | niżej |
+| Wirtualna szafa | Jarvis zna Twoje ubrania i Twój gust, doradza zestawy; pokaz w projektorze 3D | luźny pomysł 15.12.2026 | niżej |
+| **Smart-prompt z głosu** | Mówisz luźno → Jarvis robi z tego zwięzły, wierny prompt dla Claude Code | pomysł 15.12.2026, większy | niżej |
 
 ## Rdzeń
 
@@ -154,4 +158,39 @@ bez archiwizowania treści rozmów poza tym, co potrzebne do zadania.
 6. Podpięcie do Jarvisa: mózg (Claude) mówi **co**, model do klikania **gdzie**.
 
 **Pierwsze zadanie do nauki:** czytanie i odpisywanie na Messengerze.
+
+## Luźne pomysły (15.12.2026)
+
+- **Powiadomienie „limit wrócił”:** odnoga Strażnika limitu. Jarvis zna godzinę resetu okna 5 h
+  (z `~/.claude/usage-last.json` / ccusage albo podanej ręcznie) i o tej porze pisze na WhatsAppie.
+  Mały: jeden zaplanowany komunikat. Na start może być `PushNotification`/ntfy, WhatsApp po zbudowaniu Rdzenia.
+- **Clicky (AI buddy):** asystent „obok kursora”, który widzi ekran i podpowiada. Do sprawdzenia,
+  co to dokładnie za projekt (nazwa z rozmowy) i czy to nie dubluje „Nauki z ekranu”.
+- **Wirtualna szafa:** zdjęcia Twoich ubrań → katalog (rodzaj, kolor, styl) → Jarvis uczy się Twojego
+  gustu z ocen („podoba się / nie”) i proponuje zestawy na dzień/okazję. Pokaz w projektorze
+  hologramów 3D (~800 zł) — to dodatek, sama szafa działa na telefonie. Gust = najpierw opis
+  preferencji + historia ocen w pamięci, douczanie modelu niepotrzebne.
+
+## Smart-prompt z głosu (pomysł 15.12.2026)
+
+**Co:** mówisz luźny „dump z głowy” do projektu, nagranie idzie na żywo do Jarvisa, a on robi z tego
+zwięzły prompt dla Claude Code: bez „yyy”, powtórzeń i zawracania, z zachowanym **całym** sensem
+(decyzje, wyjątki, „ale nie to”). Przed wysłaniem pokazuje wersję do akceptacji.
+
+**Wykonalność: tak, w całości lokalnie na PC (RTX 3060 12 GB, 32 GB RAM):**
+- mowa → tekst: faster-whisper large-v3-turbo (już mamy w planie głosu), prawie na żywo,
+- tekst → prompt: lokalny model 7–8B albo Qwen4‑35B‑A3B — czyszczenie i streszczanie to ich mocna strona,
+- 0 limitu Claude'a na samo czyszczenie. Na Macu też pójdzie (Whisper + mniejszy model).
+
+**Realna oszczędność — uczciwie:** mała. Twoja wypowiedź to zwykle 500–2000 tokenów, a każde
+wywołanie Claude Code czyta ok. 150 tys. kontekstu. Skrócenie wypowiedzi o połowę oszczędza ułamek
+procenta. Prawdziwy zysk: Claude szybciej i trafniej łapie, o co chodzi (mniej dopytywania
+i poprawek = mniej tur = to dopiero oszczędza limit).
+
+**Ryzyko:** lokalny model może „wygładzić” ważny niuans. Dlatego: podgląd przed wysłaniem,
+a surowa transkrypcja zapisana obok (Claude może do niej zajrzeć przy wątpliwości).
+
+**Plan:** 1) skrót klawiszowy start/stop nagrywania, 2) Whisper lokalnie, 3) lokalny model z instrukcją
+„zachowaj każdą decyzję, wyjątek i liczbę; usuń wypełniacze i powtórki; wypunktuj”, 4) okno podglądu
+→ wklejenie do Claude Code. Test: 10 prawdziwych dumpów, porównanie z surową wersją.
 
