@@ -245,3 +245,10 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
   - jeden mniejszy 7–8B (szybki, cały w VRAM),
   - opcjonalnie wersja abliterated Qwen4 (bez odmów; zwykle trochę głupsza) — tylko jako ciekawostka,
     nie do Jarvisa ani rzeczy dla klientów. Tylko GGUF/safetensors, nigdy `.bin`/pickle od nieznanych autorów.
+- **Magnitude zamiast/obok Ollamy:** `magnitudedev/magnitude` (Apache‑2.0, ~19,6k gwiazdek, aktywne,
+  Windows + NVIDIA, Apple Silicon). Testuje sprzęt i poleca modele z prędkością i podziałem VRAM/RAM/SSD;
+  przy modelach MoE trzyma najczęstszych ekspertów na karcie, resztę w RAM/SSD → Qwen4‑35B‑A3B na 3060
+  powinien chodzić lepiej niż w Ollamie (niesprawdzone). Jednym kliknięciem do Claude Code.
+  Giganty (DeepSeek 552B) działają, ale ~4 tokeny/s i ~250 GB dysku — nie do pracy.
+  Źródło: rolka https://www.instagram.com/p/Dg89K3nJEkl/ (15.12.2026).
+  **Na PC:** zainstalować, wziąć model polecony dla 3060, porównać z Qwen4 w Ollamie na tym samym zadaniu.
