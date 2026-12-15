@@ -13,6 +13,8 @@ Jeszcze nie zbudowany. Tu zbieramy jego moduły („odnogi”), żeby przy budow
 | Cold calle (webapp) | Odczyt leadów i follow-upów z webappu | API gotowe, read-only | `webapp/JARVIS_API.md` |
 | **Trener cold calli** | Analiza każdego nagrania (hooki, tempo, ton) + wirtualny klient do treningu | pomysł 15.12.2026, wykonalne | niżej |
 | **Głos Jarvisa** | Polski głos w stylu filmowego Jarvisa | pomysł 15.12.2026, technicznie tak, prawnie ryzyko | niżej |
+| **Nauka z ekranu** | Nagrywasz dzień pracy → Claude w nocy opisuje zadania i błędy → krótki raport z klipami → douczanie modelu do klikania | plan 15.12.2026, budujemy niedługo | niżej |
+| Alarm o awarii strony | Uptime Kuma → WhatsApp: która strona padła i dlaczego | pomysł, Kuma stawia Sylwek | `docs/POMYSLY.md` „Alarm o awarii strony” |
 
 ## Rdzeń
 
@@ -113,3 +115,43 @@ ewentualnie jako prywatny eksperyment lokalny, nie jako głos produkcyjny.
   dopasowanie do referencji (ECAPA) → filtr jakości → faster-whisper → `dataset/` (wavs + metadata.csv pod XTTS-v2).
 - Pierwszy test: odcinek 3 (kolor, bez śmiechów publiczności), potem dobór `--threshold` z `report_borderline.csv`.
 - Następny krok po bazie: fine-tune XTTS-v2 (jeszcze nie napisany).
+
+## Nauka z ekranu (plan 15.12.2026)
+
+**Cel:** Jarvis ma umieć korzystać z komputera jak człowiek tam, gdzie nie ma API (np. Messenger —
+główny komunikator, bez API do prywatnego konta). Uczy się z nagrań Twojej pracy, nie na żywo.
+
+**Przebieg dnia:**
+1. **Dzień (PC, lokalnie, 0 tokenów):** nagrywanie ekranu + log kliknięć i klawiszy (gdzie, kiedy).
+   Pomijane: bank, menedżer haseł, okna z hasłami (lista aplikacji do wykluczenia).
+2. **Noc, lokalnie:** skrypt wycina martwe fragmenty (nieruchomy ekran, film, czytanie) i tnie resztę
+   na zadania. Z ~6 h zostaje ~1–2 h akcji.
+3. **Noc, Haiku (`claude -p`):** klatki z każdego zadania → jedno zdanie opisu + flaga
+   ✅ / ⚠️ (cofnięcia, kliknięcia obok, powtórki, zamknięte okna).
+4. **Noc, Opus:** tylko ⚠️ → rozstrzyga błąd / normalne działanie; podsumowanie dnia.
+5. **Rano, Ty (~10–15 min):** raport dnia (lista zadań z godzinami i ✅/⚠️/❌) + klipy 10–20 s
+   tylko dla ⚠️/❌ z zaznaczonym kliknięciem. „Zgoda” albo „źle, było tak…”. ✅ nie trzeba oglądać.
+6. **Raz w tygodniu, PC w nocy:** douczanie (LoRA, Unsloth) modelu do klikania (UI‑TARS / ShowUI /
+   OS‑Atlas, wersja mieszcząca się w RTX 3060 12 GB) na ✅ i poprawionych przykładach.
+
+**Budżet:** do **20% okna 5 h dziennie** (zgoda 15.12.2026). Szacunek (niska pewność, brak pomiarów
+na obrazach): wszystko z dnia ~20%, zmniejszone zrzuty ~6%, same wybrane zadania ~2%.
+Najlepiej z limitu, który i tak przepada przed resetem (patrz Strażnik limitu).
+Po pierwszej nocy: podać % przed i po → punkt do kalibracji limitu.
+
+**Prywatność:** nagrania, logi i zbiory do douczania tylko na PC, poza repo (repo jest publiczne).
+Zrzuty wysłane do Claude'a wychodzą do Anthropic — wykluczenia aplikacji działają **przed** wysyłką.
+Wiadomości innych osób na Messengerze trafiają do analizy: na start tylko Twoje własne akcje,
+bez archiwizowania treści rozmów poza tym, co potrzebne do zadania.
+
+**Plan budowy:**
+1. Rejestrator na PC: wideo (ffmpeg) + log kliknięć/klawiszy (np. `pynput`) ze znacznikami czasu,
+   lista wykluczonych aplikacji. Sprawdzić gotowe (OpenAdapt), zanim piszemy własny.
+2. Cięcie: wykrywanie zmian ekranu + grupowanie kliknięć w zadania (jak `scripts/reels.py` dla klatek).
+3. Nocna analiza: `claude -p` (Haiku → Opus dla ⚠️), wynik w JSON + raport HTML z klipami.
+4. Pilotaż 1 dzień → pomiar limitu → decyzja, czy zostajemy przy „wszystko”, czy tylko wybrane zadania.
+5. Wybór i uruchomienie modelu do klikania na PC; pierwsze douczanie po ~tygodniu danych.
+6. Podpięcie do Jarvisa: mózg (Claude) mówi **co**, model do klikania **gdzie**.
+
+**Pierwsze zadanie do nauki:** czytanie i odpisywanie na Messengerze.
+
