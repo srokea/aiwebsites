@@ -129,6 +129,10 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
   marketing, więc potrzebna jest zgoda klienta.
 - **Kiedy wrócić:** przy skalowaniu marki: większe miasto, sieć salonów albo klient z dużą
   bazą stałych klientów. Najpierw zapytać 2–3 obecnych klientów, czy w ogóle używają pieczątek.
+- **Dopisek (15.12.2026):** druga rolka o tym samym (Second Visit, `reels/_work/Dg3XFGfJTTt`):
+  karta sama wyskakuje na ekranie blokady w pobliżu lokalu (lokalizacje zapisane w karcie Wallet).
+  Działa, ale iOS pokazuje ją według własnych zasad, nie zawsze; „50 m” to marketing.
+  Wymaga konta Apple Developer (99 $/rok) albo platformy typu PassKit/Passcreator.
 
 ## Wizytówka firmy w ChatGPT (Business Hub) — pomysł na luty 2027
 
@@ -182,3 +186,42 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 - Uptime Kuma (na serwerze, konfiguruje Sylwester od 10.12.2026) wykrywa, że strona klienta padła.
 - W przyszłości Jarvis dostaje to zdarzenie (webhook z Kumy) i pisze na WhatsAppie: która strona, od kiedy nie działa i co pewnie jest przyczyną (domena, Cloudflare, błąd po wdrożeniu).
 - Drugi komunikat, gdy strona wróci. Dodać przy budowie Jarvisa.
+
+## Instagram agent skill (14 skilli do prowadzenia konta) — pod Instagram agencji
+
+- **Co to:** repo `postzen-dev/instagram-agent-skill` (MIT): scenariusze rolek, opisy, plan tygodnia,
+  ocena profilu, „humanizer”, komentarz → DM, publikacja i planowanie przez oficjalne API Instagrama.
+  Nic nie wychodzi bez akceptacji. Źródło: rolka https://www.instagram.com/p/Dg5TWJEBNAR/ (15.12.2026).
+- **Haczyk:** publikacja i DM idą przez PostZen (zewnętrzna usługa, pewnie płatna) — doczytać cennik.
+- **Kiedy wrócić:** przy prowadzeniu Instagrama agencji. Wybrać jedno: to albo Postiz
+  (rolka Nicka Saraeva z 12.12, `reels/raporty/2026-12-12-linki.md`).
+
+## YouTube → skill: dwa modele i oznaczanie konfliktów
+
+- **Co to:** `bradautomates/claude-video` daje Claude klatki + transkrypcję, Gemini (darmowy klucz
+  z AI Studio) ogląda ten sam film natywnie. Obie wersje łączy się w jedną specyfikację z oznaczeniem
+  linii: potwierdzone / jedno źródło / konflikt. Człowiek sprawdza tylko konflikty, potem
+  `skill-creator` pisze skill. Źródło: rolka https://www.instagram.com/p/Dg3Lt6BqACy/ (15.12.2026).
+- **U nas:** rolki już przerabia `scripts/reels.py`. Nowy jest tylko pomysł drugiego modelu
+  i oznaczania konfliktów — dopisać do `reels-to-skills` przy dłuższych tutorialach z YouTube.
+- **Do sprawdzenia:** repo (aktywność, wymagania) przed instalacją.
+
+## AI recepcjonistka telefoniczna — DUŻY PROJEKT na przyszłość
+
+- **Co to:** bot głosowy odbiera telefony firmy 24/7, zbiera dane (usługa, termin, dane klienta),
+  umawia wizytę, wysyła SMS z potwierdzeniem i przełącza na człowieka, gdy klient chce albo pyta
+  „czy jesteś AI?”. Źródło: rolka Freeflow https://www.instagram.com/p/Dg8KmkEghtm/ (15.12.2026),
+  zbudowane na Bland AI (schemat rozmowy: powitanie → wolne terminy → szczegóły → usługi →
+  SMS → zakończenie / przełączenie do człowieka). Autor ma repo + Notion po komentarzu „agent”.
+- **Po co nam:** klienci (barberzy, salony, warsztaty) nie odbierają telefonów przy pracy.
+  To najmocniejsza automatyzacja z dotychczasowych rolek i powód do wyraźnie wyższego abonamentu.
+  Liczby z rolki (2000 $ + 500 $/mies.) to reklama, nie cennik.
+- **Do sprawdzenia przed startem:**
+  - jakość po polsku (Bland AI, alternatywy: Vapi, Retell, ElevenLabs Agents) i koszt minuty,
+  - polski numer i przekierowanie przy nieodebranym połączeniu,
+  - integracja z kalendarzem / Booksy (u wielu barberów rezerwacje są w Booksy),
+  - prawo: informacja na starcie, że rozmawia AI; nagrywanie i transkrypcje rozmów = RODO
+    (umowa powierzenia, okres przechowywania).
+- **Jak budować:** duży projekt → `/orchestrate` (planner → builder → reviewer), pilotaż
+  na jednym kliencie, potem szablon w `templates/automations/`.
+
