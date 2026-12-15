@@ -238,3 +238,10 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
   12 GB VRAM, 32 GB RAM, wg JARVIS.md) — 35B 3‑bit pójdzie (12 GB na karcie, reszta w RAM),
   to lepsza maszyna do tego niż Mac.
 - **Plan:** test na jednym prawdziwym zadaniu (np. opisy 10 leadów) i porównanie z Haiku.
+- **Pobrać zawczasu na PC (TRACE Act):** projekt ustawy w USA (H.R. 11301, 9.12.2026) — KYC na
+  Hugging Face/GitHub przy pobieraniu m.in. chińskich modeli (Qwen, GLM, DeepSeek). Na razie tylko
+  w komisji, ale pobranie nic nie kosztuje. Źródło: rolka https://www.instagram.com/p/Dgx8HN2xK6W/.
+  - Qwen4‑35B‑A3B 3‑bit (Unsloth GGUF, ~18 GB) — główny,
+  - jeden mniejszy 7–8B (szybki, cały w VRAM),
+  - opcjonalnie wersja abliterated Qwen4 (bez odmów; zwykle trochę głupsza) — tylko jako ciekawostka,
+    nie do Jarvisa ani rzeczy dla klientów. Tylko GGUF/safetensors, nigdy `.bin`/pickle od nieznanych autorów.
