@@ -31,7 +31,7 @@ Autor sprzedaje to jako płatny serwis. **Nie kupujemy go i nie robimy reverse e
 - **`ranking-yt-short`**: mój skrypt. Jednym kliknięciem wybiera 5 klipów z biblioteki, robi montaż wg stałego szablonu (ten sam overlay i kolory, inne napisy) i od razu uploaduje na YouTube. Może być ostatnim etapem pipeline'u (format „TOP 5 momentów dnia z GTA VI”).
 - **LocalAgent („lokal”)**: mój agent na Ollamie, z czatem i akceptacjami przez **ntfy** (Telegram jest zablokowany w sieci akademika). Ma gotowy mechanizm „zapytaj mnie na telefonie zanim zrobisz coś ryzykownego”, który pasuje idealnie do akceptacji klipów.
 - **Sprzęt**:
-  - mój PC z **RTX 3090 (24 GB VRAM)**, główna maszyna 24/7,
+  - mój PC z **RTX 3060 (12 GB VRAM), 32 GB RAM**, główna maszyna 24/7,
   - PC Sylwka z drugą kartą klasy 3090, opcjonalnie pod większy model albo drugą pulę streamów,
   - MacBook Pro M3 Pro 18 GB, **nie** do pracy 24/7, najwyżej do sterowania i podglądu.
 
@@ -63,7 +63,7 @@ Wniosek: **nie budujemy klipera od zera**. OpenShorts robi transkrypcję, refram
 2. **Chat listener / clipfinder**: na żywo słucha czatu (Twitch czat to IRC, bardzo tanie), a w trybie VOD pobiera cały czat z nagrania (np. TwitchDownloaderCLI albo `chat-downloader` **[zweryfikować, który działa najlepiej]**). Liczy „temperaturę” czatu i emituje timestampy kandydatów.
 3. **Cutter**: wycina z bufora ~60–90 s wokół kandydata (z pre-rollem, patrz smaczki).
 4. **Kliper (OpenShorts self-hosted, GPU)**: transkrypcja, wybór najlepszego 15–60 s kawałka przez lokalny LLM, reframe 9:16, napisy word-by-word, tytuł i hook.
-5. **Mózg (Ollama na 3090)**: ocena kandydata (transkrypcja + próbka czatu + metadane), tytuł, opis, hashtagi i odrzucanie śmieci. Model **woła się tylko na wycinki**, nie na całe streamy, i dlatego kilkanaście kanałów jest realne.
+5. **Mózg (Ollama na 3060)**: ocena kandydata (transkrypcja + próbka czatu + metadane), tytuł, opis, hashtagi i odrzucanie śmieci. Model **woła się tylko na wycinki**, nie na całe streamy, i dlatego kilkanaście kanałów jest realne.
 6. **Akceptacja (ntfy)**: na telefon idzie podgląd klipu + tytuł, a ja klikam OK / odrzuć / popraw. Na start **obowiązkowo człowiek w pętli**.
 7. **Publisher**: upload na YT Shorts (moje API / `ranking-yt-short`), TikTok, Reels oraz **zgłoszenie linku do kampanii** na Whopie.
 8. **Tracker**: co zostało opublikowane, na jakim koncie, do której kampanii, ile wyświetleń i ile zarobione. Jest potrzebny do rozliczeń i do strojenia progów.
@@ -118,7 +118,7 @@ Smaczki i ryzyka:
 
 **Wydajność i infrastruktura:**
 - **Łącze to realny limit**, nie GPU: kilkanaście streamów w 1080p to ok. 50–100 Mb/s non-stop. Bufor nagrywać w 720p/480p, a w pełnej jakości dociągać tylko wybrane fragmenty (albo brać pliki od kampanii).
-- **VRAM 24 GB**: Whisper large-v3-turbo + Qwen 14B mieszczą się na jednej karcie. Większy model (np. Qwen 32B Q4, ~20 GB) wymaga drugiej karty, czyli PC Sylwka jako serwera LLM w sieci.
+- **VRAM 12 GB**: Whisper large-v3-turbo + model 7–8B (np. `qwen2.5:7b`) mieszczą się na jednej karcie, uruchamiane kolejno; 14B już nie. Większy model wymaga drugiej karty, czyli PC Sylwka jako serwera LLM w sieci.
 - NVENC do renderu, bo nie blokuje CPU.
 - **Dysk**: bufory kroczące muszą się kasować same, inaczej dysk zapełni się w dobę.
 - **VOD-y na Twitchu znikają albo mają wyciszone fragmenty**: w trybie VOD pobierać szybko.
@@ -160,7 +160,7 @@ Ważne dla architektury: **detektor spike'ów i reszta pipeline'u mają być wsp
 ## 9. Ograniczenia i preferencje (twarde)
 
 - **Lokalnie, bez abonamentów i bez płatnych tokenów.** Wyjątkiem może być darmowy klucz Gemini do layoutu, ale tylko jeśli stały layout per streamer nie wystarczy.
-- Główna maszyna to **mój PC z 3090**, nie Mac.
+- Główna maszyna to **mój PC z 3060**, nie Mac.
 - **Bezpieczeństwo**: wszystko, co publikuje, zgłasza do kampanii albo może naruszyć zasady, przechodzi przez akceptację ntfy.
 - Bez kupowania ani klonowania płatnego serwisu autora rolki.
 - Kod ma być prosty do utrzymania przeze mnie (Python), z sensownym logowaniem.
