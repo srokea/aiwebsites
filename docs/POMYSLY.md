@@ -234,7 +234,7 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 - **Realnie:** słabszy od Claude'a przy pracy agentowej (3 mld aktywnych parametrów), „3 miesiące
   za Claude'em” to benchmarki. Do: opisy leadów, streszczenia, przeróbki tekstu, dane prywatne,
   zadania na noc. Nie do: projektowania stron klientów, trudnego kodu.
-- **Sprzęt:** Mac M3 Pro 18 GB — ledwo (35B wolno, lepiej mniejszy wariant). PC z RTX 3060
-  (pewnie 12 GB VRAM) — 35B tylko przy ≥32 GB RAM, inaczej mniejszy wariant (7–14B).
-  **Do sprawdzenia przy PC:** Menedżer zadań → Wydajność → Pamięć (RAM) i GPU (dedykowana pamięć).
+- **Sprzęt:** Mac M3 Pro 18 GB — ledwo (35B wolno, lepiej mniejszy wariant). PC (Win11, RTX 3060
+  12 GB VRAM, 32 GB RAM, wg JARVIS.md) — 35B 3‑bit pójdzie (12 GB na karcie, reszta w RAM),
+  to lepsza maszyna do tego niż Mac.
 - **Plan:** test na jednym prawdziwym zadaniu (np. opisy 10 leadów) i porównanie z Haiku.
