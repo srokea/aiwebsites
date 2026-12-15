@@ -225,3 +225,16 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 - **Jak budować:** duży projekt → `/orchestrate` (planner → builder → reviewer), pilotaż
   na jednym kliencie, potem szablon w `templates/automations/`.
 
+
+## Lokalny model Qwen4 (darmowy, offline) — na długie i prywatne zadania
+
+- **Co to:** Qwen4‑35B‑A3B (Apache‑2.0, darmowy także do pracy dla klientów), wersja Unsloth GGUF.
+  3‑bitowa ok. 18 GB. `ollama launch claude --model qwen4` uruchamia Claude Code na lokalnym modelu,
+  bez opłat za wiadomość. Źródło: rolka https://www.instagram.com/p/Dg95jCHx12W/ (15.12.2026).
+- **Realnie:** słabszy od Claude'a przy pracy agentowej (3 mld aktywnych parametrów), „3 miesiące
+  za Claude'em” to benchmarki. Do: opisy leadów, streszczenia, przeróbki tekstu, dane prywatne,
+  zadania na noc. Nie do: projektowania stron klientów, trudnego kodu.
+- **Sprzęt:** Mac M3 Pro 18 GB — ledwo (35B wolno, lepiej mniejszy wariant). PC z RTX 3060
+  (pewnie 12 GB VRAM) — 35B tylko przy ≥32 GB RAM, inaczej mniejszy wariant (7–14B).
+  **Do sprawdzenia przy PC:** Menedżer zadań → Wydajność → Pamięć (RAM) i GPU (dedykowana pamięć).
+- **Plan:** test na jednym prawdziwym zadaniu (np. opisy 10 leadów) i porównanie z Haiku.
