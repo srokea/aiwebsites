@@ -252,3 +252,23 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
   Giganty (DeepSeek 552B) działają, ale ~4 tokeny/s i ~250 GB dysku — nie do pracy.
   Źródło: rolka https://www.instagram.com/p/Dg89K3nJEkl/ (15.12.2026).
   **Na PC:** zainstalować, wziąć model polecony dla 3060, porównać z Qwen4 w Ollamie na tym samym zadaniu.
+
+## Darmowe zamienniki płatnych narzędzi (open source) — z rolki 16.12.2026
+
+Źródło: rolka https://www.instagram.com/reel/Dg-UofmIUpS/ (Emric | AI & Tech). „Darmowe” zwykle
+znaczy: własny serwer albo i tak płatne API. Wzięte tylko HIT/ŚRODEK.
+
+- **OpenWhispr** (zamiast Wispr Flow) — HIT. Dyktowanie do każdej aplikacji, lokalny Whisper, offline.
+  Pójdzie na Macu M3. Najprostsze do sprawdzenia od ręki.
+- **Chatwoot** (zamiast Intercom) — HIT. Jedna skrzynka: czat ze strony, mail, WhatsApp. Self-hosted.
+  Dla agencji: potencjalna automatyzacja dla klientów („wszystkie wiadomości w jednym miejscu”).
+  WhatsApp i tak przez płatne API Mety; RODO (dane klientów na naszym serwerze).
+- **OpenSEO** (`every-app/open-seo`, zamiast Semrush) — ŚRODEK. Audyt strony za darmo, ma MCP do
+  Claude Code; backlinki i pozycje przez płatne DataForSEO (płatność za użycie). Do audytów stron
+  klientów i skilla `local-seo`.
+- **Cap** (zamiast Loom) — HIT. Nagranie ekranu i link jednym kliknięciem. Np. filmik-prezentacja
+  strony dla leada.
+- **AppFlowy** (zamiast Notion) — HIT. Notatki z lokalnym AI. Dojrzałe, ale uboższe od Notion.
+- **OpenProject** (zamiast Asana) — HIT, ale ciężki i na własnym serwerze. Raczej niepotrzebny.
+- **Cal.diy** (`calcom/cal.diy`, zamiast Calendly) — ŚRODEK. Wersja Cal.com bez płatnych funkcji,
+  autorzy: tylko do użytku prywatnego → nie dla klientów. Node + Postgres.
