@@ -19,6 +19,7 @@ Jeszcze nie zbudowany. Tu zbieramy jego moduły („odnogi”), żeby przy budow
 | Clicky (AI buddy) | Asystent przy kursorze na ekranie | luźny pomysł 15.12.2026 | niżej |
 | Wirtualna szafa | Jarvis zna Twoje ubrania i Twój gust, doradza zestawy; pokaz w projektorze 3D | luźny pomysł 15.12.2026 | niżej |
 | **Smart-prompt z głosu** | Mówisz luźno → Jarvis robi z tego zwięzły, wierny prompt dla Claude Code | pomysł 15.12.2026, większy | niżej |
+| OpenUltron (wzór/test na PC) | Gotowy asystent głosowy na Windows: wake word offline, Voice ID, Gmail/kalendarz, Pilot klika za Ciebie | do przetestowania na PC 17.12.2026 | niżej, „OpenUltron” |
 
 ## Rdzeń
 
@@ -194,3 +195,19 @@ a surowa transkrypcja zapisana obok (Claude może do niej zajrzeć przy wątpliw
 „zachowaj każdą decyzję, wyjątek i liczbę; usuń wypełniacze i powtórki; wypunktuj”, 4) okno podglądu
 → wklejenie do Claude Code. Test: 10 prawdziwych dumpów, porównanie z surową wersją.
 
+## OpenUltron — gotowiec na Windows do podpatrzenia (17.12.2026)
+
+Źródło: rolka https://www.instagram.com/p/Dg9nmC6SMEV/, repo `codeWithNitish01/OpenUltron`
+(Apache‑2.0, ~1k gwiazdek, założone 28.11.2026, aktywne). Werdykt: ŚRODEK/bliżej HIT.
+
+- **Działa:** wake word „Ultron” offline, Voice ID (ignoruje TV i innych), przypomnienia, Google
+  Calendar, Gmail (tylko szkice), opis ekranu lokalnym modelem, Pilot — klika w Windowsie po nazwach
+  przycisków (jak czytnik ekranu), Esc×2 przerywa, pyta przed usuwaniem/wysyłką/zakupem.
+- **Przesadzone w rolce:** „offline” tylko częściowo — mózg to darmowe API NVIDIA/OpenRouter (chmura,
+  limity), bez sieci zostaje mały Qwen 2B; Pilot wymaga sieci. Jedyne nagrane demo Pilota to kalkulator.
+- **U nas:** tylko Windows → PC (RTX 3060), nie Mac. Lokalny model można podmienić na większy
+  (patrz `docs/POMYSLY.md` „Lokalny model Qwen4”).
+- **Co wziąć do Jarvisa:** Voice ID, wake word offline, Pilot po nazwach przycisków zamiast zrzutów
+  (pasuje do „Nauki z ekranu”).
+- **Test:** zainstalować na PC przez Claude Code wg README, sprawdzić polski (rozpoznawanie i odpowiedzi),
+  Pilota na 2–3 prawdziwych zadaniach.
