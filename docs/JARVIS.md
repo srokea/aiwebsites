@@ -220,3 +220,21 @@ gra w 2048, szukanie restauracji, otwarcie menu, obliczenie). Narzędzie w rolce
 Kandydaci do sprawdzenia: Claude computer use / Claude w Chrome, Pilot z OpenUltron (wyżej),
 moduł „Nauka z ekranu”.
 
+
+### Lokalne „ręce” i „mózg” do klikania (plan 17.12.2026)
+
+Nie rozbieramy Claude in Chrome (regulamin, a i tak to tylko ręce — mózg to Claude w chmurze).
+Gotowe ręce, open source:
+- **chrome-devtools MCP** (już w `.mcp.json`) / **Playwright MCP** — prawdziwy Chrome, czyta stronę jako tekst.
+- **browser-use** (Python, działa z Ollamą), **Nanobrowser** (wtyczka Chrome z lokalnym modelem).
+- **Pilot z OpenUltron** — cały Windows, nie tylko przeglądarka.
+
+Wąskie gardło to mózg: 7–8B gubi się po kilku krokach; na PC (RTX 3060) Qwen4‑35B‑A3B na proste zadania
+powinien wystarczyć (wolniej i bardziej omylnie niż Claude). Model ma dostawać listę przycisków/pól
+jako tekst (drzewo dostępności), nie zrzuty ekranu.
+
+Układ: domyślnie lokalny model + Playwright MCP/browser-use (za darmo, prywatnie) → trudne zadanie
+albo utknięcie → przełączenie na Claude'a.
+
+**Test (jedno popołudnie na PC):** Ollama + Qwen4 + browser-use, trzy zadania z rolki: 2048 do 64,
+restauracja z godzinami i menu, obliczenie. Zapisać: czy zrobił, ile trwało, gdzie utknął.
