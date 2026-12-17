@@ -272,3 +272,15 @@ znaczy: własny serwer albo i tak płatne API. Wzięte tylko HIT/ŚRODEK.
 - **OpenProject** (zamiast Asana) — HIT, ale ciężki i na własnym serwerze. Raczej niepotrzebny.
 - **Cal.diy** (`calcom/cal.diy`, zamiast Calendly) — ŚRODEK. Wersja Cal.com bez płatnych funkcji,
   autorzy: tylko do użytku prywatnego → nie dla klientów. Node + Postgres.
+
+## Słownik dziedziny przed promptem (rolka 17.12.2026)
+
+Źródło: rolka https://www.instagram.com/p/DhBhD_Psz4m/ (Olaf). Werdykt: ŚRODEK — pomysł dobry,
+jego skill tylko za komentarzem „WORDS”.
+
+- **Idea:** agent robi dobrze to, co umiesz nazwać. Zamiast „łatwiej przeciągać kropkę” → „increase
+  the hit area” (16 px kropka, 44 px strefa dotyku).
+- **U nas bez jego skilla:** przed zadaniem „wypisz 10 fachowych terminów z tej dziedziny z przykładem
+  każdego”, albo mały własny skill robiący z zadania tablicę pojęć (termin → co znaczy → przykład).
+- **Gdzie się przyda:** prompty o wyglądzie stron klientów (część słownictwa już jest w `impeccable`),
+  nowe dziedziny (np. montaż wideo, SEO).

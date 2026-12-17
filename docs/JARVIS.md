@@ -211,3 +211,12 @@ a surowa transkrypcja zapisana obok (Claude może do niej zajrzeć przy wątpliw
   (pasuje do „Nauki z ekranu”).
 - **Test:** zainstalować na PC przez Claude Code wg README, sprawdzić polski (rozpoznawanie i odpowiedzi),
   Pilota na 2–3 prawdziwych zadaniach.
+
+## Cel: Jarvis używa komputera jak człowiek (17.12.2026)
+
+Użytkownik chce, żeby Jarvis klikał i pisał w przeglądarce i aplikacjach jak człowiek, kilka zadań
+naraz — wzór: rolka https://www.instagram.com/p/Dg_GuhvzJwB/ (Joey Seeman; jednym poleceniem głosowym:
+gra w 2048, szukanie restauracji, otwarcie menu, obliczenie). Narzędzie w rolce nienazwane.
+Kandydaci do sprawdzenia: Claude computer use / Claude w Chrome, Pilot z OpenUltron (wyżej),
+moduł „Nauka z ekranu”.
+
