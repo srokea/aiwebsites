@@ -238,3 +238,30 @@ albo utknięcie → przełączenie na Claude'a.
 
 **Test (jedno popołudnie na PC):** Ollama + Qwen4 + browser-use, trzy zadania z rolki: 2048 do 64,
 restauracja z godzinami i menu, obliczenie. Zapisać: czy zrobił, ile trwało, gdzie utknął.
+
+## Jarvis dzwoni, gdy utknie (rolka 18.12.2026)
+
+Źródło: https://www.instagram.com/p/DhFScQEydQH/ (Bland AI + Claude Code). Werdykt: ŚRODEK/KIT —
+ekrany to makiety, numer z USA. Bland mamy już w POMYSLY (AI recepcjonistka).
+
+- Pomysł do wzięcia: przy długim zadaniu agent nie zgaduje, tylko pyta — najpierw push/Telegram
+  (tanio, już mamy PushNotification), telefon głosowy dopiero gdy pilne.
+- Research 18.12: Bland ma oficjalny MCP do Claude Code (`claude mcp add --transport http bland https://api.bland.ai/v1/mcp`),
+  0,14 $/min (plan Start); brak danych o polskim i numerach +48 — sprawdzić jednym testowym połączeniem.
+
+## OpenSky — agent „ręce” na PC do testu (rolka 18.12.2026)
+
+Źródło: https://www.instagram.com/p/DhFOMvFMcya/, repo github.com/saadkamal/opensky (MIT, ~5,5k ★,
+v0.9.2, wczesna wersja, ~97 otwartych issues). Werdykt: warto testować.
+
+- Steruje komputerem głosem/tekstem (otwiera aplikacje, klika, pisze). Mac/Windows/Linux, Node 24.
+- „Offline” tylko z Ollamą (Qwen3-VL 4B/8B, Gemma 3 4B) — powinno wejść w RTX 3060 12 GB (nie sprawdzone).
+  Bez tego trudne zadania idą do chmury razem ze zrzutem ekranu.
+- Test: PC, tryb lokalny, „zatwierdzaj każdą akcję”. Porównać z OpenUltron (Windows-only Pilot,
+  domyślnie chmurowe klucze) i z planem „Lokalne ręce i mózg” wyżej.
+
+## Stardive — Jarvis na iPhonie (rolka 18.12.2026, odłożone)
+
+Źródło: https://www.instagram.com/p/DhGAIhSh5Pq/, repo github.com/DanielOu1208/stardive (Apache-2.0, ~317 ★).
+Głosowy agent klikający po iPhonie, 3 s na anulowanie ryzykownych akcji. Wymaga Xcode 27, iOS 27,
+Developer Mode, kabla do Maca i płatnego OpenRoutera; nie działa offline. Na razie nie — najwyżej na zapasowym telefonie.

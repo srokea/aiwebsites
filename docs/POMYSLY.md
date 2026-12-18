@@ -284,3 +284,20 @@ jego skill tylko za komentarzem „WORDS”.
   każdego”, albo mały własny skill robiący z zadania tablicę pojęć (termin → co znaczy → przykład).
 - **Gdzie się przyda:** prompty o wyglądzie stron klientów (część słownictwa już jest w `impeccable`),
   nowe dziedziny (np. montaż wideo, SEO).
+
+## Raport „kto czeka na moją odpowiedź” (rolka 18.12.2026)
+
+Źródło: https://www.instagram.com/p/Dd_w9y5IYao/ (Manolli). Werdykt: ŚRODEK — ogólna lista nawyków,
+ale ten jeden punkt da się zrobić od ręki.
+
+- Claude przegląda Gmail + Kalendarz: kto czeka na odpowiedź (klienci, leady po cold callu), co się
+  zaraz przeterminuje, follow-upy do wysłania. Szkice odpowiedzi, wysyłka tylko po zgodzie.
+- Mamy już podpięty Gmail i Kalendarz — wystarczy prompt albo mały skill; potem ewentualnie co rano (/schedule).
+
+## Widżety Claude na iPhonie (rolka 18.12.2026)
+
+Źródło: https://www.instagram.com/p/DhEJDTOpFpn/. Werdykt: HIT — prawdziwa funkcja aplikacji Claude
+(Pro+, iOS 26.4+), nic nie instalujesz.
+
+- Dla nas: poranny brief (kalendarz, maile od klientów), licznik leadów/telefonów z arkusza, odliczanie
+  do terminów oddania stron. Prosi się o to w aplikacji Claude na telefonie.
