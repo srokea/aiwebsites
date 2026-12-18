@@ -130,7 +130,7 @@ Włączają się same, gdy pasują do zadania:
 templates/client/                szkielet folderu nowego klienta
 templates/automations/           katalog produktów-automatyzacji i ich szablony
 templates/polityka-prywatnosci.md wzór treści privacy.html
-docs/                            instrukcja krok po kroku, kontekst biznesowy, pomysły, lista repo, JARVIS.md (tablica Jarvisa), KOLEJKA.md (zadania na wolny limit)
+docs/                            instrukcja krok po kroku, kontekst biznesowy, pomysły, lista repo, KOLEJKA.md (zadania na wolny limit)
 design/                          DESIGN.md, PRODUCT.md, STYLES.md, SNIPPETS.md, dziennik/ (przed→po + poprawki, LEKCJE.md)
 scripts/                         screenshot, scrape-gmaps, check-sites, qr, ovh
 clients/<nisza>/active/<klient>/ strony klientów (brief.md + pliki strony)
