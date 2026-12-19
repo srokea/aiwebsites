@@ -159,4 +159,4 @@ Dwa ostatnie to pliki, nie skille — przeczytaj je tylko wtedy, gdy poproszę. 
 
 ## Graphify
 
-- **Graphify: używasz sam, bez pytania** (zgoda 19.12.2026), gdy pytanie dotyczy struktury repo albo szukania po wielu plikach. Przy drobnych, jednoplikowych sprawach nie musisz. Pomiar i odinstalowanie: `~/Documents/Prywatne-Jarvis/docs/GRAPHIFY-POMIAR.md`.
+- **Graphify**: zainstalowany, ale w pomiarze 19.12.2026 dokładał 14–22% tokenów, więc nie używasz go domyślnie. Wolno sięgnąć bez pytania tylko przy szerokim szukaniu w dużym folderze (np. szablony), gdzie zwykłe szukanie czyta dziesiątki plików. Szczegóły: `~/Documents/Prywatne-Jarvis/docs/GRAPHIFY-POMIAR.md`.
