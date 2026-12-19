@@ -156,3 +156,7 @@ Poniższe pliki czytasz wyłącznie, gdy użytkownik wprost o to poprosi:
 - `docs/APPLE-STYLE.md` — storytelling scenami, rytm scrolla, typografia jako główny element
 
 Dwa ostatnie to pliki, nie skille — przeczytaj je tylko wtedy, gdy poproszę. Nie stosuj ich do zwykłych stron klientów: opisują "kinowy" rejestr, sprzeczny z `PRODUCT.md` ("nie ekscytacja czy wow"). Są do stron agencji i projektów specjalnych.
+
+## Graphify
+
+- **Graphify: używasz sam, bez pytania** (zgoda 19.12.2026), gdy pytanie dotyczy struktury repo albo szukania po wielu plikach. Przy drobnych, jednoplikowych sprawach nie musisz. Pomiar i odinstalowanie: `~/Documents/Prywatne-Jarvis/docs/GRAPHIFY-POMIAR.md`.
