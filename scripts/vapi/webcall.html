@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test recepcjonistki Vapi</title>
+<style>body{font-family:system-ui;max-width:560px;margin:24px auto;padding:0 16px}input,select,button{width:100%;font-size:16px;padding:10px;margin:6px 0;box-sizing:border-box}#log{white-space:pre-wrap;background:#f4f4f4;padding:10px;min-height:120px;border-radius:6px}</style></head>
+<body>
+<h2>Test recepcjonistki (Vapi)</h2>
+<p>Wklej PUBLICZNY klucz Vapi (Dashboard, API Keys, Public). Nie wklejaj prywatnego. Klucz nie jest nigdzie zapisywany.</p>
+<input id="pk" placeholder="Public key Vapi" autocomplete="off">
+<select id="as">
+ <option value="77538aec-2f5e-4915-b30c-effb42562302">A: ElevenLabs Sarah (flash)</option>
+ <option value="192a24a8-d597-4147-8130-61a1d1da7ff1">B: Azure Zofia</option>
+ <option value="d277d875-8658-4e9a-83f0-5a57c565d504">C: ElevenLabs Matilda (multilingual v2)</option>
+</select>
+<button id="go">Zadzwoń (mikrofon)</button><button id="stop" disabled>Zakończ</button>
+<div id="log"></div>
+<script type="module">
+import Vapi from "https://esm.sh/@vapi-ai/web";
+const log = (t)=>{document.getElementById("log").textContent += t+"\n"};
+let v;
+document.getElementById("go").onclick = async()=>{
+  v = new Vapi(document.getElementById("pk").value.trim());
+  v.on("call-start",()=>log("-- połączono"));
+  v.on("call-end",()=>{log("-- koniec");document.getElementById("stop").disabled=true});
+  v.on("message",m=>{ if(m.type==="transcript" && m.transcriptType==="final") log((m.role==="user"?"Ty: ":"AI: ")+m.transcript)});
+  v.on("error",e=>log("błąd: "+JSON.stringify(e)));
+  document.getElementById("stop").disabled=false;
+  await v.start(document.getElementById("as").value);
+};
+document.getElementById("stop").onclick=()=>v&&v.stop();
+</script></body></html>

@@ -1,0 +1,49 @@
+{
+ "el_cred": "86ad55d9-1734-4440-bb0e-60db22ffd968",
+ "assistants": {
+  "A_11labs_sarah_flash": "77538aec-2f5e-4915-b30c-effb42562302",
+  "B_azure_zofia": "192a24a8-d597-4147-8130-61a1d1da7ff1",
+  "C_11labs_matilda_multi": "d277d875-8658-4e9a-83f0-5a57c565d504"
+ },
+ "pers_coop": "3bafe192-e7d2-4c67-a609-3f4afc51b0f3",
+ "pers_int": "e92bee91-6912-417e-910c-29eae1c018ae",
+ "sims": {
+  "1_umowienie": "4c0d79c2-1395-4b79-97b5-50584d57f73b",
+  "2_zmiana": "709469a9-74a2-4931-9458-dfad44239344",
+  "3_cena": "870a7e97-354b-403a-b360-868475c87737",
+  "4_przerwanie": "320cb51f-7609-4b0d-8589-b70ae5d45279"
+ },
+ "suite": "d7f43c2c-613c-457a-9009-6239b124e125",
+ "runs": [
+  {
+   "id": "b9ed0204-b7b6-4a86-9a40-ec69a39eb5c4",
+   "assistant": "B_azure_zofia",
+   "mode": "voice",
+   "iterations": 1
+  },
+  {
+   "id": "4b8c2216-ea1d-452e-b715-c71db44e3e0d",
+   "assistant": "A_11labs_sarah_flash",
+   "mode": "voice",
+   "iterations": 1
+  },
+  {
+   "id": "a274cf18-7c96-4f8e-ac77-a9f2c221a150",
+   "assistant": "C_11labs_matilda_multi",
+   "mode": "voice",
+   "iterations": 1
+  },
+  {
+   "id": "2ad67c86-2d21-497a-9e93-1760e0d4a48d",
+   "assistant": "A_11labs_sarah_flash",
+   "mode": "voice",
+   "iterations": 1
+  },
+  {
+   "id": "ee7cb336-7462-4b40-a5c4-9e59050361ef",
+   "assistant": "B_azure_zofia",
+   "mode": "voice",
+   "iterations": 1
+  }
+ ]
+}

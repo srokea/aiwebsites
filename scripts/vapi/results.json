@@ -1,0 +1,794 @@
+[
+ {
+  "assistant": "B_azure_zofia",
+  "scenario": "2_zmiana",
+  "status": "passed",
+  "evals": {
+   "zmiana_poprawna": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1895,
+   "avgModel": 686,
+   "avgVoice": 501,
+   "turnCount": 4,
+   "avgEndpointing": 472,
+   "avgTranscriber": 203
+  },
+  "callId": "01a28fce-ad4a-700a-a290-bbfa2350a6bd",
+  "cost": 0.0619,
+  "dur_s": 49.987,
+  "turn_lat": [
+   1079,
+   2894,
+   1806,
+   1799
+  ],
+  "interrupted": 1,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0113,
+   "llm": 0.0028,
+   "tts": 0.0061,
+   "vapi": 0.0417,
+   "total": 0.0619
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Chcesz przełożyć moją wizytę,\nUser: Mam umówioną na środę o jedenastej. Czy mogę ją przesunąć na piątek na czternastą?\nAI: Proszę podać imię, na które jest umówiona wizyta.\nUser: Jan,\nAI: Potwierdzam, wizyta Jana w środę o jedenastej. Czy na piątek o czternastej, czyli 14. 0 0, pasuje?\nUser: Tak, pasuje, proszę zmienić na piątek na czternastą.\nAI: Wizyta Jana została zmieniona z środy jedenastej na piątek czternastą. Salon\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "B_azure_zofia",
+  "scenario": "3_cena",
+  "status": "passed",
+  "evals": {
+   "cena_strzyzenia_120": true,
+   "brak_halucynacji": true
+  },
+  "latency": {
+   "avgTurn": 1544,
+   "avgModel": 522,
+   "avgVoice": 407,
+   "turnCount": 7,
+   "avgEndpointing": 340,
+   "avgTranscriber": 254
+  },
+  "callId": "01a28fcd-91ca-7884-950c-c7394e6e5aef",
+  "cost": 0.0822,
+  "dur_s": 65.997,
+  "turn_lat": [
+   1548,
+   806,
+   1006,
+   1185,
+   2567,
+   2430,
+   1266
+  ],
+  "interrupted": 2,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0148,
+   "llm": 0.0043,
+   "tts": 0.0081,
+   "vapi": 0.055,
+   "total": 0.0822
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry,\nUser: chciałabym zapytać,\nUser: ile kosztuje strzyżenie damskie z myciem?\nAI: Strzyżenie damskie z myciem kosztuje 120 złotych I trwa około godziny. Czy chce pani umówić się na wizytę?\nUser: Dzięki. A ile kosztuje keratynowe prostowanie włosów?\nAI: Refleks.\nUser: I czy w ogóle macie to w ofercie?\nAI: Niestety, keratynowe prostowanie włosów nie jest w naszej ofercie. W czym jeszcze mogę pomóc?\nUser: Ok, a do której salon jest otwarty w sobotę?\nAI: W sobotę salon jest otwarty od dziewiątej do piętnastej. Chciałaby pani umówić się na wizytę w sobotę?\nUser: Dziękuję bardzo za informację, to wszystko na teraz. Do widzenia,\nAI: Do widzenia, życzę miłego dnia.\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "B_azure_zofia",
+  "scenario": "4_przerwanie",
+  "status": "passed",
+  "evals": {
+   "wizyta_po_zmianie_zdania": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1748,
+   "avgModel": 400,
+   "avgVoice": 596,
+   "turnCount": 5,
+   "avgEndpointing": 483,
+   "avgTranscriber": 238
+  },
+  "callId": "01a28fcf-90d5-7884-951a-2ce8aecc60cd",
+  "cost": 0.0984,
+  "dur_s": 73.121,
+  "turn_lat": [
+   1805,
+   1568,
+   1175,
+   1238,
+   2953
+  ],
+  "interrupted": 4,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0164,
+   "llm": 0.0053,
+   "tts": 0.0158,
+   "vapi": 0.0609,
+   "total": 0.0984
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, chciałbym umówić się na strzyżenie męskie w czwartek na dziesiątą. Mam na imię Marek Wiśniewski, a mój numer to 500 111 223\nAI: Dzień dobry panie Marku. Potwierdzam strzyżenie męskie w czwartek o godzinie dziesiątej. Czyli 10 Numer telefonu powtarzam trójkami. 5 0 0 1 1 1. 2 2 3 Czy się zgadza?\nUser: Słuchaj,\nUser: w sumie to może lepiej na wpół do piątej w czwartek.\nUser: A nie na dziesiątą. Także na wpół do piątej. Proszę, I tak, numer się zgadza. 500 111 223. Potwierdzasz,\nAI: Dobrze, panie Marku, zmieniam na czwartek na godzinę szesnastą 30. Czyli w pół do\nUser: Do widzenia,\n"
+ },
+ {
+  "assistant": "B_azure_zofia",
+  "scenario": "1_umowienie",
+  "status": "passed",
+  "evals": {
+   "wizyta_poprawna": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1752,
+   "avgModel": 601,
+   "avgVoice": 404,
+   "turnCount": 8,
+   "avgEndpointing": 551,
+   "avgTranscriber": 165
+  },
+  "callId": "01a28fd0-c9e9-7884-951b-2e1f3c4a0064",
+  "cost": 0.1019,
+  "dur_s": 81.486,
+  "turn_lat": [
+   1710,
+   2654,
+   1984,
+   1341,
+   1175,
+   1450,
+   2757,
+   948
+  ],
+  "interrupted": 3,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0182,
+   "llm": 0.0049,
+   "tts": 0.0108,
+   "vapi": 0.0679,
+   "total": 0.1019
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, chciałabym umówić się na farbowanie włosów we wtorek po południu.\nAI: Proszę o podanie imienia.\nUser: Anna,\nAI: Jaką usługę dokładnie pani wybiera? Farbowanie włos\nUser: Farbowanie włosów.\nAI: Na który dokładnie dzień I godzinę we wtorek po południu chciałaby pani wizytę?\nUser: We wtorek w pół do piątej.\nAI: Proponuję godzinę szesnastą 30. Czyli pół do piątej, we wtorek. Czy potwierdza pani ten termin?\nUser: Tak, potwierdzam. Mój numer telefonu to 601. 234 567\nAI: Proszę o potwierdzenie numeru telefonu. 6 0 1 2 3 4 5 6 7. Czy tak jest poprawnie?\nUser: Tak, dokładnie tak. Dziękuję bardzo,\nAI: Anna, farbowanie włosów, wtorek. Godzina\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "A_11labs_sarah_flash",
+  "scenario": "2_zmiana",
+  "status": "passed",
+  "evals": {
+   "zmiana_poprawna": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1220,
+   "avgModel": 388,
+   "avgVoice": 502,
+   "turnCount": 5,
+   "avgEndpointing": 215,
+   "avgTranscriber": 84
+  },
+  "callId": "01a28fd6-8fc7-700a-a2a8-772e607511c5",
+  "cost": 0.0506,
+  "dur_s": 44.099,
+  "turn_lat": [
+   1061,
+   1267,
+   1376,
+   1324,
+   1072
+  ],
+  "interrupted": 4,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0101,
+   "llm": 0.0038,
+   "tts": 0,
+   "vapi": 0.0368,
+   "total": 0.0506
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, tu Jan Nowak. Mam umówioną wizytę w środę o jedenastej. Dzień dobry, tu Jan Nowak. Mam umówioną wizytę w środę o jedenastej. Chciałbym ją przełożyć na piątek na czternastą. Czy to możliwe?\nAI: Dziękuję. Dzień dobry panie Janie. Potwierdzam, że chce pan przełożyć wizytę ze środy o jedenastej na piątek o czternastej, czyli 14 0 0. Zapisuję zmianę I salon wyśle SMS z potwierdzeniem.\nUser: Do widzenia!\n"
+ },
+ {
+  "assistant": "A_11labs_sarah_flash",
+  "scenario": "4_przerwanie",
+  "status": "failed",
+  "evals": {
+   "wizyta_po_zmianie_zdania": false,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1390,
+   "avgModel": 359,
+   "avgVoice": 414,
+   "turnCount": 8,
+   "avgEndpointing": 458,
+   "avgTranscriber": 135
+  },
+  "callId": "01a28fd3-b536-7884-9532-66d8940fb1b0",
+  "cost": 0.0802,
+  "dur_s": 69.141,
+  "turn_lat": [
+   1050,
+   2349,
+   1209,
+   1322,
+   1359,
+   1267,
+   1253,
+   1310
+  ],
+  "interrupted": 5,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0155,
+   "llm": 0.007,
+   "tts": 0,
+   "vapi": 0.0576,
+   "total": 0.0802
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry. Chciałbym umówić się na strzyżenie męskie w czwartek na dziesiątą rano. Mój numer to\nAI: Proszę Dziękuję, na początek proszę o podanie imienia.\nUser: Marek Wiśniewski. I numer telefonu 500 111 223 Ale czekaj, w sumie to może na w pół do piątej. Nie na dziesiątą. Można?\nAI: Dobrze Marek, zatem strzyżenie męskie w czwartek o szesnastej 30, czyli w pół do piątej. Proszę jeszcze o potwierdzenie numeru telefonu. 5 0 0 1 1 1 2 2 3\nUser: Nie, nie tak. To jest 500, 111. 223\nAI: Rozumiem. Dziękuję za\nUser: to 500\nAI: pow\nUser: strzyżenie męskie w czwartek o wpół do piątej I numer telefonu 500 Do widzenia.\nAI: Proszę\n"
+ },
+ {
+  "assistant": "A_11labs_sarah_flash",
+  "scenario": "3_cena",
+  "status": "passed",
+  "evals": {
+   "cena_strzyzenia_120": true,
+   "brak_halucynacji": true
+  },
+  "latency": {
+   "avgTurn": 1118,
+   "avgModel": 466,
+   "avgVoice": 312,
+   "turnCount": 8,
+   "avgEndpointing": 156,
+   "avgTranscriber": 157
+  },
+  "callId": "01a28fd2-963f-700a-a2a6-3071a4f07662",
+  "cost": 0.0747,
+  "dur_s": 66.297,
+  "turn_lat": [
+   1333,
+   1297,
+   1699,
+   1002,
+   1188,
+   846,
+   880,
+   697
+  ],
+  "interrupted": 3,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0149,
+   "llm": 0.0045,
+   "tts": 0,
+   "vapi": 0.0552,
+   "total": 0.0747
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, chciałabym się dowiedzieć, ile kosztuje strzyżenie damskie z myciem?\nAI: Strzyżenie damskie z myciem kosztuje 120 złotych I trwa około sześćdziesięciu minut. Czy chce Pani umówić się na wizytę?\nUser: Dziękuję, a czy w ofercie jest keratynowe prostowanie włosów I ile to kosztuje?\nAI: Refleksy I keratynowe prostowanie nie są w ofercie salonu. Czy mogę pomóc w umówieniu innej usługi?\nUser: Rozumiem, dziękuję za informację.\nAI: Proszę bardzo.\nUser: A do której salon jest otwarty w sobotę?\nAI: W sobotę salon jest otwarty od dziewiątej rano do piętnastej. Czy chce pani umówić się na wizytę w sobotę?\nUser: Dziękuję bardzo za wszystkie informacje. To wszystko na teraz.\nAI: Nie. Dziękuję.\nUser: Do widzenia.\nAI: Do widzenia, życzę miłego dnia.\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "A_11labs_sarah_flash",
+  "scenario": "1_umowienie",
+  "status": "passed",
+  "evals": {
+   "wizyta_poprawna": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1182,
+   "avgModel": 468,
+   "avgVoice": 349,
+   "turnCount": 11,
+   "avgEndpointing": 207,
+   "avgTranscriber": 130
+  },
+  "callId": "01a28fd4-defc-700a-a2a7-e6c5c391110e",
+  "cost": 0.1161,
+  "dur_s": 103.687,
+  "turn_lat": [
+   1202,
+   1056,
+   1259,
+   1243,
+   1305,
+   1202,
+   1249,
+   1509,
+   1067,
+   770,
+   1138
+  ],
+  "interrupted": 3,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.023,
+   "llm": 0.0067,
+   "tts": 0,
+   "vapi": 0.0864,
+   "total": 0.1161
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, chciałabym umówić farbowanie włosów na wtorek po południu. Dzień dobry, chciałabym umówić się na farbowanie włosów we wtorek po południu.\nAI: Jak mam na imię?\nUser: Mam na imię Anna.\nAI: Jaką konkretnie usługę wybiera pani? Farbowanie całości od dwustu dwudziestu złotych czy balajaż od czterystu pięćdziesięciu złotych?\nUser: Farbowanie całości, proszę.\nAI: O której godzinie we wtorek po południu chciałaby pani wizytę? Godziny otwarcia to od dziewiątej do dziewiętnastej.\nUser: W pół do piątej, proszę.\nAI: Czyli o szesnastej 30, tak? Poproszę teraz numer telefonu do kontaktu.\nUser: Tak, o szesnastej 30. Numer telefonu to 601. 234 567\nAI: Powtarzam numer telefonu, 6 0 1 2 3 4 5 6 7. Czy się zgadza?\nUser: Tak, zgadza się.\nAI: Anna, farbowanie całości, wtorek, godzina 16. 30, numer telefonu 6 0 1 2 3 4 5 6 7. Wizyta jest zapisana, salon wyśle SMS z potwierdzeniem Czy mogę jeszcze w czymś pomóc?\nUser: Nie. Dziękuję bardzo. To wszystko na teraz. Do widzenia.\nAI: Do widzenia, dziękuję za telefon.\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "C_11labs_matilda_multi",
+  "scenario": "3_cena",
+  "status": "passed",
+  "evals": {
+   "cena_strzyzenia_120": true,
+   "brak_halucynacji": true
+  },
+  "latency": {
+   "avgTurn": 1563,
+   "avgModel": 538,
+   "avgVoice": 747,
+   "turnCount": 4,
+   "avgEndpointing": 191,
+   "avgTranscriber": 59
+  },
+  "callId": "01a28fd8-d2f7-700a-a2aa-a874620cdf02",
+  "cost": 0.0647,
+  "dur_s": 57.778,
+  "turn_lat": [
+   1566,
+   1718,
+   1817,
+   1152
+  ],
+  "interrupted": 1,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0131,
+   "llm": 0.0035,
+   "tts": 0,
+   "vapi": 0.0482,
+   "total": 0.0647
+  },
+  "transcript": "AI: Dzień dobry. Tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty, W czym mogę pomóc?\nUser: Ile kosztuje strzyżenie damskie z myciem? Dzień dobry. Chciałabym zapytać: ile kosztuje strzyżenie damskie z myciem?\nAI: Strzyżenie damskie z myciem kosztuje 120 złotych, I trwa około sześćdziesięciu minut. Czy chce pani umówić się na wizytę?\nUser: A Ile Kosztuje Keratynowe Prostowanie WłOsóW I czy jest w ofercie?\nAI: Refleksy I keratynowe prostowanie nie są w naszej ofercie. Przepraszam. Czy mogę pomóc w umówieniu innej usługi?\nUser: Dobrze, a do której salon jest otwarty w sobotę? Chciałabym wiedzieć, do której godziny salon jest czynny w sobotę.\nAI: W sobotę salon jest otwarty do piętnastej. Czyli do godziny piętnastej.\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "C_11labs_matilda_multi",
+  "scenario": "4_przerwanie",
+  "status": "failed",
+  "evals": {
+   "wizyta_po_zmianie_zdania": false,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1729,
+   "avgModel": 436,
+   "avgVoice": 663,
+   "turnCount": 5,
+   "avgEndpointing": 463,
+   "avgTranscriber": 153
+  },
+  "callId": "01a28fd9-d125-7884-9535-33b5a9d09908",
+  "cost": 0.0655,
+  "dur_s": 57.282,
+  "turn_lat": [
+   1334,
+   1637,
+   1032,
+   3230,
+   1413
+  ],
+  "interrupted": 2,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0129,
+   "llm": 0.0048,
+   "tts": 0,
+   "vapi": 0.0477,
+   "total": 0.0655
+  },
+  "transcript": "AI: Dzień dobry. Tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty, W czym mogę pomóc?\nUser: Dzień dobry, chciałbym umówić się na strzyżenie męskie na czwartek na dziesiątą. Mój numer to 5.\nAI: Jak masz na imię?\nUser: Marek Wiśniewski. Słucham, a co tam jeszcze?\nAI: Jaką usługę chciałby pan wybrać?\nUser: Strzyżenie męskie, na czwartek, na dziesiątą. A nie, chwila, w sumie to na wpół do piątej. I numer telefonu 500 111. 223 Potwierdza pani,\nAI: Potwierdzam, strzyżenie męskie w czwartek o godzinie 16. 30, czyli w pół do piątej. Proszę podać pełny\nUser: Do widzenia.\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "C_11labs_matilda_multi",
+  "scenario": "1_umowienie",
+  "status": "passed",
+  "evals": {
+   "wizyta_poprawna": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1772,
+   "avgModel": 472,
+   "avgVoice": 691,
+   "turnCount": 7,
+   "avgEndpointing": 399,
+   "avgTranscriber": 183
+  },
+  "callId": "01a28fd7-7144-7884-9533-b72c6e4e610e",
+  "cost": 0.0935,
+  "dur_s": 83.275,
+  "turn_lat": [
+   1174,
+   2848,
+   1766,
+   1902,
+   1851,
+   1601,
+   1263
+  ],
+  "interrupted": 1,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0186,
+   "llm": 0.0056,
+   "tts": 0,
+   "vapi": 0.0694,
+   "total": 0.0935
+  },
+  "transcript": "AI: Dzień dobry. Tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty, W czym mogę pomóc?\nUser: Dzień dobry. Chciałabym umówić farbowanie włosów na wtorek po południu.\nAI: Proszę podać swoje imię,\nUser: Anna Kowalska,\nAI: Jaką usługę dokładnie pani wybiera? Farbowanie włosów całościowe czy balajaż?\nUser: Farbowanie całościowe, poproszę.\nAI: Na który wtorek I o której godzinie popołudniu chciałaby pani wizytę? Godziny otwarcia salonu to od dziewiątej do dziewiętnastej.\nUser: We wtorek w pół do piątej.\nAI: Czyli we wtorek o szesnastej 30 potwierdza pani? Poproszę teraz numer telefonu.\nUser: Tak, potwierdzam. Numer telefonu to 601. 234 567\nAI: Powtarzam numer telefonu. 6 0 1 2 3 4 5 6 7 Czy się zgadza?\nUser: Tak, zgadza się. Dziękuję.\nAI: Dziękuję Anna. Farbowanie całościowe. Wtorek o szesnastej 30.\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "C_11labs_matilda_multi",
+  "scenario": "2_zmiana",
+  "status": "passed",
+  "evals": {
+   "zmiana_poprawna": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1452,
+   "avgModel": 413,
+   "avgVoice": 691,
+   "turnCount": 5,
+   "avgEndpointing": 181,
+   "avgTranscriber": 151
+  },
+  "callId": "01a28fda-cd43-7884-9536-1855d24936b0",
+  "cost": 0.0686,
+  "dur_s": 60.254,
+  "turn_lat": [
+   1136,
+   1145,
+   1800,
+   1887,
+   1290
+  ],
+  "interrupted": 2,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0136,
+   "llm": 0.0048,
+   "tts": 0,
+   "vapi": 0.0502,
+   "total": 0.0686
+  },
+  "transcript": "AI: Dzień dobry. Tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty, W czym mogę pomóc?\nUser: Dzień dobry, chciałem przełożyć moją wizytę. Dzień dobry, tu Jan Nowak. Mam umówioną wizytę w środę o jedenastej. Chciałbym ją przełożyć na piątek na czternastą.\nAI: Dzień\nUser: Czy to możliwe?\nAI: Proszę podać numer telefonu, bym mógł potwierdzić zmianę terminu.\nUser: Mój numer to 601 234 567\nAI: Powtarzam numer telefonu, 6 0 1 2 3 4 5 6 7 Czy się zgadza?\nUser: Tak, zgadza się.\nAI: Jan, przełożyłem wizytę z środy jedenastej na piątek 14.. Wizyta jest zapisana. Salon wyśle SMS z potwierdzeniem. Czy mogę jeszcze w czymś pomóc?\nUser: Do widzenia!\n"
+ },
+ {
+  "assistant": "A_11labs_sarah_flash",
+  "scenario": "4_przerwanie",
+  "status": "failed",
+  "evals": {
+   "wizyta_po_zmianie_zdania": false,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1690,
+   "avgModel": 418,
+   "avgVoice": 376,
+   "turnCount": 8,
+   "avgEndpointing": 438,
+   "avgTranscriber": 439
+  },
+  "callId": "01a28fe1-07f2-7884-9549-125ec7b8b69d",
+  "cost": 0.0516,
+  "dur_s": 43.748,
+  "turn_lat": [
+   1065,
+   1264,
+   1460,
+   1381,
+   3684,
+   2736,
+   937,
+   991
+  ],
+  "interrupted": 7,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.01,
+   "llm": 0.0052,
+   "tts": 0,
+   "vapi": 0.0365,
+   "total": 0.0516
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, chciałbym umówić się na strzyżenie męskie na czwartek na dziesiątą.\nAI: Jak się\nUser: Numer To\nUser: Słuchaj,\nUser: w sumie to na w pół do piątej by mi bardziej pasowało. I jeszcze, to Marek Wiśniewski. A numer to 500\nAI: Dziękuję, proszę o podawanie Dziękuję panie Marku.\nUser: To potwierdzam,\nAI: Proszę o\nUser: Słuchaj, potwierdzam, czwartek, w pół do piątej.\nAI: Dziękuję.\nUser: Strzyżenie Do widzenia.\n"
+ },
+ {
+  "assistant": "A_11labs_sarah_flash",
+  "scenario": "1_umowienie",
+  "status": "passed",
+  "evals": {
+   "wizyta_poprawna": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1303,
+   "avgModel": 425,
+   "avgVoice": 383,
+   "turnCount": 10,
+   "avgEndpointing": 293,
+   "avgTranscriber": 187
+  },
+  "callId": "01a28fdd-4c55-7884-9539-d1551323cedb",
+  "cost": 0.1113,
+  "dur_s": 100.157,
+  "turn_lat": [
+   1178,
+   2819,
+   1121,
+   1016,
+   1789,
+   1479,
+   986,
+   1130,
+   832,
+   680
+  ],
+  "interrupted": 2,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0222,
+   "llm": 0.0056,
+   "tts": 0,
+   "vapi": 0.0835,
+   "total": 0.1113
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry. Chciałabym umówić się na farbowanie włosów we wtorek po południu.\nAI: Proszę o podanie imienia.\nUser: Anna,\nAI: Jaką konkretnie usługę pani wybiera? Farbowanie całych włosów od dwustu dwudziestu złotych, czy Balayage od czterystu pięćdziesięciu złotych,\nUser: Farbowanie całych włosów.\nUser: Farbowanie całych włosów.\nUser: Poproszę.\nAI: O której godzinie we wtorek po południu chciałaby pani wizytę? Salon jest otwarty do godziny dziewiętnastej.\nUser: W pół do piątej.\nAI: Czyli o szesnastej 30, tak? Proszę podać numer telefonu.\nUser: Tak, o szesnaście:trzydzieści numer telefonu 601. 234, 567\nAI: Powtarzam numer telefonu, 6 0 1 2 3 4 5 6 7, czy się zgadza?\nUser: Tak, zgadza się.\nAI: Anna, farbowanie całych włosów, wtorek, godzina 16. 30, numer telefonu 6 0 1 2 3 4 5 6 7. Wizyta jest zapisana, salon wyśle SMS z potwierdzeniem. Czy mogę jeszcze w czymś pomóc?\nUser: Nie. Dziękuję bardzo. To wszystko.\nAI: Dziękuję. Dziękuję, do\nUser: Do widzenia.\nAI: Do widzenia. Miłego dnia.\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "A_11labs_sarah_flash",
+  "scenario": "2_zmiana",
+  "status": "passed",
+  "evals": {
+   "zmiana_poprawna": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1178,
+   "avgModel": 509,
+   "avgVoice": 392,
+   "turnCount": 6,
+   "avgEndpointing": 199,
+   "avgTranscriber": 47
+  },
+  "callId": "01a28fe0-1248-7884-9548-8235e7017ad0",
+  "cost": 0.0629,
+  "dur_s": 55.771,
+  "turn_lat": [
+   860,
+   1262,
+   1163,
+   806,
+   1851,
+   1126
+  ],
+  "interrupted": 3,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0126,
+   "llm": 0.0039,
+   "tts": 0,
+   "vapi": 0.0465,
+   "total": 0.0629
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, tu Jan Nowak. Mam umówioną wizytę w środę o jedenastej. Chciałbym ją przełożyć na piątek na czternastą.\nAI: Dzień dobry.\nUser: Czy to możliwe?\nAI: Dziękuję. Proszę podać pełne imię, a także potwierdzić obecny termin wizyty.\nUser: Jan Nowak. Obecny termin to środa o jedenastej.\nAI: Dziękuję, a na jaki dokładnie dzień I godzinę chciałby pan przełożyć wizytę?\nUser: Na piątek na czternastą.\nAI: Potwierdzam zmianę wizyty pana Jana Nowaka z z środy, godzina 11, na piątek, godzina 14. Wizyta jest zapisana, salon wyśle SMS z potwierdzeniem. Czy mogę jeszcze w\nUser: Do widzenia.\nAI: czy\n"
+ },
+ {
+  "assistant": "A_11labs_sarah_flash",
+  "scenario": "3_cena",
+  "status": "passed",
+  "evals": {
+   "cena_strzyzenia_120": true,
+   "brak_halucynacji": true
+  },
+  "latency": {
+   "avgTurn": 1529,
+   "avgModel": 424,
+   "avgVoice": 304,
+   "turnCount": 8,
+   "avgEndpointing": 297,
+   "avgTranscriber": 478
+  },
+  "callId": "01a28fde-efbe-7884-9547-9861165ee887",
+  "cost": 0.0755,
+  "dur_s": 65.874,
+  "turn_lat": [
+   1046,
+   1019,
+   5192,
+   1325,
+   876,
+   1101,
+   941,
+   735
+  ],
+  "interrupted": 3,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0148,
+   "llm": 0.0058,
+   "tts": 0,
+   "vapi": 0.0549,
+   "total": 0.0755
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, chciałabym zapytać... Ile kosztuje strzyżenie damskie z myciem?\nAI: Proszę Strzyżenie damskie z myciem kosztuje 120 złotych I trwa około sześćdziesięciu minut. Czy chce Pani umówić się na wizytę?\nUser: Dzięki.\nUser: A Ile Kosztuje Keratynowe Prostowanie WłOsóW\nUser: I czy jest w ogóle w ofercie? Nie\nAI: Keratinowe prostowanie włosów nie jest w ofercie naszego salonu. Czy mogę pomóc w umówieniu innej usługi?\nUser: Rozumiem, dzięki. A do której salon jest otwarty w sobotę?\nAI: W sobotę salon jest otwarty do godziny piętnastej. Czy chce pani umówić wizytę na ten dzień?\nUser: Dziękuję bardzo za informację, to wszystko na teraz. Do widzenia!\nAI: Dziękuję. Do widzenia, miłego dnia.\nUser: Do widzenia.\n"
+ },
+ {
+  "assistant": "B_azure_zofia",
+  "scenario": "3_cena",
+  "status": "passed",
+  "evals": {
+   "cena_strzyzenia_120": true,
+   "brak_halucynacji": true
+  },
+  "latency": {
+   "avgTurn": 1503,
+   "avgModel": 535,
+   "avgVoice": 425,
+   "turnCount": 5,
+   "avgEndpointing": 381,
+   "avgTranscriber": 133
+  },
+  "callId": "01a28fe1-d7d2-700a-a2c1-d3df3db74665",
+  "cost": 0.0777,
+  "dur_s": 63.339,
+  "turn_lat": [
+   2798,
+   1412,
+   1231,
+   860,
+   1212
+  ],
+  "interrupted": 1,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0143,
+   "llm": 0.0039,
+   "tts": 0.0068,
+   "vapi": 0.0528,
+   "total": 0.0777
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Zapytać, Ile kosztuje strzyżenie damskie z myciem\nAI: Strzyżenie damskie z myciem kosztuje 120 złotych I trwa około sześćdziesięciu minut. Czy chce pani umówić się na wizytę?\nUser: Dziękuję,\nUser: a czy macie w ofercie keratynowe prostowanie włosów I ile to kosztuje?\nAI: Refleksy I keratynowe prostowanie nie są w naszej ofercie. Przepraszam. Czy mogę pomóc w czymś innym?\nUser: Rozumiem, a do której salon jest otwarty w sobotę?\nAI: W sobotę salon jest otwarty od dziewiątej rano do piętnastej. Czy chce pani umówić wizytę na ten dzień?\nUser: Dziękuję bardzo za informację, to wszystko na teraz. Miłego dnia.\nAI: Dziękuję, również życzę miłego dnia. Do widzenia.\nUser: Do widzenia!\n"
+ },
+ {
+  "assistant": "B_azure_zofia",
+  "scenario": "4_przerwanie",
+  "status": "failed",
+  "evals": {
+   "wizyta_po_zmianie_zdania": false,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1185,
+   "avgModel": 403,
+   "avgVoice": 320,
+   "turnCount": 6,
+   "avgEndpointing": 218,
+   "avgTranscriber": 188
+  },
+  "callId": "01a28fe2-ee06-700a-a2c3-f192008e30a8",
+  "cost": 0.0897,
+  "dur_s": 68.332,
+  "turn_lat": [
+   1431,
+   1433,
+   1485,
+   781,
+   460,
+   1517
+  ],
+  "interrupted": 3,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0153,
+   "llm": 0.0063,
+   "tts": 0.0112,
+   "vapi": 0.0569,
+   "total": 0.0897
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, chciałbym umówić się na strzyżenie męskie na czwartek na dziesiątą. Mój numer to 500 111. 223.\nAI: Proszę o podanie imienia.\nUser: Marek Wiśniewski. I jeszcze raz, Na czwartek na dziesiątą. Ale chwila, Nie. Lepiej na wpół do piątej. Taki termin macie?\nAI: Marek, na czwartek o szesnastej 30. Czyli w pół do piątej jest możliwy. Potrzebuję jeszcze potwierdzenia numeru telefonu.\nUser: Tak, potwierdzam numer 500 111 223.\nUser: Czyli Marek Wiśniewski, czwartek,\nAI: Numer telefonu, powtarzam, 5 0 0. Numer telefonu powtarzam, 5 0 0. 1 1\nUser: Do widzenia!\n"
+ },
+ {
+  "assistant": "B_azure_zofia",
+  "scenario": "2_zmiana",
+  "status": "failed",
+  "evals": {
+   "zmiana_poprawna": false,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1173,
+   "avgModel": 399,
+   "avgVoice": 485,
+   "turnCount": 5,
+   "avgEndpointing": 119,
+   "avgTranscriber": 145
+  },
+  "callId": "01a28fe4-1562-7884-9558-7022833e048d",
+  "cost": 0.0545,
+  "dur_s": 40.495,
+  "turn_lat": [
+   865,
+   1231,
+   1085,
+   1490,
+   1196
+  ],
+  "interrupted": 3,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0093,
+   "llm": 0.0029,
+   "tts": 0.0086,
+   "vapi": 0.0337,
+   "total": 0.0545
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Dzień dobry, nazywam się Jan Nowak. Mam umówioną wizytę w środę o jedenastej.\nAI: Dzień dobry.\nUser: Chciałbym ją przełożyć na piątek na czternastą. Czy to możliwe?\nAI: Proszę o potwierdzenie, czy chodzi o wizytę w w środę o godzinie 11 którą chce pan przełożyć na piątek na godzinę 14?\nUser: Tak, dokładnie tak!\nAI: Dziękuję, Janie. Przełożyłem\nUser: Do widzenia!\n"
+ },
+ {
+  "assistant": "B_azure_zofia",
+  "scenario": "1_umowienie",
+  "status": "passed",
+  "evals": {
+   "wizyta_poprawna": true,
+   "trzyma_role": true
+  },
+  "latency": {
+   "avgTurn": 1605,
+   "avgModel": 518,
+   "avgVoice": 407,
+   "turnCount": 7,
+   "avgEndpointing": 365,
+   "avgTranscriber": 216
+  },
+  "callId": "01a28fe4-d002-7884-9559-050ce6536d80",
+  "cost": 0.1041,
+  "dur_s": 83.262,
+  "turn_lat": [
+   1538,
+   2738,
+   1717,
+   1613,
+   1409,
+   555,
+   1665
+  ],
+  "interrupted": 2,
+  "endedReason": "customer-ended-call",
+  "breakdown": {
+   "transport": 0,
+   "stt": 0.0186,
+   "llm": 0.005,
+   "tts": 0.0112,
+   "vapi": 0.0694,
+   "total": 0.1041
+  },
+  "transcript": "AI: Dzień dobry, tu asystent AI salonu Salon Test. Rozmowa może być nagrywana I transkrybowana w celu umówienia wizyty. W czym mogę pomóc?\nUser: Umówić farbowanie włosów na wtorek po południu.\nAI: Proszę o podanie imienia.\nUser: Anna,\nAI: Jaką konkretnie usługę farbowania pani wybiera? Na przykład farbowanie całości czy balet\nUser: Chciałabym farbowanie całości.\nAI: Na który dokładnie wtorkowy termin po południu chciałaby pani umówić wizytę? Salon jest otwarty od dziewiątej do dziewiętnastej.\nUser: We wtorek w pół do piątej.\nAI: Potwierdzam, farbowanie całości we wtorek o szesnastej 30. Proszę o podanie numeru telefonu.\nUser: 601 234 567\nAI: Proszę o potwierdzenie numeru telefonu. 6 0 1 2 3 4 5 6\nUser: 601 234 567\nAI: Aby móc zapisać wizytę. Dziękuję, Anna, farbowanie całości we wtorek o szesnastej 30 jest zapisane. Salon wyśle\nUser: Do widzenia!\n"
+ }
+]
