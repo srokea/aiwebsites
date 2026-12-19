@@ -160,6 +160,39 @@ document.getElementById("script-body").addEventListener("keydown", (e) => {
   }
 });
 
+// "Najlepsza pora na telefon": podpowiedz przed wybraniem numeru + heatmapa dzien x godzina
+// dla branzy. Liczy serwer (server/bestTime.js); blad tu nie moze psuc scheme rozmowy.
+async function renderBestTime() {
+  const el = document.getElementById("best-time");
+  try {
+    const bt = await api.get(`/api/leads/${leadId}/best-time`);
+    const maxRate = Math.max(0.01, ...bt.cells.flat().map((c) => (c.n ? c.rate : 0)));
+    const head = bt.days.map((d) => `<th>${d}</th>`).join("");
+    const rows = bt.bands
+      .map(
+        (b, bi) =>
+          `<tr><th>${b.from}-${b.to}</th>${bt.days
+            .map((_, di) => {
+              const c = bt.cells[di][bi];
+              const alpha = c.n ? (0.15 + 0.7 * (c.rate / maxRate)).toFixed(2) : 0;
+              const title = c.n ? `${Math.round(c.rate * 100)}% (${c.x}/${c.n})` : "brak prób";
+              return `<td title="${title}" style="background:rgba(92,184,92,${alpha})">${c.n ? Math.round(c.rate * 100) : ""}</td>`;
+            })
+            .join("")}</tr>`
+      )
+      .join("");
+    const firm = bt.lead_pickups.length ? ` · ta firma odbierała: ${escapeHtml(bt.lead_pickups.join(", "))}` : "";
+    el.innerHTML = `
+      <div>🕒 ${escapeHtml(bt.hint[0].toUpperCase() + bt.hint.slice(1))}${firm}</div>
+      <details class="best-time-map">
+        <summary>Heatmapa branży (% odebranych, ${bt.n} prób)</summary>
+        <div class="best-time-scroll"><table><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+      </details>`;
+  } catch {
+    el.innerHTML = "";
+  }
+}
+
 async function render() {
   // meta osobno (rownolegle) - potrzebne tylko do ikonek platform w naglowku ponizej
   // (kolory/etykiety z platformMeta), niezaleznie od panelMeta ktore doladowuje loadLeadPanel()
@@ -195,6 +228,8 @@ async function render() {
         : "brak tagów platform"
     }</div>
   `;
+
+  renderBestTime();
 
   let body = script.sections.map(renderSection).join("");
   if (script.differences && script.differences.length) {

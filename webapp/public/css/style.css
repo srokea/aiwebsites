@@ -1791,6 +1791,13 @@ em { color: #9cc0ff; font-style: normal; }
   flex-wrap: wrap;
 }
 .lead-context b { color: var(--text); }
+.best-time { margin: -12px 0 24px; padding: 0 18px; font-size: 13px; color: var(--muted); }
+.best-time:empty { display: none; }
+.best-time-map summary { cursor: pointer; margin-top: 6px; }
+.best-time-scroll { overflow-x: auto; margin-top: 8px; }
+.best-time-map table { border-collapse: separate; border-spacing: 3px; font-size: 12px; }
+.best-time-map th { font-weight: 500; padding: 2px 6px; text-align: center; }
+.best-time-map td { min-width: 34px; height: 26px; text-align: center; border-radius: 6px; color: var(--text); }
 .lead-context-tags { display: inline-flex; align-items: center; gap: 6px; }
 .lead-context-name:hover b { color: var(--blue); }
 .lead-call-btn {

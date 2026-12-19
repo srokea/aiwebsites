@@ -4,6 +4,7 @@ const { INTERESTED_OPTIONS, ANSWERED_OPTIONS, WEBSITE_STATUS_OPTIONS, QUALITY_OP
 const { computeCalledAt, computeDopieteAt } = require("../leadStatus");
 const { getCallerNames } = require("../callers");
 const { localDateTime } = require("../time");
+const { OUTCOMES, analyze, leadPickups } = require("../bestTime");
 
 const router = express.Router();
 
@@ -15,7 +16,7 @@ const ATTEMPT_WHEN_FORMAT = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
 function attemptsForLead(leadId) {
   return db
     .prepare(
-      "SELECT id, happened_at, created_by FROM lead_call_attempts WHERE lead_id = ? ORDER BY happened_at DESC, id DESC"
+      "SELECT id, happened_at, created_by, outcome FROM lead_call_attempts WHERE lead_id = ? ORDER BY happened_at DESC, id DESC"
     )
     .all(leadId);
 }
@@ -171,12 +172,34 @@ router.post("/:id/attempts", (req, res) => {
     return res.status(400).json({ error: `Nieprawidlowa data proby: "${happenedAt}"` });
   }
 
-  db.prepare("INSERT INTO lead_call_attempts (lead_id, happened_at, created_by) VALUES (?, ?, ?)").run(
+  const outcome = req.body.outcome == null ? "" : String(req.body.outcome);
+  if (outcome !== "" && !OUTCOMES.includes(outcome)) {
+    return res.status(400).json({ error: `Nieprawidlowy wynik proby: "${outcome}"` });
+  }
+
+  db.prepare("INSERT INTO lead_call_attempts (lead_id, happened_at, created_by, outcome) VALUES (?, ?, ?, ?)").run(
     lead.id,
     happenedAt,
-    req.user?.display_name || ""
+    req.user?.display_name || "",
+    outcome
   );
   res.status(201).json(attemptsForLead(lead.id));
+});
+
+// GET /api/leads/:id/best-time - "najlepsza pora na telefon" dla branzy (niszy) leada + heatmapa
+// dzien x godzina, plus kiedy sama ta firma juz odbierala. Logika: server/bestTime.js
+router.get("/:id/best-time", (req, res) => {
+  const lead = db.prepare("SELECT id, niche_id FROM leads WHERE id = ?").get(req.params.id);
+  if (!lead) return res.status(404).json({ error: "Nie znaleziono leada" });
+  const rows = db
+    .prepare(
+      `SELECT a.happened_at, a.outcome, l.niche_id, a.lead_id
+       FROM lead_call_attempts a JOIN leads l ON l.id = a.lead_id WHERE a.outcome != ''`
+    )
+    .all();
+  const nicheRows = rows.filter((r) => r.niche_id === lead.niche_id);
+  const result = analyze(nicheRows, rows);
+  res.json({ ...result, lead_pickups: leadPickups(rows.filter((r) => r.lead_id === lead.id)) });
 });
 
 // DELETE /api/leads/:id/attempts/:attemptId - usuwa jedna probe z historii; zwraca aktualna liste
@@ -296,6 +319,28 @@ router.patch("/:id", (req, res) => {
   db.prepare(
     `UPDATE leads SET ${setClauses}, called_at = @called_at, dopiete_at = @dopiete_at, updated_at = datetime('now') WHERE id = @id`
   ).run({ ...updates, called_at: calledAt, dopiete_at: dopieteAt, id: req.params.id });
+
+  // "Odebral?" ustawione Tak/Nie = wynik rozmowy do statystyki "najlepsza pora". Dopisujemy go do
+  // swiezej proby bez wyniku (ostatnie 15 min), a gdy jej nie ma - zapisujemy nowa probe "teraz".
+  if ("answered" in updates && updates.answered !== lead.answered && ["Tak", "Nie"].includes(updates.answered)) {
+    const outcome = updates.answered === "Tak" ? "odebral" : "nie";
+    const recent = db
+      .prepare(
+        `SELECT id FROM lead_call_attempts WHERE lead_id = ? AND outcome = '' AND length(happened_at) = 16
+         AND happened_at >= ? ORDER BY happened_at DESC, id DESC LIMIT 1`
+      )
+      .get(lead.id, localDateTime(new Date(Date.now() - 15 * 60 * 1000)));
+    if (recent) {
+      db.prepare("UPDATE lead_call_attempts SET outcome = ? WHERE id = ?").run(outcome, recent.id);
+    } else {
+      db.prepare("INSERT INTO lead_call_attempts (lead_id, happened_at, created_by, outcome) VALUES (?, ?, ?, ?)").run(
+        lead.id,
+        localDateTime(),
+        req.user?.display_name || "",
+        outcome
+      );
+    }
+  }
 
   const updated = db.prepare("SELECT * FROM leads WHERE id = ?").get(req.params.id);
   res.json({ ...updated, notes_list: notesForLead(updated.id) });

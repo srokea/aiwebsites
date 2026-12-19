@@ -890,6 +890,8 @@ function closeAttemptsPop() {
   attemptsPopEl = null;
 }
 
+const ATTEMPT_OUTCOME_LABEL = { odebral: "odebrał", nie: "nie odebrał", oddzwonic: "oddzwonić" };
+
 function fmtAttempt(when) {
   const hasTime = when.length > 10;
   const d = new Date(hasTime ? when : `${when}T00:00:00`);
@@ -940,7 +942,7 @@ async function openAttemptsPopover(anchor, lead) {
           .map(
             (a) => `
         <li class="attempts-item">
-          <span>${fmtAttempt(a.happened_at)}${a.created_by ? ` · <span class="attempts-by">${escapeHtml(a.created_by)}</span>` : ""}</span>
+          <span>${fmtAttempt(a.happened_at)}${ATTEMPT_OUTCOME_LABEL[a.outcome] ? ` · ${ATTEMPT_OUTCOME_LABEL[a.outcome]}` : ""}${a.created_by ? ` · <span class="attempts-by">${escapeHtml(a.created_by)}</span>` : ""}</span>
           <button type="button" class="attempts-del" data-attempt-del="${a.id}" title="Usuń wpis">✕</button>
         </li>`
           )
@@ -959,6 +961,10 @@ async function openAttemptsPopover(anchor, lead) {
           ? `<div class="attempts-add-form">
                <input type="date" data-attempt-date value="${nowDate}">
                <input type="time" data-attempt-time value="${nowTime}">
+               <select data-attempt-outcome title="Wynik rozmowy (do podpowiedzi „najlepsza pora”)">
+                 <option value="">wynik?</option><option value="odebral">odebrał</option>
+                 <option value="nie">nie odebrał</option><option value="oddzwonic">oddzwonić</option>
+               </select>
                <button type="button" class="btn primary" data-attempt-add-save>Dodaj</button>
              </div>`
           : `<button type="button" class="btn attempts-add-btn" data-attempts-add>+ Dodaj połączenie</button>`
@@ -998,6 +1004,7 @@ async function openAttemptsPopover(anchor, lead) {
         if (!date) return;
         attempts = await api.post(`/api/leads/${lead.id}/attempts`, {
           happened_at: time ? `${date}T${time}` : date,
+          outcome: pop.querySelector("[data-attempt-outcome]").value,
         });
         adding = false;
         syncCount();

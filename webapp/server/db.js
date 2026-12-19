@@ -415,6 +415,10 @@ addColumnIfMissing("leads", "social_verified INTEGER NOT NULL DEFAULT 0");
 // kto ostatnio ustawil "Termin Google" (display_name) - wlasciciel Meeta do kalendarza iCloud,
 // gdy lead nie ma jeszcze "Kto dzwonil" (patrz calendarSync.js meetingOwner)
 addColumnIfMissing("leads", "google_term_by TEXT NOT NULL DEFAULT ''");
+
+// "Najlepsza pora na telefon" (bestTime.js): wynik kazdej proby - 'odebral' | 'oddzwonic' | 'nie',
+// pusty = nieznany (stare wpisy sa pomijane w statystyce, nie zgadujemy wstecz)
+addColumnIfMissing("lead_call_attempts", "outcome TEXT NOT NULL DEFAULT ''");
 // #6 - klucz dedup auto-postow w transactions (subskrypcje / potwierdzone naleznosci).
 // Musi byc dodany PRZED indeksem ponizej, bo starsze bazy maja tabele bez tej kolumny.
 addColumnIfMissing("transactions", "source_key TEXT");
