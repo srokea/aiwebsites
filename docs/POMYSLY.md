@@ -301,3 +301,10 @@ ale ten jeden punkt da się zrobić od ręki.
 
 - Dla nas: poranny brief (kalendarz, maile od klientów), licznik leadów/telefonów z arkusza, odliczanie
   do terminów oddania stron. Prosi się o to w aplikacji Claude na telefonie.
+
+## Bezpieczeństwo webappek (rolki 19.12.2026, notatki w Prywatne-Jarvis/reels/baza/cyberbezpieczenstwo)
+
+- **Decepticon** (20k★, Apache-2.0, Docker + klucz/subskrypcja, MCP do Claude Code) — agent-haker na NASZEJ lokalnej kopii webappki z danymi testowymi. Systemy klientów tylko za pisemną zgodą.
+- **CodeRabbit Deep Scan** — płatny skan statyczny repo (~11 USD/skan), kod idzie do zewnętrznej firmy: najpierw własne repo, klienci po RODO/umowie.
+- **20 sposobów na zepsucie aplikacji** — darmowa checklista QA (podwójne wysłanie, puste dane, dwie sesje, ponowna rejestracja).
+- **Chatbot firmy na własnym modelu** — argument RODO dla klientów: mały model 4-bit lokalnie, dane do fine-tune to też dane klientów.
