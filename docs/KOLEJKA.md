@@ -6,7 +6,7 @@ Kolejność = priorytet. Przy każdym: szacunek limitu okna 5-godzinnego. Po zro
 ## Może zrobić sam (zasady z CLAUDE.md: agenci, commit i push skończonych zmian)
 
 1. ~~**RSaaS: plan sali z góry w panelu**~~ — zrobione 9.12 (widok „Sala”, edycja układu, wybór stolika przy gościu z ulicy, migracja `0009_floor_plan.sql`). Czeka w drzewie roboczym razem z 0007/0008 na migracje; prawdziwy układ po szkicu sali od klienta.
-2. **RSaaS: godziny na stronie z bazy** (tabela + JSON-LD Alticcio z `opening_hours`) — ~5%. Po wdrożeniu 0007.
+2. ~~**RSaaS: godziny na stronie z bazy**~~ — zrobione 10.12 (commit `7d99aa1`: tabela, JSON-LD i „Otwarte teraz” z `get_public_config`, HTML jako zapas). Skreślone 20.12.
 3. ~~**RSaaS/Alticcio: supabase-js lokalnie zamiast jsDelivr**~~ — zrobione 9.12 (`rsaas/client/vendor/`, build.sh, privacy w 4 językach); czeka w drzewie roboczym razem z panelem na migracje.
 4. ~~**`scripts/screenshot.mjs`: strony z `build.sh`**~~ — zrobione 9.12: sam uruchamia `build.sh` i robi zrzut `dist/` (`--no-build` wyłącza).
 5. ~~**Perfect Smile `privacy.html`:** usunąć wzmiankę o Tailwind CDN~~ — zrobione 9.12 w repo (378a24e); na żywo po zgodzie na deploy (Pages bez gita).
