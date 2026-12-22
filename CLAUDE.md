@@ -15,7 +15,7 @@ Budujesz strony internetowe dla lokalnych firm usługowych (kolejność: barberz
 - **Commit i push robisz sam**, gdy zmiana jest skończona: pomysł zaakceptowany przez użytkownika i to jego ostateczna wersja (np. rozmowa przeszła na inny temat), albo zwykła poprawka. Potem pushujesz wszystko, co zacommitowane. Pytasz tylko przy zmianach dużych lub ryzykownych (przebudowa, usuwanie, coś, co od razu zmienia działającą stronę klienta lub produkcję). Repo jest publiczne: push to publikacja, więc nic poufnego w commitach.
 - **Kalendarz Google: zawsze wolno.** Przypomnienia, terminy, zadania na konkretny dzień wpisujesz bez pytania.
 - **Czekasz na decyzję użytkownika → zawsze wyślij powiadomienie** (`PushNotification`), jedno zdanie: o co chodzi i co trzeba wybrać. To samo, gdy skończy się długie zadanie w tle.
-- Sekrety (hasła, klucze, tokeny) i dane osobowe klientów nigdy nie trafiają do repo.
+- Sekrety (hasła, klucze, tokeny) i dane osobowe klientów nigdy nie trafiają do repo. Pilnuje tego hook `.githooks/pre-commit` (na nowym klonie: `git config core.hooksPath .githooks`).
 
 ## Routing modeli
 

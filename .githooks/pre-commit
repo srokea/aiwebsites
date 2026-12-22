@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Blokuje commit, gdy w dodawanych zmianach jest sekret (klucz, token, hasło) albo plik z sekretami.
+Fałszywy alarm: dopisz na końcu linii komentarz `sekret-ok`. Awaryjnie: git commit --no-verify."""
+import re, subprocess, sys
+
+WZORCE = [
+    ("klucz Anthropic", r"sk-ant-[A-Za-z0-9_-]{20,}"),
+    ("klucz OpenAI", r"sk-(proj-)?[A-Za-z0-9_-]{32,}"),
+    ("klucz AWS", r"AKIA[0-9A-Z]{16}"),
+    ("token GitHub", r"(ghp|gho|ghs|ghu)_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}"),
+    ("klucz Google", r"AIza[0-9A-Za-z_-]{35}"),
+    ("token Slack", r"xox[abpr]-[A-Za-z0-9-]{10,}"),
+    ("token bota Telegram", r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b"),
+    ("klucz Stripe", r"(sk|rk)_live_[A-Za-z0-9]{20,}"),
+    ("klucz Supabase secret", r"sb_secret_[A-Za-z0-9_-]{20,}"),
+    ("klucz prywatny", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    ("JWT (np. Supabase service_role)", r"eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}"),
+    ("przypisany sekret", r"(?i)(api[_-]?key|secret|token|password|passwd|haslo)\w*\s*[:=]\s*['\"](?!https?://)(?![A-Z0-9_]+['\"])[^'\"\s]{16,}['\"]"),
+]
+PLIKI = re.compile(r"(^|/)(\.env(\.[^/]*)?|[^/]*\.env|cookies\.txt|[^/]*token[^/]*\.txt|id_(rsa|ed25519)|credentials[^/]*\.json)$")
+DOZWOLONE_PLIKI = re.compile(r"\.example$|\.sample$|\.template$")
+
+def git(*a):
+    return subprocess.run(["git", *a], capture_output=True, text=True).stdout
+
+bledy = []
+for plik in git("diff", "--cached", "--name-only", "--diff-filter=AM").splitlines():
+    if PLIKI.search(plik) and not DOZWOLONE_PLIKI.search(plik):
+        bledy.append(f"{plik}: plik wygląda na sekrety, nie commituj go (dodaj do .gitignore)")
+
+plik = None
+for linia in git("diff", "--cached", "-U0", "--no-color").splitlines():
+    if linia.startswith("+++ "):
+        plik = linia[6:] if linia.startswith("+++ b/") else None
+        continue
+    if not linia.startswith("+") or plik is None or "sekret-ok" in linia:
+        continue
+    for nazwa, wzor in WZORCE:
+        if re.search(wzor, linia):
+            bledy.append(f"{plik}: {nazwa}: {linia[1:].strip()[:60]}…")
+            break
+
+if bledy:
+    print("Commit zablokowany, wygląda na sekret:\n  " + "\n  ".join(bledy), file=sys.stderr)
+    print("Fałszywy alarm: dopisz w linii komentarz `sekret-ok`.", file=sys.stderr)
+    sys.exit(1)
