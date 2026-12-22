@@ -72,4 +72,5 @@ __pycache__/
 .envclaudepsw
 
 # surowe wyniki scrapera leadow: numery i nazwiska, a repo jest publiczne
-leads/robocze/
+leads/*
+!leads/README.md

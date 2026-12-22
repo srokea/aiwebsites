@@ -1,7 +1,7 @@
 // node --test scripts/leady.test.mjs - czy scraper dobrze rozpoznaje profile i ocenia (dane zmyślone)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NOT_OWN, applyDecisions, checkState, followers, hours, judge, mentions, nameMatch, phonesIn, profileType, profileUrl, sameFirm, score, toCsv } from './leady.mjs';
+import { NOT_OWN, applyDecisions, checkState, followers, hours, judge, mentions, nameMatch, phonesIn, places, profileType, profileUrl, sameFirm, score, toCsv } from './leady.mjs';
 
 const firm = { id: 1, fid: '0x1:0x2', nazwa: 'Salon Fryzjerski Złoty Lok Anna Zmyślona', miasto: 'Rozprza', adres: 'Rynek 7, 97-340 Rozprza', telefon: '500100200', opinie: '15', ocena: '4.8', profile: [], zrodlo: 'google' };
 const pr = (o) => ({ link: 'https://www.instagram.com/zloty_lok/', typ: 'instagram', zrodlo: 'szukanie', tytul: 'Złoty Lok', opis: '', tekst: '', ...o });
@@ -31,6 +31,12 @@ test('nazwa i miasto: pewne, gdy nazwa jest pełna, a inny numer zostawia wątpl
 test('miejscowość w odmianie, ale nie podobna miejscowość ani nazwisko', () => {
   for (const [t, m] of [['zapraszamy w Sulejowie', 'Sulejów'], ['Rozprzy', 'Rozprza'], ['w Łodzi', 'Łódź'], ['Piotrkowa Tryb.', 'Piotrków Trybunalski'], ['Opocznie', 'Opoczno']]) assert.ok(mentions(t, m), t);
   for (const t of ['Sulejówek', 'w Sulejówku', 'magda_sulej97']) assert.ok(!mentions(t, 'Sulejów'), t);
+});
+
+test('województwo zamienia się w listę miast, zwykłe miasto zostaje', () => {
+  assert.ok(places(['łódzkie']).length > 15);
+  assert.ok(places(['woj. Śląskie']).includes('Katowice'));
+  assert.deepEqual(places(['Rozprza', 'Sulejów']), ['Rozprza', 'Sulejów']);
 });
 
 test('linki: profil z posta, śmieci odpadają', () => {

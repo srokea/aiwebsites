@@ -88,7 +88,7 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 ## Narzędzia repo
 
 - **Zrzuty ekranu stron klientów:** `node scripts/screenshot.mjs clients/<klient>` — zawsze mobile + desktop, z obsługą lazy-loadingu. Nie pisz ad-hocowych skryptów Puppeteer.
-- **Leady:** `node scripts/leady.mjs` (kroki `zbierz`, `profile`, `pytania`, `gotowe`), całość prowadzi `/leads`. Oceny, znaczki i pliki: `leads/README.md`. Wyniki tylko w `leads/robocze/` (poza gitem). Testy: `node --test scripts/leady.test.mjs`.
+- **Leady:** `node scripts/leady.mjs` (kroki `zbierz`, `profile`, `pytania`, `gotowe`), całość prowadzi `/leads`. Oceny, znaczki i pliki: `leads/README.md`. `--ile 200` i nazwa województwa zbierają po trochu z całego regionu. Pliki z leadami nigdy nie idą do gita (cały `leads/` poza README jest w `.gitignore`). Testy: `node --test scripts/leady.test.mjs`.
 - **Kontrola stron na żywo:** `node scripts/check-sites.mjs [domena]` — czy strony odpowiadają i czy nie wyciekają pliki robocze. Bez argumentu sprawdza wszystkie domeny z `clients/`.
 - **Strona na żywo a repo:** `node scripts/live-diff.mjs [klient]` — czy na żywo nie ma czegoś, czego brakuje w gicie (deploy z repo by to cofnął), i co czeka na wdrożenie. `--save DIR` zapisuje różniące się pliki z sieci.
 - **Test webapp:** `node scripts/webapp-test.mjs` — kopia apki ze zmyślonymi danymi, testy serwera, wszystkie strony na komputerze i telefonie, klikanie. Nigdy nie testuj na `webapp/data/`.

@@ -319,3 +319,25 @@ ale ten jeden punkt da się zrobić od ręki.
 - **Klocki, które już są:** best time to call w webappce (20.12), CallJarvis DNA rozmowy (nagranie → przebieg rozmowy, obiekcje, ton) w Prywatne-Jarvis. Profil kontaktu ma je łączyć: DNA rozmów zasila profil klienta.
 - **RODO:** to profilowanie, więc tylko dane potrzebne do współpracy, informacja w polityce prywatności, możliwość usunięcia na żądanie. Żadnych danych osobowych klientów w tym repo (repo publiczne), dane tylko w bazie webappki.
 - **Stan:** pomysł.
+
+## Cold Call: co by się jeszcze przydało (22.12.2026)
+
+Kolejność = co da najwięcej telefonów i domkniętych klientów przy najmniejszej robocie.
+
+1. **Tryb dzwonienia:** jeden lead na ekranie, duży przycisk „Zadzwoń”, po rozmowie jeden z czterech wyników
+   (nie odebrał, oddzwonić, zainteresowany, nie) i od razu następny. Kolejność sama: umówione na teraz,
+   potem ocena 4, w godzinach, w których branża najczęściej odbiera.
+2. **Trzy próby i koniec:** kto nie odebrał, wraca sam po 2 i po 5 dniach o innej porze, a po trzeciej próbie
+   schodzi z listy.
+3. **SMS po rozmowie jednym kliknięciem:** gotowa treść z nazwą firmy i linkiem do przykładu z tej branży.
+   Otwiera się w telefonie, wysyła człowiek.
+4. **Powód odmowy:** jedno kliknięcie przy „nie” (cena, ma stronę, nie teraz, nie ta osoba). Po 50 odmowach
+   widać, co poprawić w schemacie rozmowy.
+5. **Lejek na tydzień:** telefony → odebrane → spotkania → klienci, osobno dla branży i oceny leada.
+6. **Nazwa firmy, gdy ktoś oddzwania:** wspólne konto kontaktów „MMates” na iPhone'ach.
+7. **RODO i prawo:** przy każdym leadzie „nie dzwonić więcej”, które działa też przy imporcie. **Ważne:** od
+   10.11.2024 art. 398 Prawa komunikacji elektronicznej wymaga wcześniejszej zgody na telefon marketingowy,
+   także do firm (lexlege.pl/komunik-elektr/art-398). Do ustalenia z prawnikiem, jak dzwonić bezpiecznie.
+
+**Więcej agentów?** Na razie nie. Dziewięciu naszych pokrywa całą robotę, a każdy kolejny zjada limit.
+Wyjątek wart zrobienia przy punkcie 4: raz w tygodniu przegląd notatek z rozmów i jedna propozycja zmiany schematu.

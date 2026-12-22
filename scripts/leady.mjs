@@ -5,6 +5,7 @@
  * plik CSV gotowy do wgrania w Cold Call.
  *
  *   node scripts/leady.mjs zbierz "fryzjerzy" --miasta "Rozprza, Sulejów" [--slowa "fryzjer, barber"] [--promien 12]
+ *   node scripts/leady.mjs zbierz "lekarze" --miasta "łódzkie" --ile 200     całe województwo, po trochu z każdego miasta
  *   node scripts/leady.mjs profile <folder>     szuka i sprawdza profile oraz strony www
  *   node scripts/leady.mjs pytania <folder>     paczki niejasnych firm dla agentów lead-sprawdzacz
  *   node scripts/leady.mjs gotowe <folder>      ocena 1-6 i plik import.csv
@@ -34,15 +35,44 @@ export const BRANZE = {
   detailing: { slowa: ['auto detailing', 'myjnia ręczna', 'auto spa'], kat: /detail|myjni|samoch|auto/i, booksy: [] },
   fotografowie: { slowa: ['fotograf', 'studio fotograficzne', 'fotograf ślubny'], kat: /fotogr|studio|zdjęć/i, booksy: [] },
   stomatolodzy: { slowa: ['stomatolog', 'dentysta'], kat: /stomat|dent|ortod/i, booksy: [] },
+  lekarze: {
+    slowa: ['lekarz prywatny gabinet', 'ginekolog', 'dermatolog', 'ortopeda', 'kardiolog', 'okulista', 'laryngolog', 'psychiatra', 'endokrynolog', 'neurolog', 'urolog', 'pediatra'],
+    kat: /lekarz|lekarsk|medycz|medycyn|klinik|poradni|przychod|chirurg|ortoped|internist|pediatr|psychiatr|okulist|(?<!kosmet|stomat|psych)olog/i, nie: /szpital|aptek|weteryn|laborator/i, booksy: [],
+  },
+  fizjoterapeuci: { slowa: ['fizjoterapeuta', 'gabinet rehabilitacji', 'osteopata'], kat: /fizjo|rehab|osteopat|masaż/i, booksy: [] },
+  psycholodzy: { slowa: ['psycholog', 'psychoterapeuta'], kat: /psycho/i, booksy: [] },
+  weterynarze: { slowa: ['weterynarz', 'gabinet weterynaryjny'], kat: /weteryn/i, booksy: [] },
+  mechanicy: { slowa: ['mechanik samochodowy', 'warsztat samochodowy', 'wulkanizacja'], kat: /warsztat|mechanik|samoch|auto|opon|wulkan/i, booksy: [] },
   restauracje: { slowa: ['restauracja', 'pizzeria', 'bistro'], kat: /restaur|pizz|bistro|kuchni|bar|jedzen/i, booksy: [] },
 };
+
+// Województwo zamiast listy miast: największe miejscowości, od największej
+const WOJEWODZTWA = {
+  dolnoslaskie: 'Wrocław, Wałbrzych, Legnica, Jelenia Góra, Lubin, Głogów, Świdnica, Bolesławiec, Oleśnica, Oława, Dzierżoniów, Zgorzelec, Bielawa, Kłodzko, Polkowice, Świebodzice',
+  'kujawsko-pomorskie': 'Bydgoszcz, Toruń, Włocławek, Grudziądz, Inowrocław, Brodnica, Świecie, Chełmno, Nakło nad Notecią, Rypin, Solec Kujawski, Lipno, Chełmża, Żnin, Tuchola',
+  lubelskie: 'Lublin, Zamość, Chełm, Biała Podlaska, Puławy, Świdnik, Kraśnik, Łuków, Biłgoraj, Lubartów, Łęczna, Tomaszów Lubelski, Krasnystaw, Hrubieszów, Dęblin',
+  lubuskie: 'Zielona Góra, Gorzów Wielkopolski, Nowa Sól, Żary, Żagań, Świebodzin, Międzyrzecz, Kostrzyn nad Odrą, Słubice, Sulechów, Gubin, Lubsko, Wschowa',
+  lodzkie: 'Łódź, Piotrków Trybunalski, Pabianice, Tomaszów Mazowiecki, Bełchatów, Zgierz, Skierniewice, Radomsko, Kutno, Sieradz, Zduńska Wola, Łowicz, Wieluń, Aleksandrów Łódzki, Ozorków, Opoczno, Łask, Rawa Mazowiecka, Głowno, Koluszki, Łęczyca, Brzeziny, Wieruszów, Pajęczno, Poddębice',
+  malopolskie: 'Kraków, Tarnów, Nowy Sącz, Oświęcim, Chrzanów, Olkusz, Nowy Targ, Bochnia, Gorlice, Zakopane, Skawina, Andrychów, Wieliczka, Trzebinia, Kęty, Wadowice, Myślenice, Limanowa',
+  mazowieckie: 'Warszawa, Radom, Płock, Siedlce, Pruszków, Legionowo, Ostrołęka, Piaseczno, Otwock, Ciechanów, Żyrardów, Mińsk Mazowiecki, Wołomin, Sochaczew, Ząbki, Mława, Grodzisk Mazowiecki, Marki, Nowy Dwór Mazowiecki, Wyszków, Płońsk, Grójec',
+  opolskie: 'Opole, Kędzierzyn-Koźle, Nysa, Brzeg, Kluczbork, Prudnik, Strzelce Opolskie, Krapkowice, Namysłów, Głuchołazy, Głubczyce, Zdzieszowice, Olesno',
+  podkarpackie: 'Rzeszów, Przemyśl, Stalowa Wola, Mielec, Tarnobrzeg, Krosno, Dębica, Jarosław, Sanok, Jasło, Łańcut, Ropczyce, Przeworsk, Nisko, Leżajsk',
+  podlaskie: 'Białystok, Suwałki, Łomża, Augustów, Bielsk Podlaski, Zambrów, Grajewo, Hajnówka, Sokółka, Łapy, Siemiatycze, Wysokie Mazowieckie, Mońki',
+  pomorskie: 'Gdańsk, Gdynia, Słupsk, Tczew, Wejherowo, Rumia, Starogard Gdański, Chojnice, Kwidzyn, Malbork, Sopot, Lębork, Pruszcz Gdański, Reda, Kościerzyna, Bytów, Kartuzy',
+  slaskie: 'Katowice, Częstochowa, Sosnowiec, Gliwice, Zabrze, Bielsko-Biała, Bytom, Rybnik, Ruda Śląska, Tychy, Dąbrowa Górnicza, Chorzów, Jaworzno, Jastrzębie-Zdrój, Mysłowice, Żory, Racibórz, Tarnowskie Góry, Będzin, Zawiercie, Cieszyn',
+  swietokrzyskie: 'Kielce, Ostrowiec Świętokrzyski, Starachowice, Skarżysko-Kamienna, Sandomierz, Końskie, Busko-Zdrój, Jędrzejów, Staszów, Pińczów, Włoszczowa, Suchedniów',
+  'warminsko-mazurskie': 'Olsztyn, Elbląg, Ełk, Iława, Ostróda, Giżycko, Kętrzyn, Szczytno, Bartoszyce, Mrągowo, Działdowo, Pisz, Braniewo, Lidzbark Warmiński, Olecko',
+  wielkopolskie: 'Poznań, Kalisz, Konin, Piła, Ostrów Wielkopolski, Gniezno, Leszno, Swarzędz, Luboń, Śrem, Września, Krotoszyn, Turek, Jarocin, Wągrowiec, Kościan, Środa Wielkopolska, Koło, Rawicz, Gostyń',
+  zachodniopomorskie: 'Szczecin, Koszalin, Stargard, Kołobrzeg, Świnoujście, Szczecinek, Police, Wałcz, Białogard, Goleniów, Gryfino, Nowogard, Gryfice, Choszczno, Świdwin',
+};
+export const places = (names) => names.flatMap((n) => WOJEWODZTWA[plain(n).replace(/^(woj\S*|cale)\s+/, '')]?.split(', ') || [n]);
 
 // ---------- porównywanie (czyste funkcje, testy w leady.test.mjs) ----------
 export const plain = (s) => String(s || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const words = (s) => plain(s).split(/[^a-z0-9]+/).filter(Boolean);
 export const phone9 = (s) => { const d = String(s || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; };
 export const phonesIn = (text) => [...new Set((String(text).match(/(?<![\d/_-])(?:\+?48[\s-]?)?(?:\d{3}[\s-]?\d{3}[\s-]?\d{3}|\d{2}[\s-]\d{3}[\s-]\d{2}[\s-]\d{2})(?![\d/_])/g) || []).map(phone9).filter(Boolean))];
-const GENERIC = new Set(words('salon salony studio gabinet zaklad centrum fryzjer fryzjerski fryzjerskie fryzjerstwo fryzur barber barbershop shop damski meski damsko kosmetyczny kosmetyczna kosmetyka kosmetologia kosmetologii kosmetolog estetyczna estetyczny beauty hair nails nail paznokci paznokcie stylizacja stylistka urody i w z na do the by of masaz masazu fotograf fotografia foto photo studio pl spa instytut academy akademia firma uslugi uslugowy oraz'));
+const GENERIC = new Set(words('salon salony studio gabinet zaklad centrum fryzjer fryzjerski fryzjerskie fryzjerstwo fryzur barber barbershop shop damski meski damsko kosmetyczny kosmetyczna kosmetyka kosmetologia kosmetologii kosmetolog estetyczna estetyczny beauty hair nails nail paznokci paznokcie stylizacja stylistka urody i w z na do the by of masaz masazu fotograf fotografia foto photo studio pl spa instytut academy akademia firma uslugi uslugowy oraz lekarz lekarski lekarska lekarskie lek med dr hab specjalista specjalistyczny specjalistyczna prywatny prywatna praktyka przychodnia poradnia klinika medyczne medyczny ginekolog dermatolog ortopeda kardiolog okulista laryngolog psychiatra endokrynolog neurolog urolog pediatra fizjoterapia rehabilitacja psycholog'));
 // odmiana nazw miejsc: "Rozprza" / "w Rozprzy", "Piotrków" / "Piotrkowie"
 const stem = (w) => (w.length > 5 ? w.slice(0, -2) : w.length > 4 ? w.slice(0, -1) : w);
 // ale nie Sulejówek, gdy szukamy Sulejowa, ani nazwisko Sulej
@@ -228,7 +258,7 @@ async function goMaps(p, url) {
 }
 
 // ---------- krok 1: zbierz ----------
-async function mapsSearch(p, query) {
+async function mapsSearch(p, query, cap = Infinity) {
   await goMaps(p, `https://www.google.com/maps/search/${encodeURIComponent(query)}?hl=pl`);
   await p.waitForSelector('div[role="feed"], button[data-item-id]', { timeout: 20000 }).catch(() => {});
   if (p.url().includes('/maps/place/')) return [{ nazwa: await p.$eval('h1', (h) => h.textContent), url: p.url() }]; // jeden wynik otwiera się od razu
@@ -239,12 +269,12 @@ async function mapsSearch(p, query) {
       feed?.scrollBy(0, feed.scrollHeight);
       return { n: document.querySelectorAll('a.hfpxzc').length, end: /koniec listy|end of the list/i.test(feed?.textContent || '') };
     });
-    if (end) break;
+    if (end || n >= cap) break;
     still = n === before ? still + 1 : 0;
     before = n;
     await sleep(700);
   }
-  return p.$$eval('a.hfpxzc', (as) => as.map((a) => ({ nazwa: a.getAttribute('aria-label') || '', url: a.href })));
+  return (await p.$$eval('a.hfpxzc', (as) => as.map((a) => ({ nazwa: a.getAttribute('aria-label') || '', url: a.href })))).slice(0, cap);
 }
 
 const place = (url) => { const at = /!3d(-?[\d.]+)!4d(-?[\d.]+)/.exec(url); return { fid: /!1s(0x[0-9a-f]+:0x[0-9a-f]+)/.exec(url)?.[1] || '', lat: at ? +at[1] : null, lng: at ? +at[2] : null }; };
@@ -296,14 +326,29 @@ async function webSearch(p, q) {
   return null; // nie "brak wyników", tylko "nie udało się zapytać"
 }
 
+// środek miejscowości: Google przy rzadkim haśle dokłada firmy nawet z drugiego końca województwa
+async function townCenter(p, miasto) {
+  await goMaps(p, `https://www.google.com/maps/place/${encodeURIComponent(`${miasto}, Polska`)}?hl=pl`);
+  await p.waitForFunction(() => /@-?[\d.]+,-?[\d.]+/.test(location.href), { timeout: 10000 }).catch(() => {});
+  const m = /!3d(-?[\d.]+)!4d(-?[\d.]+)/.exec(p.url()) || /@(-?[\d.]+),(-?[\d.]+)/.exec(p.url());
+  return m ? { lat: +m[1], lng: +m[2] } : null;
+}
+
 async function collect() {
   const nisza = args[1];
-  const miasta = list(opt('miasta'));
+  const miasta = places(list(opt('miasta')));
+  const ile = Number(opt('ile', '0'));
+  // przy limicie bierzemy po trochu z każdego miasta (z zapasem na odsiew), a nie wszystko z największego
+  const cap = ile ? Math.max(5, Math.ceil((ile * 1.6) / miasta.length)) : Infinity;
+  // liczą się tylko firmy, do których warto dzwonić: z numerem i bez własnej strony
+  const callable = (f) => phone9(f.telefon) && !f.zamkniete && !ownSite(f.www) && !wrongTrade(f);
+  const missing = () => ile * 1.1 - data.firmy.filter(callable).length;
+  const wrongTrade = (f) => b.kat && f.kategoria && ((b.nie || /zwierz/i).test(`${f.kategoria} ${f.nazwa}`) || (!b.kat.test(f.kategoria) && !slowa.some((w) => mentions(f.nazwa, w))));
   if (!nisza || nisza.startsWith('--') || !miasta.length) throw new Error('Podaj branżę i miasta: zbierz "fryzjerzy" --miasta "Rozprza, Sulejów"');
   const b = BRANZE[plain(nisza)] || { slowa: [nisza], kat: null, booksy: [] };
   const slowa = opt('slowa') ? list(opt('slowa')) : b.slowa;
   const promien = Number(opt('promien', '12'));
-  const slug = plain(`${nisza}-${miasta[0]}${miasta.length > 1 ? `-i-${miasta.length - 1}` : ''}`).replace(/[^a-z0-9]+/g, '-');
+  const slug = plain(`${nisza}-${list(opt('miasta'))[0]}${list(opt('miasta')).length > 1 ? `-i-${list(opt('miasta')).length - 1}` : ''}`).replace(/[^a-z0-9]+/g, '-');
   const dir = resolve(opt('folder', join(ROOT, 'leads', 'robocze', `${slug}-${new Date().toISOString().slice(0, 10)}`)));
   mkdirSync(join(dir, 'obrazy'), { recursive: true });
   const data = existsSync(file(dir, 'firmy.json')) ? load(dir) : { nisza, miasta, slowa, zrobione: [], firmy: [], odrzucone: [] };
@@ -311,31 +356,42 @@ async function collect() {
 
   await withBrowser(async (tab) => {
     const p = await tab();
-    for (const miasto of miasta) for (const slowo of slowa) {
+    const waiting = () => data.firmy.filter((f) => f.zrodlo === 'google' && !f.szczegoly);
+    const details = async () => {
+      const todo = waiting();
+      let n = 0;
+      await pool(todo, 3, tab, async (page, f) => { await mapsDetails(page, f); if (++n % 10 === 0) { save(dir, data); console.log(`  wizytówki: ${n}/${todo.length}`); } });
+      save(dir, data);
+    };
+    const queries = ile ? slowa.flatMap((s) => miasta.map((m) => [s, m])) : miasta.flatMap((m) => slowa.map((s) => [s, m]));
+    for (const [slowo, miasto] of queries) {
+      if (ile && waiting().length >= missing()) { await details(); if (missing() <= 0) break; }
       const q = `${slowo} ${miasto}`;
-      if (data.zrobione.includes(q)) continue;
-      const found = await mapsSearch(p, q);
+      const key = ile ? `${q} (do ${cap})` : q;
+      if (data.zrobione.includes(key)) continue;
+      data.centra ||= {};
+      const center = (data.centra[miasto] ||= await townCenter(p, miasto));
+      const found = await mapsSearch(p, q, cap);
       let fresh = 0;
+      let far = 0;
       for (const r of found) {
         const f = { ...place(r.url), nazwa: r.nazwa, miasto: '', telefon: '', maps_url: r.url, zrodlo: 'google', profile: [] };
         if (f.fid ? data.firmy.some((x) => x.fid === f.fid) : known(f)) continue;
+        if (center && f.lat && km(center, f) > promien) { far++; continue; }
         data.firmy.push(f);
         fresh++;
       }
-      if (found.length) data.zrobione.push(q);
+      if (found.length) data.zrobione.push(key);
       save(dir, data);
-      console.log(`${q}: ${found.length} w Mapach, ${fresh} nowych`);
+      console.log(`${q}: ${found.length} w Mapach, ${fresh} nowych${far ? `, ${far} za daleko` : ''}`);
     }
     await p.close();
 
-    const todo = data.firmy.filter((f) => f.zrodlo === 'google' && !f.szczegoly);
-    let n = 0;
-    await pool(todo, 3, tab, async (page, f) => { await mapsDetails(page, f); if (++n % 10 === 0) { save(dir, data); console.log(`  wizytówki: ${n}/${todo.length}`); } });
-    save(dir, data);
+    await details();
 
     // firmy, których nie ma w Mapach: listy Booksy i publiczne profile
     const s = await tab();
-    for (const miasto of miasta) {
+    for (const miasto of ile ? [] : miasta) { // przy limicie wystarczą Mapy
       const key = `sieć ${miasto}`;
       if (data.zrobione.includes(key)) continue;
       const links = new Set();
@@ -374,12 +430,12 @@ async function collect() {
   });
 
   // odsiew: zamknięte, inna branża, za daleko, powtórki
-  const centers = miasta.map((m) => { const at = data.firmy.filter((f) => f.lat && plain(f.miasto) === plain(m)); return at.length ? { lat: at.reduce((s, f) => s + f.lat, 0) / at.length, lng: at.reduce((s, f) => s + f.lng, 0) / at.length } : null; }).filter(Boolean);
+  const centers = miasta.map((m) => data.centra?.[m]).filter(Boolean);
   const keep = [];
   for (const f of data.firmy) {
     const inTown = miasta.some((m) => plain(f.miasto) === plain(m));
     const twin = keep.find((x) => sameFirm(x, f));
-    const why = f.zamkniete || (b.kat && f.kategoria && (/zwierz/i.test(f.kategoria) || (!b.kat.test(f.kategoria) && !slowa.some((w) => mentions(f.nazwa, w)))) ? `inna branża: ${f.kategoria}` : '') ||
+    const why = f.zamkniete || (wrongTrade(f) ? `inna branża: ${f.kategoria}` : '') ||
       (!inTown && f.lat && centers.length && !centers.some((c) => km(c, f) <= promien) ? `za daleko: ${f.miasto}` : '') || (twin ? `powtórka: ${twin.nazwa}` : '');
     if (twin) for (const k of f.kandydaci || []) (twin.kandydaci ||= []).push(k);
     if (why) data.odrzucone.push({ ...f, powod: why }); else keep.push(f);
@@ -388,7 +444,7 @@ async function collect() {
   let last = Math.max(0, ...keep.map((f) => f.id || 0));
   data.firmy = keep.map((f) => ({ ...f, id: f.id || ++last }));
   save(dir, data);
-  console.log(`\nZostało ${keep.length} firm (${keep.filter((f) => phone9(f.telefon)).length} z numerem), odsiane ${data.odrzucone.length}.\nFolder: ${dir}`);
+  console.log(`\nZostało ${keep.length} firm (${keep.filter((f) => phone9(f.telefon)).length} z numerem, ${keep.filter(callable).length} z numerem i bez strony), odsiane ${data.odrzucone.length}.\nFolder: ${dir}`);
 }
 
 // ---------- krok 2: profile i strony ----------
@@ -425,10 +481,11 @@ async function image(url, dir, name) {
   } catch { return ''; }
 }
 
-export const NOT_OWN = /(^|\.)(orly\w*|fixly|pkt|aleo|gowork|cylex\S*|znajdzfachowca|treatwell|yelp|business|g|whatsapp|facebook|instagram|booksy|youtube|tiktok|google|fresha|znanylekarz|panoramafirm|oferteo|olx|allegro|linktr|moment|versum|bio)\./i; // katalogi i profile, nie własna strona
+export const NOT_OWN = /(^|\.)(orly\w*|fixly|pkt|aleo|gowork|cylex\S*|znajdzfachowca|treatwell|yelp|mp|polki|rejestr\w*|kliniki|medfinder|business|g|whatsapp|facebook|instagram|booksy|youtube|tiktok|google|fresha|znanylekarz|panoramafirm|oferteo|olx|allegro|linktr|moment|versum|bio)\./i; // katalogi i profile, nie własna strona
+const ownSite = (www) => { try { return !!www && !NOT_OWN.test(new URL(www).hostname); } catch { return false; } };
 async function readSite(p, f) {
   const links = [];
-  if (!f.www || NOT_OWN.test(new URL(f.www).hostname)) { f.www_stan = 'brak'; return f.www ? [f.www] : links; }
+  if (!ownSite(f.www)) { f.www_stan = 'brak'; return f.www ? [f.www] : links; }
   let res = null;
   for (let i = 0; i < 2 && !res; i++) res = await p.goto(f.www, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => null);
   await sleep(1200);

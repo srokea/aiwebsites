@@ -36,7 +36,7 @@ Do oceny liczą się tylko profile potwierdzone.
 
 - `leads/robocze/<branża>-<miasto>-<data>/`: wyniki nowego scrapera. **Poza gitem**, bo repo jest
   publiczne. Zostaje tylko na komputerze, na którym powstało; właściwe miejsce leadów to aplikacja.
-- `fryzjerzy/`, `kosmetyczki/`, `fotografowie/`: stare pliki, z innymi kolumnami i starą skalą ocen
+- `fryzjerzy/`, `kosmetyczki/`, `fotografowie/`, `stomatolodzy/`: stare pliki, też poza gitem (od 22.12.2026), tylko na komputerze Sylwestra, z innymi kolumnami i starą skalą ocen
   (tam 5 znaczyło „ma stronę”, a w aplikacji to 6).
 
 Mała skala: jeden scrap naraz, tylko publiczne strony, bez logowania na nasze konta.
