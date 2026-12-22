@@ -9,18 +9,22 @@ const detailEl = document.getElementById("cal-day-detail");
 
 const now = new Date();
 const state = { year: now.getFullYear(), month: now.getMonth(), selected: "", mine: false };
+let late = []; // zalegle telefony z wyswietlanego miesiaca
 let byDate = new Map(); // "YYYY-MM-DD" -> { meets, callbacks, items: [] }
 
 const pad = (n) => String(n).padStart(2, "0");
 // (api.js ma juz globalne isoDay(Date) - tu wersja z (rok, miesiac, dzien), inna nazwa)
 const dayIso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const todayIso = dayIso(now.getFullYear(), now.getMonth(), now.getDate());
+const LATE = "zalegle"; // zamiast dnia: lista wszystkich zaleglych
 state.selected = todayIso; // wchodzac do kalendarza od razu widac, co jest dzisiaj
 
 function fmtDatePl(iso) {
   const d = new Date(`${iso}T00:00:00`);
   return d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
 }
+
+const shortDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("pl-PL", { day: "numeric", month: "short" });
 
 async function load() {
   const month = `${state.year}-${pad(state.month + 1)}`;
@@ -41,7 +45,8 @@ async function load() {
   }
   renderGrid();
   renderMonthSummary();
-  if (state.selected && state.selected.slice(0, 7) === month) renderDetail(state.selected);
+  if (state.selected === LATE && late.length) renderDetail(LATE);
+  else if (state.selected && state.selected.slice(0, 7) === month) renderDetail(state.selected);
   else detailEl.innerHTML = `<div class="empty-state">Wybierz dzień, żeby zobaczyć szczegóły.</div>`;
 }
 
@@ -87,7 +92,7 @@ function renderMonthSummary() {
   const all = [...byDate.values()].flatMap((d) => d.items);
   const meets = all.filter((i) => i.kind === "meet");
   const callbacks = all.filter((i) => i.kind !== "meet");
-  const late = callbacks.filter((i) => i.date < todayIso);
+  late = callbacks.filter((i) => i.date < todayIso && !i.closed);
   const next = meets.filter((i) => i.date >= todayIso).slice(0, 5);
   const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("pl-PL", { weekday: "short" });
   document.getElementById("cal-summary").innerHTML = `
@@ -96,7 +101,7 @@ function renderMonthSummary() {
       <div><b>${meets.length}</b><span><i class="meet"></i>spotkania</span></div>
       <div><b>${callbacks.length}</b><span><i></i>oddzwonienia</span></div>
     </div>
-    ${late.length ? `<button type="button" class="cal-summary-late" data-go="${late[0].date}">Zaległe telefony: ${late.length}, od ${Number(late[0].date.slice(8))}.${late[0].date.slice(5, 7)}</button>` : ""}
+    ${late.length ? `<button type="button" class="cal-summary-late" data-go="${LATE}" aria-pressed="${state.selected === LATE}">Zaległe telefony: ${late.length}<span>Pokaż</span></button>` : ""}
     ${
       next.length
         ? `<h3>Najbliższe spotkania</h3>${next
@@ -111,11 +116,16 @@ document.getElementById("cal-summary").addEventListener("click", (e) => {
   state.selected = btn.dataset.go;
   renderGrid();
   renderDetail(state.selected);
+  // na telefonie szczegoly sa nad podsumowaniem, wiec trzeba do nich podjechac
+  const { top } = detailEl.getBoundingClientRect();
+  if (top < 0 || top > innerHeight - 160) detailEl.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 function renderDetail(iso) {
-  const info = byDate.get(iso);
-  const head = `<div class="cal-detail-head">${fmtDatePl(iso)}</div>`;
+  const all = iso === LATE;
+  document.querySelector(".cal-summary-late")?.setAttribute("aria-pressed", String(all));
+  const info = all ? { items: late } : byDate.get(iso);
+  const head = `<div class="cal-detail-head">${all ? `Zaległe telefony: ${late.length}` : fmtDatePl(iso)}</div>`;
   if (!info || !info.items.length) {
     detailEl.innerHTML = head + `<div class="empty-state">Nic zaplanowanego.</div>`;
     return;
@@ -125,7 +135,7 @@ function renderDetail(iso) {
       (it) => `
       <a class="cal-detail-row" href="/script.html?leadId=${it.lead_id}">
         <span class="cal-detail-kind ${it.kind}">${it.kind === "meet" ? "Meet" : "Oddzwoń"}</span>
-        <span class="cal-detail-time">${escapeHtml(it.time || "—")}</span>
+        <span class="cal-detail-time">${escapeHtml(all ? shortDate(it.date) : it.time || "—")}</span>
         <span class="cal-detail-company">${escapeHtml(it.company)}</span>
         <span class="cal-detail-niche">${escapeHtml(it.niche_name)}${it.caller ? " · " + escapeHtml(it.caller) : ""}</span>
       </a>`

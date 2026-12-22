@@ -97,8 +97,8 @@ function installed() {
   return promise;
 }
 
-// Logowanie robi samo Claude Code (server/scripts/claude-login.js); appka nie widzi hasla ani tokenu,
-// pyta tylko "claude auth status". Wynik wazny, dopoki nie zmieni sie plik logowania.
+// Logowanie robi samo Claude Code (login.js albo server/scripts/claude-login.js); appka nie widzi
+// hasla ani tokenu, pyta tylko "claude auth status". Wynik wazny, dopoki nie zmieni sie plik logowania.
 const logins = new Map(); // userId -> { stamp, promise }
 function loginStamp(userId) {
   try {

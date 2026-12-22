@@ -54,8 +54,8 @@ function renderWidget() {
     location.pathname === "/script.html"
       ? ""
       : `
-    <a class="icon-btn baza-link" href="/baza.html" title="Baza: strony klientów, pomysły, dokumenty"${inBaza ? ' aria-current="page"' : ""}>
-      ${navSvg('<path d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-7L10 5H5a2 2 0 0 0-2 2z"/>')}<span>Baza</span>
+    <a class="icon-btn baza-link" href="/baza.html" title="Baza: samouczek, strony klientów, pomysły, dokumenty" aria-label="Baza"${inBaza ? ' aria-current="page"' : ""}>
+      ${navSvg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.01"/>')}
     </a>`;
 
   slot.innerHTML = `

@@ -209,11 +209,13 @@ async function clicks(open, base, env) {
   await step("Claude: logowanie, pytanie, odpowiedź z linkiem, przerwanie i wiadomość drugiej osoby", async () => {
     const p = await open("/kalendarz.html");
     await p.click(".claude-open");
-    await p.waitForSelector(".claude-steps", { timeout: 8000 });
+    await p.waitForSelector(".claude-login", { timeout: 8000 });
     if (process.argv.includes("--zrzuty")) await p.screenshot({ path: join(shots, "claude-konto.png") });
-    // logowanie dzieje sie poza appka, a otwarte okienko samo to zauwaza
-    const login = spawnSync(process.execPath, ["server/scripts/claude-login.js", "sylwester"], { cwd: app, env, encoding: "utf8" });
-    if (login.status !== 0) throw new Error("claude-login: " + login.stderr);
+    await p.evaluate(() => (window.open = () => null)); // nie otwieramy prawdziwej strony Claude
+    await p.click('[data-do="login"]');
+    await p.waitForSelector('.claude-link a[href^="https://claude.ai/"]', { visible: true });
+    await p.type(".claude-code input", "kod#z-atrapy");
+    await p.keyboard.press("Enter");
     await p.waitForSelector(".claude-chips button", { visible: true });
     await p.click(".claude-chips button");
     await p.waitForSelector('.claude-msg.is-assistant a[href="/kalendarz.html"]', { timeout: 10000 });
@@ -238,6 +240,18 @@ async function clicks(open, base, env) {
     if (process.argv.includes("--zrzuty")) await q.screenshot({ path: join(shots, "claude-telefon.png") });
     await q.close();
     return text.startsWith("Przerwane");
+  });
+  await step("kalendarz: „Zaległe telefony” pokazuje całą listę", async () => {
+    const p = await open("/kalendarz.html", 390, 844);
+    await p.waitForSelector(".cal-summary-late");
+    const count = await p.$eval(".cal-summary-late", (b) => Number(/\d+/.exec(b.textContent)[0]));
+    await p.click(".cal-summary-late");
+    await sleep(900);
+    const rows = await p.$$eval(".cal-detail-row", (r) => r.length);
+    const top = await p.$eval(".cal-detail-head", (e) => e.getBoundingClientRect().top);
+    if (process.argv.includes("--zrzuty")) await p.screenshot({ path: join(shots, "zalegle-telefon.png") });
+    await p.close();
+    if (rows !== count || top < 0 || top > 700) throw new Error(`licznik ${count}, wierszy ${rows}, góra ${Math.round(top)}`);
   });
   await step("mapa: szukanie otwiera firmę, a „Zrób kartę” wypełnia formularz", async () => {
     const p = await open("/mapa.html?punkt=osm:3");

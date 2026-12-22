@@ -4,6 +4,7 @@
 const express = require("express");
 const cli = require("../assistant/cli");
 const service = require("../assistant/service");
+const login = require("../assistant/login");
 const { hint } = require("../assistant/today");
 
 const router = express.Router();
@@ -30,6 +31,22 @@ router.get("/", async (req, res) => {
     summary: service.chat().summary,
     hint: suggestion,
   });
+});
+
+router.post("/login", async (req, res) => {
+  if (!(await cli.installed())) return res.status(503).json({ error: "Asystent nie jest jeszcze zainstalowany na serwerze", code: "not_installed" });
+  const url = await login.begin(req.user.id);
+  if (!url) return res.status(502).json({ error: "Claude nie podał linku. Spróbuj jeszcze raz.", code: "no_link" });
+  res.json({ url });
+});
+
+router.post("/login/code", async (req, res) => {
+  const code = String(req.body?.code || "").replace(/\s+/g, "");
+  if (!/^[\w#%&=.~+/-]{6,2000}$/.test(code)) return res.status(400).json({ error: "To nie wygląda na kod ze strony Claude. Skopiuj go jeszcze raz.", code: "bad_code" });
+  const result = await login.finish(req.user.id, code);
+  if (result === "none") return res.status(409).json({ error: "Najpierw otwórz stronę logowania (krok 1).", code: "no_login" });
+  if (result === "rejected") return res.status(400).json({ error: "Claude nie przyjął tego kodu. Otwórz stronę logowania jeszcze raz i weź nowy.", code: "rejected" });
+  res.json({ connected: true });
 });
 
 router.post("/logout", async (req, res) => {

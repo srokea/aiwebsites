@@ -13,7 +13,7 @@ Jedno zdanie na start: **Start** pokazuje, co jest do zrobienia dzisiaj, **Aplik
 | **Kasa** | Wszystkie pieniądze: rachunki, wpłaty, koszty i limit podatkowy |
 | **Statystyki** | Jak idzie dzwonienie i karty, kamienie milowe |
 
-Na telefonie menu jest na dole. **Baza** (tu jesteś: strony klientów, pomysły, dokumenty) i **dzwonek** są obok Twojego imienia.
+Na telefonie menu jest na dole. **Baza** (tu jesteś: strony klientów, pomysły, dokumenty) to kółko z literką „i”. Razem z **dzwonkiem** jest obok Twojego imienia.
 
 ## Przełącznik pod tytułem
 
@@ -58,7 +58,7 @@ Koszty subskrypcji dopisują się same. Dane i podpis na rachunkach zmienisz w *
 
 Pomarańczowy przycisk w prawym dolnym rogu to rozmowa z Claude, który widzi dane z apki. Zapytaj „Co mam teraz zrobić?”, „Podsumuj mój dzień” albo o konkretną firmę.
 
-- **Pierwszy raz:** na komputerze Sylwestra kliknij „Zaloguj Claude” na pulpicie, wybierz siebie, otwórz link i wklej kod. Każdy loguje się na własne konto.
+- **Pierwszy raz:** otwórz okienko, kliknij „Otwórz stronę Claude”, zaloguj się i wklej kod, który tam dostaniesz. Każdy loguje się na własne konto.
 - **Wspólny czat:** widzicie tę samą rozmowę, przy wiadomości drugiej osoby jest jej imię. Starsza część sama skraca się do kilku punktów, znajdziesz je pod zakładką w górnym rzędzie okienka.
 - **Czego nie zrobi:** nie zmieni statusów ani Kasy i nic nie wyśle do klienta. Może tylko dopisać pomysł do Bazy.
 

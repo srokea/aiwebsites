@@ -40,21 +40,30 @@ function siteHtml(s) {
     <article class="site-card ${cls}">
       <${tag} class="site-shot"${link}>${s.img ? `<img src="${s.img}" alt="Strona ${escapeHtml(s.name)}" loading="lazy" width="640" height="400">` : `<span>${escapeHtml(s.name)}</span>`}</${tag}>
       <div class="site-body">
-        <div class="site-name">${escapeHtml(s.name)}<span class="site-status ${cls}">${label}</span></div>
-        <div class="site-note">${escapeHtml([s.niche, s.note].filter(Boolean).join(" · "))}</div>
-        <div class="site-links">
-          ${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.url.replace(/^https:\/\//, ""))}</a>` : ""}
-          ${s.panel ? `<a href="${escapeHtml(s.panel)}" target="_blank" rel="noopener">Panel</a>` : ""}
-        </div>
+        <div class="site-name" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</div>
+        ${s.url ? `<a class="site-url" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.url.replace(/^https:\/\//, ""))}</a>` : `<span class="site-url">${escapeHtml(s.note || "")}</span>`}
+        <div class="site-foot"><span class="site-status ${cls}"${s.note ? ` title="${escapeHtml(s.note)}"` : ""}>${label}</span>${s.panel ? `<a href="${escapeHtml(s.panel)}" target="_blank" rel="noopener">Panel</a>` : ""}</div>
       </div>
     </article>`;
 }
 
 function renderSites() {
+  // nisze od najwiekszej, a mniejsze dopelniaja rzad (na komputerze miesci sie w nim 5 kafelkow)
+  const left = [...Map.groupBy(data.sites, (s) => s.niche)].sort((a, b) => b[1].length - a[1].length);
+  const niches = [];
+  for (let room = 5; left.length; ) {
+    const i = left.findIndex(([, sites]) => sites.length <= room);
+    const [next] = left.splice(Math.max(i, 0), 1);
+    niches.push(next);
+    room = (i < 0 ? 5 : room) - next[1].length;
+    if (room <= 0) room = 5;
+  }
   const live = data.sites.filter((s) => s.status === "live").length;
   bodyEl.innerHTML = `
     <p class="baza-lead">${data.sites.length} stron, ${live} działa pod własną domeną.</p>
-    <div class="site-grid">${data.sites.map(siteHtml).join("")}</div>`;
+    <div class="site-groups">${niches
+      .map(([niche, sites]) => `<section class="site-group"><h2>${escapeHtml(niche)}<span>${sites.length}</span></h2><div class="site-grid">${sites.map(siteHtml).join("")}</div></section>`)
+      .join("")}</div>`;
 }
 
 // ---------- pomysly ----------

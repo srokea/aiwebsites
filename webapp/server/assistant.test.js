@@ -89,7 +89,7 @@ test("bez zalogowanego Claude Code 409 not_connected", async () => {
 
 test("klucz API dostaje 403", async () => {
   db.prepare("INSERT INTO api_keys (user_id, key_hash) VALUES (?, ?)").run(ola.id, crypto.createHash("sha256").update("klucz").digest("hex"));
-  for (const [method, url] of [["GET", ""], ["POST", "/messages"], ["POST", "/logout"], ["POST", "/reset"]]) {
+  for (const [method, url] of [["GET", ""], ["POST", "/messages"], ["POST", "/login"], ["POST", "/login/code"], ["POST", "/logout"], ["POST", "/reset"]]) {
     const res = await call(null, method, url, method === "GET" ? undefined : {}, { Authorization: "Bearer klucz" });
     assert.equal(res.status, 403, `${method} ${url}`);
   }
@@ -172,6 +172,24 @@ test("dluga rozmowa: starsza czesc idzie do streszczenia, ostatnie wiadomosci zo
   assert.match(input, /pytanie nr 20\./);
   // na ekranie nic nie znika
   assert.ok((await json(ola, "GET", "")).messages.some((m) => m.text === "pytanie nr 1."));
+});
+
+test("logowanie z okienka: link, zly kod, dobry kod", async () => {
+  const ela = addUser("ela", "Ela");
+  const code = (value) => call(ela, "POST", "/login/code", { code: value });
+  assert.equal((await code("kod-bez-linku")).status, 409);
+  assert.deepEqual(await json(ela, "POST", "/login"), { url: "https://claude.ai/oauth/authorize?atrapa=1" });
+  assert.equal((await code("<script>")).status, 400);
+  const bad = await code("zly-kod#stan");
+  assert.equal(bad.status, 400);
+  assert.doesNotMatch(await bad.text(), /zly-kod/);
+  assert.equal((await json(ela, "GET", "")).connected, false);
+  // po zlym kodzie trzeba wziac nowy link
+  assert.equal((await code("dobry-kod#stan")).status, 409);
+  await json(ela, "POST", "/login");
+  assert.deepEqual(await (await code(" dobry-kod#stan\n")).json(), { connected: true });
+  assert.equal((await json(ela, "GET", "")).connected, true);
+  assert.equal((await json(jan, "GET", "")).connected, true);
 });
 
 test("walidacja wiadomosci", async () => {

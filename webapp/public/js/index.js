@@ -303,8 +303,20 @@ byId("upcoming-panel")?.addEventListener("click", (e) => {
   openWidgets[open ? "add" : "delete"](box.dataset.widget);
   btn.textContent = open ? "Zwiń" : `Pokaż jeszcze ${box.querySelectorAll(".is-more").length}`;
 });
-if (byId("now-line")) {
-  everyMinute((d) => (byId("now-line").innerHTML = `<b>${clockTime(d)}</b>${d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" })}`));
+// panel powitania nad Kasa: pora dnia, zegar i data
+function greeting(h) {
+  if (h >= 5 && h < 12) return "☀️ Dzień dobry";
+  if (h >= 12 && h < 18) return "🌤️ Miłego popołudnia";
+  if (h >= 18 && h < 23) return "🌆 Dobry wieczór";
+  return "🌙 Nocna zmiana?";
+}
+if (byId("greeting-panel")) {
+  everyMinute((d) => {
+    byId("greeting-panel").innerHTML = `
+      <div class="greeting-text">${greeting(d.getHours())}, <span>MMates</span></div>
+      <div class="greeting-clock">${clockTime(d)}</div>
+      <div class="greeting-date">${d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" })}</div>`;
+  });
 }
 
 byId("upcoming-mine-toggle")?.addEventListener("change", async (e) => {

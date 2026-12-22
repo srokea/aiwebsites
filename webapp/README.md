@@ -83,7 +83,7 @@ Wspólne zakładki (komputer: pasek u góry, telefon: dół ekranu; Baza i dzwon
 
 Front: `public/js/assistant.js`, serwer: `server/routes/assistant.js` i `server/assistant/`. Apka uruchamia Claude Code (CLI) na serwerze: model Sonnet, wysiłek medium. Bez klucza API.
 
-- **Konto:** logowanie robi samo Claude Code, tak jak w VS Code. Na serwerze: `docker exec -it callcenter npm run -s claude-login`, wybierasz osobę, otwierasz link i wklejasz kod. Apka nie widzi hasła ani tokenu, sprawdza tylko `claude auth status`. Claude Code trzyma logowanie w `data/assistant/u<ID>/config`. Każdy loguje się na własne konto, bo jednej subskrypcji nie wolno dzielić.
+- **Konto:** loguje samo Claude Code (`claude auth login` w katalogu osoby). Okienko pokazuje jego link, a wklejony kod podaje mu na wejście (`login.js`). Kodu nie zapisujemy, tokenu apka nie widzi, trzyma go Claude Code w `data/assistant/u<ID>/config`. To samo z terminala: `docker exec -it callcenter npm run -s claude-login`. Każdy loguje się na własne konto, bo jednej subskrypcji nie wolno dzielić.
 - **Rozmowa:** jedna wspólna, w tabeli `assistant_messages`. Każda wiadomość to osobne uruchomienie CLI z konta tego, kto pisze. Po ok. 40 wiadomościach starsza część zamienia się w streszczenie (`assistant_chat`), 12 ostatnich zostaje w całości.
 - **Co może:** tylko 12 narzędzi z `tools.js`. Czyta dane apki, zapisuje wyłącznie pomysły. Nie ma dostępu do plików, terminala ani internetu.
 - **Prywatność:** `redact.js` wycina PESEL, numer dowodu, konta i adres, zanim cokolwiek trafi do Claude.

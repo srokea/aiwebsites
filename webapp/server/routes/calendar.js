@@ -2,6 +2,7 @@ const express = require("express");
 const db = require("../db");
 const { getCallerNames } = require("../callers");
 const { localDate } = require("../time");
+const { CLOSED } = require("../assistant/today");
 
 const router = express.Router();
 
@@ -31,6 +32,7 @@ router.get("/", (req, res) => {
   const callbacks = db
     .prepare(
       `SELECT leads.id, leads.company_name, leads.city, leads.caller, leads.callback_when AS when_at,
+              leads.interested IN ${CLOSED} AS closed,
               niches.slug AS niche_slug, niches.name AS niche_name
        FROM leads JOIN niches ON niches.id = leads.niche_id
        WHERE leads.callback_when LIKE ? ${callerClause}`
@@ -47,6 +49,7 @@ router.get("/", (req, res) => {
     caller: r.caller,
     niche_slug: r.niche_slug,
     niche_name: r.niche_name,
+    closed: Boolean(r.closed), // sprawa zamknieta, wiec stary termin nie jest zalegly
   });
 
   const items = [

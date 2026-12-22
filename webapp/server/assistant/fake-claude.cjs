@@ -15,7 +15,14 @@ const configDir = process.env.CLAUDE_CONFIG_DIR;
 // logowanie: prawdziwe Claude Code tez trzyma je w tym pliku
 const login = path.join(configDir, ".credentials.json");
 if (argv[0] === "auth") {
-  if (argv[1] === "login") fs.writeFileSync(login, "{}");
+  if (argv[1] === "login") {
+    // z okienka przychodzi kod ("zly..." = odrzucony); puste wejscie = test loguje od razu
+    console.log("Opening browser to sign in…\nIf the browser didn't open, visit:\nhttps://claude.ai/oauth/authorize?atrapa=1");
+    process.stdout.write("Paste code here if prompted > ");
+    const code = fs.readFileSync(0, "utf8").trim();
+    if (code.startsWith("zly")) process.exit(1);
+    fs.writeFileSync(login, "{}");
+  }
   if (argv[1] === "logout") fs.rmSync(login, { force: true });
   if (argv[1] === "status") console.log(JSON.stringify({ loggedIn: fs.existsSync(login) }, null, 2));
   process.exit(0);

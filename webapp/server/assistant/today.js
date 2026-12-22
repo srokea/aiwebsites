@@ -63,4 +63,4 @@ function hint(name) {
   return { text: `Masz ${list}.`, prompt: "Co mam teraz zrobić?" };
 }
 
-module.exports = { todayData, hint };
+module.exports = { todayData, hint, CLOSED };

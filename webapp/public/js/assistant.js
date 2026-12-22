@@ -173,15 +173,71 @@
     }
     body.innerHTML = `
       <h3>Zaloguj się do Claude</h3>
-      <p class="claude-info">Robisz to raz, tak jak w Visual Studio Code. Nic więcej nie płacisz, czat korzysta z Twojej subskrypcji.</p>
-      <ol class="claude-steps">
-        <li>Na komputerze Sylwestra kliknij dwa razy <strong>Zaloguj Claude</strong> na pulpicie i wybierz siebie.</li>
-        <li>Otwórz link, który się pokaże, i zaloguj się na swoje konto.</li>
-        <li>Skopiuj kod ze strony, wklej go w tamto okno i naciśnij Enter.</li>
+      <p class="claude-info">Robisz to raz. Czat korzysta z Twojej subskrypcji, nic nie dopłacasz.</p>
+      <ol class="claude-login">
+        <li>
+          <strong>Zaloguj się na swoje konto</strong>
+          <button type="button" class="claude-go" data-do="login">Otwórz stronę Claude ${svg('<path d="M7 17 17 7M9 7h8v8"/>')}</button>
+          <p class="claude-info claude-link" hidden></p>
+        </li>
+        <li>
+          <strong>Wklej kod, który tam dostaniesz</strong>
+          <form class="claude-code"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kod ze strony" aria-label="Kod ze strony Claude"><button type="submit">Połącz</button></form>
+          <p class="claude-error" role="alert" hidden></p>
+        </li>
       </ol>
-      <p class="claude-status">Czekam na logowanie, czat otworzy się sam…</p>
-      <p class="claude-info">Rozmowa jest wspólna, ale każdy loguje się na własne konto, bo jednej subskrypcji nie wolno dzielić. Hasła i tokenu apka nie widzi. Pytania i dane potrzebne do odpowiedzi trafiają do Claude, ale bez PESEL-u, numeru dowodu, konta i adresu.</p>`;
+      <p class="claude-info">Rozmowa jest wspólna, ale każdy loguje się na własne konto. Kod dostaje od razu Claude Code na serwerze, apka go nie zapisuje. PESEL, numer dowodu, konta i adres nie trafiają do Claude.</p>`;
   }
+
+  function loginError(message) {
+    const err = body.querySelector(".claude-login .claude-error");
+    if (!err) return;
+    err.textContent = message;
+    err.hidden = !message;
+  }
+
+  async function openLogin(btn) {
+    loginError("");
+    // karta musi powstac w chwili klikniecia, inaczej przegladarka ja zablokuje; adres dochodzi za moment
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    btn.disabled = true;
+    try {
+      const { url } = await api.post("/api/assistant/login", {});
+      if (tab) tab.location = url;
+      const link = body.querySelector(".claude-link");
+      if (link) {
+        link.innerHTML = `Strona się nie otworzyła? <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Otwórz ją tutaj</a>`;
+        link.hidden = false;
+      }
+      body.querySelector(".claude-code input")?.focus({ preventScroll: true });
+    } catch (err) {
+      tab?.close();
+      loginError(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  body.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const field = e.target.querySelector("input"), btn = e.target.querySelector("button");
+    if (!field.value.trim() || btn.disabled) return;
+    loginError("");
+    btn.disabled = true;
+    btn.textContent = "Łączę…";
+    try {
+      await api.post("/api/assistant/login/code", { code: field.value });
+      await refresh();
+      render();
+      input.focus({ preventScroll: true });
+    } catch (err) {
+      field.value = "";
+      loginError(err.message);
+      btn.disabled = false;
+      btn.textContent = "Połącz";
+    }
+  });
 
   // ---------- rozmowa ----------
   async function refresh(quiet) {
@@ -345,6 +401,7 @@
       await refresh();
       render();
     }
+    if (what === "login") openLogin(e.target.closest("button"));
     if (what === "logout") {
       await api.post("/api/assistant/logout", {});
       await refresh();
