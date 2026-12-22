@@ -73,8 +73,8 @@ function renderWidget() {
   if (bellBtn) refreshNotifCount();
 }
 
-// ---------- wspolny naglowek: znak, menu i profil (komputer: jeden rzad na gorze strony; telefon:
-// menu na dole ekranu, profil przy tytule). Nowa strona w appce = jeden wpis tutaj; nowa aplikacja
+// ---------- wspolne menu (komputer: pasek na srodku, nad tytulem; telefon: na dole ekranu).
+// Profil z Baza i dzwonkiem siedzi po prawej stronie tytulu. Nowa strona w appce = jeden wpis tutaj; nowa aplikacja
 // (jak Cold Call) = wpis w APP_VIEWS w api.js; Baza siedzi przy dzwonku (renderWidget). Ekran
 // rozmowy (script.html) celowo menu nie ma - w trakcie telefonu nic nie ma odciagac od schematu.
 const NAV_ITEMS = [
@@ -105,13 +105,9 @@ function renderAppNav() {
   document.body.append(Object.assign(document.createElement("script"), { src: "/js/assistant.js" }));
   if (map) return map.append(nav, strip);
 
-  // Naglowek jest poza .wrap: na telefonie menu jest przyklejone do dolu ekranu, a .wrap ma wlasna
-  // warstwe (z-index 2) i menu zostaloby pod plakietka "x/10 dzisiaj".
-  const head = document.createElement("header");
-  head.className = "app-head";
-  head.innerHTML = `<a class="app-head-brand" href="/" title="Start"><img src="/img/mmates.svg" alt="MMates" width="41" height="32"></a>`;
-  head.append(nav);
-  host.before(head);
+  // Menu jest poza .wrap: na telefonie jest przyklejone do dolu ekranu, a .wrap ma wlasna
+  // warstwe (z-index 2) i zostaloby pod plakietka "x/10 dzisiaj".
+  host.before(nav);
 
   const topbar = host.querySelector(".topbar");
   if (strip) {
@@ -119,16 +115,6 @@ function renderAppNav() {
     const search = document.getElementById("global-search-bar");
     if (search) strip.append(search);
   }
-  if (!isActive(NAV_ITEMS[0])) head.append(clockEl()); // na Starcie godzina jest pod Kasa
-  // profil: na komputerze w naglowku, na telefonie zostaje przy tytule (tam, gdzie jest w HTML-u)
-  const widget = document.getElementById("user-widget");
-  if (!widget) return;
-  const home = document.createComment("user-widget");
-  widget.before(home);
-  const wide = matchMedia("(min-width: 761px)");
-  const place = () => (wide.matches ? nav.after(widget) : home.after(widget));
-  wide.addEventListener("change", place);
-  place();
 }
 
 // Zegar: wywoluje draw(Date) od razu i potem rowno ze zmiana minuty
@@ -137,12 +123,6 @@ function everyMinute(draw) {
   setTimeout(() => everyMinute(draw), 60000 - (Date.now() % 60000) + 50);
 }
 const clockTime = (d) => d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-function clockEl() {
-  const el = document.createElement("div");
-  el.className = "app-clock";
-  everyMinute((d) => (el.innerHTML = `<span>${d.toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "short" })}</span>${clockTime(d)}`));
-  return el;
-}
 
 // ---------- przelacznik aplikacji (pod tytulem strony) ----------
 // Na stronie aplikacji przenosi do drugiej aplikacji (i pokazuje jej podstrony), na stronach

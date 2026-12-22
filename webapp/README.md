@@ -100,7 +100,7 @@ Treść z repo leży w `server/scriptsData/`. Poprawki zrobione ołówkiem w apc
 
 ## Wygląd
 
-Porządek jak na Macu, kolory ze znaku MMates (granat i biel). Tokeny i zasady warstw są na początku `public/css/style.css`. Tło (`BACKGROUNDS` w `api.js`) każdy wybiera w profilu. Wersja sprzed tej zmiany ma w gicie znacznik `webapp-przed-macos`. Zasady produktu i tonu: `PRODUCT.md`.
+Czarne tło z delikatnym rysunkiem, ciemne panele, menu na środku nad tytułem, zielone przyciski i Kasa. Logo MMates jest tylko w karcie przeglądarki. Tokeny i zasady warstw są na początku `public/css/style.css`. Tło (`BACKGROUNDS` w `api.js`) każdy wybiera w profilu. Wersja sprzed przebudowy z 22.12.2026 ma w gicie znacznik `webapp-przed-macos`. Zasady produktu i tonu: `PRODUCT.md`.
 
 ## Wystawienie na zewnątrz
 

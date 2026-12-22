@@ -14,12 +14,13 @@ MMates zastępuje arkusz Google Sheets i zbiera całą pracę agencji w jednym m
 
 ## Brand Personality
 
-Spokojny, szybki, dopracowany. Wewnętrzne narzędzie dwóch osób, więc ton jest koleżeński i konkretny (polski, bez korpo-mowy). Wizualnie: porządek jak na Macu (pasek menu, widżety, przełączniki segmentowe) w kolorach znaku MMates, czyli granat i biel; odrobina radości w momentach sukcesu (dopięty klient), poza tym narzędzie ma znikać w zadaniu.
+Spokojny, szybki, dopracowany. Wewnętrzne narzędzie dwóch osób, więc ton jest koleżeński i konkretny (polski, bez korpo-mowy). Wizualnie: czerń, ciemne panele z lekkim odblaskiem na krawędzi, zaokrąglone przyciski, zieleń przy pieniądzach; odrobina radości w momentach sukcesu (dopięty klient), poza tym narzędzie ma znikać w zadaniu.
 
 ## Anti-references
 
 - Generyczny „SaaS dashboard" z identycznymi kafelkami z ikonką i wielką liczbą.
-- Rozmyte szkło na każdym panelu, tła z plam koloru i efektów świetlnych (dwa takie tła odrzucone w grudniu 2026).
+- Tła z plam koloru, tafli szkła albo wielkiego logo i granatowa całość (wszystkie odrzucone w grudniu 2026).
+- Pasek menu przyklejony do samej góry jak na Macu. Menu jest na środku, trochę niżej. Logo tylko w karcie przeglądarki.
 - Neonowy „gamer/crypto" dark mode, gradientowy tekst, krzykliwe glow.
 - Zmienianie układu i nawyków bez prośby: przyciski i miejsca zostają tam, gdzie są (układ z aplikacjami wprowadzony na życzenie 22.12.2026).
 - Ozdobniki o niczym: powitania, pogoda, cytaty. Wyjątek na życzenie: mała godzina i dzień.
@@ -27,11 +28,11 @@ Spokojny, szybki, dopracowany. Wewnętrzne narzędzie dwóch osób, więc ton je
 ## Design Principles
 
 1. Zadanie przed efektem — status leada, termin i telefon czytelne w sekundę, także w trakcie rozmowy.
-2. Warstwy mają kolejność: tło → panele → pływające sterowanie (okienka, listy). Im wyżej, tym jaśniejszy granat. Biel jest zarezerwowana dla tego, co najważniejsze.
+2. Warstwy mają kolejność: tło → panele → pływające sterowanie (okienka, listy). Im wyżej, tym jaśniejsza powierzchnia. Zielony to pieniądze i główny przycisk, niebieski to wybrana pozycja.
 3. Kolor niesie znaczenie — statusy, osoby, nisze i stany; reszta to spokojne, przejrzyste neutralne.
 4. Ten sam słownik komponentów na każdej stronie: jeden kształt przycisku, jeden dropdown, jeden kalendarzyk.
 5. Ruch tylko jako informacja zwrotna (naciśnięcie, otwarcie, zapis) — krótki, miękki, z wersją bez animacji.
 
 ## Accessibility & Inclusion
 
-Kontrast tekstu ≥ 4.5:1 na najjaśniejszym panelu, widoczny focus z klawiatury, `prefers-reduced-motion` wyłącza animacje i drgania (tło jest zawsze nieruchome), `prefers-reduced-transparency` wyłącza rozmycie paska menu. Statusy nie tylko kolorem — zawsze z etykietą.
+Kontrast tekstu ≥ 4.5:1 na najjaśniejszym panelu, widoczny focus z klawiatury, `prefers-reduced-motion` wyłącza animacje i drgania (tło jest zawsze nieruchome). Statusy nie tylko kolorem — zawsze z etykietą.

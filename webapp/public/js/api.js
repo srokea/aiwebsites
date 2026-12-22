@@ -354,19 +354,19 @@ function pageTabs(el, tabs, onChange) {
 const appLabel = (value) => APP_VIEWS.find((a) => a.value === value)?.label || "Inne";
 const appChip = (value) => `<span class="app-chip app-chip--${escapeHtml(value)}">${escapeHtml(appLabel(value))}</span>`;
 
-// Tlo strony: domyslnie wielki znak MM ton w ton, do wyboru w profilu (zapamietane w tej
-// przegladarce). Celowo nieruchome - pod tabela na kilkaset wierszy ruch to tylko grzanie laptopa.
+// Tlo strony: czern z delikatnym rysunkiem, do wyboru w profilu (zapamietane w tej przegladarce).
+// Celowo nieruchome - pod tabela na kilkaset wierszy ruch to tylko grzanie laptopa.
 const BACKGROUNDS = [
-  ["znak", "Znak MM"],
-  ["skosy", "Skosy"],
-  ["gladkie", "Gładkie"],
+  ["warstwice", "Warstwice"],
+  ["kropki", "Kropki"],
+  ["czarne", "Czarne"],
 ];
 function currentBackground() {
   try {
     const v = localStorage.getItem("app-bg");
-    return BACKGROUNDS.some(([k]) => k === v) ? v : "znak";
+    return BACKGROUNDS.some(([k]) => k === v) ? v : "warstwice";
   } catch {
-    return "znak";
+    return "warstwice";
   }
 }
 function setBackground(value) {

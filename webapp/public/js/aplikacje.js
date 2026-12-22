@@ -16,7 +16,7 @@ const TILES = {
   },
   nfc: {
     icon: '<path d="M6 8.5a8 8 0 0 1 0 7M10 6a13 13 0 0 1 0 12M14 3.5a18 18 0 0 1 0 17"/>',
-    about: "Mapa firm do obejścia i programowanie kart",
+    about: "Mapa do obchodu i lista kart ze skanami",
     facts: ({ nfc }) => [
       [`${nfc.done}/${nfc.points}`, "obejrzanych firm"],
       [nfc.toProgram.length, plural(nfc.toProgram.length, "karta do zrobienia", "karty do zrobienia", "kart do zrobienia")],
@@ -35,7 +35,7 @@ const TOOLS = [
 
 function tileHtml(a, data) {
   const t = TILES[a.value];
-  const links = (a.tabs || []).map(([href, label]) => `<a class="btn" href="${href}">${label}</a>`).join("");
+  const links = (a.tabs || []).map(([href, label]) => `<a class="btn${href === a.href ? " primary" : ""}" href="${href}">${label}</a>`).join("");
   return `
     <article class="app-tile app-tile--${a.value}">
       <a class="app-tile-main" href="${a.href}">
@@ -44,7 +44,7 @@ function tileHtml(a, data) {
         <span class="app-tile-about">${t.about}</span>
       </a>
       <div class="app-tile-facts">${t.facts(data).map(([num, lbl]) => `<div><b>${num}</b><span>${lbl}</span></div>`).join("")}</div>
-      <div class="app-tile-actions"><a class="btn primary" href="${a.href}">Otwórz</a>${links}</div>
+      <div class="app-tile-actions">${links || `<a class="btn primary" href="${a.href}">Otwórz</a>`}</div>
     </article>`;
 }
 

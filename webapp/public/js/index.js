@@ -32,7 +32,7 @@ function renderFinancePanel(f) {
 
   panel.innerHTML = `
     <div class="finance-head">
-      <span class="finance-title">Kasa${all ? "" : ` · ${escapeHtml(appLabel(app))}`}</span>
+      <span class="finance-title">💰 Kasa${all ? "" : ` · ${escapeHtml(appLabel(app))}`}</span>
       ${alert}
       <span class="finance-more" aria-hidden="true">›</span>
     </div>
