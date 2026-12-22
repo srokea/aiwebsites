@@ -4,6 +4,7 @@
 //   node scripts/webapp-test.mjs --zrzuty DIR       zapisuje też zrzuty (domyślnie w katalogu tymczasowym)
 //   node scripts/webapp-test.mjs --cale             zrzuty całych stron, nie tylko pierwszego ekranu
 //   node scripts/webapp-test.mjs --tylko kasa,mapa  tylko wybrane strony, bez testów serwera i klikania
+//   node scripts/webapp-test.mjs --klik rozmowa     tylko klikanie, którego nazwa zawiera to słowo
 // Kopia nie zawiera data/, .env ani kluczy z otoczenia, więc nic nie wyjdzie do Cloudflare ani iCloud.
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -19,7 +20,8 @@ const arg = (name) => {
   const i = process.argv.indexOf(name);
   return i > 0 ? process.argv[i + 1] : "";
 };
-const only = arg("--tylko").split(",").filter(Boolean);
+const click = arg("--klik");
+const only = click ? ["-"] : arg("--tylko").split(",").filter(Boolean); // "-": zadna strona, samo klikanie
 const work = mkdtempSync(join(tmpdir(), "webapp-test-"));
 const app = join(work, "webapp");
 const shots = resolve(arg("--zrzuty") || join(tmpdir(), "webapp-zrzuty"));
@@ -126,13 +128,14 @@ async function run() {
       await p.close();
     }
   })).then(() => console.log(`Obejrzane widoki: ${total} (komputer 1440, telefon 390)`));
-  const clicking = only.length ? null : launch().then((b) => clicks((...a) => open(b, ...a), base, env));
+  const clicking = only.length && !click ? null : launch().then((b) => clicks((...a) => open(b, ...a), base, env));
   await Promise.all([serverTests, pages, clicking]);
   if (log.trim()) fail("Błędy w logu serwera: " + log.trim().slice(0, 400));
 }
 
 async function clicks(open, base, env) {
   const step = async (name, fn) => {
+    if (click && !name.includes(click)) return;
     try {
       const r = await fn();
       if (r === false) fail(name);
@@ -246,6 +249,57 @@ async function clicks(open, base, env) {
     const ok = await p.evaluate(() => document.body.textContent.includes("Nowa Zmyślona Firma") || [...document.querySelectorAll("input")].some((i) => i.value === "Nowa Zmyślona Firma"));
     await p.close();
     return ok;
+  });
+  await step("rozmowa: Pani/Pan, guziki tylko tych profili, które firma ma, i wstawki w edytorze", async () => {
+    const p = await open("/script.html?leadId=6");
+    const shot = (n) => process.argv.includes("--zrzuty") && p.screenshot({ path: join(shots, `rozmowa-${n}.png`) });
+    const text = () => p.$eval("#script-body", (e) => e.textContent);
+    const need = (ok, what) => { if (!ok) throw new Error(what); };
+    await p.evaluate(() => api.patch("/api/leads/6", { company_name: "Studio Anna Zmyślona", city: "Rozprza", tag_instagram: 1, tag_facebook: 1, tag_booksy: 0, tag_tiktok: 0, tag_youtube: 0 }));
+    await p.reload({ waitUntil: "networkidle0" });
+    const on = () => p.$$eval('.talk-btn[aria-pressed="true"]', (e) => e.map((b) => b.dataset.gender || b.dataset.platform).join());
+    need((await p.$$eval("[data-platform]", (e) => e.map((b) => b.dataset.platform).sort().join())) === "facebook,instagram", "guziki profili");
+    need((await on()).startsWith("k,") && !/Pana\/Pani|Pan\/Pani/.test(await text()), "kobieta z nazwy");
+    await p.click('[data-platform="facebook"]');
+    await p.waitForFunction(() => /profil na Facebooku/.test(document.getElementById("script-body").textContent));
+    await shot("pani-facebook");
+    await p.click('[data-gender="?"]');
+    await p.waitForFunction(() => /Pana\/Pani profil/.test(document.getElementById("script-body").textContent));
+    await p.click('em[data-t="gender"]'); // klik w slowo: nie wiem -> Pani -> Pan
+    await p.waitForSelector('[data-gender="k"][aria-pressed="true"]');
+    await p.click('[data-gender="m"]');
+    await p.waitForFunction(() => /Pana profil/.test(document.getElementById("script-body").textContent));
+    await p.click("#edit-toggle");
+    await p.waitForSelector(".script-block[data-src]");
+    await p.click(".script-block[data-src] .script-text");
+    await p.waitForSelector(".block-editor .tok");
+    await p.type(".block-editor", " Jestem ");
+    await p.click('.tok-btn[data-raw="{z miasta}"]');
+    await p.keyboard.type(" ");
+    await p.click(".tok-btn-forms");
+    await p.type(".form-m", "gotowy");
+    await p.type(".form-k", "gotowa");
+    await p.click(".form-own-add");
+    const preview = await p.$eval(".block-preview", (e) => e.textContent);
+    need(/Jestem z Rozprzy\s+gotowy$/.test(preview), "podgląd: " + preview.slice(-60));
+    await shot("edytor");
+    await p.click(".block-save");
+    await p.waitForFunction(() => !document.querySelector(".block-editor") && /Jestem z Rozprzy\s+gotowy/.test(document.getElementById("script-body").textContent), { timeout: 5000 });
+    need(!p.errs.length, p.errs.join());
+    await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true }); // przeladowuje strone, wiec edycja znow jest wylaczona
+    await sleep(1200);
+    await p.click("#edit-toggle");
+    await p.waitForSelector(".script-block[data-src]");
+    await p.click(".script-block[data-src] .script-text");
+    await sleep(400);
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth);
+    await shot("edytor-telefon");
+    await p.click("#edit-toggle");
+    await sleep(600);
+    await p.evaluate(() => document.getElementById("talk-bar").scrollIntoView());
+    await shot("telefon");
+    await p.close();
+    need(wide <= 390, "szerokość na telefonie: " + wide);
   });
   await step("dzwonek otwiera i zamyka powiadomienia", async () => {
     const p = await open("/klienci.html");

@@ -449,6 +449,8 @@ addColumnIfMissing("leads", "social_verified INTEGER NOT NULL DEFAULT 0");
 // sprawdzenie przez scraper leadow: 'claude' = zolty znaczek, 'niepewne' = szare kolko, '' = nic.
 // Reczna poprawka (social_verified) zawsze wygrywa
 addColumnIfMissing("leads", "social_check TEXT NOT NULL DEFAULT ''");
+// kto odbierze: 'k' = Pani, 'm' = Pan, '?' = reczne "nie wiem", '' = zgadujemy z nazwy (server/gender.js)
+addColumnIfMissing("leads", "gender TEXT NOT NULL DEFAULT ''");
 // kto ostatnio ustawil "Termin Google" (display_name) - wlasciciel Meeta do kalendarza iCloud,
 // gdy lead nie ma jeszcze "Kto dzwonil" (patrz calendarSync.js meetingOwner)
 addColumnIfMissing("leads", "google_term_by TEXT NOT NULL DEFAULT ''");

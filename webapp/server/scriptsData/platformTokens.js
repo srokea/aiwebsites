@@ -1,4 +1,7 @@
 const { PLATFORM_TAGS } = require("../constants");
+const { cityForms } = require("../cityForms");
+const { personOf } = require("../gender");
+const { escapeHtml } = require("../text");
 
 // Gramatyczne warianty per platforma, uzywane do podmiany frazy hooka
 // w zaleznosci od tagu, ktory lead ma zaznaczony.
@@ -20,7 +23,7 @@ const PLATFORM_INFO = {
   booksy: {
     name: "Booksy",
     accusative: "Booksy",
-    onPhrase: "przez Booksy",
+    onPhrase: "na Booksy",
     profileNoun: "profil",
     objectionTitle: "Mam Booksy i mi wystarcza",
   },
@@ -58,19 +61,41 @@ function activeTags(lead) {
 // Wybiera tag "glowny" (do hooka) wg priorytetu; bez tagow - wizytowka Google
 function pickPrimaryTag(lead, priority = DEFAULT_PRIORITY) {
   const active = activeTags(lead);
+  if (active.includes(lead.hook)) return lead.hook; // wybrane guzikiem nad rozmowa
   const found = priority.find((t) => active.includes(t));
   return found || "google";
 }
 
-// Gdy lead ma wiecej niz jedna platforme, dorzuca do hooka krotka wzmianke o pozostalych
-// (po nazwie, przecinkami - bez odmiany przez przypadki, zeby nie ryzykowac blednej gramatyki
-// w wygenerowanym tekscie), podswietlona tak samo na niebiesko jak inne dynamiczne tokeny
-// (<em>, patrz company/city w buildScript). Pusty string gdy nie ma nic do dopisania.
+// Gdy lead ma wiecej niz jedna platforme, dorzuca do hooka wzmianke o pozostalych
 function otherPlatformsMention(lead, primary) {
   const others = activeTags(lead).filter((t) => t !== primary);
-  if (!others.length) return "";
-  const names = others.map((t) => PLATFORM_INFO[t].name).join(", ");
-  return ` (są też na <em>${names}</em>)`;
+  return others.length ? ` (jesteście też <em>${others.map((t) => PLATFORM_INFO[t].onPhrase).join(" i ")}</em>)` : "";
 }
 
-module.exports = { PLATFORM_INFO, pickPrimaryTag, activeTags, otherPlatformsMention };
+// Wszystko, co w schemacie podstawia sie samo. Na stronie jest niebieskie, w edytorze to klikane
+// wstawki (patrz EXPR_TO_TOKEN w scriptSource.js). g("Pana", "Pani") -> forma dla rozmowcy; gdy nie
+// wiadomo, kto odbierze, zostaja obie: "Pana/Pani".
+function scriptTokens(lead) {
+  const primary = pickPrimaryTag(lead);
+  const p = PLATFORM_INFO[primary];
+  const town = cityForms(lead.city);
+  const { gender } = personOf(lead);
+  const em = (text, kind = "") => `<em${kind ? ` data-t="${kind}"` : ""}>${escapeHtml(text)}</em>`;
+  return {
+    primary,
+    p,
+    company: em(lead.company_name || "nazwa firmy"),
+    city: em(town.name),
+    cityNear: em(town.near),
+    cityFrom: em(town.from),
+    cityIn: em(town.in),
+    platform: em(p.name, "platform"),
+    onPlatform: em(p.onPhrase, "platform"),
+    ofPlatform: em(p.accusative, "platform"),
+    profile: em(p.profileNoun, "platform"),
+    otherPlatforms: otherPlatformsMention(lead, primary),
+    g: (m, k) => em(gender === "m" ? m : gender === "k" ? k : `${m}/${k}`, "gender"),
+  };
+}
+
+module.exports = { PLATFORM_INFO, pickPrimaryTag, activeTags, otherPlatformsMention, scriptTokens };

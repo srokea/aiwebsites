@@ -1,9 +1,10 @@
-const { escapeHtml } = require("../text");
+const { scriptTokens } = require("./platformTokens");
 
 // Schemat rozmowy dla restauracji: sprzedajemy rezerwacje stolikow (rsaas/), a nie sama strone.
 // Mowimy tylko o tym, co dziala dzis (rsaas/FUNKCJE.md). Cena nie jest ustalona, wiec nie pada.
 function buildScript(lead, niche) {
-  const company = lead.company_name ? `<em>${escapeHtml(lead.company_name)}</em>` : "<em>nazwa lokalu</em>";
+  // komplet, bo edytor w aplikacji moze wstawic kazda z tych rzeczy
+  const { primary, p, company, city, cityNear, cityFrom, cityIn, platform, onPlatform, ofPlatform, profile, otherPlatforms, g } = scriptTokens(lead);
 
   const sections = [
     {
@@ -49,7 +50,7 @@ function buildScript(lead, niche) {
         { type: "branch", dot: "objection", title: "Wystarcza nam telefon", content: [{ type: "text", speaker: "you", html: "Jasne, telefon zostaje. Rezerwacje telefoniczne wpisujecie w ten sam panel, więc wszystko jest w jednym miejscu i nikt nie posadzi dwóch grup przy jednym stoliku. A ile razy w piątek wieczorem nikt nie zdążył odebrać?" }] },
         { type: "branch", dot: "objection", title: "Goście nie przychodzą", content: [{ type: "text", speaker: "you", html: "Dlatego dzień wcześniej gość dostaje mail z przypomnieniem i jednym kliknięciem może odwołać. Stolik od razu wraca do puli, a Wy przy numerze widzicie, że ktoś już kiedyś nie przyszedł." }] },
         { type: "branch", dot: "objection", title: "Mamy już taki system", content: [{ type: "text", speaker: "you", html: "Super. A płacicie tam od gościa, czy stały abonament? I czy rezerwacja jest na Waszej stronie, czy w cudzej aplikacji, obok konkurencji?" }] },
-        { type: "branch", dot: "objection", title: "Za trudne dla obsługi", content: [{ type: "text", speaker: "you", html: "To jedna lista na telefonie: kto, o której, ile osób. Pokażę ją i sam Pan / sama Pani oceni, czy kelner ogarnie to w pięć minut." }] },
+        { type: "branch", dot: "objection", title: "Za trudne dla obsługi", content: [{ type: "text", speaker: "you", html: `To jedna lista na telefonie: kto, o której, ile osób. Pokażę ją i ${g("sam Pan oceni", "sama Pani oceni")}, czy kelner ogarnie to w pięć minut.` }] },
         { type: "branch", dot: "objection", title: "Ile to kosztuje?", content: [{ type: "text", speaker: "you", html: "Zależy od wielkości lokalu i od tego, czy robimy też stronę. Najpierw pokażę, jak działa, i od razu podam konkretną kwotę. Bez prowizji od gościa." }] },
         { type: "branch", dot: "objection", title: "Nie mam czasu", content: [{ type: "text", speaker: "you", html: "Rozumiem, w gastronomii to norma. To może poniedziałek albo wtorek przed otwarciem, 10 minut?" }] },
       ],
@@ -60,7 +61,7 @@ function buildScript(lead, niche) {
       title: "Closer",
       content: [
         { type: "text", speaker: "you", html: "Super. Wolicie, żebym wpadł na miejsce, czy pokazał przez telefon?" },
-        { type: "text", speaker: "you", html: "To <em>[data]</em> o <em>[godzina]</em>. Wyślę na ten numer link, zrobi Pan / Pani próbną rezerwację jak gość, a ja pokażę, jak to widać u obsługi. Do usłyszenia!" },
+        { type: "text", speaker: "you", html: `To <em>[data]</em> o <em>[godzina]</em>. Wyślę na ten numer link, zrobi ${g("Pan", "Pani")} próbną rezerwację jak gość, a ja pokażę, jak to widać u obsługi. Do usłyszenia!` },
       ],
     },
     {
@@ -69,7 +70,7 @@ function buildScript(lead, niche) {
       title: "Call Back",
       content: [
         { type: "text", speaker: "you", html: `Dzień dobry, tu <em>[Twoje imię]</em>, rozmawialiśmy o rezerwacjach stolików dla ${company}. Dobra chwila, czy jest ruch?` },
-        { type: "text", speaker: "you", html: "Chciałem dokończyć temat: znajdzie Pan / Pani 10 minut przed otwarciem, żebym pokazał, jak to działa?" },
+        { type: "text", speaker: "you", html: `Chciałem dokończyć temat: znajdzie ${g("Pan", "Pani")} 10 minut przed otwarciem, żebym pokazał, jak to działa?` },
       ],
     },
   ];

@@ -387,6 +387,7 @@ router.get("/:slug/export.csv", (req, res) => {
     row["Kto dzwonił"] = l.caller;
     row["Kiedy oddzwonić"] = l.callback_when;
     row["Termin Google Meet"] = l.google_term;
+    row["Płeć"] = ["k", "m"].includes(l.gender) ? l.gender : "";
     row["Sprawdzone"] = l.social_verified ? "ręcznie" : l.social_check;
     row["Notatki"] = (notesByLead.get(l.id) || []).join(" | ");
     row["Notatki scrapera"] = l.research_notes;
@@ -407,12 +408,12 @@ const insertImported = db.prepare(`
     niche_id, company_name, city, phone, quality, has_social, website_url,
     tag_instagram, tag_facebook, tag_booksy, tag_youtube, tag_tiktok,
     answered, interested, caller, reminder, callback_when, google_term, notes, research_notes, called_at,
-    open_time, close_time, social_check, social_verified
+    open_time, close_time, social_check, social_verified, gender
   ) VALUES (
     @niche_id, @company_name, @city, @phone, @quality, @has_social, @website_url,
     @tag_instagram, @tag_facebook, @tag_booksy, @tag_youtube, @tag_tiktok,
     @answered, @interested, @caller, @reminder, @callback_when, @google_term, @notes, @research_notes, @called_at,
-    @open_time, @close_time, @social_check, @social_verified
+    @open_time, @close_time, @social_check, @social_verified, @gender
   )
 `);
 const insertImportNote = db.prepare("INSERT INTO lead_notes (lead_id, content) VALUES (?, ?)");

@@ -68,6 +68,7 @@ function closeEditor({ restore = true } = {}) {
   if (!openEditor) return;
   const { block, originalHtml } = openEditor;
   openEditor = null;
+  editedChip = null;
   if (restore) block.querySelector(".script-text").innerHTML = originalHtml;
   block.classList.remove("editing");
 }
@@ -89,24 +90,127 @@ function openBlockEditor(block) {
   block.classList.add("editing");
 
   textEl.innerHTML = `
-    <textarea class="block-editor" rows="4"></textarea>
+    <div class="block-tools" role="toolbar" aria-label="Wstaw do tekstu">
+      ${INSERTS.map(([raw, label]) => `<button type="button" class="tok-btn" data-raw="${raw}">${label}</button>`).join("")}
+      <button type="button" class="tok-btn tok-btn-forms" aria-expanded="false">Pan/Pani ▾</button>
+    </div>
+    <div class="block-forms" hidden>
+      ${GENDER_FORMS.map(([m, k]) => `<button type="button" class="tok-btn" data-raw="{${m}|${k}}">${m}/${k}</button>`).join("")}
+      <span class="block-forms-own"><input type="text" class="form-m" placeholder="do pana: zainteresowany" aria-label="Forma do pana"><input type="text" class="form-k" placeholder="do pani: zainteresowana" aria-label="Forma do pani"><button type="button" class="btn form-own-add">Wstaw</button></span>
+    </div>
+    <div class="block-editor" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true">${rawToChips(source.raw)}</div>
+    <div class="block-preview"></div>
     <div class="block-editor-actions">
-      <span class="block-editor-hint">Enter zapisuje · Shift+Enter nowa linia · Esc anuluje</span>
+      <span class="block-editor-hint">Niebieskie wstawia się samo u każdej firmy · Enter zapisuje · Esc anuluje</span>
       <button type="button" class="btn block-cancel">Anuluj</button>
       <button type="button" class="btn primary block-save">Zapisz</button>
     </div>
   `;
-  const ta = textEl.querySelector(".block-editor");
-  ta.value = source.raw;
-  ta.style.height = `${Math.max(ta.scrollHeight, 60)}px`;
-  ta.focus();
-  ta.setSelectionRange(ta.value.length, ta.value.length);
+  const ed = textEl.querySelector(".block-editor");
+  ed.focus();
+  const range = document.createRange();
+  range.selectNodeContents(ed);
+  range.collapse(false);
+  getSelection().removeAllRanges();
+  getSelection().addRange(range);
+  updatePreview();
+}
+
+// ---------- wstawki w edytorze ----------
+// W pliku siedzi {miasto} albo {Pana|Pani}, a w edytorze widac niebieski klocek, ktory wstawia sie
+// guzikiem i kasuje jednym Backspace'em.
+const INSERTS = [
+  ["{firma}", "Firma"], ["{miasto}", "Miasto"], ["{z okolic miasta}", "z okolic miasta"], ["{z miasta}", "z miasta"], ["{w mieście}", "w mieście"],
+  ["{profil}", "profil"], ["{na platformie}", "na Instagramie / Facebooku"], ["{platforma}", "Instagram / Facebook"], ["{inne platformy}", "pozostałe profile"],
+];
+const GENDER_FORMS = [["Pan", "Pani"], ["Pana", "Pani"], ["Panu", "Pani"], ["Pana", "Panią"], ["miałby Pan", "miałaby Pani"], ["chciałby Pan", "chciałaby Pani"], ["byłby Pan", "byłaby Pani"], ["właścicielem", "właścicielką"]];
+const TOKEN = /\{[^{}]+\}/g;
+let editedChip = null; // klocek Pan/Pani, ktory wlasnie zmieniamy (null = wstawiamy nowy)
+
+const chipHtml = (raw) => {
+  const label = raw.includes("|") ? raw.slice(1, -1).replace("|", "/") : INSERTS.find(([r]) => r === raw)?.[1] || raw.slice(1, -1);
+  return `<span class="tok" contenteditable="false" data-raw="${escapeHtml(raw)}">${escapeHtml(label)}</span>`;
+};
+const rawToChips = (raw) => raw.replace(TOKEN, chipHtml);
+
+function chipsToRaw(node) {
+  return [...node.childNodes]
+    .map((n) => {
+      if (n.nodeType === Node.TEXT_NODE) return escapeText(n.data);
+      if (n.nodeType !== Node.ELEMENT_NODE) return "";
+      if (n.classList.contains("tok")) return n.dataset.raw;
+      if (n.tagName === "BR") return "<br>";
+      return n.tagName === "EM" ? `<em>${chipsToRaw(n)}</em>` : chipsToRaw(n);
+    })
+    .join("");
+}
+const escapeText = (s) => s.replace(/[\u200B{}]/g, "").replace(/\u00a0/g, " ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const editorRaw = () => chipsToRaw(openEditor.block.querySelector(".block-editor")).replace(/(<br>|\s)+$/, "");
+
+function updatePreview() {
+  const { gender } = talk.person;
+  const html = editorRaw().replace(TOKEN, (raw) => {
+    const [m, k] = raw.slice(1, -1).split("|");
+    return k ? `<em>${gender === "m" ? m : gender === "k" ? k : `${m}/${k}`}</em>` : talk.tokens[raw] ?? raw;
+  });
+  openEditor.block.querySelector(".block-preview").innerHTML = `<b>U tej firmy:</b> ${html}`;
+}
+
+function insertChip(raw) {
+  const ed = openEditor.block.querySelector(".block-editor");
+  const holder = document.createElement("div");
+  holder.innerHTML = chipHtml(raw);
+  const chip = holder.firstChild;
+  if (editedChip) {
+    editedChip.replaceWith(chip);
+    toggleForms(false);
+  } else {
+    const sel = getSelection();
+    let range = sel.rangeCount && ed.contains(sel.anchorNode) ? sel.getRangeAt(0) : null;
+    if (!range) {
+      range = document.createRange();
+      range.selectNodeContents(ed);
+      range.collapse(false);
+    }
+    range.deleteContents();
+    const after = document.createTextNode("\u200B"); // miejsce na kursor za klockiem
+    range.insertNode(after);
+    range.insertNode(chip);
+    ed.focus();
+    sel.collapse(after, 1);
+  }
+  updatePreview();
+}
+
+function toggleForms(open, chip = null) {
+  const { block } = openEditor;
+  editedChip?.classList.remove("active");
+  editedChip = open ? chip : null;
+  editedChip?.classList.add("active");
+  block.querySelector(".block-forms").hidden = !open;
+  block.querySelector(".tok-btn-forms").setAttribute("aria-expanded", String(open));
+  const [m = "", k = ""] = chip ? chip.dataset.raw.slice(1, -1).split("|") : [];
+  block.querySelector(".form-m").value = m;
+  block.querySelector(".form-k").value = k;
+  block.querySelector(".form-own-add").textContent = chip ? "Zmień" : "Wstaw";
+}
+
+function onEditorClick(e) {
+  if (e.target.closest(".tok-btn-forms")) return toggleForms(openEditor.block.querySelector(".block-forms").hidden);
+  if (e.target.closest(".form-own-add")) {
+    const [m, k] = ["m", "k"].map((x) => openEditor.block.querySelector(`.form-${x}`).value.replace(/[{}|<>]/g, "").trim());
+    return m && k ? insertChip(`{${m}|${k}}`) : openEditor.block.querySelector(m ? ".form-k" : ".form-m").focus();
+  }
+  const btn = e.target.closest(".tok-btn[data-raw]");
+  if (btn) return insertChip(btn.dataset.raw);
+  const chip = e.target.closest(".tok");
+  if (chip?.dataset.raw.includes("|")) toggleForms(true, chip);
 }
 
 async function saveBlockEdit() {
   if (!openEditor) return;
   const { block, index } = openEditor;
-  const raw = block.querySelector(".block-editor").value;
+  const raw = editorRaw();
   const btn = block.querySelector(".block-save");
   btn.disabled = true;
   btn.textContent = "Zapisuję…";
@@ -142,7 +246,10 @@ document.getElementById("edit-toggle").addEventListener("click", () => setEditMo
 document.getElementById("script-body").addEventListener("click", (e) => {
   if (e.target.closest(".block-save")) return saveBlockEdit();
   if (e.target.closest(".block-cancel")) return closeEditor();
-  if (e.target.closest(".block-editor, .block-editor-actions")) return;
+  if (e.target.closest(".block-editor, .block-tools, .block-forms")) return onEditorClick(e);
+  if (e.target.closest(".block-editor-actions, .block-preview")) return;
+  const word = !editMode && e.target.closest("em[data-t]");
+  if (word) return word.dataset.t === "gender" ? nextGender() : nextPlatform();
 
   const block = editMode && e.target.closest(".script-block[data-src]");
   if (block) {
@@ -151,13 +258,76 @@ document.getElementById("script-body").addEventListener("click", (e) => {
   }
 });
 
+// klik w guzik nie moze zabrac kursora z tekstu, bo nie byloby wiadomo, gdzie wstawic
+document.getElementById("script-body").addEventListener("mousedown", (e) => {
+  if (e.target.closest(".tok-btn")) e.preventDefault();
+});
+document.getElementById("script-body").addEventListener("input", (e) => {
+  if (e.target.classList.contains("block-editor")) updatePreview();
+});
+document.getElementById("script-body").addEventListener("paste", (e) => {
+  if (!e.target.closest(".block-editor")) return;
+  e.preventDefault();
+  document.execCommand("insertText", false, e.clipboardData.getData("text/plain").replace(/\s+/g, " "));
+});
 document.getElementById("script-body").addEventListener("keydown", (e) => {
-  if (!e.target.classList.contains("block-editor")) return;
-  if (e.key === "Escape") closeEditor();
-  if (e.key === "Enter" && !e.shiftKey) {
+  if (!openEditor || !e.target.closest(".block-editor, .block-forms-own input")) return;
+  if (e.key === "Escape") return closeEditor();
+  if (e.key !== "Enter" || e.isComposing) return;
+  if (e.target.matches("input")) {
+    e.preventDefault();
+    openEditor.block.querySelector(".form-own-add").click();
+  } else if (!e.shiftKey) {
     e.preventDefault();
     saveBlockEdit();
   }
+});
+
+// ---------- z kim rozmawiasz i o ktorym profilu mowisz ----------
+// Pani/Pan zapisuje sie przy firmie (dla obu z Was), wybrany profil pamieta ta przegladarka.
+let talk = { person: { gender: "" }, platforms: [], platform: "", tokens: {} };
+const hookKey = `profil-w-rozmowie:${leadId}`;
+
+function renderTalkBar(meta) {
+  const { person, platforms, platform } = talk;
+  const why = person.manual ? "wybrane ręcznie" : person.gender ? `z nazwy lub profilu: ${person.name}` : person.name ? `w nazwie jest ${person.name}, ale to nic pewnego` : "nie wiadomo, kto odbierze";
+  const genders = [["k", "Pani"], ["m", "Pan"], ["?", "Nie wiem"]];
+  document.getElementById("talk-bar").innerHTML = `
+    <div class="talk-group" role="group" aria-label="Z kim rozmawiasz">
+      <span class="talk-label">Rozmawiasz z</span>
+      ${genders.map(([v, l]) => `<button type="button" class="talk-btn" data-gender="${v}" aria-pressed="${(person.gender || "?") === v}">${l}</button>`).join("")}
+      <span class="talk-why">${escapeHtml(why)}</span>
+    </div>
+    ${platforms.length ? `<div class="talk-group" role="group" aria-label="O którym profilu mówisz">
+      <span class="talk-label">Mówisz o profilu</span>
+      ${platforms.map((t) => `<button type="button" class="talk-btn" data-platform="${t}" aria-pressed="${t === platform}">${platformBadge(meta.platformMeta[t], t)} ${escapeHtml(meta.platformMeta[t].name)}</button>`).join("")}
+    </div>` : ""}`;
+}
+
+async function setGender(gender) {
+  try {
+    await api.patch(`/api/leads/${leadId}`, { gender });
+    await render();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+const nextGender = () => setGender({ k: "m", m: "?" }[talk.person.gender] || "k");
+
+function setPlatform(tag) {
+  localStorage.setItem(hookKey, tag);
+  return render();
+}
+function nextPlatform() {
+  const { platforms, platform } = talk;
+  if (platforms.length > 1) setPlatform(platforms[(platforms.indexOf(platform) + 1) % platforms.length]);
+}
+
+document.getElementById("talk-bar").addEventListener("click", (e) => {
+  const btn = e.target.closest(".talk-btn");
+  if (!btn) return;
+  if (btn.dataset.gender) setGender(btn.dataset.gender);
+  else setPlatform(btn.dataset.platform);
 });
 
 // "Najlepsza pora na telefon": podpowiedz przed wybraniem numeru + heatmapa dzien x godzina
@@ -196,12 +366,16 @@ async function renderBestTime() {
 async function render() {
   // meta osobno (rownolegle) - potrzebne tylko do ikonek platform w naglowku ponizej
   // (kolory/etykiety z platformMeta), niezaleznie od panelMeta ktore doladowuje loadLeadPanel()
-  const [{ lead, niche, script, scriptFile: file }, meta, me] = await Promise.all([
-    api.get(`/api/scripts/lead/${leadId}${editMode ? "?edit=1" : ""}`),
+  closeEditor(); // tresc zaraz sie przerysuje
+  const query = new URLSearchParams({ platform: localStorage.getItem(hookKey) || "", ...(editMode ? { edit: "1" } : {}) });
+  const [{ lead, niche, script, scriptFile: file, ...info }, meta, me] = await Promise.all([
+    api.get(`/api/scripts/lead/${leadId}?${query}`),
     api.get("/api/meta"),
     api.get("/api/auth/me"),
   ]);
   scriptFile = file;
+  talk = info;
+  renderTalkBar(meta);
   document.getElementById("edit-file").textContent = `${file}.js`;
 
   // #10 - guzik powrotu jest teraz ikonka-w-kwadraciku (jak ⚙️), wiec pelna nazwa niszy
@@ -248,7 +422,17 @@ async function render() {
       </div>
     `;
   }
-  document.getElementById("script-body").innerHTML = editMode ? body : fillKnown(body, lead, me.user.display_name);
+  // zmiana Pan/Pani albo profilu w trakcie rozmowy nie moze zwinac tego, co masz otwarte
+  const bodyEl = document.getElementById("script-body");
+  const opened = [...bodyEl.querySelectorAll(".branch")].map((b) => b.classList.contains("open"));
+  bodyEl.innerHTML = editMode ? body : fillKnown(body, lead, me.user.display_name);
+  const branches = [...bodyEl.querySelectorAll(".branch")];
+  if (branches.length === opened.length) {
+    branches.forEach((b, i) => {
+      b.classList.toggle("open", opened[i]);
+      b.querySelector(".branch-header").setAttribute("aria-expanded", String(opened[i]));
+    });
+  }
 }
 
 // To, co i tak wiadomo, wstawiamy od razu: imie dzwoniacego oraz dzien i godzine umowionego Meeta.

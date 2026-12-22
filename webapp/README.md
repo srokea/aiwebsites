@@ -110,6 +110,8 @@ Front: `public/js/assistant.js`, serwer: `server/routes/assistant.js` i `server/
 
 Treść z repo leży w `server/scriptsData/`. Poprawki zrobione ołówkiem w apce zapisują się w `data/scripts/` i mają pierwszeństwo, więc przeżywają aktualizację serwera.
 
+W tekście siedzą wstawki, które wypełnia lead: `{firma}`, `{miasto}`, `{z okolic miasta}`, `{na platformie}`, `{Pana|Pani}` i inne (`scriptSource.js`, wartości w `scriptsData/platformTokens.js`). W edytorze widać je jako niebieskie klocki. Odmiana miast: `cityForms.js` (nieznane miasto dostaje formę „z miejscowości X”). Pan czy Pani: `gender.js`, pewne tylko przy właścicielu od scrapera albo imieniu z nazwiskiem w nazwie. Ręczny wybór zapisuje się w kolumnie `gender` leada.
+
 ## Wygląd
 
 Czarne tło z delikatnym rysunkiem, ciemne panele, menu na środku nad tytułem, zielone przyciski i Kasa. Logo MMates jest tylko w karcie przeglądarki. Tokeny i zasady warstw są na początku `public/css/style.css`. Tło (`BACKGROUNDS` w `api.js`) każdy wybiera w profilu. Wersja sprzed przebudowy z 22.12.2026 ma w gicie znacznik `webapp-przed-macos`. Zasady produktu i tonu: `PRODUCT.md`.

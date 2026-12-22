@@ -28,6 +28,10 @@ Na Starcie filtruje listę „Najbliższe”, a w Kasie, Klientach i Statystykac
 1. **Aplikacje → Cold Call** i wybierz niszę. Na kafelku widać, ile zostało do zadzwonienia.
 2. Kliknij firmę, otworzy się **schemat rozmowy**. Po lewej co mówić, po prawej dane firmy.
 3. Dzwonisz, klikasz odpowiedzi klienta, a schemat podpowiada dalszy ciąg.
+   - Nad rozmową wybierasz **Pani / Pan / Nie wiem**. Apka sama zaznacza, gdy ma pewność (np. właściciel z profilu albo imię z nazwiskiem w nazwie). Bez pewności mówi „Pan/Pani”.
+   - Obok są guziki profili, tylko tych, które firma ma. Kliknij Facebook albo Instagram, a cały tekst przestawi się na ten profil.
+   - Niebieskie słowa w tekście też możesz kliknąć, przełączą się tak samo.
+   - **Ołówek** na górze włącza poprawianie tekstu. Kliknij fragment i wstaw guzikiem miasto, firmę, profil albo Pan/Pani, u każdej firmy wypełnią się same. Pod spodem od razu widać, jak to zabrzmi. Zmiana dotyczy całej branży.
 4. Po rozmowie ustaw **status**. Od niego zależy cała reszta:
    - *Oddzwoń* i dzień: firma wróci w „Najbliższych” i w dzwonku.
    - *Google Meet* i termin: trafi do kalendarza, a dzień wcześniej dostaniesz przypomnienie o SMS-ie.

@@ -198,7 +198,7 @@ export function toCsv(firms) {
       'Czy mają własną stronę?': f.www_stan === 'dziala' ? 'Tak' : link(f, 'booksy') ? 'Booksy' : 'Nie',
       'Instagram': link(f, 'instagram'), 'Facebook': link(f, 'facebook'), 'Booksy': link(f, 'booksy'), 'YouTube': link(f, 'youtube'), 'TikTok': link(f, 'tiktok'),
       'Godzina otwarcia': f.otwarcie || '', 'Godzina zamknięcia': f.zamkniecie || '',
-      'Sprawdzone': checkState(f),
+      'Sprawdzone': checkState(f), 'Płeć': f.plec || '',
       'Notatki scrapera': [powod, f.wlasciciel && `Właściciel: ${f.wlasciciel}`, sure.length && `Zgadza się: ${sure.join('; ')}`, maybe.length && `Może ich, sprawdź: ${maybe.join(' ')}`, f.uwagi, f.zrodlo !== 'google' && `Nie ma ich w Mapach Google, znalezieni przez ${f.zrodlo}`].filter(Boolean).join(' | '),
       'Strona WWW': f.www_stan === 'dziala' ? f.www : '', 'maps_url': f.maps_url || '',
     };
@@ -631,6 +631,7 @@ export function applyDecisions(firms, decisions) {
     }
     if (phone9(d.telefon) && !phone9(f.telefon)) f.telefon = phone9(d.telefon);
     if (d.wlasciciel) f.wlasciciel = String(d.wlasciciel).slice(0, 60);
+    if (['k', 'm'].includes(d.plec)) f.plec = d.plec;
     if (d.uwagi) f.uwagi = String(d.uwagi).slice(0, 200);
     if (d.odrzuc) out.push({ ...f, powod: String(d.odrzuc).slice(0, 120) });
   }

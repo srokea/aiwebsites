@@ -49,6 +49,7 @@ const ENUM_FIELDS_STATIC = {
   answered: ANSWERED_OPTIONS.map((o) => o.value),
   has_social: WEBSITE_STATUS_OPTIONS.map((o) => o.value),
   quality: QUALITY_OPTIONS.map((o) => o.value),
+  gender: ["k", "m", "?"],
 };
 
 // Notatki leada, najnowsza pierwsza - w tej kolejnosci pokazuje je frontend

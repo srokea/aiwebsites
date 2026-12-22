@@ -1,21 +1,9 @@
-const { PLATFORM_INFO, pickPrimaryTag, activeTags, otherPlatformsMention } = require("./platformTokens");
-const { escapeHtml } = require("../text");
+const { activeTags, scriptTokens } = require("./platformTokens");
 
 function buildScript(lead) {
-  const primary = pickPrimaryTag(lead);
-  const p = PLATFORM_INFO[primary];
-  const active = activeTags(lead);
-  const hasYoutubeToo = active.includes("youtube") && primary !== "youtube";
-  // brak jakichkolwiek tagow social -> nie zmyslamy platformy (pickPrimaryTag domyslnie
-  // dawalby Instagram), tylko ogolne "w Internecie"; profileNoun/onPhrase zawsze przez
-  // <em> - tak samo jak company/city/platform - zeby podswietlenie na niebiesko bylo spojne
-  const noSocial = active.length === 0;
-
-  const company = lead.company_name ? `<em>${escapeHtml(lead.company_name)}</em>` : "<em>nazwa firmy</em>";
-  const city = lead.city ? `<em>${escapeHtml(lead.city)}</em>` : "<em>miejscowość</em>";
-  const platform = `<em>${p.name}</em>`;
-  const otherPlatforms = otherPlatformsMention(lead, primary);
-  const foundPhrase = noSocial ? "Was <em>w Internecie</em>" : `Wasz <em>${p.profileNoun}</em> <em>${p.onPhrase}</em>`;
+  // komplet, bo edytor w aplikacji moze wstawic kazda z tych rzeczy
+  const { primary, p, company, city, cityNear, cityFrom, cityIn, platform, onPlatform, ofPlatform, profile, otherPlatforms, g } = scriptTokens(lead);
+  const hasYoutubeToo = activeTags(lead).includes("youtube") && primary !== "youtube";
 
   const sections = [
     {
@@ -24,7 +12,7 @@ function buildScript(lead) {
       title: "Opener",
       content: [
         { type: "text", speaker: "you", html: `Dzień dobry, dodzwoniłem się do ${company}?` },
-        { type: "text", speaker: "you", html: "Super. A mogę rozmawiać z <em>właścicielem / właścicielką</em>?" },
+        { type: "text", speaker: "you", html: `Super. A mogę rozmawiać z ${g("właścicielem", "właścicielką")}?` },
         {
           type: "branch",
           dot: "yes",
@@ -35,7 +23,7 @@ function buildScript(lead) {
             {
               type: "text",
               speaker: "you",
-              html: `Super. Trafiłem ostatnio na ${foundPhrase}${otherPlatforms} i bardzo spodobały mi się realizacje. Zauważyłem też, że nie ma <em>Pan/Pani</em> obecnie własnej strony internetowej. Jestem studentem, zajmuję się tworzeniem stron i rozbudowuję teraz swoje portfolio, dlatego przygotowałem dla <em>Pana/Pani</em> szybki koncept strony z portfolio, pakietami, opiniami i kontaktem. Zamiast opowiadać o tym przez telefon, wolałbym po prostu to pokazać. Umówilibyśmy się na krótkie spotkanie online, wysłałbym <em>Panu/Pani</em> link, udostępnił ekran i pokazał koncept. W trakcie może <em>Pan/Pani</em> powiedzieć, co warto zmienić, a ja na bieżąco bym to dopracował. <em>Miałby/Miałaby Pan/Pani</em> 10–15 minut w którymś dniu?`,
+              html: `Super. Trafiłem ostatnio na ${g("Pana", "Pani")} ${profile} ${onPlatform}${otherPlatforms} i bardzo spodobały mi się realizacje. Zauważyłem też, że nie ma ${g("Pan", "Pani")} obecnie własnej strony internetowej. Jestem studentem, zajmuję się tworzeniem stron i rozbudowuję teraz swoje portfolio, dlatego przygotowałem dla ${g("Pana", "Pani")} szybki koncept strony z portfolio, pakietami, opiniami i kontaktem. Zamiast opowiadać o tym przez telefon, wolałbym po prostu to pokazać. Umówilibyśmy się na krótkie spotkanie online, wysłałbym ${g("Panu", "Pani")} link, udostępnił ekran i pokazał koncept. W trakcie może ${g("Pan", "Pani")} powiedzieć, co warto zmienić, a ja na bieżąco bym to dopracował. ${g("Miałby Pan", "Miałaby Pani")} 10–15 minut w którymś dniu?`,
             },
           ],
         },
@@ -63,7 +51,7 @@ function buildScript(lead) {
             {
               type: "text",
               speaker: "you",
-              html: `Rozumiem, i to super że tam macie ruch – zdjęcia wyglądają naprawdę dobrze. Różnica jest taka, że ktoś szukający konkretnie „fotograf ${city}" w Google trafia na strony, nie na profil ${p.name === "Instagram" || p.name === "Facebook" ? "społecznościowy" : platform}. Strona zbiera portfolio, pakiety, cennik i opinie w jednym miejscu i pokazuje się właśnie w takich wyszukiwaniach. Czy byłby Pan / byłaby Pani otwarty/a zobaczyć przykładowy koncept?`,
+              html: `Rozumiem, i to super że tam macie ruch – zdjęcia wyglądają naprawdę dobrze. Różnica jest taka, że ktoś szukający konkretnie „fotograf ${city}" w Google trafia na strony, nie na profil społecznościowy. Strona zbiera portfolio, pakiety, cennik i opinie w jednym miejscu i pokazuje się właśnie w takich wyszukiwaniach. Czy ${g("byłby Pan otwarty", "byłaby Pani otwarta")} zobaczyć przykładowy koncept?`,
             },
           ],
         },
@@ -118,7 +106,7 @@ function buildScript(lead) {
           dot: "objection",
           title: "Muszę to przemyśleć",
           content: [
-            { type: "text", speaker: "you", html: "Jasne, rozumiem. Mogę tylko zapytać, co konkretnie chciałby Pan / chciałaby Pani przemyśleć?" },
+            { type: "text", speaker: "you", html: `Jasne, rozumiem. Mogę tylko zapytać, co konkretnie ${g("chciałby Pan", "chciałaby Pani")} przemyśleć?` },
             { type: "divider" },
             {
               type: "branch",
@@ -150,7 +138,7 @@ function buildScript(lead) {
                 {
                   type: "text",
                   speaker: "you",
-                  html: "Jasne, rozumiem. A mogę zapytać z ciekawości – bardziej chodzi o cenę, czy nie jest Pan / Pani pewien/pewna, czy taka strona miałaby sens?",
+                  html: `Jasne, rozumiem. A mogę zapytać z ciekawości – bardziej chodzi o cenę, czy ${g("nie jest Pan pewien", "nie jest Pani pewna")}, czy taka strona miałaby sens?`,
                 },
                 { type: "dropWarning", html: "🚫 Jeśli cena jest problemem – dropujemy klienta" },
                 { type: "divider" },
@@ -158,7 +146,7 @@ function buildScript(lead) {
                 {
                   type: "text",
                   speaker: "you",
-                  html: "Okej. A gdyby nic nie kosztowało obejrzenie przykładu przez 10 minut, byłby Pan / byłaby Pani otwarty/a zobaczyć jak to wygląda?",
+                  html: `Okej. A gdyby nic nie kosztowało obejrzenie przykładu przez 10 minut, ${g("byłby Pan otwarty", "byłaby Pani otwarta")} zobaczyć jak to wygląda?`,
                 },
               ],
             },
@@ -174,12 +162,12 @@ function buildScript(lead) {
         {
           type: "text",
           speaker: "you",
-          html: `Dzień dobry, tu <em>[Twoje imię]</em>, rozmawialiśmy jakiś czas temu o stronie internetowej dla ${company}. Ma Pan / Pani chwilę?`,
+          html: `Dzień dobry, tu <em>[Twoje imię]</em>, rozmawialiśmy jakiś czas temu o stronie internetowej dla ${company}. Ma ${g("Pan", "Pani")} chwilę?`,
         },
         {
           type: "text",
           speaker: "you",
-          html: "Chciałem się tylko dowiedzieć, czy temat strony jest dalej aktualny? Jeśli tak, to miałby Pan / miałaby Pani 10 minut, żebym zaprezentował przykładowy koncept?",
+          html: `Chciałem się tylko dowiedzieć, czy temat strony jest dalej aktualny? Jeśli tak, to ${g("miałby Pan", "miałaby Pani")} 10 minut, żebym zaprezentował przykładowy koncept?`,
         },
         { type: "divider" },
         {
@@ -190,7 +178,7 @@ function buildScript(lead) {
             {
               type: "text",
               speaker: "you",
-              html: "Rozumiem, to nie ma pośpiechu. Czy mogę zapytać, co ewentualnie Pana / Panią powstrzymuje – cena, czas, czy może chce Pan / Pani zobaczyć więcej przykładów naszej pracy?",
+              html: `Rozumiem, to nie ma pośpiechu. Czy mogę zapytać, co ewentualnie ${g("Pana", "Panią")} powstrzymuje – cena, czas, czy może chce ${g("Pan", "Pani")} zobaczyć więcej przykładów naszej pracy?`,
             },
           ],
         },

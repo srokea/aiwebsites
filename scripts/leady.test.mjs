@@ -70,14 +70,15 @@ test('decyzje agenta: znaczek, usunięty profil, odrzucona firma; zmyślony link
   const p = (l) => ({ ...pr({ link: l }), wynik: 'niepewny', dowody: ['nazwa'] });
   const a = { ...firm, profile: [p('https://www.instagram.com/a/'), p('https://www.instagram.com/b/')] };
   const { firmy, odrzucone } = applyDecisions([a, { ...firm, id: 2 }], [
-    { id: 1, profile: [{ link: 'https://www.instagram.com/a/', decyzja: 'nasz', dlaczego: 'to samo logo' }, { link: 'https://www.instagram.com/b/', decyzja: 'obcy' }, { link: 'brak', decyzja: 'nasz' }], wlasciciel: 'Anna Zmyślona' },
+    { id: 1, profile: [{ link: 'https://www.instagram.com/a/', decyzja: 'nasz', dlaczego: 'to samo logo' }, { link: 'https://www.instagram.com/b/', decyzja: 'obcy' }, { link: 'brak', decyzja: 'nasz' }], wlasciciel: 'Anna Zmyślona', plec: 'k' },
     { id: 2, odrzuc: 'salon już nie działa' },
   ]);
   assert.deepEqual([firmy.length, firmy[0].profile.length, checkState(firmy[0]), odrzucone[0].powod], [1, 1, 'claude', 'salon już nie działa']);
   const csv = toCsv(firmy);
   assert.match(csv, /500 100 200/);
   assert.match(csv, /to samo logo/);
-  assert.match(csv, /,claude,/);
+  assert.match(csv, /,claude,k,/);
+  assert.match(csv, /Właściciel: Anna Zmyślona/);
 });
 
 test('nowa firma od agenta wchodzi raz i tylko z numerem', () => {

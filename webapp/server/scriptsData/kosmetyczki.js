@@ -1,18 +1,9 @@
-const { PLATFORM_INFO, pickPrimaryTag, activeTags, otherPlatformsMention } = require("./platformTokens");
-const { escapeHtml } = require("../text");
+const { activeTags, scriptTokens } = require("./platformTokens");
 
 function buildScript(lead) {
-  const primary = pickPrimaryTag(lead);
-  const p = PLATFORM_INFO[primary];
-  const active = activeTags(lead);
-  const hasBooksyToo = active.includes("booksy") && primary !== "booksy";
-
-  const company = lead.company_name ? `<em>${escapeHtml(lead.company_name)}</em>` : "<em>nazwa firmy</em>";
-  const city = lead.city ? `<em>${escapeHtml(lead.city)}</em>` : "<em>miejscowość</em>";
-  // nazwa glownej platformy (np. "Facebook") na niebiesko tak samo jak reszta dynamicznych
-  // tokenow - i, jesli lead ma wiecej niz jedna platforme, dopisek o pozostalych (tez niebieski)
-  const platform = `<em>${p.name}</em>`;
-  const otherPlatforms = otherPlatformsMention(lead, primary);
+  // komplet, bo edytor w aplikacji moze wstawic kazda z tych rzeczy
+  const { primary, p, company, city, cityNear, cityFrom, cityIn, platform, onPlatform, ofPlatform, profile, otherPlatforms, g } = scriptTokens(lead);
+  const hasBooksyToo = activeTags(lead).includes("booksy") && primary !== "booksy";
 
   const sections = [
     {
@@ -21,7 +12,7 @@ function buildScript(lead) {
       title: "Opener",
       content: [
         { type: "text", speaker: "you", html: `Dzień dobry, dodzwoniłem się do ${company}?` },
-        { type: "text", speaker: "you", html: "Super, a czy rozmawiam z właścicielką?" },
+        { type: "text", speaker: "you", html: `Super, a czy rozmawiam z ${g("właścicielem", "właścicielką")}?` },
         { type: "flowArrow" },
         {
           type: "branch",
@@ -46,21 +37,21 @@ function buildScript(lead) {
             {
               type: "text",
               speaker: "you",
-              html: `Świetnie, wie Pani co, widziałem ostatnio Wasz ${p.profileNoun} <em>${p.onPhrase}</em> – naprawdę świetne zdjęcia efektów${otherPlatforms}. Tak się składa, że jestem studentem informatyki z okolicy ${city} i żeby wspomóc swoje portfolio, zacząłem robić strony internetowe dla lokalnych biznesów tu w ${city}. Przygotowałem już jedną specjalnie dla Was – takie miejsce, które spina ${platform}, cennik, opinie i kontakt w jedno. Miałaby Pani może 5-10 minut w tygodniu, żebym zaprezentował przykładowy koncept?`,
+              html: `Świetnie, wie ${g("Pan", "Pani")} co, widziałem ostatnio ${g("Pana", "Pani")} ${profile} ${onPlatform} – naprawdę świetne zdjęcia efektów${otherPlatforms}. Tak się składa, że jestem studentem informatyki ${cityNear} i żeby wspomóc swoje portfolio, zacząłem robić strony internetowe dla lokalnych biznesów tu ${cityIn}. Przygotowałem już jedną specjalnie dla Was – takie miejsce, które spina ${platform}, cennik, opinie i kontakt w jedno. ${g("Miałby Pan", "Miałaby Pani")} może 5-10 minut w tygodniu, żebym zaprezentował przykładowy koncept?`,
             },
             { type: "divider" },
             { type: "hookTag", variant: "backup", label: "Backup – prezent / voucher" },
             {
               type: "text",
               speaker: "you",
-              html: `Wie Pani co, szukałem czegoś na prezent dla dziewczyny/mamy – chciałem sprawdzić jakie zabiegi oferujecie, ale nie mogłem nigdzie znaleźć strony z cennikiem. Nie dzwonię jednak jako klient – jestem studentem informatyki z okolicy ${city} i żeby wspomóc swoje portfolio, zacząłem robić strony internetowe dla lokalnych biznesów. Przygotowałem już jedną specjalnie dla Was. Miałaby Pani może 5-10 minut w tygodniu, żebym zaprezentował przykładowy koncept?`,
+              html: `Wie ${g("Pan", "Pani")} co, szukałem czegoś na prezent dla dziewczyny/mamy – chciałem sprawdzić jakie zabiegi oferujecie, ale nie mogłem nigdzie znaleźć strony z cennikiem. Nie dzwonię jednak jako klient – jestem studentem informatyki ${cityNear} i żeby wspomóc swoje portfolio, zacząłem robić strony internetowe dla lokalnych biznesów. Przygotowałem już jedną specjalnie dla Was. ${g("Miałby Pan", "Miałaby Pani")} może 5-10 minut w tygodniu, żebym zaprezentował przykładowy koncept?`,
             },
             { type: "divider" },
             { type: "hookTag", variant: "backup", label: "Backup – polecenie" },
             {
               type: "text",
               speaker: "you",
-              html: `Ktoś mi polecił Wasz salon i próbowałem znaleźć więcej informacji w internecie, ale ciężko było cokolwiek znaleźć poza ${platform}. Jestem studentem informatyki z okolicy ${city} i robię strony dla lokalnych biznesów. Przygotowałem jedną specjalnie dla Was. Miałaby Pani 5-10 minut w tygodniu żebym pokazał koncept?`,
+              html: `Ktoś mi polecił Wasz salon i próbowałem znaleźć więcej informacji w internecie, ale ciężko było cokolwiek znaleźć poza ${platform}. Jestem studentem informatyki ${cityNear} i robię strony dla lokalnych biznesów. Przygotowałem jedną specjalnie dla Was. ${g("Miałby Pan", "Miałaby Pani")} 5-10 minut w tygodniu żebym pokazał koncept?`,
             },
           ],
         },
@@ -88,7 +79,7 @@ function buildScript(lead) {
             {
               type: "text",
               speaker: "you",
-              html: `Rozumiem i to super, że już tam działacie – zdjęcia efektów wyglądają świetnie. Strona nie zastępuje ${platform}, tylko zbiera wszystko w jednym miejscu: cennik, opinie, zdjęcia, kontakt. Klientki, które szukają Was w Google, trafiają od razu na stronę zamiast szukać po ${platform}. Czy byłaby Pani otwarta zobaczyć przykładowy koncept?`,
+              html: `Rozumiem i to super, że już tam działacie – zdjęcia efektów wyglądają świetnie. Strona nie zastępuje ${platform}, tylko zbiera wszystko w jednym miejscu: cennik, opinie, zdjęcia, kontakt. Klientki, które szukają Was w Google, trafiają od razu na stronę zamiast szukać po ${platform}. Czy ${g("byłby Pan otwarty", "byłaby Pani otwarta")} zobaczyć przykładowy koncept?`,
             },
           ],
         },
@@ -122,7 +113,7 @@ function buildScript(lead) {
             {
               type: "text",
               speaker: "you",
-              html: "W większości przypadków jest to 300-500 zł za przygotowanie strony i koszty miesięczne za utrzymanie, aktualizacje i opiekę. Sumują się do około 100-200 zł. Najpierw chciałbym jednak pokazać przygotowany koncept i sprawdzić, czy w ogóle odpowiadałby Pani taki kierunek.",
+              html: `W większości przypadków jest to 300-500 zł za przygotowanie strony i koszty miesięczne za utrzymanie, aktualizacje i opiekę. Sumują się do około 100-200 zł. Najpierw chciałbym jednak pokazać przygotowany koncept i sprawdzić, czy w ogóle odpowiadałby ${g("Panu", "Pani")} taki kierunek.`,
             },
           ],
         },
@@ -143,7 +134,7 @@ function buildScript(lead) {
           dot: "objection",
           title: "Muszę to przemyśleć",
           content: [
-            { type: "text", speaker: "you", html: "Jasne, rozumiem. Mogę tylko zapytać, co konkretnie chciałaby Pani przemyśleć?" },
+            { type: "text", speaker: "you", html: `Jasne, rozumiem. Mogę tylko zapytać, co konkretnie ${g("chciałby Pan", "chciałaby Pani")} przemyśleć?` },
             { type: "divider" },
             {
               type: "branch",
@@ -175,7 +166,7 @@ function buildScript(lead) {
                 {
                   type: "text",
                   speaker: "you",
-                  html: "Jasne, rozumiem. A mogę zapytać z ciekawości – bardziej chodzi o cenę, czy nie jest Pani pewna, czy taka strona miałaby sens dla salonu?",
+                  html: `Jasne, rozumiem. A mogę zapytać z ciekawości – bardziej chodzi o cenę, czy ${g("nie jest Pan pewien", "nie jest Pani pewna")}, czy taka strona miałaby sens dla salonu?`,
                 },
                 { type: "dropWarning", html: "🚫 Jeśli cena jest problemem – dropujemy klienta" },
                 { type: "divider" },
@@ -183,7 +174,7 @@ function buildScript(lead) {
                 {
                   type: "text",
                   speaker: "you",
-                  html: "Okej. A gdyby nic nie kosztowało obejrzenie przykładu przez 10 minut, byłaby Pani otwarta zobaczyć jak to wygląda?",
+                  html: `Okej. A gdyby nic nie kosztowało obejrzenie przykładu przez 10 minut, ${g("byłby Pan otwarty", "byłaby Pani otwarta")} zobaczyć jak to wygląda?`,
                 },
               ],
             },
@@ -196,7 +187,7 @@ function buildScript(lead) {
       phaseClass: "phase-3",
       title: "Closer",
       content: [
-        { type: "text", speaker: "you", html: "Super, w takim razie kiedy byłoby Pani wygodnie?" },
+        { type: "text", speaker: "you", html: `Super, w takim razie kiedy byłoby ${g("Panu", "Pani")} wygodnie?` },
         {
           type: "text",
           speaker: "you",
@@ -212,12 +203,12 @@ function buildScript(lead) {
         {
           type: "text",
           speaker: "you",
-          html: `Dzień dobry, tu <em>[Twoje imię]</em>, rozmawialiśmy jakiś czas temu o stronie internetowej dla ${company}. Ma Pani chwilę?`,
+          html: `Dzień dobry, tu <em>[Twoje imię]</em>, rozmawialiśmy jakiś czas temu o stronie internetowej dla ${company}. Ma ${g("Pan", "Pani")} chwilę?`,
         },
         {
           type: "text",
           speaker: "you",
-          html: "Wspominała Pani wtedy o <em>[powód]</em>, więc nie chciałem się narzucać wcześniej – chciałem się tylko dowiedzieć, czy temat strony jest dalej aktualny? Jeśli tak, to miałaby Pani 5-10 minut w tygodniu, żebym zaprezentował przykładowy koncept?",
+          html: `${g("Wspominał Pan", "Wspominała Pani")} wtedy o <em>[powód]</em>, więc nie chciałem się narzucać wcześniej – chciałem się tylko dowiedzieć, czy temat strony jest dalej aktualny? Jeśli tak, to ${g("miałby Pan", "miałaby Pani")} 5-10 minut w tygodniu, żebym zaprezentował przykładowy koncept?`,
         },
         { type: "divider" },
         {
@@ -228,7 +219,7 @@ function buildScript(lead) {
             {
               type: "text",
               speaker: "you",
-              html: "Rozumiem, to nie ma pośpiechu. Czy mogę zapytać, co ewentualnie Panią powstrzymuje – cena, czas, czy może chce Pani zobaczyć więcej przykładów naszej pracy?",
+              html: `Rozumiem, to nie ma pośpiechu. Czy mogę zapytać, co ewentualnie ${g("Pana powstrzymuje", "Panią powstrzymuje")} – cena, czas, czy może chce ${g("Pan", "Pani")} zobaczyć więcej przykładów naszej pracy?`,
             },
           ],
         },

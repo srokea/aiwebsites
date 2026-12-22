@@ -10,6 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const Module = require("module");
 const recast = require("recast");
+const { scriptTokens } = require("./scriptsData/platformTokens");
 
 const b = recast.types.builders;
 const SCRIPTS_DIR = path.join(__dirname, "scriptsData");
@@ -28,18 +29,27 @@ const PARSE_OPTS = {
   },
 };
 
-// wyrazenie JS w szablonie -> token widoczny w edytorze (i z powrotem)
+// wyrazenie JS w szablonie -> wstawka widoczna w edytorze (i z powrotem); wartosci: scriptTokens(lead).
+// Formy "Pan/Pani" to osobno {Pana|Pani} <-> g("Pana", "Pani")
 const EXPR_TO_TOKEN = {
   company: "{firma}",
   city: "{miasto}",
-  nicheName: "{nisza}",
-  "p.name": "{platforma}",
-  "p.profileNoun": "{platforma.profil}",
-  "p.onPhrase": "{platforma.gdzie}",
-  "p.accusative": "{platforma.kogo}",
-  "p.objectionTitle": "{platforma.obiekcja}",
+  cityNear: "{z okolic miasta}",
+  cityFrom: "{z miasta}",
+  cityIn: "{w mieście}",
+  profile: "{profil}",
+  onPlatform: "{na platformie}",
+  platform: "{platforma}",
+  ofPlatform: "{platformy}",
+  otherPlatforms: "{inne platformy}",
 };
 const TOKEN_TO_EXPR = Object.fromEntries(Object.entries(EXPR_TO_TOKEN).map(([k, v]) => [v, k]));
+const TOKEN_RE = new RegExp(`${Object.keys(TOKEN_TO_EXPR).join("|")}|\\{js:([^}]+)\\}|\\{([^{}|]+)\\|([^{}|]+)\\}`, "g");
+// wartosci wstawek dla konkretnego leada - do podgladu w edytorze
+const tokenValues = (lead) => {
+  const values = scriptTokens(lead);
+  return Object.fromEntries(Object.entries(EXPR_TO_TOKEN).map(([expr, token]) => [token, values[expr]]));
+};
 
 // Edycje z appki trzymamy tez w data/scripts: na serwerze scriptsData/ siedzi w obrazie Dockera, wiec
 // bez tej kopii kazdy redeploy po cichu cofal tresc rozmow do wersji z repo. Przy starcie kopia
@@ -93,8 +103,10 @@ function nodeToRaw(valueNode) {
     valueNode.quasis.forEach((q, i) => {
       out += q.value.cooked;
       if (i < valueNode.expressions.length) {
-        const code = recast.print(valueNode.expressions[i]).code;
-        out += EXPR_TO_TOKEN[code] || `{js:${code}}`;
+        const expr = valueNode.expressions[i];
+        const code = recast.print(expr).code;
+        const forms = expr.type === "CallExpression" && expr.callee.name === "g" && expr.arguments.map((x) => x.value);
+        out += forms ? `{${forms.join("|")}}` : EXPR_TO_TOKEN[code] || `{js:${code}}`;
       }
     });
     return out;
@@ -105,15 +117,14 @@ function nodeToRaw(valueNode) {
 
 // surowy tekst z tokenami -> wezel AST (string literal albo template literal)
 function rawToNode(raw) {
-  const tokenRe = /\{(?:firma|miasto|nisza|platforma(?:\.\w+)?)\}|\{js:([^}]+)\}/g;
   const parts = [];
   const exprs = [];
   let last = 0;
   let m;
-  while ((m = tokenRe.exec(raw))) {
+  TOKEN_RE.lastIndex = 0;
+  while ((m = TOKEN_RE.exec(raw))) {
     parts.push(raw.slice(last, m.index));
-    const code = m[1] || TOKEN_TO_EXPR[m[0]];
-    if (!code) throw new Error(`Nieznany token: ${m[0]}`);
+    const code = m[2] ? `g(${JSON.stringify(m[2].trim())}, ${JSON.stringify(m[3].trim())})` : m[1] || TOKEN_TO_EXPR[m[0]];
     const parsed = recast.parse(`(${code})`, PARSE_OPTS).program.body[0].expression;
     exprs.push(parsed);
     last = m.index + m[0].length;
@@ -193,4 +204,4 @@ function loadInstrumented(fileName) {
   return m.exports;
 }
 
-module.exports = { restoreEditedScripts, listBlocks, saveBlock, loadInstrumented };
+module.exports = { tokenValues, restoreEditedScripts, listBlocks, saveBlock, loadInstrumented };

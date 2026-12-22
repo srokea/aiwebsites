@@ -51,7 +51,8 @@ Lista, po jednym wpisie na każdą firmę z paczki, także gdy nic nie znalazłe
       { "link": "https://www.facebook.com/…/", "decyzja": "obcy", "dlaczego": "salon z Radomia" }
     ],
     "telefon": "tylko gdy w paczce go brak, a jest na potwierdzonym profilu",
-    "wlasciciel": "tylko gdy firma sama podaje",
+    "wlasciciel": "imię (i nazwisko) właściciela, tylko gdy firma sama podaje",
+    "plec": "k albo m, tylko gdy masz pewność, kto prowadzi firmę (imię właściciela, opis „jestem kosmetologiem i mamą”)",
     "uwagi": "jedno zdanie przydatne przed telefonem, np. ostatni post sprzed 2 lat",
     "odrzuc": "tylko gdy firma nie działa albo to nie ta branża: powód"
   }

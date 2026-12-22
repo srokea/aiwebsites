@@ -2,7 +2,9 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const db = require("../db");
-const { listBlocks, saveBlock, loadInstrumented } = require("../scriptSource");
+const { listBlocks, saveBlock, loadInstrumented, tokenValues } = require("../scriptSource");
+const { activeTags, pickPrimaryTag } = require("../scriptsData/platformTokens");
+const { personOf } = require("../gender");
 
 const router = express.Router();
 const SCRIPTS_DIR = path.join(__dirname, "..", "scriptsData");
@@ -46,9 +48,19 @@ router.get("/lead/:leadId", (req, res) => {
   const niche = db.prepare("SELECT * FROM niches WHERE id = ?").get(lead.niche_id);
   const scriptFile = resolveScriptFile(niche.script_file);
   const generator = req.query.edit === "1" ? loadInstrumented(scriptFile) : loadGenerator(scriptFile);
+  lead.hook = String(req.query.platform || ""); // o ktorym profilu mowimy (guzik nad rozmowa)
   const script = generator.buildScript(lead, niche);
 
-  res.json({ lead, niche, script, scriptFile });
+  res.json({
+    lead,
+    niche,
+    script,
+    scriptFile,
+    person: personOf(lead),
+    platforms: activeTags(lead),
+    platform: pickPrimaryTag(lead),
+    tokens: tokenValues(lead),
+  });
 });
 
 // GET /api/scripts/source/:file - surowe tresci blokow (z tokenami {firma}/{miasto}/...)

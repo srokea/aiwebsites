@@ -32,6 +32,7 @@ const FIELD_ALIASES = {
   reminder: ["reminder", "przypomnienie"],
   // kto sprawdzil profile: "claude" / "niepewne" (scraper) albo "ręcznie" (eksport z aplikacji)
   social_check: ["sprawdzone"],
+  gender: ["plec"],
   callback_when: ["kiedyoddzwonic", "kiedyzadzwonic", "kiedydzwonic", "callbackwhen", "oddzwonic"],
   google_term: ["termingooglemeet", "termingoogle", "googleterm", "terminspotkania"],
   notes: ["notatki", "notes", "uwagi", "notatkimoj", "notatkimoje"],
@@ -155,6 +156,7 @@ function mapRowsToLeads(rows, callerNames) {
         research_notes: "",
         social_check: "",
         social_verified: 0,
+        gender: "",
       };
 
       const extraNotes = [];
@@ -179,6 +181,9 @@ function mapRowsToLeads(rows, callerNames) {
             break;
           case "reviews_count":
             research.push(`Opinii: ${value}`);
+            break;
+          case "gender":
+            if (["k", "m"].includes(normalize(value))) lead.gender = normalize(value);
             break;
           case "social_check":
             if (normalize(value) === "recznie") lead.social_verified = 1;
