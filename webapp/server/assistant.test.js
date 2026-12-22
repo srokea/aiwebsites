@@ -344,6 +344,8 @@ test("zadne narzedzie nie zwraca PESEL-u, dowodu, konta, adresu domowego ani sek
     assert.ok(!all.includes(secret), `wyciek: ${secret}`);
   }
   const state = await json(ola, "GET", "");
-  assert.match(state.hint.text, /^Masz .*telefon na dziś.*2 rachunki do ogarnięcia\.$/);
-  assert.equal(state.hint.prompt, "Co mam teraz zrobić?");
+  // Meet jest dzis o 12:00: rano Claude zagrzewa, po poludniu status to juz "closing", wiec zostaja telefony
+  assert.match(state.hint.text, /Barber Testowy o 12:00|^Ola, na dziś/);
+  assert.match(state.hint.text, /telefon na dziś.*2 rachunki do ogarnięcia\.$/);
+  assert.ok(state.hint.cta && state.hint.prompt);
 });

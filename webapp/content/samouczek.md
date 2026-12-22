@@ -7,7 +7,7 @@ Jedno zdanie na start: **Start** pokazuje, co jest do zrobienia dzisiaj, **Aplik
 | Zakładka | Po co tam wchodzić |
 |---|---|
 | **Start** | Najbliższy termin i Kasa w skrócie, a pod spodem wszystko, co czeka, osobno dla Cold Calla i kart NFC. Zawsze zaczyna od Twoich spraw; wyłącz „Tylko moje”, żeby zobaczyć też drugą osobę. W lewym dolnym rogu widać, ile telefonów zostało na dziś |
-| **Aplikacje** | Cold Call, Karty NFC, panele klientów i nasze narzędzia |
+| **Aplikacje** | Cold Call, Karty NFC, Restauracje, panele klientów i nasze narzędzia |
 | **Kalendarz** | Wszystkie Meety i oddzwonienia miesiąc po miesiącu |
 | **Klienci** | Kto jest naszym klientem, jego dane i umowa |
 | **Kasa** | Wszystkie pieniądze: rachunki, wpłaty, koszty i limit podatkowy |
@@ -15,9 +15,13 @@ Jedno zdanie na start: **Start** pokazuje, co jest do zrobienia dzisiaj, **Aplik
 
 Na telefonie menu jest na dole. **Baza** (tu jesteś: strony klientów, pomysły, dokumenty) to kółko z literką „i”. Razem z **dzwonkiem** jest obok Twojego imienia.
 
-## Przełącznik Cold Call / Karty NFC
+## Ktoś dzwoni, a Ty nie wiesz kto
 
-Tam przechodzisz między **Cold Call** i **Kartami NFC**. Na Starcie filtruje listę „Najbliższe”, a w Kasie, Klientach i Statystykach całą stronę: „Wszystko” pokazuje razem, a wybrana aplikacja zostawia tylko swoje liczby.
+Pole **Szukaj leada lub numeru** jest na każdej stronie, pod Twoim imieniem (na mapie w panelu z filtrami). Wpisz numer albo kawałek nazwy, także bez polskich liter. Od razu widzisz, kto to, jaki ma status, kiedy mieliście się odezwać i ostatnią notatkę. Kliknięcie otwiera rozmowę albo kartę klienta. Szuka w leadach, klientach i firmach z mapy.
+
+## Przełącznik Cold Call / Karty NFC / Restauracje
+
+Na Starcie filtruje listę „Najbliższe”, a w Kasie, Klientach i Statystykach całą stronę: „Wszystko” pokazuje razem, a wybrana aplikacja zostawia tylko swoje liczby. W środku aplikacji go nie ma, do innej przechodzisz przez **Aplikacje**.
 
 ## Cold Call krok po kroku
 
@@ -30,6 +34,16 @@ Tam przechodzisz między **Cold Call** i **Kartami NFC**. Na Starcie filtruje li
    - *Dopięte*: apka zapyta, czy dodać firmę do klientów.
 
 Nowa baza firm: w Cold Call kliknij **Dodaj niszę** i wgraj plik CSV.
+
+## Restauracje krok po kroku
+
+To większe lokale, którym dajemy stronę z rezerwacją stolików i panel dla obsługi. Na dole strony **Aplikacje → Restauracje** jest opisane, jak to działa.
+
+1. Wpisz lokal, z którym rozmawiacie, i ustaw etap: *Rozmawiamy*, *Przygotowujemy*, *Działa* albo *Wersja pokazowa*.
+2. Otwórz **Listę startową** i odhaczaj, co już jest. Apka sama pokaże następny krok, także na Starcie.
+3. Gdy lokal zostanie klientem, dodaj go w **Klientach** i wybierz „Skąd ten klient: Restauracje”. Wtedy jego pieniądze liczą się osobno w Kasie.
+
+Rezerwacje i goście lokalu są w jego własnym panelu, nie w tej apce.
 
 ## Karty NFC krok po kroku
 
@@ -44,6 +58,7 @@ Nowa baza firm: w Cold Call kliknij **Dodaj niszę** i wgraj plik CSV.
 ## Klienci i pieniądze
 
 - Klient z cold calla sam dostaje oznaczenie **Cold Call**. Przy innych wybierz „Skąd” w karcie klienta.
+- Gdy do końca umowy zostanie 60 dni, klient pojawi się na górze **Klientów**, na Starcie i w dzwonku. Zniknie, gdy dodasz mu nową umowę albo zakończysz starą.
 - **Klienci** to ludzie i umowy. **Kasa** to pieniądze, razem z rachunkami.
 
 Każda zapłata idzie w **Kasa → Do rozliczenia** przez trzy kroki:
@@ -56,7 +71,7 @@ Koszty subskrypcji dopisują się same. Dane i podpis na rachunkach zmienisz w *
 
 ## Claude w rogu ekranu
 
-Pomarańczowy przycisk w prawym dolnym rogu to rozmowa z Claude, który widzi dane z apki. Zapytaj „Co mam teraz zrobić?”, „Podsumuj mój dzień” albo o konkretną firmę.
+Pomarańczowy przycisk w prawym dolnym rogu to rozmowa z Claude, który widzi dane z apki. Zapytaj „Co mam teraz zrobić?”, „Podsumuj mój dzień” albo o konkretną firmę. Raz dziennie zagada pierwszy: w dniu Meeta pomoże się przygotować, po spotkaniu zapyta, jak poszło, i przypomni o kończącej się umowie.
 
 - **Pierwszy raz:** otwórz okienko, kliknij „Otwórz stronę Claude”, zaloguj się i wklej kod, który tam dostaniesz. Każdy loguje się na własne konto.
 - **Wspólny czat:** widzicie tę samą rozmowę, przy wiadomości drugiej osoby jest jej imię. Starsza część sama skraca się do kilku punktów, znajdziesz je pod zakładką w górnym rzędzie okienka.

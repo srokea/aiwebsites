@@ -32,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const PAGES = {
   start: "/", aplikacje: "/aplikacje.html", coldcall: "/coldcall.html", nisza: "/niche.html?slug=fryzjerzy", rozmowa: "/script.html?leadId=5",
-  mapa: "/mapa.html", karty: "/reviews.html", kalendarz: "/kalendarz.html", klienci: "/klienci.html", klient: "/klient.html?id=1",
+  mapa: "/mapa.html", karty: "/reviews.html", restauracje: "/restauracje.html", kalendarz: "/kalendarz.html", klienci: "/klienci.html", klient: "/klient.html?id=1",
   kasa: "/kasa.html", rozliczenia: "/kasa.html#rozliczenia", historia: "/kasa.html#historia", podatki: "/kasa.html#podatki", statystyki: "/statystyki.html",
   samouczek: "/baza.html", strony: "/baza.html?tab=strony", pomysly: "/baza.html?tab=pomysly", dokumenty: "/baza.html?tab=dokumenty", login: "/login.html",
 };
@@ -167,6 +167,70 @@ async function clicks(open, base, env) {
       if (!mine || list < 40 || at[0][0] < 0 || at[0][0] > 40) throw new Error(JSON.stringify({ mine, list, at }));
       if (!goalOff && kind === "komputer" && (at[1][1] > h || at[1][1] < h - 60 || at[1][2] > 40)) throw new Error("cel dnia: " + at[1]);
     });
+  await step("Restauracje: nowy lokal, odhaczony krok i przypomnienie na Starcie", async () => {
+    const p = await open("/restauracje.html");
+    await p.waitForSelector(".rest-card");
+    await p.type('#rest-add [name="name"]', "Trattoria Testowa");
+    await p.click("#rest-add button");
+    await p.waitForFunction(() => document.querySelectorAll(".rest-card").length === 2);
+    await p.click(".rest-card:last-child summary");
+    await p.click('.rest-card:last-child [data-step="umowa"]');
+    await p.waitForFunction(() => document.querySelector(".rest-card:last-child .rest-progress b").textContent.startsWith("1/"));
+    const still = await p.$eval(".rest-card:last-child details", (d) => d.open);
+    if (process.argv.includes("--zrzuty")) await p.screenshot({ path: join(shots, "restauracje-lista.png"), fullPage: true });
+    await p.goto(new URL("/", p.url()).href, { waitUntil: "networkidle0" });
+    const row = await p.$eval('[data-widget="venue"]', (e) => e.textContent);
+    await p.close();
+    if (!still || !row.includes("Trattoria Testowa") || !row.includes("Lista stolików")) throw new Error(`${still} ${row}`);
+  });
+  await step("szukanie leada działa na każdej stronie (numer z +48, notatka i termin w wyniku)", async () => {
+    const p = await open("/");
+    const lead = await p.evaluate(async () => (await api.get("/api/leads/search?q=500")).find((r) => r.note && r.callback_when && r.kind === "lead"));
+    const missing = [];
+    for (const [name, url] of Object.entries(PAGES)) {
+      if (name === "login" || url.includes("#") || url.includes("?tab=")) continue;
+      await p.goto(base + url, { waitUntil: "load" });
+      const input = name === "mapa" ? "#map-search" : "#global-search";
+      await p.waitForSelector(input, { visible: true, timeout: 5000 }).catch(() => {});
+      if (name === "mapa") await p.waitForSelector("#map .leaflet-marker-pane *, #map path", { timeout: 5000 }).catch(() => {});
+      await p.type(input, "+48 " + lead.phone);
+      const text = await p.waitForSelector(".sr-item", { visible: true, timeout: 3000 }).then((e) => e.evaluate((x) => x.innerText), () => "");
+      if (process.argv.includes("--zrzuty") && ["start", "rozmowa", "mapa"].includes(name)) await p.screenshot({ path: join(shots, `szukaj-${name}.png`) });
+      if (!text.includes(lead.company_name) || !text.includes(lead.note.slice(0, 20)) || !text.includes("Oddzwonić")) missing.push(`${name}: ${text.slice(0, 40) || "brak wyniku"}`);
+    }
+    await p.goto(base + PAGES.nisza, { waitUntil: "load" });
+    await p.waitForSelector("#leads-tbody tr");
+    await p.type("#lead-search", lead.company_name);
+    await sleep(500);
+    const both = await p.evaluate(() => document.querySelectorAll("#leads-tbody tr").length < 20 && document.querySelector("#lead-search-bar .sr-item"));
+    await p.close();
+    if (missing.length || !both) throw new Error(missing.join("; ") || "nisza: pole nad tabelą nie filtruje");
+  });
+  await step("w środku Cold Call nie ma innych aplikacji, a NFC ma swoje dwie zakładki", async () => {
+    const p = await open("/coldcall.html");
+    const cold = await p.$$eval(".app-switch, [data-app-value]", (e) => e.length);
+    await p.goto(base + "/reviews.html", { waitUntil: "load" });
+    const nfc = await p.$$eval(".app-switch a", (e) => e.map((a) => a.textContent).join());
+    await p.close();
+    if (cold || nfc !== "Mapa,Karty") throw new Error(`${cold} ${nfc}`);
+  });
+  await step("kończące się umowy: Start, Klienci i dzwonek, a „Jak zagadać?” otwiera Claude", async () => {
+    const p = await open("/");
+    const start = await p.$$eval('[data-widget="contract"] a', (e) => e.length);
+    await p.goto(base + "/klienci.html", { waitUntil: "load" });
+    await p.waitForSelector(".cl-ending-row");
+    const rows = await p.$$eval(".cl-ending-row", (e) => e.length);
+    await p.waitForSelector(".claude-open");
+    await sleep(500);
+    await p.click(".cl-ending-row [data-ask]");
+    await sleep(400);
+    const chat = await visible(p, ".claude-win");
+    await p.click("#notif-bell");
+    await sleep(400);
+    const bell = await p.$$eval(".notif-day--umowy a", (e) => e.length);
+    await p.close();
+    if (!start || rows !== start || bell !== start || !chat) throw new Error(JSON.stringify({ start, rows, bell, chat }));
+  });
   await step("dzwonek otwiera i zamyka powiadomienia", async () => {
     const p = await open("/klienci.html");
     await p.click("#notif-bell");

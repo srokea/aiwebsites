@@ -21,7 +21,7 @@ server/
   constants.js    # JEDYNE źródło prawdy dla list wyboru i kolorów (front pobiera je przez /api/meta)
   leadStatus.js   # reguła "kiedy lead liczy się jako zadzwoniony"
   csvImport.js    # elastyczne mapowanie kolumn CSV + wykrywanie tagów/URL z notatek
-  apps.js         # podział klientów i pieniędzy na aplikacje (Cold Call / Karty NFC / Inne)
+  apps.js         # podział klientów i pieniędzy na aplikacje (Cold Call / Karty NFC / Restauracje / Inne)
   db.js           # SQLite + proste migracje kolumn
   routes/         # API; baza.js = strony klientów, pomysły, dokumenty .md
   scriptsData/    # treść scheme rozmowy per nisza
@@ -71,11 +71,17 @@ Każdy podpina **swój** kalendarz: avatar w prawym górnym rogu → Profil → 
 
 Wspólne zakładki (komputer: pasek u góry, telefon: dół ekranu; Baza i dzwonek są przy profilu) buduje `renderAppNav()` w `public/js/auth-widget.js`. Nowa strona = jeden wpis w `NAV_ITEMS`. Ekran rozmowy (`script.html`) celowo ich nie ma.
 
-**Aplikacje.** Przełącznik pod tytułem strony przełącza Cold Call i Karty NFC, a na Starcie, w Kasie, Klientach i Statystykach jest filtrem (zdarzenie `appchange`, `currentApp()`). Nowa aplikacja = wpis w `APPS` (`server/constants.js`) i w `APP_VIEWS` (`public/js/api.js`). Test pilnuje, żeby obie listy były takie same. Skąd jest klient albo wpis w Kasie, rozstrzyga `server/apps.js`: wybór ręczny, potem lead, na końcu „Inne”.
+**Aplikacje.** Na Starcie, w Kasie, Klientach i Statystykach przełącznik jest filtrem, a w środku aplikacji są tylko jej własne zakładki (`tabs`) (zdarzenie `appchange`, `currentApp()`). Nowa aplikacja = wpis w `APPS` (`server/constants.js`) i w `APP_VIEWS` (`public/js/api.js`). Test pilnuje, żeby obie listy były takie same. Skąd jest klient albo wpis w Kasie, rozstrzyga `server/apps.js`: wybór ręczny, potem lead, na końcu „Inne”.
+
+**Restauracje** (`/restauracje.html`, `server/routes/restaurants.js`, tabela `restaurants`): lokale z systemem z `rsaas/`, ich etap i lista startowa (`RESTAURANT_STEPS` w `constants.js`). Tylko nasza strona sprawy; rezerwacje i goście są w bazie RSaaS.
 
 **Baza.** Nowy klient = wpis w `content/strony.json` i miniatura `public/img/strony/<id>.webp` (640×400). Dokumenty .md apka czyta z repo, lista plików to `DOCS` w `server/routes/baza.js`. Na serwerze kopiuje je `redeploy.sh` (do `webapp/repo/`, poza gitem).
 
-**Dzwonek** (`server/routes/notifications.js`): zaległe, dziś, jutro, rachunki, karty do zrobienia. Liczba = zaległe i dzisiejsze.
+**Szukanie** (`public/js/search.js`, `server/search.js`): pasek na każdej stronie, wstawiany pod `.topbar`; leady, klienci i firmy z mapy, numer porównywany po 9 ostatnich cyfrach. Skrypt musi być przed `auth-widget.js`.
+
+**Kończące się umowy** (`endingContracts()` w `server/billing.js`): od 60 dni przed końcem do 30 dni po. Start, Klienci, dzwonek i Claude.
+
+**Dzwonek** (`server/routes/notifications.js`): zaległe, dziś, jutro, umowy, rachunki, karty do zrobienia. Liczba = zaległe i dzisiejsze.
 
 **Pieniądze.** `/klienci.html` to ludzie i umowy, wszystkie pieniądze są w `/kasa.html`. Listę „Do rozliczenia” składa `server/settle.js` z dwóch źródeł: rachunków z umów (`billing.js`) i należności dopiętych leadów (`finance.js`), tak żeby jedna wpłata była na liście raz.
 
@@ -86,6 +92,7 @@ Front: `public/js/assistant.js`, serwer: `server/routes/assistant.js` i `server/
 - **Konto:** loguje samo Claude Code (`claude auth login` w katalogu osoby). Okienko pokazuje jego link, a wklejony kod podaje mu na wejście (`login.js`). Kodu nie zapisujemy, tokenu apka nie widzi, trzyma go Claude Code w `data/assistant/u<ID>/config`. To samo z terminala: `docker exec -it callcenter npm run -s claude-login`. Każdy loguje się na własne konto, bo jednej subskrypcji nie wolno dzielić.
 - **Rozmowa:** jedna wspólna, w tabeli `assistant_messages`. Każda wiadomość to osobne uruchomienie CLI z konta tego, kto pisze. Po ok. 40 wiadomościach starsza część zamienia się w streszczenie (`assistant_chat`), 12 ostatnich zostaje w całości.
 - **Co może:** tylko 12 narzędzi z `tools.js`. Czyta dane apki, zapisuje wyłącznie pomysły. Nie ma dostępu do plików, terminala ani internetu.
+- **Charakter i zagadywanie:** `prompt.js` (jaki jest) i `today.js` (`hint()` to dymek raz dziennie, liczony bez Claude; `dayBrief()` to stan dnia w instrukcji).
 - **Prywatność:** `redact.js` wycina PESEL, numer dowodu, konta i adres, zanim cokolwiek trafi do Claude.
 - **Instalacja:** CLI jest w `Dockerfile` w przypiętej wersji. Lokalnie bierze `claude` z PATH albo `CLAUDE_BIN`.
 - **Testy** używają atrapy `server/assistant/fake-claude.cjs`, nic nie wychodzi do sieci.

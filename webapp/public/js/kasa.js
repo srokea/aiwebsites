@@ -257,7 +257,7 @@ let editingPriceId = null;
 const plainNum = (n) => String(Number(n)).replace(".", ",");
 
 function renderPrices() {
-  if (!clientsPricing.length || currentApp() === "nfc") {
+  if (!clientsPricing.length || !["all", "coldcall"].includes(currentApp())) {
     pricesSection.hidden = true;
     pricesListEl.innerHTML = "";
     return;

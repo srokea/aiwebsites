@@ -44,9 +44,9 @@
 <div class="leads-full">
   <div class="sticky-search-bar" id="lead-search-bar">
     <div class="search-wrap">
-      <input type="text" id="lead-search" class="search-input" placeholder="🔍 Szukaj leada (też w innych niszach)...">
-      <button type="button" class="search-clear hidden" id="lead-search-clear" title="Wyczyść szukanie">✕</button>
-      <div class="sticky-search-results hidden" id="lead-search-results"></div>
+      <input type="text" id="lead-search" class="search-input" placeholder="🔍 Szukaj w tabeli i wszędzie" autocomplete="off">
+      <button type="button" class="search-clear hidden" title="Wyczyść szukanie">✕</button>
+      <div class="sticky-search-results hidden"></div>
     </div>
   </div>
   <div class="table-scroll-hint" id="table-scroll-hint">👉 Przesuń tabelę w bok, żeby zobaczyć Reminder, Notatki i resztę kolumn</div>
@@ -147,6 +147,7 @@
 </div>
 
 <script src="/js/api.js"></script>
+<script src="/js/search.js"></script>
 <script src="/js/auth-widget.js"></script>
 <script src="/js/calendar-sync.js"></script>
 <script src="/js/klienci-common.js"></script>

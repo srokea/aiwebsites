@@ -126,31 +126,22 @@ function everyMinute(draw) {
 }
 const clockTime = (d) => d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
 
-// ---------- przelacznik aplikacji (pod tytulem strony) ----------
-// Na stronie aplikacji przenosi do drugiej aplikacji (i pokazuje jej podstrony), na stronach
-// wspolnych jest filtrem: strona slucha zdarzenia "appchange" i pyta o currentApp().
+// ---------- pasek pod tytulem ----------
+// W srodku aplikacji sa tylko jej wlasne zakladki (Mapa / Karty); inna aplikacje wybiera sie w
+// "Aplikacje". Na stronach wspolnych to filtr: strona slucha "appchange" i pyta o currentApp().
 const FILTER_PAGES = ["/", "/index.html", "/kasa.html", "/klienci.html", "/statystyki.html"];
 
 function appSwitch() {
-  const filter = FILTER_PAGES.includes(location.pathname);
-  if (!pageApp && !filter) return null;
+  if (pageApp ? !pageApp.tabs : !FILTER_PAGES.includes(location.pathname)) return null;
   const el = document.createElement("div");
   el.className = "app-switch";
-  const inner = (a) => `<span>${a.icon ? navSvg(a.icon) : ""}${a.label}</span>`;
   if (pageApp) {
-    el.innerHTML = `
-      <nav class="app-seg" aria-label="Aplikacja">${APP_VIEWS.map(
-        (a) => `<a href="${a.href}" data-app-value="${a.value}"${a === pageApp ? ' aria-current="true"' : ""}>${inner(a)}</a>`
-      ).join("")}</nav>
-      ${
-        pageApp.tabs
-          ? `<nav class="app-tabs" aria-label="${pageApp.label}">${pageApp.tabs
-              .map(([href, label]) => `<a href="${href}"${href === location.pathname ? ' aria-current="page"' : ""}>${label}</a>`)
-              .join("")}</nav>`
-          : ""
-      }`;
+    el.innerHTML = `<nav class="app-tabs" aria-label="${pageApp.label}">${pageApp.tabs
+      .map(([href, label]) => `<a href="${href}"${href === location.pathname ? ' aria-current="page"' : ""}>${label}</a>`)
+      .join("")}</nav>`;
     return el;
   }
+  const inner = (a) => `<span>${a.icon ? navSvg(a.icon) : ""}${a.label}</span>`;
   el.innerHTML = `<div class="app-seg" role="group" aria-label="Pokaż dane z">${[{ value: "all", label: "Wszystko" }, ...APP_VIEWS]
     .map((a) => `<button type="button" data-app-value="${a.value}" aria-pressed="${a.value === currentApp()}">${inner(a)}</button>`)
     .join("")}</div>`;
@@ -481,7 +472,7 @@ async function submitPasswordForm(e) {
 
 let notifPanelEl = null;
 let notifData = null;
-const NOTIF_KIND_LABEL = { meet: "Meet", callback: "Oddzwoń", sms: "SMS", bill: "Rachunek", nfc: "Karta" };
+const NOTIF_KIND_LABEL = { meet: "Meet", callback: "Oddzwoń", sms: "SMS", bill: "Rachunek", contract: "Umowa", nfc: "Karta" };
 const NOTIF_VISIBLE = 5; // dluzsza grupa zwija sie do "Pokaz wszystkie"
 
 async function fetchNotifications() {

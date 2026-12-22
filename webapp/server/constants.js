@@ -107,6 +107,28 @@ const TRANSACTION_CATEGORIES = [
 const APPS = [
   { value: "coldcall", label: "Cold Call", color: "#6090e0", href: "/coldcall.html" },
   { value: "nfc", label: "Karty NFC", color: "#2ec9a0", href: "/mapa.html" },
+  { value: "restauracje", label: "Restauracje", color: "#f2b04a", href: "/restauracje.html" },
+];
+
+// Aplikacja "Restauracje": etapy lokalu i lista startowa (kolejnosc = kolejnosc pracy)
+const RESTAURANT_STATUSES = [
+  { value: "rozmowa", label: "Rozmawiamy", color: "#6aa8ff" },
+  { value: "przygotowanie", label: "Przygotowujemy", color: "#f2b04a" },
+  { value: "dziala", label: "Działa", color: "#5cb85c" },
+  { value: "pokaz", label: "Wersja pokazowa", color: "#9aa3b8" },
+];
+const RESTAURANT_STEPS = [
+  { key: "umowa", who: "lokal", label: "Umowa i powierzenie danych gości (RODO)" },
+  { key: "stoliki", who: "lokal", label: "Lista stolików i szkic sali" },
+  { key: "zasady", who: "lokal", label: "Godziny otwarcia i zasady rezerwacji" },
+  { key: "skrzynka", who: "lokal", label: "Mail, na który idą zapytania o grupy" },
+  { key: "strona", who: "my", label: "Strona z rezerwacją i panelem" },
+  { key: "domena", who: "my", label: "Własna domena i maile z tej domeny" },
+  { key: "konta", who: "my", label: "Konta dla właściciela i obsługi" },
+  { key: "telefony", who: "my", label: "Powiadomienia na telefonach obsługi" },
+  { key: "linki", who: "my", label: "„Zarezerwuj” w Google i na Instagramie" },
+  { key: "proba", who: "my", label: "Próbna rezerwacja od początku do końca" },
+  { key: "osobno", who: "my", label: "Sprawdzone, że lokale nie widzą nawzajem swoich danych" },
 ];
 const APP_OTHER = { value: "inne", label: "Inne", color: "#8088a0" };
 
@@ -192,6 +214,8 @@ module.exports = {
   SMS_CONFIRM_TEMPLATE,
   TRANSACTION_CATEGORIES,
   APPS,
+  RESTAURANT_STATUSES,
+  RESTAURANT_STEPS,
   APP_OTHER,
   NICHE_COLORS,
   DAILY_GOAL,

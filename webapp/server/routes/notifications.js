@@ -2,7 +2,7 @@ const express = require("express");
 const db = require("../db");
 const { getCallerNames } = require("../callers");
 const { localDate } = require("../time");
-const { billingTodo, getContractor } = require("../billing");
+const { billingTodo, endingContracts, getContractor } = require("../billing");
 const { nfcOverview } = require("./nfc");
 
 const router = express.Router();
@@ -20,7 +20,7 @@ const CLOSED = new Set(["nie", "dopiete", "strona", "zamkniete"]);
 
 // GET /api/notifications?days=N - sprawy zalogowanego usera do dzwonka. Nic nie jest zapisywane:
 // liczymy z biezacego stanu, wiec pozycja znika, gdy sprawa jest zalatwiona. groups w kolejnosci
-// pilnosci: zalegle telefony (do N dni wstecz) / dzis / jutro / rachunki / karty; count = liczba na
+// pilnosci: zalegle telefony (do N dni wstecz) / dzis / jutro / umowy / rachunki / karty; count = liczba na
 // dzwonku (zalegle + dzis). Minionych Meetow nie ma - to nie jest zadanie.
 router.get("/", (req, res) => {
   const today = localDate();
@@ -112,11 +112,21 @@ router.get("/", (req, res) => {
     href: `/reviews.html?nazwa=${encodeURIComponent(p.name)}&pin=${encodeURIComponent(p.ref)}`,
   }));
 
+  const contracts = endingContracts(today).map((c) => ({
+    kind: "contract",
+    time: "",
+    company: c.name,
+    label: c.label,
+    niche_name: "",
+    href: `/klient.html?id=${c.client_id}`,
+  }));
+
   const byTime = (a, b) => (a.time || "99:99").localeCompare(b.time || "99:99");
   const groups = [
     { key: "zalegle", label: "Zaległe", items: overdue.sort((a, b) => b.date.localeCompare(a.date)) },
     { key: "dzis", label: "Dziś", items: byDay[today].sort(byTime) },
     { key: "jutro", label: "Jutro", items: byDay[tomorrow].sort(byTime) },
+    { key: "umowy", label: "Kończą się umowy", items: contracts },
     { key: "rachunki", label: "Rachunki", items: bills },
     { key: "karty", label: "Karty NFC", items: cards },
   ].filter((g) => g.items.length);

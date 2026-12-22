@@ -10,7 +10,7 @@ const { STATS_ELIGIBLE_SQL } = require("../leadStatus");
 const { getCallerNames } = require("../callers");
 const { summary, pendingDuesList } = require("../finance");
 const { moneyByApp } = require("../apps");
-const { taxLimits, clientsOverview } = require("../billing");
+const { taxLimits, clientsOverview, endingContracts } = require("../billing");
 const { todayData } = require("./today");
 
 const APP_ROOT = path.join(__dirname, "..", "..");
@@ -37,7 +37,7 @@ const TOOLS = [
   {
     name: "dzisiaj",
     label: "Sprawdzam kalendarz",
-    description: "Zaległe i dzisiejsze telefony oraz spotkania, rachunki do zrobienia i liczba dzisiejszych telefonów.",
+    description: "Zaległe i dzisiejsze telefony, spotkania dziś i jutro, kończące się umowy, rachunki do zrobienia i liczba dzisiejszych telefonów.",
     inputSchema: obj({ wszystkich: { type: "boolean", description: "true = wszystkich osób, nie tylko pytającej" } }),
     run(args, user) {
       const d = todayData(args.wszystkich ? null : user.display_name);
@@ -52,8 +52,10 @@ const TOOLS = [
         zalegle_telefony: capped(d.overdueCalls, 20, row),
         telefony_dzis: capped(d.todayCalls, 20, row),
         spotkania_dzis: capped(d.todayMeets, 20, row),
+        spotkania_jutro: capped(d.tomorrowMeets, 20, row),
         spotkania_minione_bez_wyniku: capped(d.overdueMeets, 10, row),
         rachunki: capped(d.bills, 20, (b) => ({ klient: b.client_name, co: b.label, zalegle: b.late, link: `/klient.html?id=${b.client_id}` })),
+        konczace_sie_umowy: capped(endingContracts(), 20, (c) => ({ klient: c.name, umowa: c.number, kiedy: c.label, do: c.ends_on, miesiecznie: c.monthly, link: `/klient.html?id=${c.client_id}` })),
         telefony_wykonane_dzis: { moje: calledToday.get({ name: user.display_name }).c, razem: calledToday.get({ name: null }).c },
       };
     },
@@ -159,7 +161,7 @@ const TOOLS = [
   {
     name: "kasa",
     label: "Zaglądam do Kasy",
-    description: "Pieniądze w złotych: bilans, podział na Cold Call i Karty NFC, oczekujące wpłaty i limit podatkowy.",
+    description: "Pieniądze w złotych: bilans, podział na aplikacje, oczekujące wpłaty i limit podatkowy.",
     inputSchema: obj(),
     run() {
       const bills = db
@@ -230,6 +232,26 @@ const TOOLS = [
         do_zaprogramowania: capped(o.toProgram, 10, point),
         ostatnie_wizyty: o.recent.slice(0, 5).map(point),
         link: "/mapa.html",
+      };
+    },
+  },
+  {
+    name: "restauracje",
+    label: "Sprawdzam restauracje",
+    description: "Lokale z systemem rezerwacji: etap, ile kroków zrobione i co jest następne do startu.",
+    inputSchema: obj(),
+    run() {
+      const { RESTAURANT_STATUSES, RESTAURANT_STEPS } = require("../constants");
+      return {
+        lokale: require("../routes/restaurants").listRestaurants().map((r) => ({
+          nazwa: r.name,
+          miasto: r.city,
+          etap: RESTAURANT_STATUSES.find((s) => s.value === r.status)?.label,
+          zrobione: `${r.steps.length}/${RESTAURANT_STEPS.length}`,
+          nastepny_krok: r.next,
+          notatka: r.note,
+        })),
+        link: "/restauracje.html",
       };
     },
   },

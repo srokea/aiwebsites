@@ -340,13 +340,30 @@ function renderNfc() {
     </div>`;
 }
 
-// przelacznik pod tytulem: Wszystko / Cold Call / Karty NFC
+async function renderRestaurants() {
+  const el = document.getElementById("st-restauracje");
+  try {
+    const { items, statuses } = await api.get("/api/restaurants");
+    const live = items.filter((r) => r.status === "dziala").length;
+    el.innerHTML = `
+    <div class="st-head"><div class="section-title">Restauracje</div></div>
+    <div class="st-card st-hero">
+      <p class="st-lead">${live ? `<b>${num(live)}</b> ${live === 1 ? "lokal przyjmuje" : "lokale przyjmują"} rezerwacje u nas` : "Jeszcze żaden lokal nie wystartował"}</p>
+      ${barRows(statuses.map((s) => ({ label: s.label, n: items.filter((r) => r.status === s.value).length, dot: s.color, color: s.color })), "#f2b04a")}
+    </div>`;
+  } catch (err) {
+    el.innerHTML = `<div class="empty-state">Nie udało się wczytać restauracji: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+// przelacznik pod tytulem: Wszystko albo jedna aplikacja
 async function renderApp() {
   const app = currentApp();
-  document.getElementById("st-coldcall").hidden = app === "nfc";
-  document.getElementById("st-nfc").hidden = app === "coldcall";
-  if (app !== "nfc" && data) renderChart(); // szerokosc wykresu liczy sie dopiero, gdy jest widoczny
-  if (app === "coldcall") return;
+  const on = (a) => app === "all" || app === a;
+  for (const { value } of APP_VIEWS) document.getElementById(`st-${value}`).hidden = !on(value);
+  if (on("restauracje")) renderRestaurants();
+  if (on("coldcall") && data) renderChart(); // szerokosc wykresu liczy sie dopiero, gdy jest widoczny
+  if (!on("nfc")) return;
   try {
     if (!nfc) {
       const [n, c, m] = await Promise.all([api.get("/api/nfc"), api.get("/api/reviews"), api.get("/api/map")]);

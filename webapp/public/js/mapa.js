@@ -170,8 +170,22 @@
     const at = pin ? [pin.lat, pin.lng] : leadLatLng(leads.find((l) => l.lead_id === Number(id)));
     map.setView(at, Math.max(map.getZoom(), 16));
   }
+  // firmy spoza mapy (leady, klienci, numer telefonu) dociagamy z serwera, jak na innych stronach
+  let searchTimer;
+  async function searchBase(q) {
+    const rows = await api.get(`/api/leads/search?q=${encodeURIComponent(q)}`).catch(() => []);
+    if (searchEl.value.trim() !== q || resultsEl.hidden) return;
+    const shown = new Set([...resultsEl.querySelectorAll("[data-ref]")].map((b) => b.dataset.ref));
+    const more = rows.filter((r) => !shown.has(r.kind === "pin" ? `osm:${r.id}` : `lead:${r.lead_id || r.id}`));
+    if (!more.length) return;
+    resultsEl.querySelector(".map-search-empty")?.remove();
+    resultsEl.insertAdjacentHTML("beforeend", more.map((r) => searchItemHtml(r)).join(""));
+  }
   function renderSearch() {
-    const q = plain(searchEl.value.trim());
+    clearTimeout(searchTimer);
+    const typed = searchEl.value.trim();
+    if (typed.length > 1) searchTimer = setTimeout(searchBase, 180, typed);
+    const q = plain(typed);
     const hits =
       q.length < 2
         ? []
@@ -188,7 +202,7 @@
   }
   searchEl.addEventListener("input", renderSearch);
   searchEl.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") resultsEl.querySelector("button")?.click();
+    if (e.key === "Enter") resultsEl.querySelector("button, a")?.click();
     if (e.key === "Escape") resultsEl.hidden = true;
   });
   resultsEl.addEventListener("click", (e) => {

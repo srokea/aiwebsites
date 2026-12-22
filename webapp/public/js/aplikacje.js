@@ -24,6 +24,18 @@ const TILES = {
       [nfc.scans, plural(nfc.scans, "skan", "skany", "skanów")],
     ],
   },
+  restauracje: {
+    icon: APP_VIEWS.find((a) => a.value === "restauracje").icon,
+    about: "Lokale z rezerwacją stolików online",
+    facts: ({ restaurants: r }) => {
+      const count = (...st) => r.items.filter((x) => st.includes(x.status)).length;
+      return [
+        [count("dziala"), "działa"],
+        [count("rozmowa", "przygotowanie"), "w toku"],
+        [count("pokaz"), "do pokazania"],
+      ];
+    },
+  },
 };
 
 const TOOLS = [
@@ -58,8 +70,8 @@ const linkTile = (l) => `
   document.getElementById("tools").innerHTML = TOOLS.map(linkTile).join("");
   pingOnlinePresence();
   try {
-    const [stats, niches, nfc, baza] = await Promise.all([api.get("/api/stats"), api.get("/api/niches"), api.get("/api/nfc"), api.get("/api/baza")]);
-    document.getElementById("app-tiles").innerHTML = APP_VIEWS.map((a) => tileHtml(a, { stats, niches, nfc })).join("");
+    const [stats, niches, nfc, baza, restaurants] = await Promise.all([api.get("/api/stats"), api.get("/api/niches"), api.get("/api/nfc"), api.get("/api/baza"), api.get("/api/restaurants")]);
+    document.getElementById("app-tiles").innerHTML = APP_VIEWS.map((a) => tileHtml(a, { stats, niches, nfc, restaurants })).join("");
     document.getElementById("client-panels").innerHTML = baza.sites
       .filter((s) => s.panel)
       .map((s) => linkTile({ title: s.name, about: `${s.niche}. Tu klient sam zmienia swoją stronę.`, href: s.panel }))

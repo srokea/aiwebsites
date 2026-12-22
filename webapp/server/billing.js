@@ -876,6 +876,29 @@ function billingTodo(today = localDate()) {
 
 // ---------- lista klientow ----------
 
+// Umowy, o ktorych trzeba pogadac: koncza sie w ciagu 60 dni albo skonczyly sie najwyzej 30 dni temu
+// i nic ich nie zastapilo. Znikaja same, gdy klient ma nowsza umowe albo ta ma status "zakonczona".
+function contractEnd(days) {
+  if (days === 0) return "kończy się dziś";
+  if (days === 1) return "kończy się jutro";
+  if (days > 1) return `kończy się za ${days} dni`;
+  return days === -1 ? "skończyła się wczoraj" : `skończyła się ${-days} dni temu`;
+}
+function endingContracts(today = localDate()) {
+  const byClient = new Map();
+  for (const c of db.prepare("SELECT * FROM contracts").all()) byClient.set(c.client_id, [...(byClient.get(c.client_id) || []), c]);
+  const clients = db.prepare("SELECT id, name, legal_name, phone FROM clients").all();
+  return clients
+    .flatMap((cl) => {
+      const c = pickCurrent(byClient.get(cl.id) || [], today);
+      if (!c || c.status !== "podpisana" || !c.ends_on || c.bought_out_on) return [];
+      const days = daysBetween(today, c.ends_on);
+      if (days > CONTRACT_DAYS_THRESHOLDS.soon || days < -30) return [];
+      return [{ client_id: cl.id, name: cl.name || cl.legal_name, phone: cl.phone, number: c.number, ends_on: c.ends_on, days, label: contractEnd(days), urgent: days < CONTRACT_DAYS_THRESHOLDS.urgent, monthly: gr2zl(c.monthly_grosze) }];
+    })
+    .sort((a, b) => a.days - b.days);
+}
+
 function clientsOverview() {
   const today = localDate();
   const clients = db.prepare("SELECT * FROM clients ORDER BY name COLLATE NOCASE").all();
@@ -937,7 +960,7 @@ function clientsOverview() {
     )
     .all();
 
-  return { clients: rows, monthlySum: monthlySum / 100, activeCount, candidates, todo: billingTodo(today) };
+  return { clients: rows, monthlySum: monthlySum / 100, activeCount, candidates, ending: endingContracts(today), todo: billingTodo(today) };
 }
 
 function clientCard(id) {
@@ -1011,5 +1034,6 @@ module.exports = {
   BILL_PARTS,
   billingTodo,
   clientsOverview,
+  endingContracts,
   clientCard,
 };

@@ -43,6 +43,7 @@ function renderFinancePanel(f) {
 
 let lastStats = null;
 let lastNfc = null;
+let lastVenues = [];
 
 // ---------- panel: najblizsze spotkania i callbacki ----------
 
@@ -209,7 +210,7 @@ const plainItem = (href, name, sub, right) => `
 // Cold Call: ile telefonow zostalo do dziennego celu, w rogu ekranu (w weekend nie ma planu)
 function renderGoal(view) {
   const el = byId("goal-float");
-  el.hidden = view === "nfc" || !lastStats || isRestDay() || !lastStats.todo;
+  el.hidden = !["all", "coldcall"].includes(view) || !lastStats || isRestDay() || !lastStats.todo;
   if (el.hidden) return;
   const { calledToday: done, dailyGoal: goal } = lastStats;
   const left = goal - done;
@@ -256,7 +257,7 @@ async function loadUpcoming() {
     showOnlyMine && currentUser
       ? `/api/upcoming?caller=${encodeURIComponent(currentUser.display_name)}`
       : "/api/upcoming";
-  const { meets, meetsTotal, callbacks, callbacksTotal, sms, smsTotal, closing, closingTotal } = await api.get(url);
+  const { meets, meetsTotal, callbacks, callbacksTotal, sms, smsTotal, closing, closingTotal, contracts } = await api.get(url);
   const panel = byId("upcoming-panel");
   renderGoal(view);
   renderDay({ meets, callbacks, sms });
@@ -292,7 +293,7 @@ async function loadUpcoming() {
   const section = (app, widgets) => {
     quiet = [];
     const html = widgets();
-    const { label, icon } = APP_VIEWS.find((a) => a.value === app);
+    const { label, icon } = app === "klienci" ? { label: "Klienci", icon: WIDGET_ICONS.contract } : APP_VIEWS.find((a) => a.value === app);
     return `
     <section class="upcoming-app" data-app-part="${app}">
       ${view === "all" ? `<h2 class="upcoming-app-head">${navSvg(icon)}${label}</h2>` : ""}
@@ -300,21 +301,33 @@ async function loadUpcoming() {
       ${quiet.length ? `<p class="widgets-quiet">${html ? "Tu nic nie czeka" : "Nic nie czeka"}: ${quiet.join(", ")}.</p>` : ""}
     </section>`;
   };
+  const on = (app) => view === "all" || view === app;
+  const venues = lastVenues.filter((r) => r.status === "rozmowa" || r.status === "przygotowanie");
   panel.innerHTML =
-    (view === "nfc"
+    // umowy sa wspolne dla wszystkich aplikacji i obu osob, wiec tylko w "Wszystko"
+    (view !== "all" || !contracts.length
+      ? ""
+      : section("klienci", () =>
+          widget("contract", "Kończą się umowy", contracts.map((c) => plainItem(`/klient.html?id=${c.client_id}`, c.name, c.monthly ? `${money(c.monthly)} miesięcznie` : `umowa ${c.number}`, c.label)), contracts.length, "Zadzwoń i dogadajcie przedłużenie"))) +
+    (!on("coldcall")
       ? ""
       : section("coldcall", () =>
           calls("meet", "Spotkania na Meet", meets, meetsTotal, true) +
           calls("call", "Do oddzwonienia", callbacks, callbacksTotal, false) +
           calls("sms", "SMS-y do wysłania", sms, smsTotal, true) +
           calls("closing", "Do domknięcia", closing, closingTotal, false))) +
-    (view === "coldcall" || !lastNfc
+    (!on("nfc") || !lastNfc
       ? ""
       : section("nfc", () =>
           places("card", "Karty do zrobienia", lastNfc.toProgram) +
           places("back", "Wróć do nich", lastNfc.comeback) +
           widget("idle", "Karty bez ruchu", idleRows(lastNfc), lastNfc.idle.length, "Zajrzyj, czy karta stoi na ladzie") +
-          widget("walk", "Pora na obchód", walkRows(lastNfc), null, walkNote(lastNfc))));
+          widget("walk", "Pora na obchód", walkRows(lastNfc), null, walkNote(lastNfc)))) +
+    // w "Wszystko" dopiero, gdy jakis lokal jest w toku
+    (!on("restauracje") || (view === "all" && !venues.length)
+      ? ""
+      : section("restauracje", () =>
+          widget("venue", "Lokale w toku", venues.map((r) => plainItem("/restauracje.html", r.name, r.next ? `Teraz: ${r.next}` : "Wszystko gotowe do startu", r.city)), venues.length)));
 }
 
 const WIDGET_FITS = 4; // wiecej wierszy = lista przewija sie w srodku
@@ -325,6 +338,8 @@ const WIDGET_ICONS = {
   closing: '<path d="M5 21V4M5 4h13l-3 4.5L18 13H5"/>',
   card: APP_VIEWS[1].icon,
   idle: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  venue: APP_VIEWS[2].icon,
+  contract: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>',
   walk: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v13"/>',
   back: '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/>',
 };
@@ -869,111 +884,6 @@ if (nicheFileInput) {
   });
 }
 
-// ---------- globalna sticky wyszukiwarka leadow ----------
-// Szuka po wszystkich niszach naraz (telefon / firma / miasto), klik w wynik = przejscie
-// prosto do scheme rozmowy tego leada. Use case: dzwoni nieznany numer -> wpisz -> scheme.
-(function initGlobalSearch() {
-  const input = document.getElementById("global-search");
-  const clearBtn = document.getElementById("global-search-clear");
-  const resultsBox = document.getElementById("global-search-results");
-  if (!input) return;
-
-  const debounce = (fn, ms) => {
-    let t;
-    return (...a) => {
-      clearTimeout(t);
-      t = setTimeout(() => fn(...a), ms);
-    };
-  };
-
-  let items = [];
-  let activeIdx = -1;
-  let seq = 0; // odrzuca wyniki starszych, wolniejszych zapytan
-
-  function close() {
-    resultsBox.classList.add("hidden");
-    resultsBox.innerHTML = "";
-    items = [];
-    activeIdx = -1;
-  }
-
-  function go(idx) {
-    const it = items[idx];
-    if (it) location.href = "/script.html?leadId=" + it.id;
-  }
-
-  function render() {
-    if (!items.length) {
-      resultsBox.innerHTML = `<div class="sr-empty">Brak wyników</div>`;
-    } else {
-      resultsBox.innerHTML = items
-        .map(
-          (it, i) => `
-        <button type="button" class="sr-item ${i === activeIdx ? "active" : ""}" data-idx="${i}">
-          <div class="sr-company">${escapeHtml(it.company_name || "—")}</div>
-          <div class="sr-meta">${escapeHtml(it.phone || "brak numeru")} · ${escapeHtml(it.city || "—")} · ${escapeHtml(it.niche_name)}</div>
-        </button>`
-        )
-        .join("");
-    }
-    resultsBox.classList.remove("hidden");
-  }
-
-  const search = debounce(async (q) => {
-    const mySeq = ++seq;
-    try {
-      const rows = await api.get("/api/leads/search?q=" + encodeURIComponent(q));
-      if (mySeq !== seq) return;
-      items = rows;
-      activeIdx = -1;
-      render();
-    } catch {
-      /* cicho - na dashboardzie lepszy brak podpowiedzi niz alert */
-    }
-  }, 200);
-
-  input.addEventListener("input", () => {
-    const q = input.value.trim();
-    clearBtn.classList.toggle("hidden", !q);
-    if (q.length < 2) return close();
-    search(q);
-  });
-
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      close();
-      input.blur();
-    } else if (e.key === "ArrowDown" && items.length) {
-      e.preventDefault();
-      activeIdx = (activeIdx + 1) % items.length;
-      render();
-    } else if (e.key === "ArrowUp" && items.length) {
-      e.preventDefault();
-      activeIdx = (activeIdx - 1 + items.length) % items.length;
-      render();
-    } else if (e.key === "Enter" && items.length) {
-      e.preventDefault();
-      go(activeIdx >= 0 ? activeIdx : 0);
-    }
-  });
-
-  resultsBox.addEventListener("click", (e) => {
-    const btn = e.target.closest(".sr-item");
-    if (btn) go(Number(btn.dataset.idx));
-  });
-
-  clearBtn.addEventListener("click", () => {
-    input.value = "";
-    clearBtn.classList.add("hidden");
-    close();
-    input.focus();
-  });
-
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest("#global-search-bar")) close();
-  });
-})();
-
 pingOnlinePresence(); // "jestem na dashboardzie" - patrz auth-widget.js
 
 async function loadAll() {
@@ -981,7 +891,8 @@ async function loadAll() {
   const nfc = start && api.get("/api/nfc").catch(() => null);
   await Promise.all([loadStats(), byId("niche-grid") && loadNiches(), nfc]);
   if (!start) return;
-  [lastNfc] = await Promise.all([nfc, authReady]);
+  const venues = api.get("/api/restaurants").catch(() => ({ items: [] }));
+  [lastNfc, { items: lastVenues }] = await Promise.all([nfc, venues, authReady]);
   await loadUpcoming();
 }
 

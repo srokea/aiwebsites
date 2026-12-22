@@ -142,7 +142,7 @@
     const top = body.scrollTop;
     body.innerHTML = "";
     if (!state.messages.length) {
-      bubble("intro", `<p><strong>Cześć! W czym pomóc?</strong></p><p>Widzę firmy, notatki, terminy, klientów i Kasę. Niczego w nich nie zmieniam. Mogę za to zapisać pomysł do Bazy.</p><p>To wspólny czat: Sylwester i Nikodem widzą to samo.</p>`);
+      bubble("intro", `${state.hint ? `<p><strong>${escapeHtml(state.hint.text)}</strong></p>` : `<p><strong>Cześć! Na dziś nic nie goni, dobra pora podzwonić.</strong></p>`}<p>Widzę firmy, notatki, terminy, klientów i Kasę. Niczego w nich nie zmieniam. Mogę za to zapisać pomysł do Bazy.</p><p>To wspólny czat: Sylwester i Nikodem widzą to samo.</p>`);
     }
     for (const m of state.messages) {
       if (m.role === "assistant") bubble("assistant", format(m.text));
@@ -353,19 +353,20 @@
     if (seen === hintKey()) return;
     openBtn.classList.add("has-hint");
     if (seen.startsWith(new Date().toDateString())) return;
-    $(".claude-hint-text").innerHTML = `${escapeHtml(state.hint.text)} <b>${state.connected ? "Od czego zacząć?" : "Zapytaj Claude"}</b>`;
+    $(".claude-hint-text").innerHTML = `${escapeHtml(state.hint.text)} <b>${escapeHtml(state.hint.cta)}</b>`;
     hintEl.hidden = false;
     localStorage.setItem("claude-hint", `${new Date().toDateString()}|`);
     setTimeout(() => (hintEl.hidden = true), 14000);
   }
 
   openBtn.addEventListener("click", () => toggle(win.hidden));
-  hintEl.addEventListener("click", async (e) => {
-    if (e.target.closest(".claude-hint-x")) return hideHint();
-    const prompt = state.hint.prompt;
+  // pytanie z podpowiedzi albo z przycisku na stronie; bez zalogowania pokaze sie najpierw logowanie
+  async function ask(prompt) {
     await toggle(true);
-    send(prompt);
-  });
+    if (state?.connected && !busy) send(prompt);
+  }
+  hintEl.addEventListener("click", (e) => (e.target.closest(".claude-hint-x") ? hideHint() : ask(state.hint.prompt)));
+  document.addEventListener("claude-ask", (e) => ask(e.detail));
   document.addEventListener("keydown", (e) => e.key === "Escape" && !win.hidden && root.contains(document.activeElement) && (toggle(false), openBtn.focus()));
 
   const grow = () => {

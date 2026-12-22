@@ -303,6 +303,7 @@ function tagsMenuContent(lead, metaData) {
 const APP_VIEWS = [
   { value: "coldcall", label: "Cold Call", href: "/coldcall.html", icon: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>', pages: ["/coldcall.html", "/niche.html", "/script.html"] },
   { value: "nfc", label: "Karty NFC", href: "/mapa.html", icon: '<rect x="2.5" y="5" width="12" height="14" rx="2"/><path d="M17.5 9a4.5 4.5 0 0 1 0 6M20.3 6.5a8.5 8.5 0 0 1 0 11"/>', pages: ["/mapa.html", "/reviews.html"], tabs: [["/mapa.html", "Mapa"], ["/reviews.html", "Karty"]] },
+  { value: "restauracje", label: "Restauracje", href: "/restauracje.html", icon: '<path d="M7 3v7a2.5 2.5 0 0 1-5 0V3M4.5 3v18M20 14V3c-3 1-4.5 4-4.5 8v3zM20 14v7"/>', pages: ["/restauracje.html"] },
 ];
 const pageApp = APP_VIEWS.find((a) => a.pages.includes(location.pathname)) || null;
 

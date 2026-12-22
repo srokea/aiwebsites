@@ -30,8 +30,32 @@ function renderSummary(d) {
     </div>`;
 }
 
+// Umowy do przedluzenia: znikaja same, gdy klient ma nowsza umowe
+function renderEnding(list) {
+  const el = document.getElementById("cl-ending");
+  const ids = new Set(data.clients.filter((c) => currentApp() === "all" || c.app === currentApp()).map((c) => c.id));
+  const mine = list.filter((c) => ids.has(c.client_id));
+  el.hidden = !mine.length;
+  el.innerHTML = `
+    <h2>${mine.length === 1 ? "Ta umowa się kończy" : "Te umowy się kończą"}. Zadzwoń, zanim klient zapomni.</h2>
+    ${mine
+      .map(
+        (c) => `
+      <div class="cl-ending-row${c.urgent ? " is-urgent" : ""}">
+        <a class="cl-ending-name" href="/klient.html?id=${c.client_id}">${escapeHtml(c.name)}<span>${c.label}, ${clDate(c.ends_on)}${c.monthly ? ` · ${clZl(c.monthly)} / mies.` : ""}</span></a>
+        ${c.phone ? `<a class="btn" href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ""))}">${escapeHtml(c.phone)}</a>` : ""}
+        <button type="button" class="btn" data-ask="${escapeHtml(`Umowa z firmą ${c.name} ${c.label}. Jak zagadać o przedłużenie?`)}">Jak zagadać?</button>
+      </div>`
+      )
+      .join("")}`;
+}
+document.getElementById("cl-ending").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-ask]");
+  if (btn) document.dispatchEvent(new CustomEvent("claude-ask", { detail: btn.dataset.ask })); // assistant.js
+});
+
 function renderCandidates() {
-  if (!candidates.length || currentApp() === "nfc") {
+  if (!candidates.length || !["all", "coldcall"].includes(currentApp())) {
     candidatesEl.hidden = true;
     candidatesEl.innerHTML = "";
     return;
@@ -87,6 +111,7 @@ function renderList(all) {
 
 function renderView() {
   renderSummary(data);
+  renderEnding(data.ending);
   renderCandidates();
   renderList(data.clients);
 }

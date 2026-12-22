@@ -14,6 +14,10 @@ db.pragma("foreign_keys = ON");
 // numerze telefonu (GET /api/leads/search), zeby spacje/mysliki/plus w bazie i we wpisanym
 // numerze nie mialy znaczenia - odpowiednik frontendowego .replace(/\D/g, "").
 db.function("digits_only", (value) => String(value ?? "").replace(/\D/g, ""));
+// tekst do porownywania: male litery bez ogonkow ("Żaneta" = "zaneta"); lower() w SQLite nie rusza polskich liter
+db.function("plain", { deterministic: true }, (value) =>
+  String(value ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l")
+);
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS niches (
@@ -629,5 +633,27 @@ ensureCascadeDelete("leads", "niche_id", "niches");
 ensureCascadeDelete("lead_notes", "lead_id", "leads");
 ensureCascadeDelete("lead_note_edits", "note_id", "lead_notes");
 ensureCascadeDelete("api_keys", "user_id", "users");
+
+// Aplikacja "Restauracje" (routes/restaurants.js). Przy zakladaniu tabeli wpada Alticcio: wersja
+// pokazowa systemu, lokal nie jest podpisany.
+if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'restaurants'").get()) {
+  db.transaction(() => {
+    db.exec(`CREATE TABLE restaurants (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      city TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'rozmowa',
+      site_url TEXT NOT NULL DEFAULT '',
+      panel_url TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '',
+      steps TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`);
+    db.prepare("INSERT INTO restaurants (name, city, status, site_url, panel_url, note, steps) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+      "Alticcio", "Gdańsk", "pokaz", "https://alticcio.pages.dev/", "https://alticcio.pages.dev/panel/",
+      "Na niej pokazujemy system kolejnym lokalom..", '["strona"]'
+    );
+  })();
+}
 
 module.exports = db;

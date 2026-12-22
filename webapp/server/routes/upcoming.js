@@ -1,6 +1,7 @@
 const express = require("express");
 const db = require("../db");
 const { getCallerNames } = require("../callers");
+const { endingContracts } = require("../billing");
 
 const router = express.Router();
 
@@ -109,6 +110,7 @@ router.get("/", (req, res) => {
     smsTotal: sms.total,
     closing: closing.items,
     closingTotal: closing.total,
+    contracts: endingContracts(), // wspolne dla obu osob
   });
 });
 

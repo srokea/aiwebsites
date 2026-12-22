@@ -99,6 +99,7 @@ app.use("/api/notifications", require("./routes/notifications"));
 app.use("/api/map", require("./routes/map"));
 app.use("/api/nfc", require("./routes/nfc"));
 app.use("/api/baza", require("./routes/baza"));
+app.use("/api/restaurants", require("./routes/restaurants"));
 app.use("/api/reviews", require("./routes/reviews"));
 app.use("/api/clients", require("./routes/clients"));
 app.use("/api/assistant", require("./routes/assistant"));

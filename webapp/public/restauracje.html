@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restauracje · MMates</title>
+<link rel="icon" href="/img/ikona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/ikona-180.png">
+<meta name="theme-color" content="#050608">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="topbar-title-row">
+      <div>
+        <h1>Restauracje</h1>
+        <div class="topbar-sub">Strona z rezerwacją stolików dla większych lokali</div>
+      </div>
+    </div>
+    <div id="user-widget"></div>
+  </div>
+
+  <div class="section-title">Lokale</div>
+  <div class="rest-list" id="rest-list"></div>
+  <form class="rest-add" id="rest-add">
+    <input type="text" name="name" maxlength="120" required placeholder="Nazwa nowego lokalu" aria-label="Nazwa nowego lokalu">
+    <input type="text" name="city" maxlength="80" placeholder="Miasto" aria-label="Miasto">
+    <button type="submit" class="btn primary">Dodaj lokal</button>
+  </form>
+
+  <div class="section-title">Jak to działa</div>
+  <div class="rest-how">
+    <section>
+      <h3>Gość</h3>
+      <ol>
+        <li>Wchodzi na stronę lokalu albo klika „Zarezerwuj” w Google.</li>
+        <li>Wybiera dzień, godzinę i liczbę osób. Widzi tylko wolne terminy.</li>
+        <li>Od razu dostaje maila z potwierdzeniem, a dzień przed wizytą przypomnienie.</li>
+        <li>Sam zmienia termin albo odwołuje z linku w mailu, bez dzwonienia.</li>
+      </ol>
+    </section>
+    <section>
+      <h3>Obsługa lokalu</h3>
+      <ol>
+        <li>Dostaje powiadomienie na telefon o nowej rezerwacji.</li>
+        <li>W panelu widzi listę na dziś i salę z góry: które stoliki są wolne, a które zajęte.</li>
+        <li>Dopisuje gości z telefonu i z ulicy, więc nikt nie zajmie stolika drugi raz.</li>
+        <li>Zaznacza, kto przyszedł, a kto nie. Właściciel sam zmienia godziny i stoliki.</li>
+      </ol>
+    </section>
+    <section>
+      <h3>My</h3>
+      <ol>
+        <li>Robimy stronę w stylu lokalu i podpinamy do niej rezerwacje.</li>
+        <li>Wpisujemy stoliki, godziny i zakładamy konta obsługi.</li>
+        <li>Każdy kolejny lokal to ten sam system, tylko z własną stroną i własnymi danymi.</li>
+        <li>Poprawka zrobiona raz działa u wszystkich. Za utrzymanie bierzemy abonament.</li>
+      </ol>
+    </section>
+  </div>
+  <div class="link-tiles">
+    <a class="link-tile" href="/baza.html?dok=rsaas-funkcje"><span class="link-tile-title">Lista funkcji</span><span class="link-tile-about">Co dokładnie dostaje restauracja i co można jej ustawić. Do rozmowy z właścicielem.</span></a>
+    <a class="link-tile" href="/baza.html?dok=rsaas-todo"><span class="link-tile-title">Czego jeszcze brakuje</span><span class="link-tile-about">Braki w systemie i pomysły na później.</span></a>
+    <a class="link-tile" href="/baza.html?dok=rsaas"><span class="link-tile-title">Jak dodać lokal</span><span class="link-tile-about">Instrukcja techniczna krok po kroku.</span></a>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/search.js"></script>
+<script src="/js/auth-widget.js"></script>
+<script src="/js/calendar-sync.js"></script>
+<script src="/js/restauracje.js"></script>
+</body>
+</html>

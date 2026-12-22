@@ -4,6 +4,7 @@ const { INTERESTED_OPTIONS, ANSWERED_OPTIONS, WEBSITE_STATUS_OPTIONS, QUALITY_OP
 const { computeCalledAt, computeDopieteAt } = require("../leadStatus");
 const { getCallerNames } = require("../callers");
 const { localDateTime } = require("../time");
+const { findFirms } = require("../search");
 const { OUTCOMES, analyze, leadPickups } = require("../bestTime");
 
 const router = express.Router();
@@ -66,34 +67,7 @@ function notesForLead(leadId) {
 // telefonu, nazwie firmy albo miescie. Zasila sticky wyszukiwarke na dashboardzie; klik w
 // wynik prowadzi prosto do scheme rozmowy (/script.html?leadId=). MUSI byc zdefiniowane przed
 // "/:id" - inaczej Express potraktowalby "search" jako id leada.
-router.get("/search", (req, res) => {
-  const q = String(req.query.q || "").trim();
-  if (q.length < 2) return res.json([]);
-
-  const like = `%${q.toLowerCase()}%`;
-  const prefix = `${q.toLowerCase()}%`;
-  const digits = q.replace(/\D/g, "");
-
-  const rows = db
-    .prepare(
-      `SELECT leads.id, leads.company_name, leads.city, leads.phone,
-              niches.name AS niche_name, niches.slug AS niche_slug
-         FROM leads JOIN niches ON niches.id = leads.niche_id
-        WHERE lower(leads.company_name) LIKE @like
-           OR lower(leads.city) LIKE @like
-           OR (@digits <> '' AND digits_only(leads.phone) LIKE '%' || @digits || '%')
-        ORDER BY CASE
-                   WHEN @digits <> '' AND digits_only(leads.phone) = @digits THEN 0
-                   WHEN lower(leads.company_name) LIKE @prefix THEN 1
-                   ELSE 2
-                 END,
-                 leads.company_name COLLATE NOCASE
-        LIMIT 20`
-    )
-    .all({ like, prefix, digits });
-
-  res.json(rows);
-});
+router.get("/search", (req, res) => res.json(findFirms(req.query.q)));
 
 router.get("/:id", (req, res) => {
   const lead = db.prepare("SELECT * FROM leads WHERE id = ?").get(req.params.id);

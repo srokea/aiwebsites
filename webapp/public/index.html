@@ -23,15 +23,6 @@
     <div id="user-widget"></div>
   </div>
 
-  <!-- tuz pod profilem, a przy przewijaniu trzyma sie gory ekranu -->
-  <div class="sticky-search-bar" id="global-search-bar">
-    <div class="search-wrap">
-      <input type="text" id="global-search" class="search-input" placeholder="🔍 Szukaj leada...">
-      <button type="button" class="search-clear hidden" id="global-search-clear" title="Wyczyść szukanie">✕</button>
-      <div class="sticky-search-results hidden" id="global-search-results"></div>
-    </div>
-  </div>
-
   <div class="greeting-panel" id="greeting-panel">
     <a class="day-side" id="day-next"></a>
     <div class="greeting-main" id="greeting-main"></div>
@@ -42,7 +33,6 @@
 
   <!-- przelacznik Wszystko / Cold Call / Karty NFC (auth-widget.js) dotyczy listy pod spodem -->
   <div class="upcoming-bar">
-  <div id="app-switch-slot"></div>
   <div class="upcoming-head">
     <div class="section-title" style="margin-bottom:0;">Najbliższe</div>
     <label class="mine-switch" id="upcoming-mine">
@@ -51,6 +41,7 @@
       <span class="mine-switch-label">Tylko moje</span>
     </label>
   </div>
+  <div id="app-switch-slot"></div>
   </div>
   <div id="upcoming-panel"></div>
 </div>
@@ -59,6 +50,7 @@
 <a class="goal-float" id="goal-float" href="/coldcall.html" hidden></a>
 
 <script src="/js/api.js"></script>
+<script src="/js/search.js"></script>
 <script src="/js/auth-widget.js"></script>
 <script src="/js/calendar-sync.js"></script>
 <script src="/js/index.js"></script>
