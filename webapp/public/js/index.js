@@ -1018,6 +1018,20 @@ window.addEventListener("pageshow", (e) => {
 // bo oba skrypty dziela globalny scope i const by sie zderzyl.)
 const TASK_KIND_LABEL = { meet: "Meet", callback: "Oddzwoń", sms: "SMS", bill: "Rachunek" };
 
+// Najpierw telefony i spotkania (maja swoja godzine), rachunki na koncu i po jednym wierszu na
+// klienta - trzy zalegle miesiace jednej firmy nie moga zepchnac Meeta pod krawedz okienka.
+function groupTodayItems(items) {
+  const bills = new Map();
+  for (const it of items.filter((i) => i.kind === "bill")) {
+    if (!bills.has(it.href)) bills.set(it.href, []);
+    bills.get(it.href).push(it);
+  }
+  const merged = [...bills.values()].map((list) =>
+    list.length === 1 ? list[0] : { ...list[0], label: `${list.length} ${plCount(list.length, "sprawa", "sprawy", "spraw")} z rachunkami` }
+  );
+  return [...items.filter((i) => i.kind !== "bill"), ...merged];
+}
+
 async function showTodayTasksAlert() {
   let data;
   try {
@@ -1033,7 +1047,7 @@ async function showTodayTasksAlert() {
     if (sessionStorage.getItem(key)) return;
   } catch {}
 
-  document.getElementById("today-tasks-list").innerHTML = todayGroup.items
+  document.getElementById("today-tasks-list").innerHTML = groupTodayItems(todayGroup.items)
     .map(
       (it) => `
       <a class="today-task" href="${it.href || `/script.html?leadId=${it.lead_id}`}">

@@ -58,7 +58,14 @@ function todoMeta(t) {
   return sent + (t.late ? late(`po terminie (${clDate(t.due_on)})`) : note(`termin ${clDate(t.due_on)}`));
 }
 
+// dluga lista zaleglosci nie moze zepchnac samych klientow pod ekran - pokazujemy kilka
+// pierwszych z kazdej grupy, reszta po kliknieciu (stan przezywa odswiezenie listy)
+const TODO_VISIBLE = 4;
+const todoExpanded = new Set();
+let lastTodo = [];
+
 function renderTodo(todo) {
+  lastTodo = todo || [];
   if (!todo || !todo.length) {
     todoEl.hidden = true;
     todoEl.innerHTML = "";
@@ -73,7 +80,7 @@ function renderTodo(todo) {
         (g) => `
       <section class="cl-todo-group cl-todo-group--${g.key}">
         <div class="cl-todo-group-title">${g.title} <span class="cl-todo-count">${g.items.length}</span></div>
-        ${g.items
+        ${(todoExpanded.has(g.key) ? g.items : g.items.slice(0, TODO_VISIBLE))
           .map(
             (t) => `
           <div class="cl-todo-item${t.late ? " is-late" : ""}">
@@ -85,12 +92,23 @@ function renderTodo(todo) {
           </div>`
           )
           .join("")}
+        ${
+          g.items.length > TODO_VISIBLE
+            ? `<button type="button" class="cl-todo-more" data-todo-more="${g.key}" aria-expanded="${todoExpanded.has(g.key)}">${todoExpanded.has(g.key) ? "Zwiń" : `Pokaż wszystkie (${g.items.length})`}</button>`
+            : ""
+        }
       </section>`
       )
       .join("")}`;
 }
 
 todoEl.addEventListener("click", async (e) => {
+  const more = e.target.closest("[data-todo-more]");
+  if (more) {
+    const key = more.dataset.todoMore;
+    if (!todoExpanded.delete(key)) todoExpanded.add(key);
+    return renderTodo(lastTodo);
+  }
   const mail = e.target.closest("[data-mail]");
   if (mail) return openBillMail(Number(mail.dataset.mail), load);
   const skip = e.target.closest("[data-skip]");

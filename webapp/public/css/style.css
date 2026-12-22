@@ -2634,22 +2634,87 @@ table.leads tr:hover .lead-delete-btn { opacity: 1; }
 /* ================= CALL CENTER UPDATE 1.2 (punkty 5-7) ================= */
 
 /* #6/#7 - rzad przyciskow narzedzi pod "Najblizsze" (Kalendarz, Historia transakcji) */
-.tools-nav { display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0 12px; }
-.tools-nav-btn {
-  flex: 1 1 200px;
+/* wspolna nawigacja (auth-widget.js renderAppNav). Komputer: szklany pasek nad tytulem strony. */
+.app-nav {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  margin: 16px auto 0;
+  padding: 4px;
+  border-radius: 999px;
+}
+.app-nav-link {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 7px;
+  padding: 8px 14px;
   border-radius: 999px;
-  padding: 14px 18px;
-  color: var(--text);
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 600;
-  font-size: 14px;
-  transition: border-color .2s var(--ease-out), transform .25s var(--ease-out), background .2s;
+  white-space: nowrap;
+  transition: color .2s, background .2s;
 }
-.tools-nav-btn:hover { border-color: var(--glass-edge-strong); transform: translateY(-2px); }
-.tools-nav-btn:active { transform: scale(0.97); }
+.app-nav-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+.app-nav-link:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+.app-nav-link[aria-current="page"] { color: #fff; background: rgba(76,150,255,0.26); box-shadow: var(--control-rim); }
+/* strzalka "wstecz" prowadzaca na strone glowna dublowala domek obok i zakladke Start */
+.has-nav .topbar .icon-btn-back[href="/"] { display: none; }
+.team-status:empty { visibility: hidden; }
+
+/* mapa zajmuje caly ekran - pasek plywa na gorze, na srodku */
+.map-ui .app-nav {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  pointer-events: auto;
+}
+@media (max-width: 1240px) {
+  .map-ui .app-nav-link span { display: none; }
+  .map-ui .app-nav-link { padding: 9px 12px; }
+}
+
+/* telefon: zakladki na dole ekranu, pod kciukiem */
+@media (max-width: 760px) {
+  .app-nav, .map-ui .app-nav {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    z-index: 200;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+    border-width: 1px 0 0;
+  }
+  .app-nav-link, .map-ui .app-nav-link {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 0;
+    border-radius: 12px;
+    font-size: 10px;
+    letter-spacing: -0.01em;
+  }
+  .map-ui .app-nav-link span { display: inline; }
+  .app-nav-link svg { width: 20px; height: 20px; }
+  .has-nav .wrap { padding-bottom: 130px; }
+  .has-nav .daily-badge { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .has-nav .toast-stack { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}
 
 /* #6 - strona Historii transakcji */
 .ledger-lbl { font-size: 12.5px; font-weight: 500; color: var(--muted); }
@@ -2838,7 +2903,8 @@ table.leads tr:hover .lead-delete-btn { opacity: 1; }
 .cal-legend-swatch { width: 12px; height: 12px; border-radius: 4px; }
 .cal-legend-swatch.meet { background: rgba(224, 96, 80, 0.35); border: 1px solid rgba(224, 96, 80, 0.6); }
 .cal-legend-swatch.callback { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 30px; }
+/* minmax(0, ...): bez tego nazwa firmy rozpycha kolumne i dni wychodza poza ekran */
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 30px; }
 .cal-dow { font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; padding-bottom: 4px; }
 .cal-day {
   position: relative;
@@ -2923,6 +2989,15 @@ table.leads tr:hover .lead-delete-btn { opacity: 1; }
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+/* telefon: w kratce tylko numer, liczba Meetow i kropki - firmy sa na liscie pod kalendarzem */
+@media (max-width: 600px) {
+  .cal-grid { gap: 4px; }
+  .cal-day { aspect-ratio: auto; min-height: 58px; padding: 5px 2px; border-radius: 12px; }
+  .cal-day-meta { display: none; }
+  .cal-meet-count { position: static; margin-top: 3px; font-size: 12px; }
+  .cal-callback-dots { flex-wrap: wrap; gap: 2px; bottom: 5px; padding: 0 4px; }
+  .cal-dot-callback { width: 5px; height: 5px; }
 }
 .cal-day-detail { display: flex; flex-direction: column; gap: 6px; }
 .cal-detail-head { font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
@@ -3920,6 +3995,18 @@ body.map-page { overflow: hidden; }
 .cl-site-row .cl-site-client { grid-column: 1 / 3; }
 .cl-todo-skip { font-size: 12px; color: var(--muted); margin-right: 4px; }
 .cl-todo-skip:hover { color: var(--text); }
+.cl-todo-more {
+  margin: 4px 0 2px 16px;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  color: #9cc4ff;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.cl-todo-more:hover { color: #fff; }
 
 /* =====================================================================================
    LIQUID GLASS - wspolny material paneli tresci. Na koncu pliku celowo: wygrywa z tlem/ramka
@@ -3928,7 +4015,7 @@ body.map-page { overflow: hidden; }
    karta) maja wyzsza specyficznosc albo sa nadpisane ponizej.
    ===================================================================================== */
 .greeting-panel, .overview-panel, .upcoming-panel, .niche-panel, .donut-row, .stat-card,
-.tools-nav-btn, .ledger-summary-item, .split-card, .tx-form, .review-form, .review-card,
+.app-nav, .ledger-summary-item, .split-card, .tx-form, .review-form, .review-card,
 .networth-card, .st-ask, .st-table-wrap, .cl-panel, .lead-context {
   background: var(--panel);
   border: 1px solid var(--glass-edge);
@@ -4213,17 +4300,27 @@ body.map-page { overflow: hidden; }
 /* ---------- waski ekran: pasek gorny moze zawinac sie do dwoch rzedow, a kapsula profilu
    pokazuje sam avatar (imie i tak jest na avatarze) - wczesniej ostatni przycisk wypadal za ekran ---------- */
 @media (max-width: 600px) {
-  .topbar { flex-wrap: wrap; row-gap: 14px; padding-top: 12px; }
-  .topbar > :last-child { margin-left: auto; }
+  .topbar { gap: 10px; padding: 10px 0 16px; }
+  .topbar > :first-child { min-width: 0; }
+  .topbar > :last-child { margin-left: auto; flex-shrink: 0; }
+  /* zakladka Start jest na dole ekranu, wiec domek nie zabiera miejsca tytulowi */
+  .has-nav .topbar .icon-btn-home { display: none; }
   .user-widget-name { display: none; }
   .user-widget-btn { padding: 2px; }
-  .topbar h1 { font-size: 26px; }
+  .topbar h1 { font-size: 22px; }
+  /* strona glowna: powitanie i Kasa zwarte, zeby terminy byly blizej gory */
+  .greeting-panel { padding: 16px 18px; gap: 10px; margin-bottom: 14px; }
+  .greeting-text { font-size: 18px; }
+  .greeting-clock { font-size: 20px; }
+  .finance-panel { padding: 16px 18px; margin-bottom: 14px; }
+  .finance-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .finance-num { font-size: 20px; }
 }
 
 /* mapa: profil w nakladce paska mapy - bez wlasnej kapsuly (szklo w szkle), a panele
    ponizej nieco nizej, bo okragle przyciski sa teraz wieksze */
 .map-page #user-widget:not(:empty) { padding: 0; background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .map-filters, .map-detail { top: 78px; }
-@media (max-width: 680px) {
-  .map-filters, .map-detail { top: auto; }
+@media (max-width: 760px) {
+  .map-filters, .map-detail { top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); }
 }

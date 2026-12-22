@@ -72,6 +72,39 @@ function renderWidget() {
   if (isMainPage) refreshNotifDot();
 }
 
+// ---------- wspolna nawigacja: te same zakladki na kazdej stronie (komputer: pasek nad tytulem,
+// telefon: pasek na dole ekranu). Nowa strona w appce = jeden wpis tutaj. Ekran rozmowy
+// (script.html) celowo jej nie ma - w trakcie telefonu nic nie ma odciagac od schematu.
+const NAV_ITEMS = [
+  { href: "/", label: "Start", pages: ["/", "/index.html", "/niche.html"], icon: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>' },
+  { href: "/kalendarz.html", label: "Kalendarz", icon: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>' },
+  { href: "/mapa.html", label: "Mapa", icon: '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>' },
+  { href: "/klienci.html", label: "Klienci", pages: ["/klienci.html", "/klient.html"], icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>' },
+  { href: "/kasa.html", label: "Kasa", icon: '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/>' },
+  { href: "/statystyki.html", label: "Statystyki", icon: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>' },
+  { href: "/reviews.html", label: "Karty NFC", icon: '<path d="M6 8.5a8 8 0 0 1 0 7M10 6a13 13 0 0 1 0 12M14 3.5a18 18 0 0 1 0 17"/>' },
+];
+
+function renderAppNav() {
+  const host = document.querySelector(".wrap:not(.script-wrap)") || document.querySelector(".map-ui");
+  if (!host || document.querySelector(".app-nav")) return;
+  const nav = document.createElement("nav");
+  nav.className = "app-nav";
+  nav.setAttribute("aria-label", "Główne menu");
+  nav.innerHTML = NAV_ITEMS.map((it) => {
+    const active = (it.pages || [it.href]).includes(location.pathname);
+    return `<a class="app-nav-link" href="${it.href}"${active ? ' aria-current="page"' : ""}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${it.icon}</svg>
+      <span>${it.label}</span></a>`;
+  }).join("");
+  // poza .wrap: na telefonie pasek jest przyklejony do dolu ekranu, a .wrap ma wlasna warstwe
+  // (z-index 2) i zostalby pod plakietka "x/10 dzisiaj"
+  if (host.classList.contains("map-ui")) host.appendChild(nav);
+  else host.before(nav);
+  document.body.classList.add("has-nav");
+}
+renderAppNav();
+
 async function doLogout() {
   await api.post("/api/auth/logout", {});
   location.href = "/login.html";

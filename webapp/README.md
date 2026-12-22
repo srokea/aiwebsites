@@ -65,6 +65,10 @@ Każdy podpina **swój** kalendarz: avatar w prawym górnym rogu → Profil → 
 - **Hasło do aplikacji** jest szyfrowane (AES-256-GCM). Klucz: `CALENDAR_SECRET` w `.env` albo — gdy go brak — `data/calendar.key` tworzony automatycznie (leży w `data/`, czyli na wolumenie Dockera, więc przeżywa redeploy). Utrata/zmiana klucza = trzeba połączyć kalendarze ponownie (appka sama to zgłosi).
 - **Testy:** `npm test` (atrapa serwera iCloud w `server/calendarSync.test.js`). `CALDAV_SERVER_URL` służy wyłącznie do lokalnych testów z atrapą — na produkcji nie ustawiać.
 
+## Nawigacja
+
+Wspólne zakładki (komputer: góra, telefon: dół ekranu) buduje `renderAppNav()` w `public/js/auth-widget.js`. Nowa strona = jeden wpis w `NAV_ITEMS`. Ekran rozmowy (`script.html`) celowo ich nie ma.
+
 ## Wygląd
 
 Styl „Liquid Glass” (ciemny): tokeny i hierarchia warstw szkła na początku `public/css/style.css`, wspólny materiał paneli na końcu pliku. Zasady produktu i tonu: `PRODUCT.md`.
