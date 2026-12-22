@@ -301,8 +301,8 @@ function tagsMenuContent(lead, metaData) {
 // Ekrany aplikacji. Wartosci i nazwy musza sie zgadzac z APPS w server/constants.js (pilnuje tego
 // server/apps.test.js) - tu sa na sztywno, zeby pasek na gorze byl od razu, bez czekania na serwer.
 const APP_VIEWS = [
-  { value: "coldcall", label: "Cold Call", href: "/coldcall.html", pages: ["/coldcall.html", "/niche.html", "/script.html"] },
-  { value: "nfc", label: "Karty NFC", href: "/mapa.html", pages: ["/mapa.html", "/reviews.html"], tabs: [["/mapa.html", "Mapa"], ["/reviews.html", "Karty"]] },
+  { value: "coldcall", label: "Cold Call", href: "/coldcall.html", icon: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>', pages: ["/coldcall.html", "/niche.html", "/script.html"] },
+  { value: "nfc", label: "Karty NFC", href: "/mapa.html", icon: '<rect x="2.5" y="5" width="12" height="14" rx="2"/><path d="M17.5 9a4.5 4.5 0 0 1 0 6M20.3 6.5a8.5 8.5 0 0 1 0 11"/>', pages: ["/mapa.html", "/reviews.html"], tabs: [["/mapa.html", "Mapa"], ["/reviews.html", "Karty"]] },
 ];
 const pageApp = APP_VIEWS.find((a) => a.pages.includes(location.pathname)) || null;
 
@@ -354,43 +354,34 @@ function pageTabs(el, tabs, onChange) {
 const appLabel = (value) => APP_VIEWS.find((a) => a.value === value)?.label || "Inne";
 const appChip = (value) => `<span class="app-chip app-chip--${escapeHtml(value)}">${escapeHtml(appLabel(value))}</span>`;
 
-// Tlo: kilka warstw wygietego szkla, kazda z jasna krawedzia i cieniem na tej pod spodem. Kolor
-// bierze z --glass-a/b/c, wiec zmienia sie razem z aplikacja. Celowo nieruchome i bez rozmycia:
-// ruch pod przezroczystymi panelami kazalby przeliczac cale szklo w kazdej klatce.
-(function renderBackground() {
-  if (document.body.classList.contains("map-page") || location.pathname === "/rachunek.html") return;
-  const sheets = [
-    ["M-80 250C220 90 420 380 760 300S1240 20 1680 150V1000H-80Z", "a", 0.5],
-    ["M-80 430C180 330 420 560 780 470S1290 210 1680 330V1000H-80Z", "b", 0.55],
-    ["M-80 640C260 470 500 760 860 640S1360 420 1680 540V1000H-80Z", "a", 0.6],
-    ["M-80 800C240 700 560 900 920 790S1420 640 1680 730V1000H-80Z", "c", 0.7],
-  ];
+// Tlo strony: domyslnie wielki znak MM ton w ton, do wyboru w profilu (zapamietane w tej
+// przegladarce). Celowo nieruchome - pod tabela na kilkaset wierszy ruch to tylko grzanie laptopa.
+const BACKGROUNDS = [
+  ["znak", "Znak MM"],
+  ["skosy", "Skosy"],
+  ["gladkie", "Gładkie"],
+];
+function currentBackground() {
+  try {
+    const v = localStorage.getItem("app-bg");
+    return BACKGROUNDS.some(([k]) => k === v) ? v : "znak";
+  } catch {
+    return "znak";
+  }
+}
+function setBackground(value) {
+  try {
+    localStorage.setItem("app-bg", value);
+  } catch {}
+  document.documentElement.dataset.bg = value;
+}
+if (!document.body.classList.contains("map-page") && location.pathname !== "/rachunek.html") {
   const el = document.createElement("div");
-  el.className = "bg-glass";
+  el.className = "bg";
   el.setAttribute("aria-hidden", "true");
-  el.innerHTML = `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
-    <defs>
-      ${["a", "b", "c"]
-        .map(
-          (k) => `<linearGradient id="bg-${k}" x1="0" y1="0" x2="0.18" y2="1">
-        <stop offset="0" class="bg-stop-${k}" stop-opacity=".62"/><stop offset=".3" class="bg-stop-${k}" stop-opacity=".2"/><stop offset=".75" class="bg-stop-${k}" stop-opacity="0"/>
-      </linearGradient>`
-        )
-        .join("")}
-      <linearGradient id="bg-rim" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".3" stop-color="#fff" stop-opacity=".34"/><stop offset=".58" stop-color="#fff" stop-opacity=".08"/><stop offset=".84" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/>
-      </linearGradient>
-      <linearGradient id="bg-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#02040a" stop-opacity="0"/><stop offset="1" stop-color="#02040a" stop-opacity=".55"/></linearGradient>
-    </defs>
-    ${sheets
-      .map(
-        ([d, k, o]) => `<path d="${d}" transform="translate(0 -26)" fill="url(#bg-shade)" opacity=".5"/>
-    <path d="${d}" class="bg-base" opacity="${o}"/><path d="${d}" fill="url(#bg-${k})"/><path d="${d}" fill="none" stroke="url(#bg-rim)" stroke-width="1.6"/>`
-      )
-      .join("")}
-  </svg>`;
   document.body.prepend(el);
-})();
+}
+document.documentElement.dataset.bg = currentBackground();
 document.documentElement.dataset.app = currentApp();
 
 // ---------- #12: kalendarzyk terminow Google Meet ----------

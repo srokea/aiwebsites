@@ -1,20 +1,17 @@
-// Statystyki "na przestrzeni lat": ile dopietych bylo przy N-tym callu (np. "majac 50 calli"),
-// kamienie milowe i rozklad na miesiace/lata. Dane = surowe zdarzenia z /api/stats/history
-// (call, dopiecie, Meet), wszystko liczone tutaj - pytanie "przy X callach" odpowiada od reki.
+// Statystyki: cztery pytania zamiast tabel - co wychodzi z telefonow, jak idzie miesiac po miesiacu,
+// jakie progi juz sa za nami i kto ilu klientow wydzwonil. Dane = surowe zdarzenia z
+// /api/stats/history (telefon, dopiecie, Meet); wszystko liczone tutaj.
 
-const fmtDate = (ms) => {
-  const d = new Date(ms);
-  const p = (n) => String(n).padStart(2, "0");
-  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`;
-};
-const pct = (a, b) => (b ? `${((a / b) * 100).toLocaleString("pl-PL", { maximumFractionDigits: 1 })}%` : "—");
-const oneIn = (calls, deals) => (deals ? `1 na ${Math.round(calls / deals)}` : "—");
-const MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+const fmtDate = (ms) => new Date(ms).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" });
+const num = (n) => n.toLocaleString("pl-PL");
+const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "");
+const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+const clientsWord = (n) => plural(n, "klient", "klientów", "klientów");
+const callsWord = (n) => plural(n, "telefon", "telefony", "telefonów");
 const FALLBACK_COLORS = ["#6090e0", "#cc7d44"];
 
-let data = null; // { callers, calls, deals, meets }
+let data = null; // { callers, calls: [ms, osoba, odebrany], deals: [ms, osoba], meets: [termin, osoba] }
 let scope = "all"; // "all" albo indeks osoby
-let gran = "month";
 
 // ---------- kolory serii ----------
 // Kolor osoby z appki (users.color), ale z jasnoscia przycieta do pasma czytelnego na ciemnym tle
@@ -50,7 +47,8 @@ function chartColor(hex, i) {
 const inScope = (who) => scope === "all" || who === scope;
 const scopedCalls = () => data.calls.filter((c) => inScope(c[1]));
 const scopedDeals = () => data.deals.filter((d) => inScope(d[1]));
-const meetMs = (term) => new Date(term).getTime(); // lokalny "YYYY-MM-DDTHH:MM"
+const scopedMeets = () => data.meets.map((m) => [new Date(m[0]).getTime(), m[1]]).filter((m) => inScope(m[1]) && m[0] <= Date.now()); // termin juz minal
+const scopeColor = () => (scope === "all" ? "var(--app)" : chartColor(data.callers[scope].color, scope));
 
 // dla listy calli (posortowanej) i dopiec: ile dopietych bylo do chwili n-tego callu (n od 1)
 function dealsAtEachCall(calls, deals) {
@@ -64,50 +62,115 @@ function dealsAtEachCall(calls, deals) {
 }
 
 function renderScope() {
-  const btns = [`<button type="button" data-s="all">Razem</button>`].concat(
-    data.callers.map((c, i) => `<button type="button" data-s="${i}">${escapeHtml(c.name)}</button>`)
-  );
-  const el = document.getElementById("st-scope");
-  el.innerHTML = btns.join("");
-  for (const b of el.children) b.classList.toggle("active", b.dataset.s === String(scope));
+  document.getElementById("st-scope").innerHTML = [["all", "Razem"], ...data.callers.map((c, i) => [i, c.name])]
+    .map(([v, label]) => `<button type="button" data-s="${v}" aria-pressed="${v === scope}">${escapeHtml(label)}</button>`)
+    .join("");
 }
 
-function renderTiles() {
+// wiersze "nazwa - pasek - liczba"; pasek zawsze wzgledem najwiekszej wartosci
+function barRows(rows, color) {
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  return `<div class="st-bars">${rows
+    .map(
+      (r) => `<div class="st-bar-row">
+        <span class="st-bar-lbl">${r.dot ? `<i style="background:${r.dot}"></i>` : ""}${escapeHtml(r.label)}</span>
+        <span class="st-bar"><i style="width:${r.n ? Math.max(0.8, (r.n / max) * 100) : 0}%; background:${r.color || color}"></i></span>
+        <span class="st-bar-num"><b>${num(r.n)}</b>${r.note ? `<small>${escapeHtml(r.note)}</small>` : ""}</span>
+      </div>`
+    )
+    .join("")}</div>`;
+}
+
+// ---------- 1. od telefonu do klienta ----------
+
+function renderFunnel() {
+  const calls = scopedCalls().length;
+  const answered = scopedCalls().filter((c) => c[2]).length;
+  const meets = scopedMeets().length;
+  const deals = scopedDeals().length;
+  const every = (n) => (n ? `co ${num(Math.round(calls / n))}. telefon` : "");
+  const el = document.getElementById("st-funnel");
+  if (!calls) {
+    el.innerHTML = `<div class="networth-empty">Nie ma jeszcze żadnych telefonów.</div>`;
+    return;
+  }
+  el.innerHTML = `
+    <p class="st-lead">${deals ? `Co <b>${num(Math.round(calls / deals))}.</b> telefon kończy się klientem` : "Jeszcze żaden telefon nie skończył się klientem"}</p>
+    ${barRows(
+      [
+        { label: "Telefony", n: calls, note: `od ${fmtDate(scopedCalls()[0][0])}` },
+        { label: "Ktoś odebrał", n: answered, note: `${pct(answered, calls)} telefonów` },
+        { label: "Odbyte spotkania", n: meets, note: every(meets) },
+        { label: "Nowi klienci", n: deals, note: every(deals) },
+      ],
+      scopeColor()
+    )}`;
+}
+
+// ---------- 2. miesiac po miesiacu: dwa osobne wykresy, bo telefony i klienci to inna skala ----------
+
+const MONTHS_SHOWN = 12;
+const monthKey = (ms) => {
+  const d = new Date(ms);
+  return d.getFullYear() * 12 + d.getMonth();
+};
+
+function renderMonths() {
+  const el = document.getElementById("st-months");
   const calls = scopedCalls();
   const deals = scopedDeals();
-  const answered = calls.filter((c) => c[2]).length;
-  const now = Date.now();
-  const meets = data.meets.filter((m) => inScope(m[1]) && meetMs(m[0]) <= now).length;
-  const tile = (lbl, val, sub = "") =>
-    `<div class="ledger-summary-item"><span class="ledger-lbl">${lbl}</span><span class="ledger-val">${val}</span>${sub ? `<span class="st-tile-sub">${sub}</span>` : ""}</div>`;
-  document.getElementById("st-tiles").innerHTML = [
-    tile("Calle", calls.length.toLocaleString("pl-PL"), calls.length ? `od ${fmtDate(calls[0][0])}` : ""),
-    tile("Odebrane", answered.toLocaleString("pl-PL"), pct(answered, calls.length)),
-    tile("Meety", meets.toLocaleString("pl-PL"), "wg terminu Meeta"),
-    tile("Dopięte", deals.length.toLocaleString("pl-PL"), `${pct(deals.length, calls.length)} calli`),
-    tile("1 dopięty na", deals.length ? String(Math.round(calls.length / deals.length)) : "—", deals.length ? "calli" : "jeszcze brak"),
-  ].join("");
+  if (!calls.length) {
+    el.innerHTML = `<div class="networth-empty">Pojawi się po pierwszych telefonach.</div>`;
+    return;
+  }
+  const last = monthKey(Date.now());
+  const first = Math.max(last - MONTHS_SHOWN + 1, Math.min(last - 2, monthKey(calls[0][0])));
+  const months = [];
+  for (let k = first; k <= last; k++) {
+    months.push({
+      name: new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString("pl-PL", { month: "short" }),
+      full: new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString("pl-PL", { month: "long", year: "numeric" }),
+      year: k % 12 === 0 || k === first ? Math.floor(k / 12) : "",
+      calls: calls.filter((c) => monthKey(c[0]) === k).length,
+      deals: deals.filter((d) => monthKey(d[0]) === k).length,
+      now: k === last,
+    });
+  }
+  const chart = (title, key) => {
+    const max = Math.max(1, ...months.map((m) => m[key]));
+    return `<div class="st-cols-wrap"><h3>${title}</h3><div class="st-cols">${months
+      .map(
+        (m) => `<div class="st-col${m.now ? " is-now" : ""}" title="${m.full}: ${m[key]}">
+          <span class="st-col-plot"><b>${m[key] || ""}</b><i style="height:${(m[key] / max) * 100}%; background:${scopeColor()}"></i></span>
+          <span class="st-col-lbl">${m.name}<small>${m.year}</small></span>
+        </div>`
+      )
+      .join("")}</div></div>`;
+  };
+  el.innerHTML = chart("Telefony", "calls") + chart("Nowi klienci", "deals");
 }
 
-function renderAsk() {
-  const el = document.getElementById("st-ask-answer");
-  const n = Math.floor(Number(document.getElementById("st-ask-n").value));
+// ---------- 3. kamienie milowe: zdobyte progi i ile brakuje do nastepnego ----------
+
+const MILESTONES = [10, 50, 100, 250, 500, 1000, 2000, 3000, 5000, 7500, 10000];
+
+function renderMiles() {
   const calls = scopedCalls();
-  const who = scope === "all" ? "Razem" : data.callers[scope].name;
-  if (!n || n < 1) {
-    el.innerHTML = "";
-    return;
-  }
-  if (n > calls.length) {
-    el.innerHTML = `${escapeHtml(who)}: na razie <b>${calls.length}</b> calli — do ${n} brakuje ${n - calls.length}. Teraz dopięte: <b>${scopedDeals().length}</b>.`;
-    return;
-  }
-  const t = calls[n - 1][0];
-  const d = scopedDeals().filter((x) => x[0] <= t).length;
-  el.innerHTML = `${escapeHtml(who)}: ${n}. call był <b>${fmtDate(t)}</b> — do tego dnia dopięte: <b>${d}</b> (${d ? oneIn(n, d) + " calli" : "jeszcze żadnego"}).`;
+  const at = dealsAtEachCall(calls, scopedDeals());
+  const done = MILESTONES.filter((m) => m <= calls.length);
+  const next = MILESTONES.find((m) => m > calls.length);
+  const medal = (n, share) => `<span class="st-medal${share < 1 ? " is-next" : ""}" style="--share:${share * 360}deg"><b>${num(n)}</b></span>`;
+  document.getElementById("st-miles").innerHTML =
+    done
+      .slice(-4)
+      .map(
+        (n) => `<div class="st-mile">${medal(n, 1)}<strong>${num(n)} ${callsWord(n)}</strong><span>${at[n - 1] ? `${num(at[n - 1])} ${clientsWord(at[n - 1])}` : "jeszcze bez klienta"}</span><small>${fmtDate(calls[n - 1][0])}</small></div>`
+      )
+      .join("") +
+    (next ? `<div class="st-mile">${medal(next, calls.length / next)}<strong>Następny próg</strong><span>${plural(next - calls.length, "brakuje", "brakują", "brakuje")} ${num(next - calls.length)} ${callsWord(next - calls.length)}</span></div>` : "");
 }
 
-// ---------- wykres: dopiete przy n-tym callu, osobna linia na osobe ----------
+// ---------- wykres: klienci przy n-tym telefonie, osobna linia na osobe ----------
 
 // geometria z szerokosci kontenera (viewBox = piksele), zeby napisy nie malaly na telefonie
 function geometry(host) {
@@ -136,7 +199,7 @@ function renderChart() {
   const maxCalls = Math.max(0, ...series.map((s) => s.calls.length));
   for (const s of series) s.total = data.deals.filter((x) => x[1] === s.i).length;
   if (!maxCalls) {
-    host.innerHTML = `<div class="networth-empty">Brak calli przypisanych do osób — wykres pojawi się po pierwszych telefonach.</div>`;
+    host.innerHTML = `<div class="networth-empty">Wykres pojawi się po pierwszych telefonach.</div>`;
     return;
   }
   const maxDeals = Math.max(1, ...series.map((s) => s.total));
@@ -184,7 +247,7 @@ function renderChart() {
   }
 
   host.innerHTML = `
-    <svg class="nw-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Dopięte przy kolejnych callach — każda osoba osobno">
+    <svg class="nw-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Liczba klientów przy kolejnych telefonach, każda osoba osobno">
       ${grid}${lines}${labels}
       <line class="nw-cross" id="st-cross" x1="0" y1="${y0}" x2="0" y2="${y1}" style="display:none"/>
       <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="transparent" id="st-hit"/>
@@ -204,12 +267,12 @@ function renderChart() {
     const rows = series
       .filter((s) => s.calls.length)
       .map((s) => {
-        const val = n <= s.calls.length ? `<b>${s.at[n - 1]}</b> dopięte · ${fmtDate(s.calls[n - 1][0])}` : `dopiero ${s.calls.length} calli`;
+        const val = n <= s.calls.length ? `klienci: <b>${s.at[n - 1]}</b> · ${fmtDate(s.calls[n - 1][0])}` : `dopiero ${s.calls.length}`;
         return `<span class="st-tip-row"><span class="st-swatch" style="background:${s.color}"></span>${escapeHtml(s.name)}: ${val}</span>`;
       })
       .join("");
     tip.hidden = false;
-    tip.innerHTML = `<span class="nw-tip-k">${n}. call</span>${rows}`;
+    tip.innerHTML = `<span class="nw-tip-k">${n}. telefon</span>${rows}`;
     tip.style.left = `${Math.max(14, Math.min(80, (X(n) / w) * 100))}%`;
   };
   const hit = host.querySelector("#st-hit");
@@ -221,133 +284,46 @@ function renderChart() {
   });
 }
 
-// ---------- tabele ----------
-
-const MILESTONES = [10, 25, 50, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000];
-
-function renderMilestones() {
-  const calls = scopedCalls();
-  const at = dealsAtEachCall(calls, scopedDeals());
-  const marks = MILESTONES.filter((m) => m < calls.length);
-  if (calls.length) marks.push(calls.length);
-  const totalDeals = scopedDeals().length;
-  const el = document.getElementById("st-milestones");
-  if (!marks.length) {
-    el.innerHTML = `<tbody><tr><td class="st-empty">Brak calli.</td></tr></tbody>`;
-    return;
-  }
-  el.innerHTML = `
-    <thead><tr><th>Po callach</th><th>Kiedy</th><th class="num">Dopięte</th><th class="num">Konwersja</th></tr></thead>
-    <tbody>${marks
-      .map((n, k) => {
-        // wiersz "teraz" = stan na dzis (jak kafelki) - lacznie z dopieciami po ostatnim callu
-        const isNow = k === marks.length - 1;
-        const d = isNow ? totalDeals : at[n - 1];
-        return `<tr${isNow ? ' class="st-now"' : ""}><td>${n.toLocaleString("pl-PL")}${isNow ? ' <span class="st-now-tag">teraz</span>' : ""}</td><td>${isNow ? "dziś" : fmtDate(calls[n - 1][0])}</td><td class="num">${d}</td><td class="num">${pct(d, n)}</td></tr>`;
-      })
-      .join("")}</tbody>`;
-}
-
-function periodKey(ms) {
-  const d = new Date(ms);
-  return gran === "year" ? `${d.getFullYear()}` : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
-function periodLabel(key) {
-  if (gran === "year") return key;
-  const [y, m] = key.split("-").map(Number);
-  return `${MONTHS[m - 1]} ${y}`;
-}
-
-function renderPeriods() {
-  const now = Date.now();
-  const rows = new Map();
-  const row = (key) => {
-    if (!rows.has(key)) rows.set(key, { calls: 0, answered: 0, meets: 0, deals: 0 });
-    return rows.get(key);
-  };
-  for (const c of scopedCalls()) {
-    const r = row(periodKey(c[0]));
-    r.calls += 1;
-    r.answered += c[2];
-  }
-  for (const d of scopedDeals()) row(periodKey(d[0])).deals += 1;
-  for (const m of data.meets) {
-    const t = meetMs(m[0]);
-    if (inScope(m[1]) && t <= now && !Number.isNaN(t)) row(periodKey(t)).meets += 1;
-  }
-  const keys = [...rows.keys()].sort().reverse();
-  const el = document.getElementById("st-periods");
-  if (!keys.length) {
-    el.innerHTML = `<tbody><tr><td class="st-empty">Brak danych.</td></tr></tbody>`;
-    return;
-  }
-  const sum = { calls: 0, answered: 0, meets: 0, deals: 0 };
-  for (const r of rows.values()) for (const k in sum) sum[k] += r[k];
-  const tr = (label, r, cls = "") =>
-    `<tr${cls ? ` class="${cls}"` : ""}><td>${label}</td><td class="num">${r.calls}</td><td class="num">${r.answered}</td><td class="num">${r.meets}</td><td class="num">${r.deals}</td><td class="num">${pct(r.deals, r.calls)}</td></tr>`;
-  el.innerHTML = `
-    <thead><tr><th>${gran === "year" ? "Rok" : "Miesiąc"}</th><th class="num">Calle</th><th class="num">Odebrane</th><th class="num">Meety</th><th class="num">Dopięte</th><th class="num">Konwersja</th></tr></thead>
-    <tbody>${keys.map((k) => tr(periodLabel(k), rows.get(k))).join("")}</tbody>
-    <tfoot>${tr("Razem", sum, "st-sum")}</tfoot>`;
-}
-
 function renderAll() {
   renderScope();
-  renderTiles();
-  renderAsk();
+  renderFunnel();
+  renderMonths();
+  renderMiles();
   renderChart();
-  renderMilestones();
-  renderPeriods();
 }
 
 // ---------- karty NFC ----------
+
 let nfc = null;
 let cards = null;
 let mapStatuses = [];
 
 function renderNfc() {
-  const el = document.getElementById("st-nfc");
-  const tile = (lbl, val, sub = "") =>
-    `<div class="ledger-summary-item"><span class="ledger-lbl">${lbl}</span><span class="ledger-val">${val}</span>${sub ? `<span class="st-tile-sub">${sub}</span>` : ""}</div>`;
   const won = nfc.byStatus.dopiete || 0;
-  const max = Math.max(1, ...mapStatuses.map((s) => nfc.byStatus[s.value] || 0));
-  const top = [...cards].sort((a, b) => b.scan_count - a.scan_count).slice(0, 10);
-  el.innerHTML = `
-    ${currentApp() === "all" ? '<div class="section-title">Karty NFC</div>' : ""}
-    <div class="ledger-summary">
-      ${tile("Obejrzane firmy", `${nfc.done}/${nfc.points}`, pct(nfc.done, nfc.points))}
-      ${tile("Zgodzili się", won, `${pct(won, nfc.done)} obejrzanych`)}
-      ${tile("Karty", nfc.cards, `${nfc.activeCards} włączonych`)}
-      ${tile("Skany", nfc.scans.toLocaleString("pl-PL"), "przyłożenia telefonu")}
-      ${tile("Kliknięcia", nfc.clicks.toLocaleString("pl-PL"), `${pct(nfc.clicks, nfc.scans)} skanów`)}
+  const top = [...cards].filter((c) => c.scan_count).sort((a, b) => b.scan_count - a.scan_count).slice(0, 6);
+  const color = "#2fd3a2";
+  document.getElementById("st-nfc").innerHTML = `
+    <div class="st-head"><div class="section-title">Karty NFC</div></div>
+    <div class="st-card st-hero">
+      <p class="st-lead">${won ? `Co <b>${num(Math.round(nfc.done / won))}.</b> odwiedzona firma bierze kartę` : "Jeszcze nikt nie wziął karty"}</p>
+      <p class="st-sub">Odwiedzone ${num(nfc.done)} z ${num(nfc.points)} firm na mapie</p>
+      ${barRows(mapStatuses.map((s) => ({ label: s.label, n: nfc.byStatus[s.value] || 0, dot: s.color, color: s.color })), color)}
     </div>
-    <div class="donut-row"><div class="caller-bars" style="flex:1">
-      <div class="networth-title">Stan firm na mapie</div>
-      ${mapStatuses
-        .map((s) => {
-          const n = nfc.byStatus[s.value] || 0;
-          return `<div class="caller-bar-row"><span>${escapeHtml(s.label)}</span><div class="caller-bar-track"><div class="caller-bar-fill" style="width:${(n / max) * 100}%; background:${s.color}"></div></div><span>${n}</span></div>`;
-        })
-        .join("")}
-    </div></div>
-    <div class="section-title">Które karty działają</div>
-    <div class="st-table-wrap"><table class="st-table">${
-      top.length
-        ? `<thead><tr><th>Firma</th><th class="num">Skany</th><th class="num">7 dni</th><th class="num">Kliknięcia</th><th class="num">Klika</th></tr></thead>
-           <tbody>${top
-             .map(
-               (c) => `<tr><td>${escapeHtml(c.business_name)}</td><td class="num">${c.scan_count}</td><td class="num">${Number(c.scan_7d) || 0}</td><td class="num">${c.click_count}</td><td class="num">${pct(c.click_count, c.scan_count)}</td></tr>`
-             )
-             .join("")}</tbody>`
-        : '<tbody><tr><td class="st-empty">Nie ma jeszcze żadnej karty.</td></tr></tbody>'
-    }</table></div>`;
+    <div class="st-card">
+      <h2>Które karty są używane</h2>
+      ${
+        top.length
+          ? `<p class="st-sub">Razem ${num(nfc.scans)} przyłożeń telefonu, z tego ${num(nfc.clicks)} przeszło do opinii (${pct(nfc.clicks, nfc.scans)}).</p>
+             ${barRows(top.map((c) => ({ label: c.business_name, n: c.scan_count, note: `do opinii: ${c.click_count}` })), color)}`
+          : `<p class="st-sub">Nikt jeszcze nie przyłożył telefonu do żadnej karty.</p>`
+      }
+    </div>`;
 }
 
-// pasek na gorze: Wszystko / Cold Call / Karty NFC
+// przelacznik pod tytulem: Wszystko / Cold Call / Karty NFC
 async function renderApp() {
   const app = currentApp();
   document.getElementById("st-coldcall").hidden = app === "nfc";
-  document.getElementById("st-coldcall-head").hidden = app !== "all";
   document.getElementById("st-nfc").hidden = app === "coldcall";
   if (app !== "nfc" && data) renderChart(); // szerokosc wykresu liczy sie dopiero, gdy jest widoczny
   if (app === "coldcall") return;
@@ -373,14 +349,6 @@ document.getElementById("st-scope").addEventListener("click", (e) => {
   scope = b.dataset.s === "all" ? "all" : Number(b.dataset.s);
   renderAll();
 });
-document.getElementById("st-gran").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-g]");
-  if (!b) return;
-  gran = b.dataset.g;
-  for (const x of e.currentTarget.children) x.classList.toggle("active", x === b);
-  renderPeriods();
-});
-document.getElementById("st-ask-n").addEventListener("input", renderAsk);
 let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
@@ -390,13 +358,9 @@ window.addEventListener("resize", () => {
 (async () => {
   try {
     data = await api.get("/api/stats/history");
-    // domyslnie: statystyki zalogowanej osoby ("ile JA mialem dopietych"), jesli dzwoni
-    const me = await api.get("/api/auth/me").catch(() => null);
-    const mine = me && data.callers.findIndex((c) => c.name === me.user.display_name);
-    if (mine != null && mine >= 0) scope = mine;
     renderAll();
-    renderApp();
   } catch (err) {
-    document.getElementById("st-plot").innerHTML = `<div class="networth-empty">Nie udało się wczytać: ${escapeHtml(err.message)}</div>`;
+    document.getElementById("st-funnel").innerHTML = `<div class="networth-empty">Nie udało się wczytać: ${escapeHtml(err.message)}</div>`;
   }
+  renderApp();
 })();

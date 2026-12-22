@@ -162,7 +162,7 @@ async function load() {
     meta = m;
     applyCard(c);
     fillClientForm();
-    // przyjscie z przypominajki ("Wystaw" / "Opłacony" na klienci.html): od razu wlasciwe okienko
+    // przyjscie z przypominajki ("Wystaw" w Kasie): od razu wlasciwe okienko
     const q = new URLSearchParams(location.search);
     const preset = card.contracts.find((k) => k.id === Number(q.get("wystaw")) && !k.covered_by);
     const toPay = card.bills.find((b) => b.id === Number(q.get("oplacony")) && b.status === "wystawiony");
@@ -357,7 +357,7 @@ function nextUnbilledMonth(k) {
   return "";
 }
 
-// preset = { kind, period } z przypominajki na klienci.html
+// preset = { kind, period } z listy "Do rozliczenia" w Kasie
 function openBillModal(k, preset = {}) {
   billContract = k;
   billItems = null;

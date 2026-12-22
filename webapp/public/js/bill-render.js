@@ -1,6 +1,6 @@
 // Tresc rachunku jako HTML - jedno zrodlo dla podgladu w karcie klienta (klient.js) i strony do
 // druku (rachunek.js). Rysuje WYLACZNIE z migawki (b.snapshot) zapisanej przy wystawieniu, wiec
-// pozniejsza zmiana danych klienta czy Moich danych nie zmienia starego rachunku.
+// pozniejsza zmiana danych klienta czy naszych nie zmienia starego rachunku.
 
 function billEsc(s) {
   return String(s ?? "")

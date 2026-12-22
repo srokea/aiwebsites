@@ -4,12 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kalendarz — MMates</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%93%9E</text></svg>">
+<link rel="icon" href="/img/ikona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/ikona-180.png">
+<meta name="theme-color" content="#080840">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 
-<div class="wrap">
+<div class="wrap wrap--wide">
   <div class="topbar">
     <div class="topbar-left">
     <a class="icon-btn icon-btn-home" href="/" title="Strona główna">
@@ -48,6 +50,7 @@
   <div class="cal-layout">
     <div class="cal-grid" id="cal-grid"></div>
     <div class="cal-day-detail" id="cal-day-detail" aria-live="polite"></div>
+    <aside class="cal-summary" id="cal-summary"></aside>
   </div>
 </div>
 

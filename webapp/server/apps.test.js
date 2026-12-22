@@ -38,3 +38,27 @@ test("Kasa: wpis bez aplikacji idzie za klientem, wybrany recznie zostaje", () =
   assert.deepEqual([m.coldcall.clients, m.nfc.clients, m.inne.clients], [1, 1, 1]);
   assert.ok(a);
 });
+
+test("Do rozliczenia: te same pieniadze raz, a etap zmienia sie z rachunkiem", () => {
+  const billing = require("./billing");
+  const { settleList } = require("./settle");
+  db.exec(`
+    INSERT INTO niches (id, name, slug) VALUES (90, 'R', 'r');
+    INSERT INTO leads (id, niche_id, company_name, interested) VALUES (90, 90, 'Z umowa', 'dopiete'), (91, 90, 'Bez umowy', 'dopiete');
+    INSERT INTO clients (id, lead_id, name, legal_name, address, nip) VALUES (90, 90, 'Z umowa', 'Z umowa Test', 'ul. A 1', '1111111111');
+    INSERT INTO contracts (id, client_id, number, signed_on, starts_on, ends_on, status, onetime_grosze, monthly_grosze, sites)
+      VALUES (90, 90, '90/2026', '2026-10-01', '2026-10-01', '2027-09-30', 'podpisana', 30000, 10000, '[]');
+    INSERT INTO client_dues (lead_id, kind, period, amount_grosze, status) VALUES
+      (90, 'onetime', '2026-10', 30000, 'pending'), (90, 'monthly', '2026-10', 10000, 'pending'), (90, 'monthly', '2026-11', 10000, 'pending'),
+      (91, 'onetime', '2026-11', 30000, 'pending');
+  `);
+  const list = (client) => settleList("2026-11-05").filter((r) => r.client === client).map((r) => [r.step, r.kind, r.period, r.amount, r.dues.length]);
+  assert.deepEqual(list("Z umowa"), [["issue", "wykonanie_abonament", "2026-10", 400, 2], ["issue", "abonament", "2026-11", 100, 1]]);
+  assert.deepEqual(list("Bez umowy"), [["money", "onetime", "2026-11", 300, 1]]);
+  const bill = db
+    .prepare("INSERT INTO bills (contract_id, number, year, seq, kind, period, issued_on, due_on, total_grosze, items, status) VALUES (90, '1/11/2026', 2026, 1, 'abonament', '2026-11', '2026-11-02', '2026-11-30', 10000, '[]', 'wystawiony')")
+    .run().lastInsertRowid;
+  assert.deepEqual(list("Z umowa")[1], ["send", "abonament", "2026-11", 100, 1]);
+  billing.setBillSent(bill, "2026-11-03");
+  assert.deepEqual(list("Z umowa")[1], ["money", "abonament", "2026-11", 100, 1]);
+});

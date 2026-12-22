@@ -246,7 +246,7 @@ CREATE TABLE IF NOT EXISTS review_links (
 );
 
 -- Modul "Klienci i umowy" (+ rachunki). Dane zleceniobiorcy (PESEL, nr dowodu, nr konta) -
--- zawsze jeden wiersz (id = 1), edytowany w "Moje dane" na klienci.html.
+-- zawsze jeden wiersz (id = 1), edytowany w Kasie (Podatki -> Dane na rachunkach).
 CREATE TABLE IF NOT EXISTS contractor (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   full_name TEXT NOT NULL DEFAULT '',
@@ -389,6 +389,30 @@ CREATE TABLE IF NOT EXISTS calendar_events (
   synced_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, lead_id)
 );
+
+-- Asystent (Claude Code w appce, patrz server/assistant/). Kazdy laczy WLASNE konto Claude:
+-- token_enc = token z "claude setup-token" zaszyfrowany jak hasla kalendarza (calendarSecret.js).
+CREATE TABLE IF NOT EXISTS assistant_accounts (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  token_enc TEXT NOT NULL,
+  connected_at TEXT NOT NULL DEFAULT (datetime('now')),
+  session_id TEXT NOT NULL DEFAULT '',
+  last_error TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS assistant_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_assistant_messages_user ON assistant_messages(user_id, id);
+CREATE TABLE IF NOT EXISTS assistant_notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `);
 
 // Proste "migracje" dla kolumn dodanych po pierwszym wydaniu - ALTER TABLE ADD COLUMN
@@ -450,7 +474,7 @@ addColumnIfMissing("lead_pins", "last_visited_at TEXT");
 // cena klienta przepisana z jego podpisanej umowy (billing.js syncLeadPricing) - wtedy w Kasie
 // zamiast edycji jest "z umowy N/RRRR"; NULL = cena ustawiona recznie w Kasie
 addColumnIfMissing("client_pricing", "source_contract_id INTEGER");
-// rachunek wyslany klientowi (data) - '' = jeszcze nie wyslany (przypominajka na klienci.html)
+// rachunek wyslany klientowi (data) - '' = jeszcze nie wyslany (Kasa -> Do rozliczenia)
 addColumnIfMissing("bills", "sent_on TEXT NOT NULL DEFAULT ''");
 // co oznaczenie "oplacony" utworzylo w Kasie: JSON [{due: id, own: bool} | {tx: id}] - zeby "Cofnij"
 // cofnelo dokladnie to (rachunek wykonanie + abonament potwierdza naraz dwie naleznosci)

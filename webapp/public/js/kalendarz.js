@@ -1,6 +1,6 @@
-// #7 - widok kalendarza. Dzien z Google Meetem = cala komorka podswietlona na czerwono
-// (wariant "Podswietlenie dnia"), oddzwonienie = mala niebieska kropka; oba naraz = czerwona
-// komorka + niebieska kropka. Dane: GET /api/calendar?month=YYYY-MM (wszystkie nisze).
+// #7 - widok kalendarza. Dzien, w ktorym cos jest, ma swiecaca obramowke (czerwona = Google Meet,
+// niebieska = samo oddzwonienie) i kropki na dole, po jednej na pozycje. Po prawej wybrany dzien,
+// po lewej najwazniejsze z calego miesiaca. Dane: GET /api/calendar?month=YYYY-MM (wszystkie nisze).
 
 const WEEKDAYS = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
 const gridEl = document.getElementById("cal-grid");
@@ -40,6 +40,7 @@ async function load() {
     return;
   }
   renderGrid();
+  renderMonthSummary();
   if (state.selected && state.selected.slice(0, 7) === month) renderDetail(state.selected);
   else detailEl.innerHTML = `<div class="empty-state">Wybierz dzień, żeby zobaczyć szczegóły.</div>`;
 }
@@ -56,39 +57,61 @@ function renderGrid() {
     const info = byDate.get(iso);
     const cls = [
       "cal-day",
+      info ? "cal-day--busy" : "",
       info && info.meets ? "cal-day--meet" : "",
+      iso < todayIso ? "cal-day--past" : "",
       iso === todayIso ? "cal-day--today" : "",
       iso === state.selected ? "cal-day--selected" : "",
     ]
       .filter(Boolean)
       .join(" ");
-    // jedna kropka na oddzwonienie (3 telefony -> 3 kropki), max 6 + "+N"
+    // jedna kropka na pozycje, najpierw Meety; max 6, reszta jako "+N"
     let dots = "";
-    if (info && info.callbacks) {
-      const shown = Math.min(info.callbacks, 6);
-      dots =
-        `<span class="cal-callback-dots" title="${info.callbacks} oddzwonień">` +
-        '<span class="cal-dot-callback"></span>'.repeat(shown) +
-        (info.callbacks > 6 ? `<span class="cal-callback-more">+${info.callbacks - 6}</span>` : "") +
-        "</span>";
-    }
-    const meetCount = info && info.meets ? `<span class="cal-meet-count">${info.meets}</span>` : "";
-    // pod numerem dnia: godzina + firma kazdego Meeta (max 2 wiersze, reszta jako "+N")
-    let meta = "";
-    if (info && info.meets) {
-      const meetItems = info.items.filter((it) => it.kind === "meet");
-      const lines = meetItems
-        .slice(0, 2)
-        .map((it) => `<span>${escapeHtml((it.time ? it.time + " · " : "") + it.company)}</span>`);
-      if (meetItems.length > 2) lines.push(`<span>+${meetItems.length - 2} więcej</span>`);
-      meta = `<span class="cal-day-meta">${lines.join("")}</span>`;
+    const label = [];
+    if (info) {
+      const kinds = [...Array(info.meets).fill("meet"), ...Array(info.callbacks).fill("")];
+      const shown = kinds.length > 6 ? 5 : 6;
+      dots = `<span class="cal-dots">${kinds.slice(0, shown).map((k) => `<i class="${k}"></i>`).join("")}${kinds.length > shown ? `<small>+${kinds.length - shown}</small>` : ""}</span>`;
+      if (info.meets) label.push(`spotkania: ${info.meets}`);
+      if (info.callbacks) label.push(`oddzwonienia: ${info.callbacks}`);
     }
     cells.push(
-      `<button type="button" class="${cls}" data-day="${iso}"><span class="cal-daynum">${d}</span>${meetCount}${meta}${dots}</button>`
+      `<button type="button" class="${cls}" data-day="${iso}"${label.length ? ` title="${label.join(", ")}"` : ""}><span class="cal-daynum">${d}</span>${dots}</button>`
     );
   }
   gridEl.innerHTML = cells.join("");
 }
+
+// najwazniejsze z miesiaca: ile czego, zalegle telefony, najblizsze spotkania
+function renderMonthSummary() {
+  const all = [...byDate.values()].flatMap((d) => d.items);
+  const meets = all.filter((i) => i.kind === "meet");
+  const callbacks = all.filter((i) => i.kind !== "meet");
+  const late = callbacks.filter((i) => i.date < todayIso);
+  const next = meets.filter((i) => i.date >= todayIso).slice(0, 5);
+  const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("pl-PL", { weekday: "short" });
+  document.getElementById("cal-summary").innerHTML = `
+    <h2>W tym miesiącu</h2>
+    <div class="cal-summary-nums">
+      <div><b>${meets.length}</b><span><i class="meet"></i>spotkania</span></div>
+      <div><b>${callbacks.length}</b><span><i></i>oddzwonienia</span></div>
+    </div>
+    ${late.length ? `<button type="button" class="cal-summary-late" data-go="${late[0].date}">Zaległe telefony: ${late.length}, od ${Number(late[0].date.slice(8))}.${late[0].date.slice(5, 7)}</button>` : ""}
+    ${
+      next.length
+        ? `<h3>Najbliższe spotkania</h3>${next
+            .map((i) => `<button type="button" data-go="${i.date}"><b>${shortDay(i.date)}<br>${Number(i.date.slice(8))}</b><strong>${escapeHtml(i.company)}</strong><small>${[i.time, i.caller].filter(Boolean).map(escapeHtml).join(" · ")}</small></button>`)
+            .join("")}`
+        : `<p>${meets.length ? "Wszystkie spotkania już były." : "Żadnych spotkań w tym miesiącu."}</p>`
+    }`;
+}
+document.getElementById("cal-summary").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-go]");
+  if (!btn) return;
+  state.selected = btn.dataset.go;
+  renderGrid();
+  renderDetail(state.selected);
+});
 
 function renderDetail(iso) {
   const info = byDate.get(iso);

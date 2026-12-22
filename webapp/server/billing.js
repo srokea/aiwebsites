@@ -138,7 +138,7 @@ function turns26On(pesel) {
 // prawdziwa tylko, gdy w dniu wystawienia trwa status studenta I nie minely 26. urodziny.
 function exemption(contractor, onDate) {
   const problems = [];
-  if (!contractor.student_until) problems.push("brak daty „status studenta do” w Moich danych");
+  if (!contractor.student_until) problems.push("brak daty „status studenta do” w danych na rachunkach (Kasa, Podatki)");
   else if (onDate > contractor.student_until) problems.push(`status studenta minął ${fmtDate(contractor.student_until)}`);
   const b26 = turns26On(contractor.pesel);
   if (!b26) problems.push("brak poprawnego PESEL-u — nie da się sprawdzić 26. urodzin");
@@ -476,11 +476,11 @@ function draftBill(contractId, { kind, period, issued_on, items } = {}) {
   const missing = (label, value) => {
     if (!String(value || "").trim()) errors.push(label);
   };
-  missing("Moje dane: imię i nazwisko", contractor.full_name);
-  missing("Moje dane: adres", contractor.address);
-  missing("Moje dane: PESEL", contractor.pesel);
-  missing("Moje dane: nr konta", contractor.bank_account);
-  missing("Moje dane: miejscowość wystawiania", contractor.issue_city);
+  missing("Dane na rachunkach: imię i nazwisko", contractor.full_name);
+  missing("Dane na rachunkach: adres", contractor.address);
+  missing("Dane na rachunkach: PESEL", contractor.pesel);
+  missing("Dane na rachunkach: nr konta", contractor.bank_account);
+  missing("Dane na rachunkach: miejscowość wystawiania", contractor.issue_city);
   missing("Klient: firma (jak na fakturach)", client.legal_name);
   missing("Klient: adres siedziby", client.address);
   missing("Klient: NIP", client.nip);
@@ -759,8 +759,8 @@ function nextPeriod(p) {
 //   send    - wystawiony, ale nie oznaczony jako wyslany,
 //   unpaid  - wyslany, czeka na wplate (wisi az do "Oplacony"),
 //   overdue - wyslany, nieoplacony, po terminie platnosci.
-// label = cale zdanie (dzwonek na dashboardzie), detail = samo "co" (lista na klienci.html, gdzie
-// czynnosc mowi naglowek sekcji).
+// label = cale zdanie (dzwonek na dashboardzie), detail = samo "co" (lista w Kasie, gdzie
+// czynnosc mowi naglowek sekcji). Do Kasy ("Do rozliczenia") sklada to settle.js.
 function billingTodo(today = localDate()) {
   const curPeriod = today.slice(0, 7);
   const zl = (g) => `${(g / 100).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
@@ -786,6 +786,7 @@ function billingTodo(today = localDate()) {
     const base = { client_id: c.client_id, client_name: c.client_name || c.legal_name, contract_id: c.id, contract_number: c.number };
     const firstPeriod = start.slice(0, 7);
     const needsWork = c.kind !== "abonament" && (c.onetime_grosze || 0) > 0 && !billed.has(`${c.id}:wykonanie:`);
+    const zlNum = (g) => (g || 0) / 100;
     const needsFirstMonth = (c.monthly_grosze || 0) > 0 && !billed.has(`${c.id}:abonament:${firstPeriod}`);
     // nowa umowa: wykonanie + pierwszy abonament (§2 ust. 2 - placony w miesiacu uruchomienia) jako
     // jedna propozycja = jeden rachunek; w okienku mozna i tak wybrac osobne
@@ -799,6 +800,7 @@ function billingTodo(today = localDate()) {
         late: firstPeriod < curPeriod,
         label: `Wystaw rachunek: wykonanie + abonament za ${periodLabel(firstPeriod)}${firstPeriod < curPeriod ? " (zaległy)" : ""}`,
         detail: `wykonanie + abonament za ${periodLabel(firstPeriod)}`,
+        amount: zlNum(c.onetime_grosze + c.monthly_grosze),
       });
     } else if (needsWork) {
       items.push({
@@ -809,6 +811,7 @@ function billingTodo(today = localDate()) {
         late: false,
         label: `Wystaw rachunek za wykonanie strony (umowa ${c.number})`,
         detail: `wykonanie strony (umowa ${c.number})`,
+        amount: zlNum(c.onetime_grosze),
       });
     }
     if ((c.monthly_grosze || 0) > 0) {
@@ -825,6 +828,7 @@ function billingTodo(today = localDate()) {
           late,
           label: `Wystaw rachunek: abonament za ${periodLabel(p)}${late ? " (zaległy)" : ""}`,
           detail: `abonament za ${periodLabel(p)}`,
+          amount: zlNum(c.monthly_grosze),
         });
       }
     }
@@ -848,6 +852,9 @@ function billingTodo(today = localDate()) {
       due_on: b.due_on,
       sent_on: b.sent_on || "",
       detail: `rachunek ${b.number} · ${zl(b.total_grosze)}`,
+      amount: b.total_grosze / 100,
+      kind: b.kind,
+      period: b.period || "",
     };
     if (!b.sent_on) {
       items.push({ ...base, type: "send", late: b.due_on < today, label: `Wyślij rachunek ${b.number} (${zl(b.total_grosze)})` });
@@ -1001,6 +1008,7 @@ module.exports = {
   setBillSent,
   billEmailDraft,
   deleteBill,
+  BILL_PARTS,
   billingTodo,
   clientsOverview,
   clientCard,

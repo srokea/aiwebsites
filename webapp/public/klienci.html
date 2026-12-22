@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Klienci — MMates</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%93%84</text></svg>">
+<link rel="icon" href="/img/ikona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/ikona-180.png">
+<meta name="theme-color" content="#080840">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -17,7 +19,7 @@
     </a>
     <div>
       <h1>Klienci</h1>
-      <div class="topbar-sub">Umowy, dane firm i rachunki</div>
+      <div class="topbar-sub">Kto jest naszym klientem i do kiedy ma umowę</div>
     </div>
     </div>
     <div style="display:flex; align-items:center; gap:14px;">
@@ -28,73 +30,11 @@
     </div>
   </div>
 
-  <div class="cl-toolbar">
-    <button type="button" class="btn" id="contractor-open">⚙️ Moje dane</button>
-    <button type="button" class="btn primary" id="client-new">+ Nowy klient</button>
-  </div>
+  <button type="button" class="btn primary cl-new" id="client-new">+ Nowy klient</button>
 
-  <div class="page-tabs" id="cl-tabs" role="tablist" aria-label="Klienci"></div>
-
-  <section data-tab-panel="klienci">
-    <div class="ledger-summary" id="clients-summary"></div>
-    <div class="cl-candidates" id="cl-candidates" hidden></div>
-    <div class="cl-list" id="cl-list"></div>
-  </section>
-
-  <section data-tab-panel="rachunki" hidden>
-    <div class="cl-todo" id="cl-todo"></div>
-  </section>
-</div>
-
-<div class="modal-overlay hidden" id="contractor-modal">
-  <div class="modal">
-    <h3>⚙️ Moje dane (zleceniobiorca)</h3>
-    <div class="co-sub">Trafiają na każdy rachunek. Zmiana nie rusza już wystawionych rachunków.</div>
-    <form id="contractor-form">
-      <label for="ct-full_name">Imię i nazwisko</label>
-      <input type="text" id="ct-full_name">
-      <label for="ct-address">Adres</label>
-      <input type="text" id="ct-address" placeholder="ul. …, 97-300 Piotrków Trybunalski">
-      <div class="cl-form-row">
-        <div><label for="ct-pesel">PESEL</label><input type="text" id="ct-pesel" inputmode="numeric" maxlength="11"></div>
-        <div><label for="ct-id_card">Nr dowodu</label><input type="text" id="ct-id_card"></div>
-      </div>
-      <label for="ct-bank_account">Nr konta</label>
-      <input type="text" id="ct-bank_account" inputmode="numeric">
-      <div class="cl-form-row">
-        <div><label for="ct-phone">Telefon</label><input type="text" id="ct-phone" inputmode="tel"></div>
-        <div><label for="ct-email">E-mail</label><input type="text" id="ct-email" inputmode="email"></div>
-      </div>
-      <div class="cl-form-row">
-        <div><label for="ct-issue_city">Miejscowość wystawiania</label><input type="text" id="ct-issue_city"></div>
-        <div><label for="ct-student_until">Status studenta do</label><input type="date" id="ct-student_until"></div>
-      </div>
-      <div class="hint">Po dacie statusu studenta (albo po 26. urodzinach z PESEL-u) rachunek wystawi się bez klauzuli o zwolnieniu z PIT/ZUS — z ostrzeżeniem.</div>
-      <label>Podpis na rachunkach</label>
-      <div class="ct-sig-box" id="ct-sig-box">
-        <img id="ct-sig-img" alt="Twój podpis" hidden>
-        <canvas id="ct-sig-pad" hidden></canvas>
-        <span class="ct-sig-empty" id="ct-sig-empty">Brak — na rachunku zostaje miejsce na podpis odręczny.</span>
-      </div>
-      <div class="ct-sig-actions" id="ct-sig-view-actions">
-        <button type="button" class="btn" id="ct-sig-draw">✍️ Narysuj</button>
-        <button type="button" class="btn" id="ct-sig-upload">📷 Wgraj zdjęcie</button>
-        <button type="button" class="btn danger" id="ct-sig-remove" hidden>Usuń</button>
-        <input type="file" id="ct-sig-file" accept="image/*" hidden>
-      </div>
-      <div class="ct-sig-actions" id="ct-sig-draw-actions" hidden>
-        <button type="button" class="btn" id="ct-sig-pad-clear">Wyczyść</button>
-        <button type="button" class="btn" id="ct-sig-pad-cancel">Anuluj</button>
-        <button type="button" class="btn primary" id="ct-sig-pad-done">Gotowe</button>
-      </div>
-      <div class="hint" id="ct-sig-hint">Podpisz się palcem albo myszką, albo wgraj zdjęcie podpisu długopisem na białej kartce (z bliska, w dobrym świetle) — tło zrobi się przezroczyste. Trafia na nowe rachunki, wystawione zostają bez zmian.</div>
-      <div class="error" id="contractor-error" style="display:none;"></div>
-      <div class="actions">
-        <button type="button" class="btn" id="contractor-cancel">Anuluj</button>
-        <button type="submit" class="btn primary">Zapisz</button>
-      </div>
-    </form>
-  </div>
+  <div class="ledger-summary" id="clients-summary"></div>
+  <div class="cl-candidates" id="cl-candidates" hidden></div>
+  <div class="cl-list" id="cl-list"></div>
 </div>
 
 <script src="/js/api.js"></script>

@@ -2,6 +2,7 @@
 // Test webapp w przeglądarce, na kopii ze zmyślonymi danymi.
 //   node scripts/webapp-test.mjs                    testy serwera + strony + klikanie
 //   node scripts/webapp-test.mjs --zrzuty DIR       zapisuje też zrzuty (domyślnie w katalogu tymczasowym)
+//   node scripts/webapp-test.mjs --cale             zrzuty całych stron, nie tylko pierwszego ekranu
 //   node scripts/webapp-test.mjs --tylko kasa,mapa  tylko wybrane strony, bez testów serwera i klikania
 // Kopia nie zawiera data/, .env ani kluczy z otoczenia, więc nic nie wyjdzie do Cloudflare ani iCloud.
 import { execFile, spawn, spawnSync } from "node:child_process";
@@ -31,8 +32,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const PAGES = {
   start: "/", aplikacje: "/aplikacje.html", coldcall: "/coldcall.html", nisza: "/niche.html?slug=fryzjerzy", rozmowa: "/script.html?leadId=5",
-  mapa: "/mapa.html", karty: "/reviews.html", kalendarz: "/kalendarz.html", klienci: "/klienci.html", rachunki: "/klienci.html#rachunki", klient: "/klient.html?id=1",
-  kasa: "/kasa.html", platnosci: "/kasa.html#platnosci", wpisy: "/kasa.html#wpisy", podatki: "/kasa.html#podatki", statystyki: "/statystyki.html",
+  mapa: "/mapa.html", karty: "/reviews.html", kalendarz: "/kalendarz.html", klienci: "/klienci.html", klient: "/klient.html?id=1",
+  kasa: "/kasa.html", rozliczenia: "/kasa.html#rozliczenia", historia: "/kasa.html#historia", podatki: "/kasa.html#podatki", statystyki: "/statystyki.html",
   samouczek: "/baza.html", strony: "/baza.html?tab=strony", pomysly: "/baza.html?tab=pomysly", dokumenty: "/baza.html?tab=dokumenty", login: "/login.html",
 };
 const CHROME = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => p && existsSync(p));
@@ -68,7 +69,7 @@ async function run() {
   });
 
   const port = await freePort();
-  Object.assign(env, { DB_FILE: join(app, "data", "test.db"), PORT: String(port) });
+  Object.assign(env, { DB_FILE: join(app, "data", "test.db"), PORT: String(port), CLAUDE_BIN: join(app, "server", "assistant", "fake-claude.cjs") });
   const s = spawnSync(process.execPath, [join(here, "webapp-test-dane.cjs"), app], { cwd: app, env, encoding: "utf8" });
   if (s.status !== 0) throw new Error("Dane testowe: " + s.stderr);
   server = spawn(process.execPath, ["server/index.js"], { cwd: app, env, stdio: ["ignore", "ignore", "pipe"] });
@@ -111,7 +112,7 @@ async function run() {
       const [name, url, kind, w, h] = job;
       const p = await open(url === "/login.html" ? guest : browser, url, w, h);
       const m = await p.evaluate(() => {
-        const vis = (e) => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== "hidden"; };
+        const vis = (e) => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.width && r.height && getComputedStyle(e).visibility !== "hidden"; };
         const c = [...document.querySelectorAll("button,a,select,input")].filter(vis);
         const name = (e) => e.innerText || e.title || e.ariaLabel || e.placeholder || e.labels?.length || e.getAttribute("aria-labelledby") || e.querySelector("img[alt]:not([alt=''])");
         return { over: document.documentElement.scrollWidth - innerWidth, noName: c.filter((e) => !name(e)).map((e) => e.outerHTML.slice(0, 70)), leak: /\bundefined\b|\bNaN\b|\[object Object\]/.exec(document.body.innerText)?.[0] };
@@ -120,7 +121,7 @@ async function run() {
       if (m.over > 0) bad.push(`wystaje w bok o ${m.over}px`);
       if (m.noName.length) bad.push(`przyciski bez nazwy: ${m.noName.join(" ")}`);
       if (m.leak) bad.push(`na ekranie widać „${m.leak}”`);
-      await p.screenshot({ path: join(shots, `${name}-${kind}.png`) });
+      await p.screenshot({ path: join(shots, `${name}-${kind}.png`), fullPage: process.argv.includes("--cale") });
       if (bad.length) fail(`${name} (${kind}): ${bad.join("; ")}`);
       await p.close();
     }
@@ -142,11 +143,12 @@ async function clicks(open) {
   };
   const visible = (p, sel) => p.$eval(sel, (e) => !!e.getClientRects().length);
 
-  await step("pasek na Starcie przełącza Najbliższe na karty NFC", async () => {
+  await step("przełącznik na Starcie filtruje na karty NFC", async () => {
     const p = await open("/");
     await p.click('.app-seg [data-app-value="nfc"]');
     await sleep(300);
     const ok = await p.evaluate(() => document.documentElement.dataset.app === "nfc" && document.querySelector('.app-seg [data-app-value="nfc"]').getAttribute("aria-pressed") === "true");
+    await p.click('.app-seg [data-app-value="all"]'); // filtr jest zapamietany w przegladarce
     await p.close();
     return ok;
   });
@@ -161,11 +163,11 @@ async function clicks(open) {
     await p.close();
     return opened > 0 && closed;
   });
-  await step("telefon: menu Więcej prowadzi do Bazy", async () => {
+  await step("telefon: przycisk przy profilu prowadzi do Bazy", async () => {
     const p = await open("/", 360, 740);
-    await p.click(".app-nav-more");
+    await p.waitForSelector(".baza-link");
     await sleep(300);
-    await Promise.all([p.waitForNavigation(), p.click('.nav-sheet a[href="/baza.html"]')]);
+    await Promise.all([p.waitForNavigation(), p.click(".baza-link")]);
     const ok = p.url().endsWith("/baza.html");
     await p.close();
     return ok;
@@ -182,7 +184,7 @@ async function clicks(open) {
     return after === before + 1;
   });
   await step("nowy wpis w Kasie z wybraną aplikacją", async () => {
-    const p = await open("/kasa.html#wpisy");
+    const p = await open("/kasa.html#historia");
     const r = await p.evaluate(async () => {
       const d = new Date().toISOString().slice(0, 10);
       const res = await fetch("/api/transactions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ occurred_on: d, description: "Test", amount: "50", category: "przychod", app: "nfc" }) });
@@ -190,6 +192,47 @@ async function clicks(open) {
     });
     await p.close();
     return r;
+  });
+  await step("Kasa: stary link do rachunków trafia do „Do rozliczenia”, a „Pieniądze przyszły” zdejmuje wpłatę z listy", async () => {
+    const p = await open("/klienci.html#rachunki");
+    await sleep(600);
+    if (!p.url().endsWith("/kasa.html#rozliczenia")) throw new Error("zły adres: " + p.url());
+    const count = () => p.$$eval(".settle-row", (e) => e.length);
+    const before = await count();
+    const bill = await p.$eval(".settle-row [data-paid]", (b) => (b.click(), !document.getElementById("paid-modal").classList.contains("hidden")));
+    if (bill) await p.click("#paid-save");
+    await sleep(700);
+    const after = await count();
+    await p.close();
+    if (after !== before - 1) throw new Error(`było ${before}, jest ${after}`);
+  });
+  await step("Claude: podłączenie konta, pytanie, odpowiedź z linkiem i przerwanie", async () => {
+    const p = await open("/kalendarz.html");
+    await p.click(".claude-open");
+    await p.waitForSelector(".claude-connect input", { timeout: 8000 });
+    if (process.argv.includes("--zrzuty")) await p.screenshot({ path: join(shots, "claude-konto.png") });
+    await p.type(".claude-connect input", "sk-ant-oat01-test");
+    await p.click(".claude-connect button");
+    await p.waitForSelector(".claude-chips button", { visible: true });
+    await p.click(".claude-chips button");
+    await p.waitForSelector('.claude-msg.is-assistant a[href="/kalendarz.html"]', { timeout: 10000 });
+    if (process.argv.includes("--zrzuty")) await p.screenshot({ path: join(shots, "claude-komputer.png") });
+    await p.waitForSelector('.claude-form button[title="Wyślij"]');
+    await p.type(".claude-form textarea", "TEST_WOLNO");
+    await p.keyboard.press("Enter");
+    await p.waitForSelector('.claude-form button[title="Przerwij"]');
+    await sleep(1200);
+    await p.click(".claude-form button");
+    await p.waitForSelector(".claude-error", { timeout: 5000 });
+    const text = await p.$eval(".claude-error", (e) => e.textContent);
+    await p.close();
+    const q = await open("/kasa.html", 390, 844);
+    await q.click(".claude-open");
+    await q.waitForSelector(".claude-msg.is-user");
+    await sleep(400);
+    if (process.argv.includes("--zrzuty")) await q.screenshot({ path: join(shots, "claude-telefon.png") });
+    await q.close();
+    return text.startsWith("Przerwane");
   });
   await step("mapa: szukanie otwiera firmę, a „Zrób kartę” wypełnia formularz", async () => {
     const p = await open("/mapa.html?punkt=osm:3");

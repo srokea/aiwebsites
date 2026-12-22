@@ -28,9 +28,9 @@ const TILES = {
 
 const TOOLS = [
   // Kuma stoi na tym samym serwerze co appka, tylko na innym porcie - dziala z sieci domowej i Tailscale
-  { title: "Uptime Kuma", about: "Czy strony klientów działają", href: `http://${location.hostname}:3001` },
-  { title: "Cloudflare", about: "Hosting stron i domeny", href: "https://dash.cloudflare.com" },
-  { title: "GitHub", about: "Kod stron i tej apki", href: "https://github.com/srokea/aiwebsites" },
+  { title: "Uptime Kuma", about: "Stróż stron. Co chwilę sprawdza, czy strony klientów się otwierają. Zielone: działa, czerwone: leży.", href: `http://${location.hostname}:3001` },
+  { title: "Cloudflare", about: "Tu stoją strony klientów i tu są podpięte ich domeny. Zaglądasz, gdy podpinamy nową domenę albo strona nie działa.", href: "https://dash.cloudflare.com" },
+  { title: "GitHub", about: "Magazyn z plikami stron i tej apki. Pamięta każdą zmianę, więc zawsze da się wrócić do starej wersji.", href: "https://github.com/srokea/aiwebsites" },
 ];
 
 function tileHtml(a, data) {
@@ -62,7 +62,7 @@ const linkTile = (l) => `
     document.getElementById("app-tiles").innerHTML = APP_VIEWS.map((a) => tileHtml(a, { stats, niches, nfc })).join("");
     document.getElementById("client-panels").innerHTML = baza.sites
       .filter((s) => s.panel)
-      .map((s) => linkTile({ title: s.name, about: s.niche, href: s.panel }))
+      .map((s) => linkTile({ title: s.name, about: `${s.niche}. Tu klient sam zmienia swoją stronę.`, href: s.panel }))
       .join("");
   } catch (err) {
     document.getElementById("app-tiles").innerHTML = `<div class="empty-state">Nie udało się wczytać: ${escapeHtml(err.message)}</div>`;

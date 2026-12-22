@@ -142,7 +142,7 @@ function uniqueNumberError(err, number) {
   return `Umowa ${number} już istnieje${who}. Jeśli ta strona jest w tamtej umowie, dodaj ją tam i przy stronie wybierz tego klienta.`;
 }
 
-// ---------- lista + Moje dane ----------
+// ---------- lista + dane na rachunkach ----------
 
 // GET /api/clients - lista (z licznikiem dni do konca umowy), suma abonamentow z aktywnych umow
 // i dopiete leady, ktore nie maja jeszcze karty klienta
@@ -168,7 +168,7 @@ router.get("/contractor", (req, res) => {
 const SIGNATURE_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
 
 router.put("/contractor", (req, res) => {
-  if (req.viaApiKey) return res.status(403).json({ error: "Moje dane można zmienić tylko po zalogowaniu w przeglądarce" });
+  if (req.viaApiKey) return res.status(403).json({ error: "Dane na rachunkach można zmienić tylko po zalogowaniu w przeglądarce" });
   const values = {};
   for (const f of billing.CONTRACTOR_FIELDS) values[f] = String(req.body[f] ?? "").trim();
   if (values.pesel && !/^\d{11}$/.test(values.pesel)) return res.status(400).json({ error: "PESEL musi mieć 11 cyfr" });

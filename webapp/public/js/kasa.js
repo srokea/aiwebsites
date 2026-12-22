@@ -1,8 +1,9 @@
-// Kasa. Jedno miejsce na finanse, w zakladkach (#przeglad / #platnosci / #wpisy / #podatki):
-//   - naleznosci klientow DO POTWIERDZENIA (domyslnie 300 zl wdrozenie + 100 zl/mies., cene
-//     kazdego klienta mozna zmienic w sekcji "Ceny klientow"),
-//   - reczne wpisy (przychod / wydatek),
-//   - auto-koszty subskrypcji (dopisywane same, bez potwierdzania).
+// Kasa. Wszystkie pieniadze w jednym miejscu, w zakladkach:
+//   #przeglad    - ile mamy i skad,
+//   #rozliczenia - kto jeszcze ma zaplacic: wystaw rachunek -> wyslij -> pieniadze przyszly
+//                  (server/settle.js laczy rachunki z umow i naleznosci dopietych leadow),
+//   #historia    - co juz wplynelo i wyplynelo + reczne wpisy (koszty subskrypcji dopisuja sie same),
+//   #podatki     - limity i dane na rachunkach (dane-rachunki.js).
 // Podsumowanie (przychod / koszty / bilans) = te same liczby co panel na dashboardzie.
 // Pasek na gorze (Cold Call / Karty NFC) zaweza wykres, sumy, platnosci i wpisy do jednej aplikacji.
 // Podzial per osoba i limit podatkowy zawsze licza calosc - tak dziala umowa i ulga.
@@ -13,17 +14,19 @@ const splitSection = document.getElementById("split-section");
 const splitGridEl = document.getElementById("split-grid");
 const taxSection = document.getElementById("tax-section");
 const taxCardEl = document.getElementById("tax-card");
-const duesListEl = document.getElementById("dues-list");
+const settleEl = document.getElementById("settle");
 const pricesSection = document.getElementById("prices-section");
 const pricesListEl = document.getElementById("prices-list");
 const form = document.getElementById("tx-form");
 const errEl = document.getElementById("tx-error");
 const dateInput = document.getElementById("tx-date");
 
+const OLD_TABS = { "#platnosci": "#rozliczenia", "#wpisy": "#historia" }; // zakladki sprzed 22.12.2026
+if (OLD_TABS[location.hash]) history.replaceState(null, "", OLD_TABS[location.hash]);
 const tabs = pageTabs(document.getElementById("kasa-tabs"), [
   ["przeglad", "Przegląd"],
-  ["platnosci", "Płatności"],
-  ["wpisy", "Wpisy"],
+  ["rozliczenia", "Do rozliczenia"],
+  ["historia", "Historia"],
   ["podatki", "Podatki"],
 ]);
 const APP_OPTIONS = [...APP_VIEWS.map((a) => [a.value, a.label]), ["inne", "Inne"]];
@@ -136,26 +139,117 @@ function renderTax(t) {
     <div class="tax-note">Licznik bierze tylko rachunki z aplikacji. Inne przychody z umów zlecenia/pracy w tym roku też wliczają się do limitu.</div>`;
 }
 
-function renderDues(dues) {
-  if (!dues.length) {
-    duesListEl.innerHTML = `<div class="empty-state">Nic nie czeka na potwierdzenie.</div>`;
+// ---------- Do rozliczenia ----------
+
+const SETTLE_STEPS = [
+  { key: "issue", title: "Wystaw rachunek", hint: "Należy się nam zapłata, a klient nie dostał jeszcze rachunku." },
+  { key: "send", title: "Wyślij klientowi", hint: "Rachunek jest gotowy, ale leży u nas." },
+  { key: "money", title: "Czekamy na pieniądze", hint: "Gdy przelew dojdzie, kliknij „Pieniądze przyszły”. Kwota sama wpadnie do Historii." },
+];
+
+function settleActions(r) {
+  const paid = (cls) => `<button type="button" class="btn ${cls}" data-paid>Pieniądze przyszły</button>`;
+  if (r.step === "issue") {
+    const q = `id=${r.client_id}&wystaw=${r.contract_id}&kind=${r.kind}${r.period ? `&period=${r.period}` : ""}`;
+    return `<button type="button" class="settle-quiet" data-no-bill title="Np. darmowy miesiąc albo rozliczone inaczej">Bez rachunku</button>
+      <a class="btn primary" href="/klient.html?${q}">Wystaw</a>`;
+  }
+  if (r.step === "send") {
+    return `<a class="settle-quiet" href="/rachunek.html?id=${r.bill_id}" target="_blank">Podgląd</a>
+      <button type="button" class="settle-quiet" data-sent title="Dałem do ręki albo wysłałem z innej skrzynki">Już wysłany</button>
+      <button type="button" class="btn primary" data-mail>Wyślij mailem</button>`;
+  }
+  return `${r.bill_id ? `<a class="settle-quiet" href="/rachunek.html?id=${r.bill_id}" target="_blank">Podgląd</a>` : `<button type="button" class="settle-quiet" data-no-money>Nie zapłaci</button>`}
+    ${paid("primary")}`;
+}
+
+function settleNote(r) {
+  const chip = (text) => `<span class="settle-late">${text}</span>`;
+  if (r.moneyIn) return "pieniądze już są w Kasie";
+  if (r.step === "issue") return r.late ? chip("zaległy") : "";
+  if (!r.bill_id) return `bez rachunku${r.late ? ` ${chip("zaległe")}` : ""}`;
+  return r.late ? chip(`termin minął ${clDate(r.due_on)}`) : `termin ${clDate(r.due_on)}`;
+}
+
+let settleRows = [];
+function renderSettle(rows) {
+  settleRows = rows;
+  if (!rows.length) {
+    settleEl.innerHTML = `<div class="empty-state">Wszystko rozliczone. Nikt nie zalega.</div>`;
     return;
   }
-  duesListEl.innerHTML = dues
-    .map(
-      (d) => `
-      <div class="dues-row">
-        <span class="dues-company">${escapeHtml(d.company)}</span>
-        <span class="dues-what">${escapeHtml(d.label)}${d.kind === "monthly" ? ` · ${escapeHtml(fmtPeriod(d.period))}` : ""}</span>
-        <span class="dues-amount">${zl(d.amount)}</span>
-        <span class="dues-actions">
-          <button type="button" class="btn primary dues-confirm" data-confirm="${d.id}">Potwierdź</button>
-          <button type="button" class="btn dues-skip" data-skip="${d.id}">Pomiń</button>
-        </span>
-      </div>`
-    )
-    .join("");
+  settleEl.innerHTML = SETTLE_STEPS.map((s, i) => {
+    const list = rows.filter((r) => r.step === s.key);
+    const byClient = new Map();
+    for (const r of list) byClient.set(r.client, [...(byClient.get(r.client) || []), r]);
+    const sum = list.reduce((n, r) => n + (r.moneyIn ? 0 : r.amount), 0);
+    return `
+      <section class="settle-step${list.length ? "" : " is-empty"}">
+        <header><span class="settle-no">${i + 1}</span><div><h2>${s.title}</h2><p>${list.length ? s.hint : "Nic tu nie czeka."}</p></div>${list.length ? `<b>${zl(sum)}</b>` : ""}</header>
+        ${[...byClient]
+          .map(
+            ([client, items]) => `<div class="settle-client">
+              <h3>${items[0].client_id ? `<a href="/klient.html?id=${items[0].client_id}">${escapeHtml(client)}</a>` : escapeHtml(client)}</h3>
+              ${items
+                .map((r) => {
+                  const what = r.bill_id ? r.detail.split(" · ")[0] : `${r.detail}${r.kind === "monthly" ? ` za ${fmtPeriod(r.period)}` : ""}`;
+                  return `<div class="settle-row" data-row="${settleRows.indexOf(r)}">
+                    <span class="settle-what">${escapeHtml(what)} <small>${settleNote(r)}</small></span>
+                    <span class="settle-amount">${zl(r.amount)}</span>
+                    <span class="settle-actions">${settleActions(r)}</span>
+                  </div>`;
+                })
+                .join("")}
+            </div>`
+          )
+          .join("")}
+      </section>`;
+  }).join("");
 }
+
+settleEl.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const r = settleRows[btn.closest("[data-row]").dataset.row];
+  const has = (k) => k in btn.dataset;
+  try {
+    if (has("mail")) return await openBillMail(r.bill_id, load);
+    if (has("paid") && r.bill_id) return openPaid(r);
+    if (has("noBill") && !confirm("Nie wystawiać tego rachunku? Jeśli klient ma zapłacić, wpłata przejdzie do „Czekamy na pieniądze”.")) return;
+    if (has("noMoney") && !confirm("Skreślić tę wpłatę? Nie wróci na listę.")) return;
+    btn.disabled = true;
+    if (has("noBill")) await api.post(`/api/clients/contracts/${r.contract_id}/skip`, { kind: r.kind, period: r.period });
+    else if (has("sent")) await api.post(`/api/clients/bills/${r.bill_id}/sent`, {});
+    else for (const id of r.dues) await api.post(`/api/finance/dues/${id}/${has("paid") ? "confirm" : "skip"}`, {});
+    await load();
+  } catch (err) {
+    alert("Nie udało się: " + err.message);
+    btn.disabled = false;
+  }
+});
+
+// oplacony rachunek: data wplywu liczy sie do limitu podatkowego, wiec pytamy o nia
+const paidModal = document.getElementById("paid-modal");
+let paidBill = null;
+function openPaid(r) {
+  paidBill = r.bill_id;
+  document.getElementById("paid-what").textContent = `${r.client}, ${r.detail}`;
+  document.getElementById("paid-date").value = clToday();
+  paidModal.classList.remove("hidden");
+}
+const closePaid = () => paidModal.classList.add("hidden");
+document.getElementById("paid-cancel").addEventListener("click", closePaid);
+paidModal.addEventListener("click", (e) => e.target === paidModal && closePaid());
+document.addEventListener("keydown", (e) => e.key === "Escape" && closePaid());
+document.getElementById("paid-save").addEventListener("click", async () => {
+  try {
+    await api.post(`/api/clients/bills/${paidBill}/paid`, { paid_on: document.getElementById("paid-date").value });
+    closePaid();
+    await load();
+  } catch (err) {
+    alert("Nie udało się: " + err.message);
+  }
+});
 
 // #6 - ceny klientow: domyslnie 300 zl wdrozenie + 100 zl/mies., kazdego mozna nadpisac
 let clientsPricing = [];
@@ -251,7 +345,7 @@ pricesListEl.addEventListener("keydown", (e) => {
 
 function renderList(rows) {
   if (!rows.length) {
-    listEl.innerHTML = `<div class="empty-state">${currentApp() === "all" ? "Brak wpisów. Dodaj pierwszy albo potwierdź płatność w zakładce Płatności." : `Brak wpisów z „${escapeHtml(appLabel(currentApp()))}”.`}</div>`;
+    listEl.innerHTML = `<div class="empty-state">${currentApp() === "all" ? "Jeszcze nic tu nie ma. Wpisy pojawiają się, gdy klikniesz „Pieniądze przyszły” w Do rozliczenia albo dodasz coś ręcznie." : `Brak wpisów z „${escapeHtml(appLabel(currentApp()))}”.`}</div>`;
     return;
   }
   listEl.innerHTML = rows
@@ -554,9 +648,9 @@ function applyBundle(b) {
   renderMoneyApps(b.byApp);
   renderSplit(b.perPerson);
   renderTax(b.taxLimits);
-  const dues = (b.pendingDues || []).filter(inApp);
-  renderDues(dues);
-  tabs.badge("platnosci", dues.length);
+  const settle = b.settle.filter(inApp);
+  renderSettle(settle);
+  tabs.badge("rozliczenia", settle.length);
   clientsPricing = b.clients || [];
   renderPrices();
   renderList((b.transactions || []).filter(inApp));
@@ -618,20 +712,6 @@ listEl.addEventListener("click", async (e) => {
     applyBundle(await api.del(`/api/transactions/${del.dataset.del}`));
   } catch (err) {
     alert("Nie udało się usunąć: " + err.message);
-  }
-});
-
-duesListEl.addEventListener("click", async (e) => {
-  const confirmBtn = e.target.closest("[data-confirm]");
-  const skipBtn = e.target.closest("[data-skip]");
-  if (!confirmBtn && !skipBtn) return;
-  const id = (confirmBtn || skipBtn).dataset.confirm || skipBtn.dataset.skip;
-  const action = confirmBtn ? "confirm" : "skip";
-  if (action === "skip" && !confirm("Pominąć tę należność? Nie wróci na listę.")) return;
-  try {
-    applyBundle(await api.post(`/api/finance/dues/${id}/${action}`, {}));
-  } catch (err) {
-    alert("Nie udało się: " + err.message);
   }
 });
 

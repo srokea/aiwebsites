@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Statystyki — MMates</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%93%88</text></svg>">
+<link rel="icon" href="/img/ikona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/ikona-180.png">
+<meta name="theme-color" content="#080840">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -29,43 +31,34 @@
   </div>
 
   <section id="st-coldcall">
-  <div class="st-section-head" id="st-coldcall-head" hidden><div class="section-title">Cold Call</div></div>
-  <div class="st-filters">
-    <div class="networth-gran" id="st-scope" role="group" aria-label="Czyje statystyki"></div>
-  </div>
+    <div class="st-head">
+      <div class="section-title">Cold Call</div>
+      <div class="app-seg st-scope" id="st-scope" role="group" aria-label="Czyje statystyki"></div>
+    </div>
 
-  <div class="ledger-summary" id="st-tiles"></div>
+    <div class="st-card st-hero" id="st-funnel"></div>
 
-  <div class="st-ask">
-    <label for="st-ask-n">Ile dopiętych przy</label>
-    <input type="number" id="st-ask-n" min="1" step="1" value="50" inputmode="numeric">
-    <span>callach?</span>
-    <div class="st-ask-answer" id="st-ask-answer"></div>
-  </div>
+    <div class="st-card">
+      <h2>Miesiąc po miesiącu</h2>
+      <div class="st-months" id="st-months"></div>
+    </div>
 
-  <div class="networth-card">
-    <div class="networth-head">
-      <div>
-        <div class="networth-title">Dopięte przy kolejnych callach</div>
-        <div class="networth-caption">Oś pozioma: który to call danej osoby. Oś pionowa: ilu klientów było już dopiętych.</div>
+    <div class="st-card">
+      <h2>Kamienie milowe</h2>
+      <div class="st-miles" id="st-miles"></div>
+    </div>
+
+    <div class="st-card">
+      <div class="st-card-head">
+        <div>
+          <h2>Kto ilu klientów wydzwonił</h2>
+          <p>Linia idzie w górę, gdy telefon skończył się klientem.</p>
+        </div>
+        <div class="st-legend" id="st-legend"></div>
       </div>
-      <div class="st-legend" id="st-legend"></div>
+      <div class="networth-plot" id="st-plot"></div>
+      <div class="st-axis">kolejne telefony danej osoby</div>
     </div>
-    <div class="networth-plot" id="st-plot"></div>
-  </div>
-
-  <div class="section-title">Kamienie milowe</div>
-  <div class="st-table-wrap"><table class="st-table" id="st-milestones"></table></div>
-
-  <div class="st-section-head">
-    <div class="section-title">Na przestrzeni czasu</div>
-    <div class="networth-gran" id="st-gran">
-      <button type="button" data-g="month" class="active">Miesiące</button>
-      <button type="button" data-g="year">Lata</button>
-    </div>
-  </div>
-  <div class="st-table-wrap"><table class="st-table" id="st-periods"></table></div>
-  <div class="st-note">Call = lead oznaczony jako zadzwoniony (jak „Zadzwonione” na dashboardzie), liczony w dniu, w którym się zamknął. Dopięte liczone w dniu dopięcia, Meety w dniu terminu. Osoba = wpisany „Kto dzwonił”.</div>
   </section>
 
   <section id="st-nfc" hidden></section>

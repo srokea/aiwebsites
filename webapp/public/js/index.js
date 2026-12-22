@@ -26,14 +26,13 @@ function renderFinancePanel(f) {
   const all = app === "all";
   const v = all ? f : f.byApp[app];
 
-  const alert = v.pendingDues
-    ? `<span class="finance-alert"><b class="finance-alert-mark">!</b> ${v.pendingDues} ${plCount(v.pendingDues, "płatność do potwierdzenia", "płatności do potwierdzenia", "płatności do potwierdzenia")}</span>`
-    : "";
+  const waiting = f.settle[app];
+  const alert = waiting ? `<span class="finance-alert">${waiting} do rozliczenia</span>` : "";
   const item = (num, lbl) => `<div class="finance-item"><div class="finance-num">${num}</div><div class="finance-lbl">${lbl}</div></div>`;
 
   panel.innerHTML = `
     <div class="finance-head">
-      <span class="finance-title">💰 Kasa${all ? "" : ` · ${escapeHtml(appLabel(app))}`}</span>
+      <span class="finance-title">Kasa${all ? "" : ` · ${escapeHtml(appLabel(app))}`}</span>
       ${alert}
       <span class="finance-more" aria-hidden="true">›</span>
     </div>
@@ -250,32 +249,62 @@ async function loadUpcoming() {
   closing.forEach((i) => (i._list = "closing"));
   upcomingNotes = new Map([...meets, ...callbacks, ...sms, ...closing].map((i) => [itemKey(i), i.notes || []]));
 
-  // total = wszystkie zaplanowane pozycje (nie tylko widoczne na liscie, ktora ma limit)
-  const col = (app, title, icon, rows, total, empty) => `
-    <div class="upcoming-col">
-      <div class="upcoming-col-title">${icon} ${title} <span class="upcoming-count">(${total})</span>${view === "all" ? appChip(app) : ""}</div>
-      <div class="upcoming-list">${rows.length ? rows.join("") : `<div class="upcoming-empty">${empty}</div>`}</div>
-    </div>
-  `;
-  const calls = (title, icon, items, total, withTime) =>
-    col("coldcall", title, icon, items.map((i) => upcomingItemHtml(i, withTime)), total, "Nic zaplanowanego");
+  // Kazda lista to osobny widzet: 4 pierwsze pozycje, reszta po kliknieciu. Pusta lista nie zajmuje
+  // miejsca - trafia do jednej linijki pod spodem. total = wszystkie pozycje.
+  const quiet = [];
+  const widget = (key, title, rows, total) => {
+    if (!rows.length) {
+      quiet.push(title);
+      return "";
+    }
+    const more = rows.length - WIDGET_VISIBLE;
+    return `
+    <section class="widget${openWidgets.has(key) ? " is-open" : ""}" data-widget="${key}">
+      <div class="widget-head"><span class="widget-icon widget-icon--${key}">${navSvg(WIDGET_ICONS[key])}</span>${title}<span class="upcoming-count">${total}</span></div>
+      ${rows.map((r, i) => (i < WIDGET_VISIBLE ? r : `<div class="is-more">${r}</div>`)).join("")}
+      ${more > 0 ? `<button type="button" class="widget-more">${openWidgets.has(key) ? "Zwiń" : `Pokaż jeszcze ${more}`}</button>` : ""}
+    </section>`;
+  };
+  const calls = (key, title, items, total, withTime) => widget(key, title, items.map((i) => upcomingItemHtml(i, withTime)).filter(Boolean), total);
   const mine = (p) => !showOnlyMine || !currentUser || p.caller === currentUser.display_name;
-  const places = (title, icon, items, list, empty) => {
+  const places = (key, title, items) => {
     const rows = items.filter(mine);
-    return col("nfc", title, icon, rows.map((p) => nfcItemHtml(p, list)), rows.length, empty);
+    return widget(key, title, rows.map((p) => nfcItemHtml(p, key)), rows.length);
   };
 
-  panel.innerHTML =
+  const html =
     (view === "nfc"
       ? ""
-      : calls("Google Meety", "🖥️", meets, meetsTotal, true) +
-        calls("Do oddzwonienia", "📞", callbacks, callbacksTotal, false) +
-        calls("SMS do wysłania", "✉️", sms, smsTotal, true) +
-        calls("Closing", "🤝", closing, closingTotal, false)) +
+      : calls("meet", "Spotkania na Meet", meets, meetsTotal, true) +
+        calls("call", "Do oddzwonienia", callbacks, callbacksTotal, false) +
+        calls("sms", "SMS-y do wysłania", sms, smsTotal, true) +
+        calls("closing", "Do domknięcia", closing, closingTotal, false)) +
     (view === "coldcall" || !lastNfc
       ? ""
-      : places("Karty do zrobienia", "🔗", lastNfc.toProgram, "card", "Nikt nie czeka na kartę") +
-        places("Wróć do nich", "📍", lastNfc.comeback, "back", "Nie ma do kogo wracać"));
+      : places("card", "Karty do zrobienia", lastNfc.toProgram) + places("back", "Wróć do nich", lastNfc.comeback));
+  panel.innerHTML = html + (quiet.length ? `<p class="widgets-quiet">${html ? "Tu nic nie czeka" : "Nic nie czeka"}: ${quiet.join(", ")}.</p>` : "");
+}
+
+const WIDGET_VISIBLE = 4;
+const openWidgets = new Set(); // przezywa odswiezenie listy
+const WIDGET_ICONS = {
+  meet: '<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>',
+  call: APP_VIEWS[0].icon,
+  sms: '<path d="M21 12a8 8 0 0 1-8 8H4l1.8-3.2A8 8 0 1 1 21 12z"/>',
+  closing: '<path d="M5 21V4M5 4h13l-3 4.5L18 13H5"/>',
+  card: APP_VIEWS[1].icon,
+  back: '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/>',
+};
+byId("upcoming-panel")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".widget-more");
+  if (!btn) return;
+  const box = btn.closest(".widget");
+  const open = box.classList.toggle("is-open");
+  openWidgets[open ? "add" : "delete"](box.dataset.widget);
+  btn.textContent = open ? "Zwiń" : `Pokaż jeszcze ${box.querySelectorAll(".is-more").length}`;
+});
+if (byId("now-line")) {
+  everyMinute((d) => (byId("now-line").innerHTML = `<b>${clockTime(d)}</b>${d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" })}`));
 }
 
 byId("upcoming-mine-toggle")?.addEventListener("change", async (e) => {

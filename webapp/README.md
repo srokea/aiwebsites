@@ -69,13 +69,25 @@ Każdy podpina **swój** kalendarz: avatar w prawym górnym rogu → Profil → 
 
 ## Nawigacja
 
-Wspólne zakładki (komputer: góra, telefon: dół ekranu, reszta pod „Więcej”) buduje `renderAppNav()` w `public/js/auth-widget.js`. Nowa strona = jeden wpis w `NAV_ITEMS`. Ekran rozmowy (`script.html`) celowo ich nie ma.
+Wspólne zakładki (komputer: pasek u góry, telefon: dół ekranu; Baza i dzwonek są przy profilu) buduje `renderAppNav()` w `public/js/auth-widget.js`. Nowa strona = jeden wpis w `NAV_ITEMS`. Ekran rozmowy (`script.html`) celowo ich nie ma.
 
-**Aplikacje.** Pasek na samej górze przełącza Cold Call i Karty NFC, a na Starcie, w Kasie, Klientach i Statystykach jest filtrem (zdarzenie `appchange`, `currentApp()`). Nowa aplikacja = wpis w `APPS` (`server/constants.js`) i w `APP_VIEWS` (`public/js/api.js`). Test pilnuje, żeby obie listy były takie same. Skąd jest klient albo wpis w Kasie, rozstrzyga `server/apps.js`: wybór ręczny, potem lead, na końcu „Inne”.
+**Aplikacje.** Przełącznik pod tytułem strony przełącza Cold Call i Karty NFC, a na Starcie, w Kasie, Klientach i Statystykach jest filtrem (zdarzenie `appchange`, `currentApp()`). Nowa aplikacja = wpis w `APPS` (`server/constants.js`) i w `APP_VIEWS` (`public/js/api.js`). Test pilnuje, żeby obie listy były takie same. Skąd jest klient albo wpis w Kasie, rozstrzyga `server/apps.js`: wybór ręczny, potem lead, na końcu „Inne”.
 
 **Baza.** Nowy klient = wpis w `content/strony.json` i miniatura `public/img/strony/<id>.webp` (640×400). Dokumenty .md apka czyta z repo, lista plików to `DOCS` w `server/routes/baza.js`. Na serwerze kopiuje je `redeploy.sh` (do `webapp/repo/`, poza gitem).
 
 **Dzwonek** (`server/routes/notifications.js`): zaległe, dziś, jutro, rachunki, karty do zrobienia. Liczba = zaległe i dzisiejsze.
+
+**Pieniądze.** `/klienci.html` to ludzie i umowy, wszystkie pieniądze są w `/kasa.html`. Listę „Do rozliczenia” składa `server/settle.js` z dwóch źródeł: rachunków z umów (`billing.js`) i należności dopiętych leadów (`finance.js`), tak żeby jedna wpłata była na liście raz.
+
+## Asystent (Claude w rogu ekranu)
+
+Front: `public/js/assistant.js`, serwer: `server/routes/assistant.js` i `server/assistant/`. Apka uruchamia Claude Code (CLI) na serwerze: model Sonnet, wysiłek medium. Bez klucza API.
+
+- **Konto:** każdy podłącza własne (`claude setup-token`), bo jednej subskrypcji nie wolno dzielić. Token leży w bazie zaszyfrowany tym samym kluczem co hasło do kalendarza.
+- **Co może:** tylko 14 narzędzi z `tools.js`. Czyta dane apki, zapisuje wyłącznie pomysły i własne notatki. Nie ma dostępu do plików, terminala ani internetu.
+- **Prywatność:** `redact.js` wycina PESEL, numer dowodu, konta i adres, zanim cokolwiek trafi do Claude.
+- **Instalacja:** CLI jest w `Dockerfile` w przypiętej wersji. Lokalnie bierze `claude` z PATH albo `CLAUDE_BIN`.
+- **Testy** używają atrapy `server/assistant/fake-claude.cjs`, nic nie wychodzi do sieci.
 
 ## Testy
 
@@ -88,7 +100,7 @@ Treść z repo leży w `server/scriptsData/`. Poprawki zrobione ołówkiem w apc
 
 ## Wygląd
 
-Tło to wygięte tafle szkła (`renderBackground()` w `api.js`), nieruchome, w kolorze wybranej aplikacji. Styl „Liquid Glass” (ciemny): tokeny i hierarchia warstw szkła na początku `public/css/style.css`, wspólny materiał paneli na końcu pliku. Zasady produktu i tonu: `PRODUCT.md`.
+Porządek jak na Macu, kolory ze znaku MMates (granat i biel). Tokeny i zasady warstw są na początku `public/css/style.css`. Tło (`BACKGROUNDS` w `api.js`) każdy wybiera w profilu. Wersja sprzed tej zmiany ma w gicie znacznik `webapp-przed-macos`. Zasady produktu i tonu: `PRODUCT.md`.
 
 ## Wystawienie na zewnątrz
 

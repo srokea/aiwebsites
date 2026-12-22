@@ -81,7 +81,7 @@ router.get("/", (req, res) => {
 
   // Przypominajki z rachunkami (modul Klienci: wystaw / wyslij / czy oplacony) - wisza,
   // dopoki sprawa nie jest zalatwiona; jedna pozycja na klienta. Rachunki wystawia zleceniobiorca, wiec widzi je osoba,
-  // ktorej imie zgadza sie z "Moje dane" (a gdy sie nie da dopasowac - wszyscy).
+  // ktorej imie zgadza sie z danymi na rachunkach (a gdy sie nie da dopasowac - wszyscy).
   const contractorFirst = (getContractor().full_name || "").trim().split(/\s+/)[0];
   const billOwner = getCallerNames().find((n) => n === contractorFirst);
   if (!billOwner || billOwner === req.user.display_name || req.query.all) {
@@ -97,7 +97,7 @@ router.get("/", (req, res) => {
         company: list[0].client_name,
         label: list.length === 1 ? list[0].label : `${list.length} ${list.length < 5 ? "sprawy" : "spraw"} z rachunkami`,
         niche_name: "",
-        href: `/klient.html?id=${id}`,
+        href: "/kasa.html#rozliczenia",
       });
     }
   }

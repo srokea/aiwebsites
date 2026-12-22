@@ -23,7 +23,7 @@ function getTransport() {
   return transport;
 }
 
-// fromName = imie i nazwisko z Moich danych (adres nadawcy to zawsze SMTP_USER - inaczej Gmail podmieni)
+// fromName = imie i nazwisko z danych na rachunkach (adres nadawcy to zawsze SMTP_USER - inaczej Gmail podmieni)
 function sendMail({ fromName, replyTo, ...msg }) {
   return getTransport().sendMail({
     from: { name: fromName || mailSender(), address: mailSender() },

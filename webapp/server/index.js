@@ -58,6 +58,10 @@ app.use("/avatars", express.static(path.join(__dirname, "..", "data", "avatars")
 // Cloudflare Worker obslugujacy mmates.pl/r/:slug pobiera ten obrazek z internetu
 app.use("/review-logos", express.static(path.join(__dirname, "..", "data", "review-logos")));
 
+// narzedzia asystenta dla lokalnie uruchomionego Claude Code: bez sesji, wiec przed auth-gate;
+// zabezpieczone jednorazowym adresem i tylko z loopbacku (server/assistant/mcp.js)
+app.use("/internal/mcp", require("./assistant/mcp").router);
+
 // logowanie musi byc publiczne - montowane PRZED globalnym auth-gate ponizej
 app.use("/api/auth", require("./routes/auth"));
 
@@ -97,6 +101,7 @@ app.use("/api/nfc", require("./routes/nfc"));
 app.use("/api/baza", require("./routes/baza"));
 app.use("/api/reviews", require("./routes/reviews"));
 app.use("/api/clients", require("./routes/clients"));
+app.use("/api/assistant", require("./routes/assistant"));
 
 // Frontend parsuje kazda odpowiedz API jako JSON, wiec bledy tez musza byc JSON-em -
 // domyslnie Express oddaje HTML-owa strone bledu i front pokazalby bezsensowny komunikat.

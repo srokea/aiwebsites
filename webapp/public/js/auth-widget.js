@@ -49,11 +49,21 @@ function renderWidget() {
       <span class="notif-bell-count hidden" id="notif-bell-count"></span>
     </button>`;
 
+  const inBaza = location.pathname === "/baza.html";
+  const bazaLink =
+    location.pathname === "/script.html"
+      ? ""
+      : `
+    <a class="icon-btn baza-link" href="/baza.html" title="Baza: strony klientów, pomysły, dokumenty"${inBaza ? ' aria-current="page"' : ""}>
+      ${navSvg('<path d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-7L10 5H5a2 2 0 0 0-2 2z"/>')}<span>Baza</span>
+    </a>`;
+
   slot.innerHTML = `
     <button type="button" class="user-widget-btn" id="user-widget-open" title="Profil i ustawienia">
       ${avatarGlyphHtml(currentUser, 38)}
       <span class="user-widget-name">${escapeHtml(currentUser.display_name)}</span>
     </button>
+    ${bazaLink}
     ${bellBtn}
     ${logoutBtn}
   `;
@@ -63,78 +73,92 @@ function renderWidget() {
   if (bellBtn) refreshNotifCount();
 }
 
-// ---------- wspolna nawigacja: te same zakladki na kazdej stronie (komputer: pasek nad tytulem,
-// telefon: pasek na dole ekranu, a pozycje z extra: true pod "Wiecej"). Nowa strona w appce = jeden
-// wpis tutaj; nowa aplikacja (jak Cold Call) = wpis w APP_VIEWS w api.js. Ekran rozmowy
-// (script.html) celowo menu nie ma - w trakcie telefonu nic nie ma odciagac od schematu.
+// ---------- wspolny naglowek: znak, menu i profil (komputer: jeden rzad na gorze strony; telefon:
+// menu na dole ekranu, profil przy tytule). Nowa strona w appce = jeden wpis tutaj; nowa aplikacja
+// (jak Cold Call) = wpis w APP_VIEWS w api.js; Baza siedzi przy dzwonku (renderWidget). Ekran
+// rozmowy (script.html) celowo menu nie ma - w trakcie telefonu nic nie ma odciagac od schematu.
 const NAV_ITEMS = [
   { href: "/", label: "Start", pages: ["/", "/index.html"], icon: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>' },
-  { href: "/aplikacje.html", label: "Aplikacje", pages: ["/aplikacje.html", ...APP_VIEWS.flatMap((a) => a.pages)], icon: '<rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/>' },
+  { href: "/aplikacje.html", label: "Aplikacje", pages: ["/aplikacje.html", ...APP_VIEWS.flatMap((a) => a.pages)], icon: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>' },
   { href: "/kalendarz.html", label: "Kalendarz", icon: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>' },
   { href: "/klienci.html", label: "Klienci", pages: ["/klienci.html", "/klient.html"], icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>' },
-  { href: "/kasa.html", label: "Kasa", extra: true, icon: '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/>' },
-  { href: "/statystyki.html", label: "Statystyki", extra: true, icon: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>' },
-  { href: "/baza.html", label: "Baza", extra: true, icon: '<path d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-7L10 5H5a2 2 0 0 0-2 2z"/>' },
+  { href: "/kasa.html", label: "Kasa", icon: '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/>' },
+  { href: "/statystyki.html", label: "Statystyki", icon: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>' },
 ];
 const navSvg = (icon) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
 
 function renderAppNav() {
-  const host = document.querySelector(".wrap:not(.script-wrap)") || document.querySelector(".map-ui");
+  const map = document.querySelector(".map-ui");
+  const host = document.querySelector(".wrap:not(.script-wrap)") || map;
   if (!host || document.querySelector(".app-nav")) return;
   const isActive = (it) => (it.pages || [it.href]).includes(location.pathname);
   const nav = document.createElement("nav");
   nav.className = "app-nav";
   nav.setAttribute("aria-label", "Główne menu");
-  nav.innerHTML =
-    NAV_ITEMS.map(
-      (it) => `<a class="app-nav-link${it.extra ? " app-nav-link--extra" : ""}" href="${it.href}"${isActive(it) ? ' aria-current="page"' : ""}>
-      ${navSvg(it.icon)}<span>${it.label}</span></a>`
-    ).join("") +
-    `<button type="button" class="app-nav-link app-nav-more${NAV_ITEMS.some((it) => it.extra && isActive(it)) ? " is-current" : ""}" aria-haspopup="true" aria-expanded="false">
-      ${navSvg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')}<span>Więcej</span></button>`;
-
-  const sheet = document.createElement("div");
-  sheet.className = "nav-sheet";
-  sheet.hidden = true;
-  sheet.innerHTML = NAV_ITEMS.filter((it) => it.extra)
-    .map((it) => `<a href="${it.href}"${isActive(it) ? ' aria-current="page"' : ""}>${navSvg(it.icon)}${it.label}</a>`)
-    .join("");
-  const more = nav.querySelector(".app-nav-more");
-  const toggle = (open) => {
-    sheet.hidden = !open;
-    more.setAttribute("aria-expanded", String(open));
-  };
-  more.addEventListener("click", () => toggle(sheet.hidden));
-  document.addEventListener("click", (e) => {
-    if (!sheet.hidden && !sheet.contains(e.target) && !more.contains(e.target)) toggle(false);
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") toggle(false);
-  });
-
-  // poza .wrap: na telefonie pasek jest przyklejony do dolu ekranu, a .wrap ma wlasna warstwe
-  // (z-index 2) i zostalby pod plakietka "x/10 dzisiaj"
-  const strip = appStrip();
-  if (host.classList.contains("map-ui")) host.append(...[strip, nav, sheet].filter(Boolean));
-  else host.before(...[strip, nav, sheet].filter(Boolean));
+  nav.innerHTML = NAV_ITEMS.map(
+    (it) => `<a class="app-nav-link" href="${it.href}"${isActive(it) ? ' aria-current="page"' : ""}>${navSvg(it.icon)}<span>${it.label}</span></a>`
+  ).join("");
+  const strip = appSwitch();
   document.body.classList.add("has-nav");
+  // czat z Claude: wszedzie tam, gdzie jest menu
+  document.body.append(Object.assign(document.createElement("script"), { src: "/js/assistant.js" }));
+  if (map) return map.append(nav, strip);
+
+  // Naglowek jest poza .wrap: na telefonie menu jest przyklejone do dolu ekranu, a .wrap ma wlasna
+  // warstwe (z-index 2) i menu zostaloby pod plakietka "x/10 dzisiaj".
+  const head = document.createElement("header");
+  head.className = "app-head";
+  head.innerHTML = `<a class="app-head-brand" href="/" title="Start"><img src="/img/mmates.svg" alt="MMates" width="41" height="32"></a>`;
+  head.append(nav);
+  host.before(head);
+
+  const topbar = host.querySelector(".topbar");
+  if (strip) {
+    topbar.after(strip);
+    const search = document.getElementById("global-search-bar");
+    if (search) strip.append(search);
+  }
+  if (!isActive(NAV_ITEMS[0])) head.append(clockEl()); // na Starcie godzina jest pod Kasa
+  // profil: na komputerze w naglowku, na telefonie zostaje przy tytule (tam, gdzie jest w HTML-u)
+  const widget = document.getElementById("user-widget");
+  if (!widget) return;
+  const home = document.createComment("user-widget");
+  widget.before(home);
+  const wide = matchMedia("(min-width: 761px)");
+  const place = () => (wide.matches ? nav.after(widget) : home.after(widget));
+  wide.addEventListener("change", place);
+  place();
 }
 
-// ---------- pasek aplikacji na samej gorze ----------
+// Zegar: wywoluje draw(Date) od razu i potem rowno ze zmiana minuty
+function everyMinute(draw) {
+  draw(new Date());
+  setTimeout(() => everyMinute(draw), 60000 - (Date.now() % 60000) + 50);
+}
+const clockTime = (d) => d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+function clockEl() {
+  const el = document.createElement("div");
+  el.className = "app-clock";
+  everyMinute((d) => (el.innerHTML = `<span>${d.toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "short" })}</span>${clockTime(d)}`));
+  return el;
+}
+
+// ---------- przelacznik aplikacji (pod tytulem strony) ----------
 // Na stronie aplikacji przenosi do drugiej aplikacji (i pokazuje jej podstrony), na stronach
 // wspolnych jest filtrem: strona slucha zdarzenia "appchange" i pyta o currentApp().
 const FILTER_PAGES = ["/", "/index.html", "/kasa.html", "/klienci.html", "/statystyki.html"];
 
-function appStrip() {
+function appSwitch() {
   const filter = FILTER_PAGES.includes(location.pathname);
   if (!pageApp && !filter) return null;
   const el = document.createElement("div");
-  el.className = "app-strip";
+  el.className = "app-switch";
+  const inner = (a) => `<span>${a.icon ? navSvg(a.icon) : ""}${a.label}</span>`;
   if (pageApp) {
     el.innerHTML = `
       <nav class="app-seg" aria-label="Aplikacja">${APP_VIEWS.map(
-        (a) => `<a href="${a.href}" data-app-value="${a.value}"${a === pageApp ? ' aria-current="true"' : ""}>${a.label}</a>`
+        (a) => `<a href="${a.href}" data-app-value="${a.value}"${a === pageApp ? ' aria-current="true"' : ""}>${inner(a)}</a>`
       ).join("")}</nav>
       ${
         pageApp.tabs
@@ -145,9 +169,8 @@ function appStrip() {
       }`;
     return el;
   }
-  const options = [{ value: "all", label: "Wszystko" }, ...APP_VIEWS];
-  el.innerHTML = `<div class="app-seg" role="group" aria-label="Pokaż dane z">${options
-    .map((a) => `<button type="button" data-app-value="${a.value}" aria-pressed="${a.value === currentApp()}">${a.label}</button>`)
+  el.innerHTML = `<div class="app-seg" role="group" aria-label="Pokaż dane z">${[{ value: "all", label: "Wszystko" }, ...APP_VIEWS]
+    .map((a) => `<button type="button" data-app-value="${a.value}" aria-pressed="${a.value === currentApp()}">${inner(a)}</button>`)
     .join("")}</div>`;
   el.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-app-value]");
@@ -249,6 +272,12 @@ function buildProfileModal() {
       </form>
 
       <div class="modal-divider"></div>
+      <div class="bg-pick" role="group" aria-label="Tło apki">
+        <span class="bg-pick-label">Tło apki (na tym urządzeniu)</span>
+        ${BACKGROUNDS.map(([k, label]) => `<button type="button" data-bg-value="${k}" aria-pressed="${k === currentBackground()}"><i class="bg-pick-${k}"></i>${label}</button>`).join("")}
+      </div>
+
+      <div class="modal-divider"></div>
       <!-- parowanie kalendarza iCloud (calendar-sync.js) - zawsze dotyczy zalogowanej osoby -->
       <div data-calsync-slot="profile"></div>
     </div>
@@ -259,6 +288,12 @@ function buildProfileModal() {
     if (e.target.id === "profile-modal") closeProfileModal();
   });
   document.getElementById("profile-cancel").addEventListener("click", closeProfileModal);
+  el.querySelector(".bg-pick").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-bg-value]");
+    if (!btn) return;
+    setBackground(btn.dataset.bgValue);
+    for (const b of el.querySelectorAll("[data-bg-value]")) b.setAttribute("aria-pressed", String(b === btn));
+  });
   document.getElementById("profile-color-swatches").addEventListener("click", (e) => {
     const swatch = e.target.closest(".color-swatch");
     if (!swatch) return;
