@@ -320,24 +320,55 @@ ale ten jeden punkt da się zrobić od ręki.
 - **RODO:** to profilowanie, więc tylko dane potrzebne do współpracy, informacja w polityce prywatności, możliwość usunięcia na żądanie. Żadnych danych osobowych klientów w tym repo (repo publiczne), dane tylko w bazie webappki.
 - **Stan:** pomysł.
 
-## Cold Call: co by się jeszcze przydało (22.12.2026)
+## Cold Call: 30 pomysłów do wyboru (22.12.2026)
 
-Kolejność = co da najwięcej telefonów i domkniętych klientów przy najmniejszej robocie.
+Nic z tego nie jest wprowadzone, wybierają Sylwester i Nikodem. Lista z uzasadnieniem i zaznaczaniem: https://claude.ai/artifact/QQqyBzcyuLNtNQQx81gHPA
+(prywatna strona). Gwiazdka = zacząć od tego.
 
-1. **Tryb dzwonienia:** jeden lead na ekranie, duży przycisk „Zadzwoń”, po rozmowie jeden z czterech wyników
-   (nie odebrał, oddzwonić, zainteresowany, nie) i od razu następny. Kolejność sama: umówione na teraz,
-   potem ocena 4, w godzinach, w których branża najczęściej odbiera.
-2. **Trzy próby i koniec:** kto nie odebrał, wraca sam po 2 i po 5 dniach o innej porze, a po trzeciej próbie
-   schodzi z listy.
-3. **SMS po rozmowie jednym kliknięciem:** gotowa treść z nazwą firmy i linkiem do przykładu z tej branży.
-   Otwiera się w telefonie, wysyła człowiek.
-4. **Powód odmowy:** jedno kliknięcie przy „nie” (cena, ma stronę, nie teraz, nie ta osoba). Po 50 odmowach
-   widać, co poprawić w schemacie rozmowy.
-5. **Lejek na tydzień:** telefony → odebrane → spotkania → klienci, osobno dla branży i oceny leada.
-6. **Nazwa firmy, gdy ktoś oddzwania:** wspólne konto kontaktów „MMates” na iPhone'ach.
-7. **RODO i prawo:** przy każdym leadzie „nie dzwonić więcej”, które działa też przy imporcie. **Ważne:** od
-   10.11.2024 art. 398 Prawa komunikacji elektronicznej wymaga wcześniejszej zgody na telefon marketingowy,
-   także do firm (lexlege.pl/komunik-elektr/art-398). Do ustalenia z prawnikiem, jak dzwonić bezpiecznie.
+**Branże i firmy**
+
+1. ⭐ **Dołóż nowe firmy z oceną 4:** Jedna komenda /leads z branżą i województwem, potem plik wgrywasz w ustawieniach niszy.
+2. **Najpierw Instagram i Facebook bez Booksy:** Gotowy filtr „dzwoń najpierw” w niszy, włączony od wejścia.
+3. **Fizjoterapeuci i masażyści:** Scraper już zna te branże. Zacznij od 30 firm i porównaj z kosmetyczkami.
+4. **Weterynarze i groomerzy:** Weterynarze są w scraperze, groomerów trzeba dopisać.
+5. **Mechanicy i detailing:** Dzwonić rano albo pod koniec dnia, w środku dnia mają ręce w aucie.
+6. **Kalendarz sezonów:** Styczeń: trenerzy, dietetycy, fotografowie ślubni. Luty i marzec: kosmetyczki, ogrodnicy. Kwiecień: eventy. Sierpień: korepetytorzy.
+7. **Inna oferta dla firm z Booksy:** Mówić o tym, czego Booksy nie daje: własny adres, wejście z Google, brak konkurencji obok. Rezerwacja dalej prowadzi do Booksy.
+
+**Rozmowa**
+
+8. **Powód telefonu w pierwszych zdaniach:** „Dzień dobry, Sylwester, robię strony dla salonów. Dzwonię, bo widziałem Pani profil na Instagramie i nie znalazłem strony.”
+9. ⭐ **Uczciwe otwarcie z pytaniem o pół minuty:** „Nie znamy się, dzwonię z propozycją. Da mi Pani pół minuty i sama powie, czy to ma sens?”
+10. **Mówimy tylko to, co prawda:** Własne miasto zamiast miasta klienta, „mogę przygotować” zamiast „przygotowałem”, voucher usunąć.
+11. **Lepsza odpowiedź na „mam Facebooka”:** „I dobrze, niech zostanie. A gdy ktoś wpisze w Google kosmetyczka i miasto, to co zobaczy?” Potem cisza, niech odpowie.
+12. **Cena z porównaniem:** Podać całość i co jest w środku. Klient zna Booksy za 145 zł netto miesięcznie, a może trafić na stronę z szablonu za 39 zł. Różnica: my robimy i poprawiamy za niego.
+13. **Dwa terminy zamiast „kiedy wygodnie?”:** „Pasuje jutro o 17 czy w czwartek rano?” Apka podpowiada dwa wolne terminy z kalendarza.
+14. **Osobne kwestie na drugą próbę:** Dwie krótkie gałęzie w schemacie: „dzwoniłem we wtorek” i „kiedy zastanę szefową?”.
+
+**Apka**
+
+15. ⭐ **Tryb dzwonienia:** Jedna firma na ekranie, duże „Zadzwoń”, cztery wyniki do kliknięcia i od razu następna.
+16. **Trzy próby i koniec:** Kto nie odebrał, wraca sam po 2 i 5 dniach o innej porze. Po trzeciej próbie schodzi z listy.
+17. **Powód odmowy jednym kliknięciem:** Cztery guziki: cena, ma stronę, nie teraz, nie ta osoba. Raz w tygodniu Claude pokazuje, co przeważa.
+18. **SMS po rozmowie, gdy klient o niego prosi:** Gotowa treść z imieniem i przykładem strony z tej branży. Otwiera się w telefonie, wysyła człowiek.
+19. **Lejek na tydzień:** Nowa część Statystyk. Dane już są w apce.
+20. **Wspólna godzina dzwonienia:** Dwa stałe terminy w tygodniu w kalendarzu Was obu i licznik wspólny na ten czas.
+21. **„Nie dzwonić więcej”:** Osobne oznaczenie numeru, które działa we wszystkich niszach i przy wgrywaniu pliku.
+22. **Podyktuj, co było w rozmowie:** Mówisz jedno zdanie, Claude ustawia status, termin i notatkę, a Ty zatwierdzasz.
+23. **Nazwa firmy, gdy ktoś oddzwania:** Apka wpisuje obdzwonione firmy do wspólnych kontaktów „MMates”. Dzwoni firma, a na ekranie jest jej nazwa.
+24. **Porównanie dwóch otwarć:** Połowa firm dostaje wersję A, połowa B. Po około 100 rozmowach na wersję apka pokazuje różnicę.
+
+**Sprzedaż i prawo**
+
+25. **Szkic strony przed rozmową:** Jeden szablon na branżę, dane ze scrapera, prywatny link. Najpierw tylko dla umówionych.
+26. **Wizyta z kartą NFC jako pierwsze wejście:** Zostawiasz kartę i pytasz o zgodę na telefon. Zgodę z datą zapisuje apka.
+27. ⭐ **Polecenia od obecnych klientów:** Miesiąc abonamentu gratis za firmę, która podpisze umowę. Klient sam pyta znajomego, czy możemy zadzwonić.
+28. **Opinie Google jako druga usługa:** Dopisać do każdej oferty i pokazać obecnym klientom przy najbliższej rozmowie.
+29. **„Sprawdź swoją firmę” na naszej stronie:** Scraper już to liczy. Link na Instagramie, w stopkach stron klientów i na kartach.
+30. ⭐ **Godzina u prawnika:** Trzy pytania: pierwszy telefon do jednoosobowej firmy, dowód zgody ustnej, skąd wolno brać numery.
+
+**Prawo:** od 10.11.2024 art. 398 Prawa komunikacji elektronicznej wymaga wcześniejszej zgody na telefon i SMS
+marketingowy, bez wyjątku dla firm. Kara do 3% przychodu albo do 1 mln zł (art. 446 ust. 5, Dz.U. 2024 poz. 1221).
+Dlatego pomysł 30 przed większym dzwonieniem.
 
 **Więcej agentów?** Na razie nie. Dziewięciu naszych pokrywa całą robotę, a każdy kolejny zjada limit.
-Wyjątek wart zrobienia przy punkcie 4: raz w tygodniu przegląd notatek z rozmów i jedna propozycja zmiany schematu.
