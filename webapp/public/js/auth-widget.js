@@ -88,6 +88,10 @@ const NAV_ITEMS = [
 const navSvg = (icon) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
 
+// numer wersji (?v=…), ktory serwer dokleja plikom w HTML. Bez niego Cloudflare kaze przegladarce
+// trzymac stary plik przez 4 godziny po aktualizacji (patrz ASSET_VERSION w server/index.js).
+const ASSET_QUERY = new URL(document.currentScript.src).search;
+
 function renderAppNav() {
   const map = document.querySelector(".map-ui");
   const host = document.querySelector(".wrap:not(.script-wrap)") || map;
@@ -102,7 +106,7 @@ function renderAppNav() {
   const strip = appSwitch();
   document.body.classList.add("has-nav");
   // czat z Claude: wszedzie tam, gdzie jest menu
-  document.body.append(Object.assign(document.createElement("script"), { src: "/js/assistant.js" }));
+  document.body.append(Object.assign(document.createElement("script"), { src: `/js/assistant.js${ASSET_QUERY}` }));
   if (map) return map.append(nav, strip);
 
   // Menu jest poza .wrap: na telefonie jest przyklejone do dolu ekranu, a .wrap ma wlasna

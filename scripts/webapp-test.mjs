@@ -208,6 +208,8 @@ async function clicks(open, base, env) {
   });
   await step("Claude: logowanie, pytanie, odpowiedź z linkiem, przerwanie i wiadomość drugiej osoby", async () => {
     const p = await open("/kalendarz.html");
+    const stale = await p.$$eval("script[src], link[rel=stylesheet]", (els) => els.map((e) => e.src || e.href).filter((u) => u.startsWith(location.origin) && !u.includes("?v=")));
+    if (stale.length) throw new Error("bez numeru wersji (po aktualizacji zostanie stary plik): " + stale.join(", "));
     await p.click(".claude-open");
     await p.waitForSelector(".claude-login", { timeout: 8000 });
     if (process.argv.includes("--zrzuty")) await p.screenshot({ path: join(shots, "claude-konto.png") });
