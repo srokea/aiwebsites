@@ -1,5 +1,5 @@
-// #7 - widok kalendarza. Dzien, w ktorym cos jest, ma swiecaca obramowke (czerwona = Google Meet,
-// niebieska = samo oddzwonienie) i kropki na dole, po jednej na pozycje. Po prawej wybrany dzien,
+// #7 - widok kalendarza. Dzien, w ktorym cos jest, ma kolorowe tlo (czerwone = Google Meet,
+// niebieskie = samo oddzwonienie) i kropki na dole, po jednej na pozycje. Po prawej wybrany dzien,
 // po lewej najwazniejsze z calego miesiaca. Dane: GET /api/calendar?month=YYYY-MM (wszystkie nisze).
 
 const WEEKDAYS = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
@@ -135,7 +135,7 @@ function renderDetail(iso) {
       (it) => `
       <a class="cal-detail-row" href="/script.html?leadId=${it.lead_id}">
         <span class="cal-detail-kind ${it.kind}">${it.kind === "meet" ? "Meet" : "Oddzwoń"}</span>
-        <span class="cal-detail-time">${escapeHtml(all ? shortDate(it.date) : it.time || "—")}</span>
+        <span class="cal-detail-time">${escapeHtml(all ? shortDate(it.date) : it.time)}</span>
         <span class="cal-detail-company">${escapeHtml(it.company)}</span>
         <span class="cal-detail-niche">${escapeHtml(it.niche_name)}${it.caller ? " · " + escapeHtml(it.caller) : ""}</span>
       </a>`

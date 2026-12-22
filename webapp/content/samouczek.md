@@ -6,7 +6,7 @@ Jedno zdanie na start: **Start** pokazuje, co jest do zrobienia dzisiaj, **Aplik
 
 | Zakładka | Po co tam wchodzić |
 |---|---|
-| **Start** | Pieniądze i liczby w skrócie, a pod spodem wszystko na dziś: Meety, telefony, SMS-y |
+| **Start** | Kasa w skrócie, a pod spodem wszystko, co czeka: telefony na dziś, Meety, SMS-y, karty bez ruchu i propozycja obchodu |
 | **Aplikacje** | Cold Call, Karty NFC, panele klientów i nasze narzędzia |
 | **Kalendarz** | Wszystkie Meety i oddzwonienia miesiąc po miesiącu |
 | **Klienci** | Kto jest naszym klientem, jego dane i umowa |
@@ -15,9 +15,9 @@ Jedno zdanie na start: **Start** pokazuje, co jest do zrobienia dzisiaj, **Aplik
 
 Na telefonie menu jest na dole. **Baza** (tu jesteś: strony klientów, pomysły, dokumenty) to kółko z literką „i”. Razem z **dzwonkiem** jest obok Twojego imienia.
 
-## Przełącznik pod tytułem
+## Przełącznik Cold Call / Karty NFC
 
-Tam przechodzisz między **Cold Call** i **Kartami NFC**. Na Starcie, w Kasie, Klientach i Statystykach ten sam przełącznik działa jak filtr: „Wszystko” pokazuje razem, a wybrana aplikacja zostawia tylko swoje liczby.
+Tam przechodzisz między **Cold Call** i **Kartami NFC**. Na Starcie filtruje listę „Najbliższe”, a w Kasie, Klientach i Statystykach całą stronę: „Wszystko” pokazuje razem, a wybrana aplikacja zostawia tylko swoje liczby.
 
 ## Cold Call krok po kroku
 

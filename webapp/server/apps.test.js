@@ -62,3 +62,26 @@ test("Do rozliczenia: te same pieniadze raz, a etap zmienia sie z rachunkiem", (
   billing.setBillSent(bill, "2026-11-03");
   assert.deepEqual(list("Z umowa")[1], ["money", "abonament", "2026-11", 100, 1]);
 });
+
+test("karty bez ruchu i nastepny obchod", () => {
+  const { idleCards, nextStreets } = require("./routes/nfc");
+  const { lastScanDay } = require("./routes/reviews");
+  const card = (slug, more) => ({ slug, business_name: slug, active: 1, scan_count: 0, last_scan_on: "", created_at: "2026-09-01 10:00:00", ...more });
+  const idle = idleCards(
+    [
+      card("nigdy"),
+      card("swieza", { created_at: "2026-12-15 10:00:00" }),
+      card("dawno", { scan_count: 5, last_scan_on: "2026-11-20" }),
+      card("uzywana", { scan_count: 5, last_scan_on: "2026-12-20" }),
+      card("bez-daty", { scan_count: 5 }),
+      card("wylaczona", { active: 0 }),
+    ],
+    "2026-12-22"
+  );
+  assert.deepEqual(idle.map((c) => [c.slug, c.days, c.never]), [["nigdy", 112, true], ["dawno", 32, false]]);
+  assert.equal(lastScanDay({ "2026-12-01": [2, 0], "2026-12-05": [0, 1], smiec: [9, 9] }), "2026-12-01");
+  assert.equal(lastScanDay(undefined), "");
+
+  const pin = (street, status = "nieruszone", last_visited_at = null) => ({ street, status, last_visited_at });
+  assert.deepEqual(nextStreets([pin("Rynek"), pin("Długa"), pin("Długa"), pin("Długa", "nie"), pin(""), pin("Rynek", "nieruszone", "2026-12-01")]), [{ street: "Długa", count: 2 }, { street: "Rynek", count: 1 }]);
+});

@@ -356,11 +356,38 @@ const appChip = (value) => `<span class="app-chip app-chip--${escapeHtml(value)}
 
 // Tlo strony: czern z delikatnym rysunkiem, do wyboru w profilu (zapamietane w tej przegladarce).
 // Celowo nieruchome - pod tabela na kilkaset wierszy ruch to tylko grzanie laptopa.
+// [klucz = plik img/tla/<klucz>.svg, nazwa, rozmiar kafelka]. Bez rozmiaru: rysunek na caly ekran.
+// Plik jest maska, a kolor daje CSS, wiec rysunek zmienia barwe razem z aplikacja.
 const BACKGROUNDS = [
   ["warstwice", "Warstwice"],
-  ["kropki", "Kropki"],
+  ["gory", "Góry"],
+  ["nurt", "Nurt"],
+  ["sloje", "Słoje drewna"],
+  ["radio", "Fale radiowe"],
+  ["gwiazdy", "Gwiazdy"],
+  ["konstelacje", "Konstelacje"],
+  ["orbity", "Orbity"],
+  ["okregi", "Kręgi"],
+  ["obwody", "Obwody"],
+  ["deszcz", "Deszcz"],
+  ["fale", "Fale", "80px 26px"],
+  ["luski", "Łuski", "48px 48px"],
+  ["plaster", "Plaster miodu", "51.96px 90px"],
+  ["kostki", "Kostki", "51.96px 90px"],
+  ["trojkaty", "Trójkąty", "60px 103.92px"],
+  ["jodelka", "Jodełka", "44px 22px"],
+  ["prazki", "Prążki", "24px 24px"],
+  ["cegly", "Cegły", "64px 44px"],
+  ["siatka", "Siatka", "48px 48px"],
+  ["papier", "Papier", "100px 100px"],
+  ["plusy", "Plusiki", "44px 44px"],
+  ["kropki", "Kropki", "26px 26px"],
+  // te trzy rysuje sam CSS
+  ["zorza", "Zorza"],
+  ["zachod", "Zachód"],
   ["czarne", "Czarne"],
 ];
+const backgroundStyle = ([key, , size], full = "cover") => `--bg-img:url(/img/tla/${key}.svg);--bg-size:${size || full};--bg-pos:${size ? "center top" : "center"}`;
 function currentBackground() {
   try {
     const v = localStorage.getItem("app-bg");
@@ -373,7 +400,15 @@ function setBackground(value) {
   try {
     localStorage.setItem("app-bg", value);
   } catch {}
-  document.documentElement.dataset.bg = value;
+  showBackground(value);
+}
+function showBackground(value) {
+  const root = document.documentElement;
+  root.dataset.bg = value;
+  for (const rule of backgroundStyle(BACKGROUNDS.find(([k]) => k === value)).split(";")) {
+    const [name, ...rest] = rule.split(":");
+    root.style.setProperty(name, rest.join(":"));
+  }
 }
 if (!document.body.classList.contains("map-page") && location.pathname !== "/rachunek.html") {
   const el = document.createElement("div");
@@ -381,7 +416,7 @@ if (!document.body.classList.contains("map-page") && location.pathname !== "/rac
   el.setAttribute("aria-hidden", "true");
   document.body.prepend(el);
 }
-document.documentElement.dataset.bg = currentBackground();
+showBackground(currentBackground());
 document.documentElement.dataset.app = currentApp();
 
 // ---------- #12: kalendarzyk terminow Google Meet ----------

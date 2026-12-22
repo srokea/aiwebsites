@@ -146,8 +146,8 @@ async function clicks(open, base, env) {
   await step("przełącznik na Starcie filtruje na karty NFC", async () => {
     const p = await open("/");
     await p.click('.app-seg [data-app-value="nfc"]');
-    await sleep(300);
-    const ok = await p.evaluate(() => document.documentElement.dataset.app === "nfc" && document.querySelector('.app-seg [data-app-value="nfc"]').getAttribute("aria-pressed") === "true");
+    await sleep(600);
+    const ok = await p.evaluate(() => document.documentElement.dataset.app === "nfc" && document.querySelector('[data-widget="walk"] a[href^="/mapa.html?ulica="]') && document.querySelectorAll('[data-widget="idle"] a').length === 2 && !document.querySelector(".widget-goal, [data-widget=meet]") && document.querySelector('.app-seg [data-app-value="nfc"]').getAttribute("aria-pressed") === "true");
     await p.click('.app-seg [data-app-value="all"]'); // filtr jest zapamietany w przegladarce
     await p.close();
     return ok;
@@ -254,6 +254,29 @@ async function clicks(open, base, env) {
     if (process.argv.includes("--zrzuty")) await p.screenshot({ path: join(shots, "zalegle-telefon.png") });
     await p.close();
     if (rows !== count || top < 0 || top > 700) throw new Error(`licznik ${count}, wierszy ${rows}, góra ${Math.round(top)}`);
+  });
+  await step("profil: każde tło ma swój plik, a wybór zostaje po odświeżeniu", async () => {
+    const p = await open("/statystyki.html");
+    await p.evaluate(() => openProfileModal());
+    await p.waitForSelector("[data-bg-value]");
+    const missing = await p.evaluate(async () => {
+      const drawn = ["zorza", "zachod", "czarne"]; // rysuje je sam CSS
+      const keys = BACKGROUNDS.map((b) => b[0]).filter((k) => !drawn.includes(k));
+      const ok = await Promise.all(keys.map((k) => fetch(`/img/tla/${k}.svg`).then((r) => r.ok)));
+      return keys.filter((_, i) => !ok[i]);
+    });
+    if (missing.length) throw new Error("brak pliku: " + missing.join(", "));
+    await p.$eval('[data-bg-value="gory"]', (b) => b.click());
+    if (process.argv.includes("--zrzuty")) {
+      await p.$eval(".bg-pick", (e) => e.scrollIntoView({ block: "center" }));
+      await sleep(400);
+      await p.screenshot({ path: join(shots, "tla-komputer.png") });
+    }
+    await p.reload({ waitUntil: "networkidle0" });
+    const bg = await p.evaluate(() => [document.documentElement.dataset.bg, getComputedStyle(document.documentElement).getPropertyValue("--bg-img")].join(" "));
+    await p.evaluate(() => localStorage.removeItem("app-bg"));
+    await p.close();
+    if (!/^gory .*gory\.svg/.test(bg)) throw new Error(bg);
   });
   await step("mapa: szukanie otwiera firmę, a „Zrób kartę” wypełnia formularz", async () => {
     const p = await open("/mapa.html?punkt=osm:3");

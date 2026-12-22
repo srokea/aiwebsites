@@ -114,7 +114,9 @@ function renderAppNav() {
   host.before(nav);
 
   const topbar = host.querySelector(".topbar");
-  if (strip) {
+  const slot = document.getElementById("app-switch-slot"); // Start: przelacznik nad "Najblizsze"
+  if (slot) slot.replaceWith(strip);
+  else if (strip) {
     topbar.after(strip);
     const search = document.getElementById("global-search-bar");
     if (search) strip.append(search);
@@ -258,7 +260,7 @@ function buildProfileModal() {
       <div class="modal-divider"></div>
       <div class="bg-pick" role="group" aria-label="Tło apki">
         <span class="bg-pick-label">Tło apki (na tym urządzeniu)</span>
-        ${BACKGROUNDS.map(([k, label]) => `<button type="button" data-bg-value="${k}" aria-pressed="${k === currentBackground()}"><i class="bg-pick-${k}"></i>${label}</button>`).join("")}
+        <div class="bg-pick-list">${BACKGROUNDS.map((b) => `<button type="button" data-bg-value="${b[0]}" aria-pressed="${b[0] === currentBackground()}"><i data-bg="${b[0]}" style="${backgroundStyle(b, "900px 562px")}"></i>${b[1]}</button>`).join("")}</div>
       </div>
 
       <div class="modal-divider"></div>

@@ -32,38 +32,47 @@ function go(query) {
 }
 
 // ---------- strony klientow ----------
+// branze -> nisze; nisza spoza listy trafia do "Pozostałe"
+const BRANCHES = [
+  ["Uroda", ["Fryzjerzy", "Kosmetyczki"]],
+  ["Zdjęcia", ["Fotografowie"]],
+  ["Zwierzęta", ["Groomerzy"]],
+  ["Jedzenie", ["Restauracje", "Kawiarnie"]],
+  ["Zdrowie", ["Stomatolodzy"]],
+  ["Sklepy i usługi", ["Sklepy", "Ogrodnicy"]],
+];
+
 function siteHtml(s) {
   const [label, cls] = SITE_STATUS[s.status];
-  const tag = s.url ? "a" : "div";
-  const link = s.url ? ` href="${escapeHtml(s.url)}" target="_blank" rel="noopener"` : "";
+  const name = escapeHtml(s.name);
+  const about = [s.url.replace(/^https:\/\//, ""), s.note].filter(Boolean).map(escapeHtml);
   return `
-    <article class="site-card ${cls}">
-      <${tag} class="site-shot"${link}>${s.img ? `<img src="${s.img}" alt="Strona ${escapeHtml(s.name)}" loading="lazy" width="640" height="400">` : `<span>${escapeHtml(s.name)}</span>`}</${tag}>
+    <article class="site-row ${cls}">
+      <div class="site-shot">${s.img ? `<img src="${s.img}" alt="" loading="lazy" width="640" height="400">` : ""}</div>
       <div class="site-body">
-        <div class="site-name" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</div>
-        ${s.url ? `<a class="site-url" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.url.replace(/^https:\/\//, ""))}</a>` : `<span class="site-url">${escapeHtml(s.note || "")}</span>`}
-        <div class="site-foot"><span class="site-status ${cls}"${s.note ? ` title="${escapeHtml(s.note)}"` : ""}>${label}</span>${s.panel ? `<a href="${escapeHtml(s.panel)}" target="_blank" rel="noopener">Panel</a>` : ""}</div>
+        ${s.url ? `<a class="site-name site-open" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${name}</a>` : `<span class="site-name">${name}</span>`}
+        ${about.map((x) => `<span title="${x}">${x}</span>`).join("")}
       </div>
+      <div class="site-side"><span class="site-status ${cls}">${label}</span>${s.panel ? `<a href="${escapeHtml(s.panel)}" target="_blank" rel="noopener">Panel</a>` : ""}</div>
     </article>`;
 }
 
 function renderSites() {
-  // nisze od najwiekszej, a mniejsze dopelniaja rzad (na komputerze miesci sie w nim 5 kafelkow)
-  const left = [...Map.groupBy(data.sites, (s) => s.niche)].sort((a, b) => b[1].length - a[1].length);
-  const niches = [];
-  for (let room = 5; left.length; ) {
-    const i = left.findIndex(([, sites]) => sites.length <= room);
-    const [next] = left.splice(Math.max(i, 0), 1);
-    niches.push(next);
-    room = (i < 0 ? 5 : room) - next[1].length;
-    if (room <= 0) room = 5;
-  }
+  const known = new Set(BRANCHES.flatMap(([, niches]) => niches));
+  const rest = [...new Set(data.sites.map((s) => s.niche).filter((n) => !known.has(n)))];
   const live = data.sites.filter((s) => s.status === "live").length;
+  const branch = ([name, niches]) => {
+    const groups = niches.map((n) => [n, data.sites.filter((s) => s.niche === n)]).filter(([, sites]) => sites.length);
+    if (!groups.length) return "";
+    return `
+      <section class="site-branch">
+        <h2>${escapeHtml(name)}<span>${groups.reduce((n, [, sites]) => n + sites.length, 0)}</span></h2>
+        ${groups.map(([niche, sites]) => `<h3>${escapeHtml(niche)}</h3>${sites.map(siteHtml).join("")}`).join("")}
+      </section>`;
+  };
   bodyEl.innerHTML = `
     <p class="baza-lead">${data.sites.length} stron, ${live} działa pod własną domeną.</p>
-    <div class="site-groups">${niches
-      .map(([niche, sites]) => `<section class="site-group"><h2>${escapeHtml(niche)}<span>${sites.length}</span></h2><div class="site-grid">${sites.map(siteHtml).join("")}</div></section>`)
-      .join("")}</div>`;
+    <div class="site-branches">${[...BRANCHES, ["Pozostałe", rest]].map(branch).join("")}</div>`;
 }
 
 // ---------- pomysly ----------

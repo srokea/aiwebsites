@@ -67,9 +67,9 @@ db.transaction(() => {
   const PIN = ["nieruszone", "nieruszone", "nieruszone", "nieruszone", "nie", "brak_wlasciciela", "dopiete"];
   for (let i = 0; i < 160; i++) {
     const status = PIN[rnd(PIN.length)];
-    insert("map_pins", { osm_id: `node/${i + 1}`, name: `${W1[rnd(6)]} ${W2[rnd(14)]} ${i + 1}`, category: ["florist", "cafe", "restaurant"][rnd(3)], lat: 51.395 + rnd(200) / 10000, lng: 19.67 + rnd(500) / 10000, address: `ul. Testowa ${i + 1}`, street: "Testowa", status, caller: status === "nieruszone" ? "" : "Nikodem", last_visited_at: status === "nieruszone" ? null : iso(-rnd(20), 12) });
+    insert("map_pins", { osm_id: `node/${i + 1}`, name: `${W1[rnd(6)]} ${W2[rnd(14)]} ${i + 1}`, category: ["florist", "cafe", "restaurant"][rnd(3)], lat: 51.395 + rnd(200) / 10000, lng: 19.67 + rnd(500) / 10000, address: `ul. Testowa ${i + 1}`, street: ["Testowa", "Długa", "Rynek"][i % 3], status, caller: status === "nieruszone" ? "" : "Nikodem", last_visited_at: status === "nieruszone" ? null : iso(-rnd(20), 12) });
   }
-  for (let i = 0; i < 5; i++) insert("review_links", { slug: `test${i}`, business_name: `Salon Testowy ${i + 1}`, tagline: "Dziękujemy!", google_review_url: "https://example.com", logo_emoji: "💈", scan_count: 20 + rnd(60), click_count: rnd(20) });
+  for (let i = 0; i < 5; i++) insert("review_links", { slug: `test${i}`, business_name: `Salon Testowy ${i + 1}`, tagline: "Dziękujemy!", google_review_url: "https://example.com", logo_emoji: "💈", scan_count: i === 4 ? 0 : 20 + rnd(60), click_count: i === 4 ? 0 : rnd(20), created_at: `${iso(-60, 12).slice(0, 10)} 12:00:00`, last_scan_on: i === 4 ? "" : iso(i === 3 ? -30 : -2, 12).slice(0, 10) });
   insert("ideas", { title: "Karty NFC dla restauracji", note: "Na stoliku, od razu do opinii.", status: "nowy", created_by: "Nikodem" });
 })();
 process.exit(0);

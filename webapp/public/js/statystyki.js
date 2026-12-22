@@ -74,7 +74,7 @@ function barRows(rows, color) {
     .map(
       (r) => `<div class="st-bar-row">
         <span class="st-bar-lbl">${r.dot ? `<i style="background:${r.dot}"></i>` : ""}${escapeHtml(r.label)}</span>
-        <span class="st-bar"><i style="width:${r.n ? Math.max(0.8, (r.n / max) * 100) : 0}%; background:${r.color || color}"></i></span>
+        <span class="st-bar"><i${r.n ? "" : ` class="is-zero"`} style="width:${(r.n / max) * 100}%; background:${r.color || color}"></i></span>
         <span class="st-bar-num"><b>${num(r.n)}</b>${r.note ? `<small>${escapeHtml(r.note)}</small>` : ""}</span>
       </div>`
     )
@@ -141,7 +141,7 @@ function renderMonths() {
     return `<div class="st-cols-wrap"><h3>${title}</h3><div class="st-cols">${months
       .map(
         (m) => `<div class="st-col${m.now ? " is-now" : ""}" title="${m.full}: ${m[key]}">
-          <span class="st-col-plot"><b>${m[key] || ""}</b><i style="height:${(m[key] / max) * 100}%; background:${scopeColor()}"></i></span>
+          <span class="st-col-plot"><b>${m[key] || ""}</b><i style="--v:${m[key] / max}; background:${m[key] ? scopeColor() : "rgba(255,255,255,0.08)"}"></i></span>
           <span class="st-col-lbl">${m.name}<small>${m.year}</small></span>
         </div>`
       )
@@ -185,6 +185,25 @@ function niceStep(max, target = 5) {
   return [1, 2, 5, 10].map((k) => k * mag).find((s) => s >= raw) || mag * 10;
 }
 
+// Gladka linia przez punkty, ktora nigdy nie opada ani nie przeskakuje wartosci (monotoniczna, Fritsch-Carlson)
+function smoothPath(pts) {
+  const n = pts.length;
+  if (n < 3) return pts.map(([x, y], i) => `${i ? "L" : "M"} ${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const slope = pts.slice(1).map(([x, y], i) => (y - pts[i][1]) / (x - pts[i][0]));
+  const m = pts.map((_, i) => {
+    if (i === 0) return slope[0];
+    if (i === n - 1) return slope[n - 2];
+    const [a, b] = [slope[i - 1], slope[i]];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  let d = `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < n; i++) {
+    const h = (pts[i][0] - pts[i - 1][0]) / 3;
+    d += ` C ${(pts[i - 1][0] + h).toFixed(1)},${(pts[i - 1][1] + m[i - 1] * h).toFixed(1)} ${(pts[i][0] - h).toFixed(1)},${(pts[i][1] - m[i] * h).toFixed(1)} ${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)}`;
+  }
+  return d;
+}
+
 function renderChart() {
   const host = document.getElementById("st-plot");
   const series = data.callers.map((c, i) => {
@@ -225,23 +244,24 @@ function renderChart() {
   for (const s of order) {
     if (!s.calls.length) continue;
     const muted = scope !== "all" && scope !== s.i;
-    let d = `M ${X(0).toFixed(1)},${Y(0).toFixed(1)}`;
+    // punkt przy kazdym telefonie, po ktorym przybyl klient; miedzy nimi gladko
+    const pts = [[X(0), Y(0)]];
     let prev = 0;
     s.at.forEach((v, k) => {
-      const x = X(k + 1).toFixed(1);
-      d += ` L ${x},${Y(prev).toFixed(1)}`;
-      if (v !== prev) d += ` L ${x},${Y(v).toFixed(1)}`;
+      if (v !== prev) pts.push([X(k + 1), Y(v)]);
       prev = v;
     });
-    if (s.total > prev) {
-      d += ` L ${X(s.calls.length).toFixed(1)},${Y(s.total).toFixed(1)}`;
-      prev = s.total;
-    }
+    prev = s.total;
+    const end = [X(s.calls.length), Y(s.total)];
+    if (pts.at(-1)[0] === end[0]) pts.pop();
+    pts.push(end);
+    const d = smoothPath(pts);
+    if (!muted) lines += `<path d="${d} L ${end[0].toFixed(1)},${y1} L ${x0},${y1} Z" class="st-area" style="fill:${s.color}"/>`;
     lines += `<path d="${d}" class="st-line${muted ? " is-muted" : ""}" style="stroke:${muted ? "var(--muted-soft)" : s.color}"/>`;
     const ex = X(s.calls.length);
     const ey = Y(prev);
     if (!muted) {
-      lines += `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4" class="st-end" style="fill:${s.color}"/>`;
+      lines += `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5" class="st-end" style="fill:${s.color}"/>`;
       labels += `<text x="${(ex + 8).toFixed(1)}" y="${ey.toFixed(1)}" class="st-endlabel">${escapeHtml(s.name)} · ${prev}</text>`;
     }
   }

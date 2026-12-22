@@ -495,6 +495,8 @@ addColumnIfMissing("review_links", "bg_blur INTEGER NOT NULL DEFAULT 0");
 addColumnIfMissing("review_links", "bg_crop TEXT NOT NULL DEFAULT ''");
 // punkt z mapy, z ktorego powstala karta ("osm:12" / "lead:34"), '' = dodana recznie
 addColumnIfMissing("review_links", "pin_ref TEXT NOT NULL DEFAULT ''");
+// dzien ostatniego skanu (RRRR-MM-DD) z licznika w Cloudflare KV - do przypomnienia "karty bez ruchu"
+addColumnIfMissing("review_links", "last_scan_on TEXT NOT NULL DEFAULT ''");
 // skad klient / wpis w Kasie: wartosc z APPS (constants.js), '' = wylicz samo (patrz apps.js)
 addColumnIfMissing("clients", "source TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing("transactions", "app TEXT NOT NULL DEFAULT ''");

@@ -148,12 +148,15 @@ function sumLastDays(days, n, now = new Date()) {
   return { scans, clicks };
 }
 
+// ostatni dzien z choc jednym wejsciem na karte; '' = nie wiadomo
+const lastScanDay = (days) => Object.keys(days || {}).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number(days[k]?.[0]) > 0).sort().at(-1) || "";
+
 async function refreshStats() {
   if (!CF_ACCOUNT_ID || !CF_KV_NAMESPACE_ID || !CF_API_TOKEN) return;
   if (Date.now() - statsFetchedAt < STATS_TTL_MS) return;
   statsFetchedAt = Date.now();
   const slugs = db.prepare("SELECT slug FROM review_links").pluck().all();
-  const save = db.prepare("UPDATE review_links SET scan_count = ?, click_count = ? WHERE slug = ?");
+  const save = db.prepare("UPDATE review_links SET scan_count = ?, click_count = ?, last_scan_on = MAX(last_scan_on, ?) WHERE slug = ?");
   await Promise.all(
     slugs.map(async (slug) => {
       try {
@@ -163,7 +166,7 @@ async function refreshStats() {
         });
         if (!res.ok) return; // 404 = karta jeszcze bez wejsc
         const s = await res.json();
-        save.run(Math.max(0, Number(s.v) || 0), Math.max(0, Number(s.c) || 0), slug);
+        save.run(Math.max(0, Number(s.v) || 0), Math.max(0, Number(s.c) || 0), lastScanDay(s.d), slug);
         last7.set(slug, sumLastDays(s.d, 7));
       } catch {
         // zostaja ostatnie znane liczby
@@ -427,3 +430,5 @@ router.delete("/:slug", async (req, res) => {
 
 module.exports = router;
 module.exports.sumLastDays = sumLastDays; // dla testow
+module.exports.lastScanDay = lastScanDay;
+module.exports.refreshStats = refreshStats;

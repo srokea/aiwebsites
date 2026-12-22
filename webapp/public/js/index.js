@@ -6,8 +6,7 @@ let usersByName = {}; // display_name -> user (patrz "Kto dzwonił" ikonki w pan
 const byId = (id) => document.getElementById(id);
 
 // ---------- panel Kasy na Starcie ----------
-// Realne liczby z historii transakcji. Pasek na gorze zaweza je do jednej aplikacji. Caly panel to
-// jeden <a> -> klik gdziekolwiek prowadzi na /kasa.html.
+// Realne liczby z historii transakcji, zawsze ze wszystkich aplikacji razem. Caly panel to jeden <a> -> klik gdziekolwiek prowadzi na /kasa.html.
 
 const money = (n) => `${Math.round(n).toLocaleString("pl-PL")} zł`;
 const plCount = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -22,63 +21,28 @@ function financePipelineHtml(f) {
 function renderFinancePanel(f) {
   const panel = byId("finance-panel");
   if (!panel || !f) return;
-  const app = currentApp();
-  const all = app === "all";
-  const v = all ? f : f.byApp[app];
-
-  const waiting = f.settle[app];
+  const waiting = f.settle.all;
   const alert = waiting ? `<span class="finance-alert">${waiting} do rozliczenia</span>` : "";
   const item = (num, lbl) => `<div class="finance-item"><div class="finance-num">${num}</div><div class="finance-lbl">${lbl}</div></div>`;
 
   panel.innerHTML = `
     <div class="finance-head">
-      <span class="finance-title">💰 Kasa${all ? "" : ` · ${escapeHtml(appLabel(app))}`}</span>
+      <span class="finance-title">💰 Kasa</span>
       ${alert}
       <span class="finance-more" aria-hidden="true">›</span>
     </div>
     <div class="finance-row">
-      ${item(v.clients, plCount(v.clients, "Klient", "Klientów", "Klientów"))}
-      ${item(money(v.income), "Przychód")}
-      ${item(money(v.expense), "Koszty")}
-      ${item(money(v.balance), "Zarobione na czysto")}
+      ${item(f.clients, plCount(f.clients, "Klient", "Klientów", "Klientów"))}
+      ${item(money(f.income), "Przychód")}
+      ${item(money(f.expense), "Koszty")}
+      ${item(money(f.balance), "Zarobione na czysto")}
     </div>
-    ${f.pipelineCount && app !== "nfc" ? `<div class="finance-foot">${financePipelineHtml(f)}</div>` : ""}
+    ${f.pipelineCount ? `<div class="finance-foot">${financePipelineHtml(f)}</div>` : ""}
   `;
 }
 
-// ---------- skrot kazdej aplikacji na Starcie ----------
-
 let lastStats = null;
 let lastNfc = null;
-
-function appSumHtml(app, tiles) {
-  return `
-    <section class="app-sum app-sum--${app.value}">
-      <a class="app-sum-head" href="${app.href}">${escapeHtml(app.label)}<span>Otwórz ›</span></a>
-      <div class="app-sum-row">${tiles.map(([num, lbl]) => `<div><b>${num}</b><span>${lbl}</span></div>`).join("")}</div>
-    </section>`;
-}
-
-function renderAppSums() {
-  const el = byId("app-sums");
-  if (!el || !lastStats || !lastNfc) return;
-  const view = currentApp();
-  const tiles = {
-    coldcall: [
-      [isRestDay() ? "wolne" : `${lastStats.calledToday}/${lastStats.dailyGoal}`, "dzisiaj"],
-      [lastStats.todo, "do zadzwonienia"],
-      [lastStats.called, "zadzwonionych"],
-    ],
-    nfc: [
-      [`${lastNfc.done}/${lastNfc.points}`, "obejrzanych firm"],
-      [lastNfc.cards, plCount(lastNfc.cards, "karta", "karty", "kart")],
-      [lastNfc.scans, plCount(lastNfc.scans, "skan", "skany", "skanów")],
-    ],
-  };
-  el.innerHTML = APP_VIEWS.filter((a) => view === "all" || a.value === view)
-    .map((a) => appSumHtml(a, tiles[a.value]))
-    .join("");
-}
 
 // ---------- panel: najblizsze spotkania i callbacki ----------
 
@@ -234,6 +198,33 @@ function nfcItemHtml(p, list) {
     </a>`;
 }
 
+// ---------- przypomnienia, ktore nie sa terminami ----------
+const daysAgo = (n) => (n === 0 ? "dzisiaj" : n === 1 ? "wczoraj" : `${n} dni temu`);
+const plainItem = (href, name, sub, right) => `
+    <a class="upcoming-item" href="${href}">
+      <div class="upcoming-who"><span class="upcoming-name">${escapeHtml(name)}</span><span class="upcoming-niche">${escapeHtml(sub)}</span></div>
+      ${right ? `<div class="upcoming-when"><span class="upcoming-date">${escapeHtml(right)}</span></div>` : ""}
+    </a>`;
+
+// Cold Call: ile telefonow zostalo do dziennego celu (w weekend nie ma planu)
+function goalHtml() {
+  if (!lastStats || isRestDay() || !lastStats.todo) return "";
+  const { calledToday: done, dailyGoal: goal } = lastStats;
+  const left = goal - done;
+  return `
+    <a class="widget widget-goal" href="/coldcall.html">
+      <span class="goal-ring" style="--share:${Math.min(1, done / goal) * 360}deg"><b>${done}</b></span>
+      <span class="goal-text"><strong>${left > 0 ? `${plCount(left, "Został", "Zostały", "Zostało")} ${left} ${plCount(left, "telefon", "telefony", "telefonów")} na dziś` : "Cel na dziś zrobiony"}</strong>
+      <span>${left > 0 ? `Cel: ${goal} dziennie` : `Zadzwonione dziś: ${done}`}</span></span>
+      <span class="goal-go">Dzwoń ›</span>
+    </a>`;
+}
+
+// Karty NFC: gdzie teraz isc i do kogo zajrzec, bo jego karty nikt nie uzywa
+const walkRows = (n) => n.streets.map((s) => plainItem(`/mapa.html?ulica=${encodeURIComponent(s.street)}`, s.street, `${s.count} ${plCount(s.count, "firma", "firmy", "firm")} do odwiedzenia`, ""));
+const walkNote = (n) => (n.lastWalk ? `Ostatnio w terenie: ${daysAgo(Math.round((Date.parse(isoDay(new Date())) - Date.parse(n.lastWalk)) / 86400000))}` : "Jeszcze nikt nie był w terenie");
+const idleRows = (n) => n.idle.map((c) => plainItem("/reviews.html", c.name, c.never ? "nikt jeszcze nie zeskanował" : "zajrzyj do właściciela", c.never ? `od ${c.days} dni` : `skan ${daysAgo(c.days)}`));
+
 async function loadUpcoming() {
   const view = currentApp();
   const url =
@@ -252,7 +243,7 @@ async function loadUpcoming() {
   // Kazda lista to osobny widzet: 4 pierwsze pozycje, reszta po kliknieciu. Pusta lista nie zajmuje
   // miejsca - trafia do jednej linijki pod spodem. total = wszystkie pozycje.
   const quiet = [];
-  const widget = (key, title, rows, total) => {
+  const widget = (key, title, rows, total, note = "") => {
     if (!rows.length) {
       quiet.push(title);
       return "";
@@ -260,7 +251,7 @@ async function loadUpcoming() {
     const more = rows.length - WIDGET_VISIBLE;
     return `
     <section class="widget${openWidgets.has(key) ? " is-open" : ""}" data-widget="${key}">
-      <div class="widget-head"><span class="widget-icon widget-icon--${key}">${navSvg(WIDGET_ICONS[key])}</span>${title}<span class="upcoming-count">${total}</span></div>
+      <div class="widget-head"><span class="widget-icon widget-icon--${key}">${navSvg(WIDGET_ICONS[key])}</span><span>${title}${note ? `<small>${note}</small>` : ""}</span>${total === null ? "" : `<span class="upcoming-count">${total}</span>`}</div>
       ${rows.map((r, i) => (i < WIDGET_VISIBLE ? r : `<div class="is-more">${r}</div>`)).join("")}
       ${more > 0 ? `<button type="button" class="widget-more">${openWidgets.has(key) ? "Zwiń" : `Pokaż jeszcze ${more}`}</button>` : ""}
     </section>`;
@@ -275,13 +266,17 @@ async function loadUpcoming() {
   const html =
     (view === "nfc"
       ? ""
-      : calls("meet", "Spotkania na Meet", meets, meetsTotal, true) +
+      : goalHtml() +
+        calls("meet", "Spotkania na Meet", meets, meetsTotal, true) +
         calls("call", "Do oddzwonienia", callbacks, callbacksTotal, false) +
         calls("sms", "SMS-y do wysłania", sms, smsTotal, true) +
         calls("closing", "Do domknięcia", closing, closingTotal, false)) +
     (view === "coldcall" || !lastNfc
       ? ""
-      : places("card", "Karty do zrobienia", lastNfc.toProgram) + places("back", "Wróć do nich", lastNfc.comeback));
+      : places("card", "Karty do zrobienia", lastNfc.toProgram) +
+        places("back", "Wróć do nich", lastNfc.comeback) +
+        widget("idle", "Karty bez ruchu", idleRows(lastNfc), lastNfc.idle.length, "Zajrzyj, czy karta stoi na ladzie") +
+        widget("walk", "Pora na obchód", walkRows(lastNfc), null, walkNote(lastNfc)));
   panel.innerHTML = html + (quiet.length ? `<p class="widgets-quiet">${html ? "Tu nic nie czeka" : "Nic nie czeka"}: ${quiet.join(", ")}.</p>` : "");
 }
 
@@ -293,6 +288,8 @@ const WIDGET_ICONS = {
   sms: '<path d="M21 12a8 8 0 0 1-8 8H4l1.8-3.2A8 8 0 1 1 21 12z"/>',
   closing: '<path d="M5 21V4M5 4h13l-3 4.5L18 13H5"/>',
   card: APP_VIEWS[1].icon,
+  idle: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  walk: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v13"/>',
   back: '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/>',
 };
 byId("upcoming-panel")?.addEventListener("click", (e) => {
@@ -448,7 +445,6 @@ async function loadStats() {
   const stats = await api.get("/api/stats");
   lastStats = stats;
   renderFinancePanel(stats.finance);
-  renderAppSums();
   if (!byId("global-stats")) return;
 
   // "Wszystkich leadów" pokazuje eligible (bez wlasnej strony/jakosci 0), nie surowy total z bazy -
@@ -953,8 +949,12 @@ if (nicheFileInput) {
 pingOnlinePresence(); // "jestem na dashboardzie" - patrz auth-widget.js
 
 async function loadAll() {
-  if (byId("app-sums")) lastNfc = await api.get("/api/nfc").catch(() => null);
-  await Promise.all([loadStats(), byId("niche-grid") && loadNiches(), byId("upcoming-panel") && loadUpcoming()]);
+  const start = byId("upcoming-panel");
+  const nfc = start && api.get("/api/nfc").catch(() => null);
+  await Promise.all([loadStats(), byId("niche-grid") && loadNiches(), nfc]);
+  if (!start) return;
+  lastNfc = await nfc;
+  await loadUpcoming();
 }
 
 // Powrot "wstecz" z niszy/scheme oddaje strone z bfcache - ze statystykami sprzed wyjscia.
@@ -963,12 +963,9 @@ window.addEventListener("pageshow", (e) => {
   if (e.persisted && meta) loadAll().catch(() => {});
 });
 
-// pasek na gorze: Wszystko / Cold Call / Karty NFC
+// przelacznik nad "Najblizsze": Wszystko / Cold Call / Karty NFC
 document.addEventListener("appchange", () => {
-  if (!lastStats) return;
-  renderFinancePanel(lastStats.finance);
-  renderAppSums();
-  loadUpcoming().catch(() => {});
+  if (lastStats) loadUpcoming().catch(() => {});
 });
 
 (async () => {

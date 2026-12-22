@@ -451,6 +451,14 @@
     // link ze Startu ("Wroc do nich") i z dzwonka: /mapa.html?punkt=osm:12
     const wanted = new URLSearchParams(location.search).get("punkt");
     if (wanted) openRef(wanted);
+    // propozycja obchodu ze Startu: /mapa.html?ulica=Rynek - tylko ta ulica, mapa podjezdza do niej
+    const street = new URLSearchParams(location.search).get("ulica");
+    if (street && [...streetSel.options].some((o) => o.value === street)) {
+      streetSel.value = street;
+      renderOsm();
+      const spots = visiblePins().map((p) => [p.lat, p.lng]);
+      if (spots.length) map.fitBounds(spots, { padding: [70, 70], maxZoom: 17 });
+    }
     setTimeout(() => map.invalidateSize(), 120);
     window.addEventListener("resize", () => map.invalidateSize());
   }
