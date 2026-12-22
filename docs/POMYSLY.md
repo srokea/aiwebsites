@@ -310,3 +310,12 @@ ale ten jeden punkt da się zrobić od ręki.
 - **CodeRabbit Deep Scan** — płatny skan statyczny repo (~11 USD/skan), kod idzie do zewnętrznej firmy: najpierw własne repo, klienci po RODO/umowie.
 - **20 sposobów na zepsucie aplikacji** — darmowa checklista QA (podwójne wysłanie, puste dane, dwie sesje, ponowna rejestracja).
 - **Chatbot firmy na własnym modelu** — argument RODO dla klientów: mały model 4-bit lokalnie, dane do fine-tune to też dane klientów.
+
+## Profil kontaktu dla każdego klienta i leada (22.12.2026)
+
+- **Po co:** wiedzieć przy każdym kliencie, jak się z nim najlepiej kontaktować: dzwonić, SMS czy wiadomość (mail, WhatsApp, Messenger), i o jakiej porze. Studiujemy klientów zamiast zgadywać.
+- **Co zapisujemy:** każdy kontakt (kanał, godzina, czy odpowiedział, po jakim czasie, ton odpowiedzi), preferencje powiedziane wprost („proszę pisać, nie dzwonić”), notatki z rozmów.
+- **Z tego wynika:** rekomendacja przy kliencie w webappce, np. „najlepiej SMS, odpowiada wieczorem, nie lubi długich rozmów”. Na start regułowo (liczenie odpowiedzi na kanał i porę), później podsumowanie przez AI.
+- **Klocki, które już są:** best time to call w webappce (20.12), CallJarvis DNA rozmowy (nagranie → przebieg rozmowy, obiekcje, ton) w Prywatne-Jarvis. Profil kontaktu ma je łączyć: DNA rozmów zasila profil klienta.
+- **RODO:** to profilowanie, więc tylko dane potrzebne do współpracy, informacja w polityce prywatności, możliwość usunięcia na żądanie. Żadnych danych osobowych klientów w tym repo (repo publiczne), dane tylko w bazie webappki.
+- **Stan:** pomysł.
