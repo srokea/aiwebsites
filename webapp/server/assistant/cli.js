@@ -22,7 +22,7 @@ function baseDir() {
   return path.join(data, "assistant");
 }
 
-// osobne katalogi na uzytkownika: config (sesje CLI) i work (pusty katalog roboczy)
+// osobne katalogi na uzytkownika: config (tu Claude Code trzyma swoje logowanie) i work (pusty katalog roboczy)
 function userDirs(userId) {
   const root = path.join(baseDir(), `u${Number(userId)}`);
   const dirs = { root, config: path.join(root, "config"), work: path.join(root, "work") };
@@ -32,7 +32,7 @@ function userDirs(userId) {
 }
 
 // HOME wskazuje na katalog tej osoby, zeby CLI nie czytal niczego z konta, na ktorym dziala serwer
-function cleanEnv(dirs, token) {
+function cleanEnv(dirs) {
   const env = {
     PATH: process.env.PATH || process.env.Path || "",
     HOME: dirs.root,
@@ -52,36 +52,32 @@ function cleanEnv(dirs, token) {
     env.APPDATA = path.join(dirs.root, "appdata");
     env.LOCALAPPDATA = path.join(dirs.root, "localappdata");
   }
-  if (token) env.CLAUDE_CODE_OAUTH_TOKEN = token;
   return env;
 }
 
-function buildArgs({ mcpConfig, systemPrompt, sessionId, resume, tools }) {
+// Kazda wiadomosc to osobne uruchomienie: rozmowe trzyma baza, nie sesja CLI
+const COMMON = ["-p", "--model", "sonnet", "--no-session-persistence", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands"];
+
+const summaryArgs = (systemPrompt) => [...COMMON, "--output-format", "text", "--effort", "low", "--max-turns", "1", "--system-prompt", systemPrompt];
+
+function buildArgs({ mcpConfig, systemPrompt, tools }) {
   return [
-    "-p",
+    ...COMMON, // zadnych wbudowanych narzedzi (pliki, shell, siec)
     "--output-format", "stream-json",
     "--include-partial-messages",
     "--verbose",
-    "--model", "sonnet",
     "--effort", "medium",
     "--max-turns", "12",
     "--permission-mode", "dontAsk",
-    "--tools", "", // zadnych wbudowanych narzedzi (pliki, shell, siec)
-    "--strict-mcp-config",
     "--mcp-config", mcpConfig,
     "--allowedTools", tools.map((name) => `mcp__mmates__${name}`).join(","), // po nazwie, bez wzorcow
-    "--setting-sources", "",
-    "--disable-slash-commands",
     "--system-prompt", systemPrompt,
-    // bez tego przy --resume CLI wysylalby prompt z pierwszej wiadomosci (stara data, stare notatki)
-    "--system-prompt-snapshot", "off",
-    ...(resume ? ["--resume", sessionId] : ["--session-id", sessionId]),
   ];
 }
 
-function start({ dirs, token, args }) {
+function start({ dirs, args }) {
   const [file, argv] = command(args);
-  return spawn(file, argv, { cwd: dirs.work, env: cleanEnv(dirs, token), stdio: ["pipe", "pipe", "pipe"], windowsHide: true, shell: false });
+  return spawn(file, argv, { cwd: dirs.work, env: cleanEnv(dirs), stdio: ["pipe", "pipe", "pipe"], windowsHide: true, shell: false });
 }
 
 // Czy CLI w ogole sie uruchamia. Wynik w pamieci na 10 minut.
@@ -99,6 +95,39 @@ function installed() {
   });
   checked = { bin: bin(), at: Date.now(), promise };
   return promise;
+}
+
+// Logowanie robi samo Claude Code (server/scripts/claude-login.js); appka nie widzi hasla ani tokenu,
+// pyta tylko "claude auth status". Wynik wazny, dopoki nie zmieni sie plik logowania.
+const logins = new Map(); // userId -> { stamp, promise }
+function loginStamp(userId) {
+  try {
+    return fs.statSync(path.join(userDirs(userId).config, ".credentials.json")).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+function auth(userId, action) {
+  const dirs = userDirs(userId);
+  const [file, argv] = command(["auth", action]);
+  return new Promise((resolve) => {
+    execFile(file, argv, { cwd: dirs.work, env: cleanEnv(dirs), timeout: 20000, windowsHide: true }, (err, stdout) => resolve(String(stdout || "")));
+  });
+}
+function loggedIn(userId) {
+  const stamp = loginStamp(userId);
+  if (!stamp) return Promise.resolve(false);
+  const known = logins.get(userId);
+  if (known?.stamp === stamp) return known.promise;
+  const promise = auth(userId, "status").then((out) => /"loggedIn":\s*true/.test(out));
+  logins.set(userId, { stamp, promise });
+  return promise;
+}
+// Claude odrzucil logowanie: czekamy, az ktos zaloguje sie jeszcze raz
+const loginRejected = (userId) => logins.set(userId, { stamp: loginStamp(userId), promise: Promise.resolve(false) });
+async function logout(userId) {
+  await auth(userId, "logout");
+  loginRejected(userId);
 }
 
 // Dzieli strumien na linie JSON; porcja danych moze uciac linie w polowie, smieci pomijamy
@@ -130,4 +159,4 @@ function lineParser(onEvent) {
   };
 }
 
-module.exports = { userDirs, baseDir, cleanEnv, buildArgs, start, installed, lineParser };
+module.exports = { command, userDirs, cleanEnv, buildArgs, summaryArgs, start, installed, loggedIn, loginRejected, logout, lineParser };

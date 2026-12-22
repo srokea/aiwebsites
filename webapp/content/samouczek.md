@@ -58,8 +58,8 @@ Koszty subskrypcji dopisują się same. Dane i podpis na rachunkach zmienisz w *
 
 Pomarańczowy przycisk w prawym dolnym rogu to rozmowa z Claude, który widzi dane z apki. Zapytaj „Co mam teraz zrobić?”, „Podsumuj mój dzień” albo o konkretną firmę.
 
-- **Pierwszy raz:** podłącz swoje konto Claude. Okienko prowadzi krok po kroku, każdy podłącza własne.
-- **Pamięć:** napisz „zapamiętaj, że…”. Listę zobaczysz i wyczyścisz pod zakładką w górnym rzędzie okienka.
+- **Pierwszy raz:** na komputerze Sylwestra kliknij „Zaloguj Claude” na pulpicie, wybierz siebie, otwórz link i wklej kod. Każdy loguje się na własne konto.
+- **Wspólny czat:** widzicie tę samą rozmowę, przy wiadomości drugiej osoby jest jej imię. Starsza część sama skraca się do kilku punktów, znajdziesz je pod zakładką w górnym rzędzie okienka.
 - **Czego nie zrobi:** nie zmieni statusów ani Kasy i nic nie wyśle do klienta. Może tylko dopisać pomysł do Bazy.
 
 ## Czym są te wszystkie narzędzia

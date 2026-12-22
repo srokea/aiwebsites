@@ -8,6 +8,7 @@
     "start": "node --env-file-if-exists=.env server/index.js",
     "dev": "node --watch --env-file-if-exists=.env server/index.js",
     "test": "node --test",
+    "claude-login": "node --env-file-if-exists=.env server/scripts/claude-login.js",
     "seed:klienci": "node server/scripts/seedClients.js"
   },
   "dependencies": {

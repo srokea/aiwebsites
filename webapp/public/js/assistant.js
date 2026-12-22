@@ -1,5 +1,5 @@
 // Czat z Claude w prawym dolnym rogu (dokleja go auth-widget.js na kazdej stronie z menu).
-// Serwer: routes/assistant.js. Kazdy podlacza wlasne konto Claude i widzi tylko swoja rozmowe.
+// Serwer: routes/assistant.js. Rozmowa jest wspolna, a kazdy pisze ze swojego konta Claude.
 (() => {
   const SPARK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => {
     const a = (i * 2 * Math.PI) / 11 - 0.2;
@@ -33,7 +33,7 @@
     <section class="claude-win" role="dialog" aria-label="Rozmowa z Claude" hidden>
       <header>
         <span class="claude-mark">${SPARK}</span><h2>Claude</h2>
-        <button type="button" data-do="memory" title="Co o Tobie pamięta">${ICONS.memory}</button>
+        <button type="button" data-do="memory" title="Streszczenie i konto">${ICONS.memory}</button>
         <button type="button" data-do="reset" title="Nowa rozmowa">${ICONS.fresh}</button>
         <button type="button" data-do="close" title="Zamknij">${ICONS.close}</button>
       </header>
@@ -52,7 +52,8 @@
 
   let state = null; // odpowiedz GET /api/assistant
   let view = "chat"; // chat | memory | connect
-  let busy = false;
+  let busy = false; // Claude komus odpowiada (mnie albo drugiej osobie)
+  let sending = false; // odpowiedz leci wlasnie do tego okienka
   let poll = null;
 
   // ---------- tekst odpowiedzi ----------
@@ -100,6 +101,21 @@
   const nearEnd = () => body.scrollHeight - body.scrollTop - body.clientHeight < 80;
   const toEnd = () => (body.scrollTop = body.scrollHeight);
 
+  // Wspolna rozmowa: otwarte okienko samo dociaga to, co napisala druga osoba
+  const signature = () => JSON.stringify([state?.connected, state?.installed, state?.busy, state?.summary, state?.messages.map((m) => m.id)]);
+  function watch() {
+    clearTimeout(poll);
+    if (win.hidden) return;
+    poll = setTimeout(async () => {
+      if (!sending && !document.hidden) {
+        const before = signature();
+        await refresh(true);
+        if (!sending && !win.hidden && signature() !== before) render(nearEnd());
+      }
+      watch();
+    }, busy ? 1500 : 4000);
+  }
+
   function setBusy(on) {
     busy = on;
     const btn = form.querySelector("button");
@@ -108,8 +124,7 @@
     chipsEl.hidden = on || view !== "chat";
   }
 
-  function render() {
-    clearTimeout(poll);
+  function render(follow = true) {
     if (!state) return (body.innerHTML = `<p class="claude-info">Wczytuję…</p>`);
     if (!state.connected || !state.installed) view = "connect";
     else if (view === "connect") view = "chat";
@@ -119,40 +134,35 @@
     root.querySelector('[data-do="memory"]').setAttribute("aria-pressed", String(view === "memory"));
     if (view === "connect") renderConnect();
     else if (view === "memory") renderMemory();
-    else renderChat();
-    setBusy(state.busy);
+    else renderChat(follow);
+    setBusy(Boolean(state.busy));
   }
 
-  function renderChat() {
+  function renderChat(follow) {
+    const top = body.scrollTop;
     body.innerHTML = "";
     if (!state.messages.length) {
-      bubble("intro", `<p><strong>Cześć! W czym pomóc?</strong></p><p>Widzę firmy, notatki, terminy, klientów i Kasę. Niczego w nich nie zmieniam. Mogę za to zapisać pomysł do Bazy i zapamiętać, co mi powiesz.</p>`);
+      bubble("intro", `<p><strong>Cześć! W czym pomóc?</strong></p><p>Widzę firmy, notatki, terminy, klientów i Kasę. Niczego w nich nie zmieniam. Mogę za to zapisać pomysł do Bazy.</p><p>To wspólny czat: Sylwester i Nikodem widzą to samo.</p>`);
     }
-    for (const m of state.messages) bubble(m.role, m.role === "user" ? `<p>${escapeHtml(m.text)}</p>` : format(m.text));
+    for (const m of state.messages) {
+      if (m.role === "assistant") bubble("assistant", format(m.text));
+      else if (m.mine) bubble("user", `<p>${escapeHtml(m.text)}</p>`);
+      else bubble("user is-other", `<small>${escapeHtml(m.author)}</small><p>${escapeHtml(m.text)}</p>`);
+    }
     chipsEl.innerHTML = chips().map((c) => `<button type="button">${escapeHtml(c)}</button>`).join("");
-    toEnd();
-    if (state.busy) {
-      // odpowiedz zaczeta na innej stronie dokancza sie na serwerze - czekamy, az wroci
-      bubble("assistant", `<p class="claude-status">Odpowiadam…</p>`);
-      toEnd();
-      poll = setTimeout(async () => {
-        await refresh();
-        render();
-      }, 2000);
-    }
+    // odpowiedz dla drugiej osoby albo zaczeta na innej stronie: watch() dociagnie ja, gdy bedzie gotowa
+    if (state.busy) bubble("assistant", `<p class="claude-status">Odpowiadam (pyta ${escapeHtml(state.busy)})…</p>`);
+    if (follow) toEnd();
+    else body.scrollTop = top;
   }
 
   function renderMemory() {
     body.innerHTML = `
-      <h3>Co pamiętam</h3>
-      ${
-        state.notes.length
-          ? `<ul class="claude-notes">${state.notes.map((n) => `<li><span>${escapeHtml(n.text)}</span><button type="button" data-forget="${n.id}">Zapomnij</button></li>`).join("")}</ul>`
-          : `<p class="claude-info">Jeszcze nic. Napisz na przykład „zapamiętaj, że w piątki nie dzwonię”.</p>`
-      }
+      <h3>Co było wcześniej</h3>
+      ${state.summary ? format(state.summary) : `<p class="claude-info">Na razie pamiętam całą rozmowę słowo w słowo. Gdy zrobi się długa, starszą część skrócę do kilku punktów i pokażę je tutaj.</p>`}
       <h3>Konto Claude</h3>
-      <p class="claude-info">Odpowiedzi idą z limitu Twojego konta Claude.</p>
-      <p><button type="button" class="btn" data-do="disconnect">Odłącz moje konto</button> <button type="button" class="btn" data-do="chat">Wróć do rozmowy</button></p>`;
+      <p class="claude-info">Rozmowa jest wspólna, ale Twoje pytania idą z limitu Twojego konta.</p>
+      <p><button type="button" class="btn" data-do="logout">Wyloguj moje konto</button> <button type="button" class="btn" data-do="chat">Wróć do rozmowy</button></p>`;
     body.scrollTop = 0;
   }
 
@@ -162,23 +172,23 @@
       return;
     }
     body.innerHTML = `
-      <h3>Podłącz swoje konto Claude</h3>
-      <p class="claude-info">Robisz to raz. Nic więcej nie płacisz: czat korzysta z Twojej subskrypcji Claude.</p>
+      <h3>Zaloguj się do Claude</h3>
+      <p class="claude-info">Robisz to raz, tak jak w Visual Studio Code. Nic więcej nie płacisz, czat korzysta z Twojej subskrypcji.</p>
       <ol class="claude-steps">
-        <li>Na komputerze, na którym masz Claude Code, otwórz terminal i wpisz <code>claude setup-token</code></li>
-        <li>Otworzy się przeglądarka. Zaloguj się i kliknij zgodę.</li>
-        <li>W terminalu pojawi się długi kod od <code>sk-ant-oat01-</code>. Skopiuj go i wklej tutaj:</li>
+        <li>Na komputerze Sylwestra kliknij dwa razy <strong>Zaloguj Claude</strong> na pulpicie i wybierz siebie.</li>
+        <li>Otwórz link, który się pokaże, i zaloguj się na swoje konto.</li>
+        <li>Skopiuj kod ze strony, wklej go w tamto okno i naciśnij Enter.</li>
       </ol>
-      <form class="claude-connect"><input type="password" autocomplete="off" placeholder="sk-ant-oat01-…" aria-label="Kod z terminala"><button type="submit" class="btn primary">Podłącz</button></form>
-      <p class="claude-error" hidden></p>
-      <p class="claude-info">Każdy z Was podłącza własne konto, jednego nie wolno dzielić. Kod jest na serwerze zaszyfrowany. Pytania i dane potrzebne do odpowiedzi trafiają do Claude, ale bez PESEL-u, numeru dowodu, konta i adresu.</p>`;
+      <p class="claude-status">Czekam na logowanie, czat otworzy się sam…</p>
+      <p class="claude-info">Rozmowa jest wspólna, ale każdy loguje się na własne konto, bo jednej subskrypcji nie wolno dzielić. Hasła i tokenu apka nie widzi. Pytania i dane potrzebne do odpowiedzi trafiają do Claude, ale bez PESEL-u, numeru dowodu, konta i adresu.</p>`;
   }
 
   // ---------- rozmowa ----------
-  async function refresh() {
+  async function refresh(quiet) {
     try {
       state = await api.get("/api/assistant");
     } catch (err) {
+      if (quiet) return; // chwilowy brak sieci nie kasuje rozmowy z ekranu
       body.innerHTML = `<p class="claude-info">Nie udało się wczytać rozmowy: ${escapeHtml(err.message)}</p>`;
     }
   }
@@ -200,9 +210,10 @@
     const failed = (message, code) => {
       status = "";
       draw();
-      reply.insertAdjacentHTML("beforeend", `<p class="claude-error">${escapeHtml(message)}${code === "auth" ? ` <button type="button" data-do="disconnect">Podłącz ponownie</button>` : ""}</p>`);
+      reply.insertAdjacentHTML("beforeend", `<p class="claude-error">${escapeHtml(message)}${code === "auth" ? ` <button type="button" data-do="chat">Pokaż, jak się zalogować</button>` : ""}</p>`);
       toEnd();
     };
+    sending = true;
     setBusy(true);
     toEnd();
     try {
@@ -245,11 +256,12 @@
         }
       }
       if (!ended) failed("Połączenie się urwało. Odpowiedź może jeszcze dojść, otwórz czat za chwilę.");
-      state.notes = (await api.get("/api/assistant")).notes; // mogl cos zapamietac
     } catch {
       failed("Brak połączenia z apką. Spróbuj jeszcze raz.");
     } finally {
-      setBusy(false);
+      await refresh(true); // bez rysowania od nowa, zeby komunikat o bledzie nie zniknal
+      sending = false;
+      setBusy(Boolean(state.busy));
       if (!root.contains(document.activeElement) || matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
     }
   }
@@ -264,7 +276,8 @@
     sessionStorage.setItem("claude-open", open && !small.matches ? "1" : "");
     if (!open) return clearTimeout(poll);
     hideHint();
-    if (busy) return; // odpowiedz wlasnie leci do tego okienka
+    watch();
+    if (sending) return;
     render();
     await refresh();
     if (state) render();
@@ -321,40 +334,21 @@
   chipsEl.addEventListener("click", (e) => e.target.closest("button") && send(e.target.closest("button").textContent));
 
   win.addEventListener("click", async (e) => {
-    const forget = e.target.closest("[data-forget]");
-    if (forget) {
-      await api.del(`/api/assistant/notes/${forget.dataset.forget}`);
-      await refresh();
-      return render();
-    }
     const what = e.target.closest("[data-do]")?.dataset.do;
     if (what === "close") toggle(false);
     if (what === "chat") (view = "chat"), render();
     if (what === "memory" && !busy) (view = view === "memory" ? "chat" : "memory"), render();
     if (what === "reset") {
-      if (state.messages.length && !confirm("Zacząć nową rozmowę? Obecna zniknie. To, co zapamiętałem, zostaje.")) return;
+      if ((state.messages.length || state.summary) && !confirm("Zacząć nową rozmowę? To wspólny czat, więc obecna zniknie u Was obu.")) return;
       await api.post("/api/assistant/reset", {});
       view = "chat";
       await refresh();
       render();
     }
-    if (what === "disconnect") {
-      await api.del("/api/assistant/token");
+    if (what === "logout") {
+      await api.post("/api/assistant/logout", {});
       await refresh();
       render();
-    }
-  });
-  body.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const err = body.querySelector(".claude-error");
-    try {
-      await api.put("/api/assistant/token", { token: body.querySelector(".claude-connect input").value });
-      await refresh();
-      render();
-      input.focus();
-    } catch (error) {
-      err.textContent = error.message;
-      err.hidden = false;
     }
   });
 

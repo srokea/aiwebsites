@@ -390,15 +390,8 @@ CREATE TABLE IF NOT EXISTS calendar_events (
   PRIMARY KEY (user_id, lead_id)
 );
 
--- Asystent (Claude Code w appce, patrz server/assistant/). Kazdy laczy WLASNE konto Claude:
--- token_enc = token z "claude setup-token" zaszyfrowany jak hasla kalendarza (calendarSecret.js).
-CREATE TABLE IF NOT EXISTS assistant_accounts (
-  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  token_enc TEXT NOT NULL,
-  connected_at TEXT NOT NULL DEFAULT (datetime('now')),
-  session_id TEXT NOT NULL DEFAULT '',
-  last_error TEXT NOT NULL DEFAULT ''
-);
+-- Asystent (Claude Code w appce, patrz server/assistant/): jedna wspolna rozmowa. user_id = kto
+-- napisal, a przy odpowiedzi: komu Claude odpowiadal. Kont tu nie ma, loguje sie samo Claude Code.
 CREATE TABLE IF NOT EXISTS assistant_messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -406,13 +399,16 @@ CREATE TABLE IF NOT EXISTS assistant_messages (
   text TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE INDEX IF NOT EXISTS idx_assistant_messages_user ON assistant_messages(user_id, id);
-CREATE TABLE IF NOT EXISTS assistant_notes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  text TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+-- streszczenie starszej czesci rozmowy: obejmuje wiadomosci do upto_id wlacznie
+CREATE TABLE IF NOT EXISTS assistant_chat (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  summary TEXT NOT NULL DEFAULT '',
+  upto_id INTEGER NOT NULL DEFAULT 0
 );
+INSERT OR IGNORE INTO assistant_chat (id) VALUES (1);
+-- pierwsza wersja czatu (wklejany token, notatki o osobie) - juz nieuzywane
+DROP TABLE IF EXISTS assistant_accounts;
+DROP TABLE IF EXISTS assistant_notes;
 `);
 
 // Proste "migracje" dla kolumn dodanych po pierwszym wydaniu - ALTER TABLE ADD COLUMN

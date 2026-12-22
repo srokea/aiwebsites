@@ -11,12 +11,18 @@ if (argv.includes("--version")) {
   console.log("2.1.355 (atrapa)");
   process.exit(0);
 }
+const configDir = process.env.CLAUDE_CONFIG_DIR;
+// logowanie: prawdziwe Claude Code tez trzyma je w tym pliku
+const login = path.join(configDir, ".credentials.json");
+if (argv[0] === "auth") {
+  if (argv[1] === "login") fs.writeFileSync(login, "{}");
+  if (argv[1] === "logout") fs.rmSync(login, { force: true });
+  if (argv[1] === "status") console.log(JSON.stringify({ loggedIn: fs.existsSync(login) }, null, 2));
+  process.exit(0);
+}
 const arg = (name) => argv[argv.indexOf(name) + 1];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const resume = argv.includes("--resume");
-const sessionId = resume ? arg("--resume") : arg("--session-id");
-const configDir = process.env.CLAUDE_CONFIG_DIR;
-const sessionFile = path.join(configDir, `session-${sessionId}`);
+const sessionId = "11111111-1111-4111-8111-111111111111";
 
 const out = (event) => process.stdout.write(`${JSON.stringify({ session_id: sessionId, ...event })}\n`);
 const stream = (event) => out({ type: "stream_event", event, parent_tool_use_id: null });
@@ -37,10 +43,9 @@ async function main() {
   process.stdin.setEncoding("utf8");
   for await (const chunk of process.stdin) input += chunk;
 
-  if (resume && !fs.existsSync(sessionFile)) {
-    process.stderr.write(`No conversation found with session ID: ${sessionId}\n`);
-    out({ type: "result", subtype: "error_during_execution", is_error: true, errors: [`No conversation found with session ID: ${sessionId}`] });
-    process.exitCode = 1;
+  if (arg("--output-format") === "text") {
+    fs.writeFileSync(path.join(configDir, "fake-summary.json"), JSON.stringify({ argv, input }));
+    console.log("- ustalone: STRESZCZENIE Z ATRAPY");
     return;
   }
   const url = JSON.parse(fs.readFileSync(arg("--mcp-config"), "utf8")).mcpServers.mmates.url;
@@ -49,8 +54,7 @@ async function main() {
   save();
 
   // tylko nowa wiadomosc, bez dolozonej historii rozmowy
-  const message = input.split("Nowa wiadomość:\n").pop();
-  fs.writeFileSync(sessionFile, "");
+  const message = input.split(/Nowa wiadomość[^\n]*:\n/).pop();
   out({ type: "system", subtype: "init", tools: [] });
   if (message.includes("TEST_AUTH")) {
     out({ type: "system", subtype: "api_retry", attempt: 1, error_status: 401, error: "authentication_failed" });

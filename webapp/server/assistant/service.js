@@ -7,40 +7,52 @@ const path = require("path");
 const db = require("../db");
 const cli = require("./cli");
 const mcp = require("./mcp");
-const { systemPrompt } = require("./prompt");
+const { systemPrompt, SUMMARY } = require("./prompt");
 const { TOOLS, toolLabel } = require("./tools");
 const { redact } = require("./redact");
 
-const MAX_PROCESSES = 2;
+// Kiedy rozmowa urosnie, starsza czesc idzie do streszczenia, a ostatnie wiadomosci zostaja w calosci
+const COMPACT_AT = 40;
+const COMPACT_CHARS = 30000;
+const KEEP = 12;
 const timeoutMs = () => Number(process.env.ASSISTANT_TIMEOUT_MS) || 120000;
 
 const ERRORS = {
-  auth: "Claude nie przyjął Twojego tokenu. Wygeneruj nowy (claude setup-token) i podłącz konto jeszcze raz.",
+  auth: "Twoje logowanie do Claude wygasło. Zaloguj się jeszcze raz.",
   limit: "Skończył się limit na Twoim koncie Claude. Spróbuj później.",
   timeout: "Odpowiedź trwała za długo i ją przerwałem. Spróbuj zapytać prościej.",
   stopped: "Przerwane.",
   failed: "Coś poszło nie tak. Spróbuj jeszcze raz.",
 };
 
-const jobs = new Map(); // userId -> job
+let current = null; // jedna wspolna rozmowa = jedna odpowiedz naraz
+let summarising = null; // proces streszczajacy starsza czesc
 
-const account = (userId) => db.prepare("SELECT token_enc, session_id FROM assistant_accounts WHERE user_id = ?").get(userId);
-const messageById = (id) => db.prepare("SELECT id, role, text, created_at FROM assistant_messages WHERE id = ?").get(id);
+const MESSAGE = "SELECT m.id, m.user_id, m.role, m.text, m.created_at, u.display_name AS author FROM assistant_messages m JOIN users u ON u.id = m.user_id";
+const chat = () => db.prepare("SELECT summary, upto_id FROM assistant_chat WHERE id = 1").get();
+const lastMessages = (limit) => db.prepare(`${MESSAGE} ORDER BY m.id DESC LIMIT ?`).all(limit).reverse();
 
 function saveMessage(userId, role, text) {
   const info = db.prepare("INSERT INTO assistant_messages (user_id, role, text) VALUES (?, ?, ?)").run(userId, role, text);
-  return messageById(info.lastInsertRowid);
+  return db.prepare(`${MESSAGE} WHERE m.id = ?`).get(info.lastInsertRowid);
 }
 
-const isBusy = (userId) => jobs.has(userId);
-const isFull = () => jobs.size >= MAX_PROCESSES;
+// komu teraz odpowiada (imie) albo null
+const busyWith = () => current?.author || null;
 
-// discard = nic nie zapisuj (nowa rozmowa / zmiana konta w trakcie odpowiedzi)
-function stop(userId, { discard = false } = {}) {
-  const job = jobs.get(userId);
-  if (!job) return;
-  if (discard) job.discard = true;
-  job.abort("stopped");
+function stop() {
+  current?.abort("stopped");
+}
+
+// Nowa rozmowa dla obu osob. Odpowiedz w trakcie przepada, streszczenie tez.
+function reset() {
+  if (current) current.discard = true;
+  stop();
+  summarising?.kill("SIGKILL");
+  db.transaction(() => {
+    db.prepare("DELETE FROM assistant_messages").run();
+    db.prepare("UPDATE assistant_chat SET summary = '', upto_id = 0 WHERE id = 1").run();
+  })();
 }
 
 function errorCode(text) {
@@ -49,19 +61,57 @@ function errorCode(text) {
   return "failed";
 }
 
-// ostatnie wiadomosci z bazy, gdy CLI zaczyna nowa sesje, a rozmowa juz trwa
-function history(userId, beforeId) {
-  const rows = db
-    .prepare("SELECT role, text FROM assistant_messages WHERE user_id = ? AND id < ? ORDER BY id DESC LIMIT 10")
-    .all(userId, beforeId)
-    .reverse();
-  if (!rows.length) return "";
-  const lines = rows.map((r) => `${r.role === "user" ? "Użytkownik" : "Ty"}: ${r.text.slice(0, 1500)}`);
-  return `Wcześniejsza rozmowa (dla kontekstu, nie odpowiadaj na nią ponownie):\n${lines.join("\n")}\n\nNowa wiadomość:\n`;
+const transcript = (rows) => rows.map((r) => `${r.role === "user" ? r.author : "Ty"}: ${r.text.slice(0, 1500)}`).join("\n");
+
+// to, co bylo wczesniej: streszczenie + wiadomosci, ktorych ono jeszcze nie obejmuje
+function context(beforeId) {
+  const { summary, upto_id } = chat();
+  const rows = db.prepare(`${MESSAGE} WHERE m.id > ? AND m.id < ? ORDER BY m.id DESC LIMIT ${COMPACT_AT + KEEP}`).all(upto_id, beforeId).reverse();
+  return [
+    summary && `Streszczenie starszej części rozmowy:\n${summary}\n\n`,
+    rows.length && `Wcześniejsza rozmowa (dla kontekstu, nie odpowiadaj na nią ponownie):\n${transcript(rows)}\n\n`,
+  ].filter(Boolean).join("");
 }
 
-// Jedno uruchomienie CLI. Zwraca { code: null | "auth" | ..., missingSession }
-function attempt(job, { user, token, prompt, sessionId, resume, port }) {
+// Streszcza starsza czesc rozmowy w tle, z konta osoby, ktora wlasnie pisala. Nieudane streszczenie
+// niczego nie psuje: sprobujemy po nastepnej odpowiedzi.
+function compact(user) {
+  if (summarising) return;
+  const { summary, upto_id } = chat();
+  const rows = db.prepare(`${MESSAGE} WHERE m.id > ? ORDER BY m.id`).all(upto_id);
+  if (rows.length <= COMPACT_AT && !(rows.length > KEEP && rows.reduce((n, r) => n + r.text.length, 0) > COMPACT_CHARS)) return;
+  const old = rows.slice(0, -KEEP).slice(0, 80);
+  const last = old.at(-1).id;
+  let child;
+  try {
+    child = cli.start({ dirs: cli.userDirs(user.id), args: cli.summaryArgs(SUMMARY) });
+  } catch {
+    return;
+  }
+  summarising = child;
+  const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs());
+  let out = "";
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => (out += chunk));
+  child.stderr.resume();
+  child.stdin.on("error", () => {});
+  child.stdin.end(redact(`Dotychczasowe streszczenie:\n${summary || "(brak)"}\n\nNowe wiadomości:\n${transcript(old)}`));
+  const end = (exitCode) => {
+    clearTimeout(timer);
+    if (summarising !== child) return;
+    summarising = null;
+    // upto_id w warunku: gdyby w miedzyczasie ktos zaczal nowa rozmowe, stare streszczenie przepada
+    const same = db.prepare("SELECT 1 FROM assistant_messages WHERE id = ?").get(last);
+    if (exitCode === 0 && out.trim() && same) {
+      db.prepare("UPDATE assistant_chat SET summary = ?, upto_id = ? WHERE id = 1 AND upto_id = ?").run(redact(out.trim()).slice(0, 6000), last, upto_id);
+    } else if (exitCode !== 0) console.error("Asystent: streszczenie rozmowy sie nie udalo, sprobuje pozniej");
+  };
+  child.on("error", () => end(-1));
+  child.on("close", end);
+}
+
+// Jedno uruchomienie CLI. Zwraca { code: null | "auth" | ..., final }
+function attempt(job, { user, prompt, port }) {
   return new Promise((resolve) => {
     const dirs = cli.userDirs(user.id);
     const nonce = mcp.openSession(user.id);
@@ -88,9 +138,7 @@ function attempt(job, { user, token, prompt, sessionId, resume, port }) {
     };
 
     const onEvent = (e) => {
-      if (e.type === "system" && e.subtype === "init") {
-        if (!job.discard) db.prepare("UPDATE assistant_accounts SET session_id = ? WHERE user_id = ?").run(e.session_id || sessionId, user.id);
-      } else if (e.type === "system" && e.subtype === "api_retry") {
+      if (e.type === "system" && e.subtype === "api_retry") {
         apiError = String(e.error || "");
         // zly token i brak srodkow nie naprawia sie same - nie czekamy na kolejne proby
         if (apiError === "authentication_failed" || apiError === "billing_error") child.kill();
@@ -120,8 +168,8 @@ function attempt(job, { user, token, prompt, sessionId, resume, port }) {
         JSON.stringify({ mcpServers: { mmates: { type: "http", url: `http://127.0.0.1:${port}/internal/mcp/${nonce}` } } }),
         { mode: 0o600 }
       );
-      const args = cli.buildArgs({ mcpConfig, systemPrompt: redact(systemPrompt(user)), sessionId, resume, tools: TOOLS.map((t) => t.name) });
-      child = cli.start({ dirs, token, args });
+      const args = cli.buildArgs({ mcpConfig, systemPrompt: redact(systemPrompt(user)), tools: TOOLS.map((t) => t.name) });
+      child = cli.start({ dirs, args });
     } catch (err) {
       console.error("Asystent: nie udalo sie uruchomic CLI:", err.code || "blad");
       return finish({ code: "failed" });
@@ -143,10 +191,9 @@ function attempt(job, { user, token, prompt, sessionId, resume, port }) {
       parser.end();
       if (result && !result.is_error) return finish({ code: null, final: String(result.result || "") });
       const details = [apiError, result?.result, ...(result?.errors || []), stderr].filter(Boolean).join(" ");
-      const missingSession = resume && /no conversation found|session.{0,60}not found/i.test(details);
       const code = errorCode(details);
-      if (!missingSession && !job.reason) console.error(`Asystent: CLI zakonczyl sie bledem (${exitCode}, ${code}):`, redact(details).slice(0, 300));
-      finish({ code, missingSession });
+      if (!job.reason) console.error(`Asystent: CLI zakonczyl sie bledem (${exitCode}, ${code}):`, redact(details).slice(0, 300));
+      finish({ code });
     });
     if (job.reason) job.kill(); // stop przyszedl w trakcie uruchamiania
   });
@@ -154,8 +201,9 @@ function attempt(job, { user, token, prompt, sessionId, resume, port }) {
 
 // Zaklada zadanie od razu (synchronicznie), zeby dwa szybkie zapytania nie przeszly oba.
 // emit(obiekt) dostaje linie strumienia; obietnica konczy sie po zapisaniu odpowiedzi.
-function ask({ user, token, text, page, port, emit }) {
+function ask({ user, text, page, port, emit }) {
   const job = {
+    author: user.display_name,
     text: "",
     newBlock: false,
     reason: null,
@@ -172,38 +220,26 @@ function ask({ user, token, text, page, port, emit }) {
       this.kill?.();
     },
   };
-  jobs.set(user.id, job);
+  current = job;
   const timer = setTimeout(() => job.abort("timeout"), timeoutMs());
 
   const run = async () => {
     const userMessage = saveMessage(user.id, "user", text);
     emit({ type: "start", userMessage });
 
-    // strona, na ktorej ktos jest, to kontekst; bez "/" na poczatku CLI nie uzna wiadomosci za komende
-    const body = `${page ? `(Jestem teraz na stronie apki: ${page})\n` : text.startsWith("/") ? " " : ""}${text}`;
-    let sessionId = account(user.id)?.session_id || "";
-    let resume = Boolean(sessionId);
-    const fresh = () => {
-      sessionId = crypto.randomUUID();
-      resume = false;
-    };
-    if (!resume) fresh();
-
-    let outcome = await attempt(job, { user, token, port, sessionId, resume, prompt: resume ? body : history(user.id, userMessage.id) + body });
-    if (outcome.missingSession && !job.reason) {
-      fresh();
-      outcome = await attempt(job, { user, token, port, sessionId, resume, prompt: history(user.id, userMessage.id) + body });
-    }
+    // strona, na ktorej ktos jest, to kontekst
+    const body = `${page ? `(Jestem teraz na stronie apki: ${page})\n` : ""}${text}`;
+    const prompt = redact(`${context(userMessage.id)}Nowa wiadomość (pisze ${user.display_name}):\n${body}`);
+    const outcome = await attempt(job, { user, port, prompt });
 
     const code = job.reason || outcome.code;
-    if (!job.discard) {
-      db.prepare("UPDATE assistant_accounts SET last_error = ? WHERE user_id = ?").run(code && code !== "stopped" ? code : "", user.id);
-    }
+    if (code === "auth") cli.loginRejected(user.id);
     if (!code) {
       if (!job.text && outcome.final) job.delta(outcome.final);
       if (job.discard) return emit({ type: "error", code: "stopped", error: ERRORS.stopped });
       if (!job.text) return emit({ type: "error", code: "failed", error: ERRORS.failed });
-      return emit({ type: "done", message: saveMessage(user.id, "assistant", job.text) });
+      emit({ type: "done", message: saveMessage(user.id, "assistant", job.text) });
+      return compact(user);
     }
     // to, co zdazylo sie wyswietlic przed przerwaniem, zostaje w rozmowie
     if (!job.discard && job.text && (code === "stopped" || code === "timeout")) saveMessage(user.id, "assistant", job.text);
@@ -217,13 +253,14 @@ function ask({ user, token, text, page, port, emit }) {
     })
     .finally(() => {
       clearTimeout(timer);
-      jobs.delete(user.id);
+      current = null;
     });
 }
 
 // przy zamykaniu serwera nie zostawiamy osieroconych procesow
 function killAll() {
-  for (const job of jobs.values()) job.abort("stopped");
+  stop();
+  summarising?.kill("SIGKILL");
 }
 process.on("exit", killAll);
 for (const [signal, exitCode] of [["SIGINT", 130], ["SIGTERM", 143]]) {
@@ -233,4 +270,4 @@ for (const [signal, exitCode] of [["SIGINT", 130], ["SIGTERM", 143]]) {
   });
 }
 
-module.exports = { ask, stop, isBusy, isFull };
+module.exports = { ask, stop, reset, busyWith, lastMessages, chat };

@@ -16,17 +16,17 @@ process.env.CLAUDE_BIN = path.join(__dirname, "assistant", "fake-claude.cjs");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
+const { execFileSync } = require("node:child_process");
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const db = require("./db");
 const { requireAuth, createSession } = require("./auth");
 const mcp = require("./assistant/mcp");
+const cli = require("./assistant/cli");
 const { TOOLS } = require("./assistant/tools");
 const { DOCS } = require("./routes/baza");
 const { localDate } = require("./time");
 
-const TOKEN_A = "sk-ant-oat01-AAAAAAAAAAAAAAAA";
-const TOKEN_B = "sk-ant-oat01-BBBBBBBBBBBBBBBB";
 let server, base, port, ola, jan;
 
 const addUser = (username, name) => {
@@ -63,6 +63,12 @@ const call = (user, method, url, body, headers = {}) =>
 const json = async (...args) => (await call(...args)).json();
 const lines = async (res) => (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
 const send = async (user, text, extra = {}) => lines(await call(user, "POST", "/messages", { text, ...extra }));
+// tak samo jak server/scripts/claude-login.js: loguje sie samo CLI, w katalogu tej osoby
+const login = (user) => {
+  const dirs = cli.userDirs(user.id);
+  const [file, argv] = cli.command(["auth", "login"]);
+  execFileSync(file, argv, { cwd: dirs.work, env: cli.cleanEnv(dirs) });
+};
 const last = (user) => JSON.parse(fs.readFileSync(path.join(tmp, `u${user.id}`, "config", "fake-last.json"), "utf8"));
 const waitFor = async (check) => {
   for (let i = 0; i < 100; i++) {
@@ -73,29 +79,25 @@ const waitFor = async (check) => {
 };
 const idle = (user) => waitFor(async () => !(await json(user, "GET", "")).busy);
 
-test("bez tokenu 409 not_connected, zly format tokenu 400", async () => {
+test("bez zalogowanego Claude Code 409 not_connected", async () => {
   const res = await call(ola, "POST", "/messages", { text: "hej" });
   assert.equal(res.status, 409);
   assert.equal((await res.json()).code, "not_connected");
-  const bad = await call(ola, "PUT", "/token", { token: "sk-ant-api03-cos-tam" });
-  assert.equal(bad.status, 400);
-  assert.doesNotMatch(await bad.text(), /cos-tam/);
-  assert.equal((await json(ola, "GET", "")).connected, false);
-  assert.equal((await json(ola, "GET", "")).installed, true);
+  const state = await json(ola, "GET", "");
+  assert.deepEqual([state.connected, state.installed, state.busy, state.messages], [false, true, null, []]);
 });
 
 test("klucz API dostaje 403", async () => {
   db.prepare("INSERT INTO api_keys (user_id, key_hash) VALUES (?, ?)").run(ola.id, crypto.createHash("sha256").update("klucz").digest("hex"));
-  for (const [method, url] of [["GET", ""], ["POST", "/messages"], ["PUT", "/token"], ["POST", "/reset"]]) {
+  for (const [method, url] of [["GET", ""], ["POST", "/messages"], ["POST", "/logout"], ["POST", "/reset"]]) {
     const res = await call(null, method, url, method === "GET" ? undefined : {}, { Authorization: "Bearer klucz" });
     assert.equal(res.status, 403, `${method} ${url}`);
   }
 });
 
-test("caly przeplyw: strumien, narzedzie przez MCP, zapis, wznowienie sesji, srodowisko bez sekretow", async () => {
-  // token wklejony z bialymi znakami tez dziala
-  assert.deepEqual(await json(ola, "PUT", "/token", { token: ` ${TOKEN_A.slice(0, 20)}\n${TOKEN_A.slice(20)} ` }), { connected: true });
-  assert.doesNotMatch(db.prepare("SELECT token_enc FROM assistant_accounts").pluck().get(), /AAAA/);
+test("caly przeplyw: strumien, narzedzie przez MCP, zapis, srodowisko bez sekretow", async () => {
+  login(ola);
+  assert.equal((await json(ola, "GET", "")).connected, true);
 
   const res = await call(ola, "POST", "/messages", { text: "co dzisiaj?", page: "/kasa.html" });
   assert.equal(res.headers.get("content-type"), "application/x-ndjson; charset=utf-8");
@@ -111,14 +113,14 @@ test("caly przeplyw: strumien, narzedzie przez MCP, zapis, wznowienie sesji, sro
   assert.match(done.message.text, /sprawdzam\.\n\nZaległe telefony: \*\*0\*\*/);
 
   const first = last(ola);
-  assert.equal(first.env.CLAUDE_CODE_OAUTH_TOKEN, TOKEN_A);
   assert.equal(first.env.CLAUDE_CONFIG_DIR, path.join(tmp, `u${ola.id}`, "config"));
   assert.equal(path.basename(first.cwd), "work");
-  for (const key of ["CALENDAR_SECRET", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "DB_FILE", "ASSISTANT_DIR"]) assert.equal(first.env[key], undefined, key);
+  for (const key of ["CALENDAR_SECRET", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "DB_FILE", "ASSISTANT_DIR"]) assert.equal(first.env[key], undefined, key);
   assert.doesNotMatch(JSON.stringify(first.env), /SEKRET/);
   assert.match(first.input, /strona apki|stronie apki: \/kasa\.html/);
   assert.ok(!first.argv.join(" ").includes("co dzisiaj?"), "wiadomosc nie moze isc w argumentach");
-  assert.ok(first.argv.includes("--session-id"));
+  assert.ok(first.argv.includes("--no-session-persistence"));
+  assert.doesNotMatch(first.input, /Wcześniejsza rozmowa/);
   assert.equal(first.argv[first.argv.indexOf("--tools") + 1], "");
   assert.match(first.argv[first.argv.indexOf("--allowedTools") + 1], /^mcp__mmates__dzisiaj,/);
   // nonce po zakonczeniu nie dziala, plik z konfiguracja skasowany
@@ -126,43 +128,50 @@ test("caly przeplyw: strumien, narzedzie przez MCP, zapis, wznowienie sesji, sro
   assert.ok(!fs.readdirSync(path.join(tmp, `u${ola.id}`)).some((f) => f.startsWith("mcp-")));
 
   await send(ola, "a jutro?");
-  const second = last(ola);
-  assert.equal(second.argv[second.argv.indexOf("--resume") + 1], first.argv[first.argv.indexOf("--session-id") + 1]);
-  assert.doesNotMatch(second.input, /Wcześniejsza rozmowa/);
+  assert.match(last(ola).input, /Wcześniejsza rozmowa[\s\S]*Ola: co dzisiaj\?\nTy: Już[\s\S]*Nowa wiadomość \(pisze Ola\):\na jutro\?$/);
 
   const state = await json(ola, "GET", "");
   assert.equal(state.connected, true);
-  assert.equal(state.busy, false);
+  assert.equal(state.busy, null);
   assert.deepEqual(state.messages.map((m) => m.role), ["user", "assistant", "user", "assistant"]);
-  assert.doesNotMatch(JSON.stringify([state, out]), /sk-ant|token_enc/);
+  assert.doesNotMatch(JSON.stringify([state, out]), /sk-ant|credentials/);
 });
 
-test("gdy sesji CLI juz nie ma, zaczyna nowa z historia z bazy", async () => {
-  db.prepare("UPDATE assistant_accounts SET session_id = '33333333-3333-4333-8333-333333333333' WHERE user_id = ?").run(ola.id);
-  const out = await send(ola, "pamietasz?");
-  assert.equal(out.at(-1).type, "done");
-  assert.equal(out.filter((l) => l.type === "start").length, 1);
-  const run = last(ola);
-  assert.ok(run.argv.includes("--session-id"));
-  assert.match(run.input, /Wcześniejsza rozmowa[\s\S]*co dzisiaj\?[\s\S]*Nowa wiadomość:\npamietasz\?$/);
-});
-
-test("drugi uzytkownik nie widzi cudzych rzeczy i nie korzysta z cudzego tokenu", async () => {
-  db.prepare("INSERT INTO assistant_notes (user_id, text) VALUES (?, 'notatka Oli')").run(ola.id);
-  const noteId = db.prepare("SELECT id FROM assistant_notes").pluck().get();
+test("rozmowa jest wspolna, ale kazdy pisze ze swojego konta", async () => {
   const state = await json(jan, "GET", "");
-  assert.equal(state.connected, false);
-  assert.deepEqual([state.messages, state.notes], [[], []]);
+  assert.equal(state.connected, false); // logowanie Oli nie dziala dla Jana
+  assert.deepEqual([state.messages[0].text, state.messages[0].author, state.messages[0].mine], ["co dzisiaj?", "Ola", false]);
   assert.equal((await call(jan, "POST", "/messages", { text: "hej" })).status, 409);
-  assert.equal((await call(jan, "DELETE", `/notes/${noteId}`)).status, 404);
-  await json(jan, "PUT", "/token", { token: TOKEN_B });
+  login(jan);
   await send(jan, "hej");
   const run = last(jan);
-  assert.equal(run.env.CLAUDE_CODE_OAUTH_TOKEN, TOKEN_B);
-  assert.doesNotMatch(run.input, /co dzisiaj/);
-  assert.doesNotMatch(run.argv.join(" "), /notatka Oli/);
-  await json(jan, "POST", "/reset");
-  assert.equal((await json(ola, "GET", "")).messages.length, 6);
+  assert.equal(run.env.CLAUDE_CONFIG_DIR, path.join(tmp, `u${jan.id}`, "config"));
+  assert.match(run.input, /Ola: co dzisiaj/);
+  assert.match(run.argv.join(" "), /Teraz pisze: Jan\./);
+  const { messages } = await json(ola, "GET", "");
+  assert.deepEqual(messages.slice(-2).map((m) => [m.role, m.author, m.mine]), [["user", "Jan", false], ["assistant", "Jan", false]]);
+});
+
+test("dluga rozmowa: starsza czesc idzie do streszczenia, ostatnie wiadomosci zostaja", async () => {
+  const add = db.prepare("INSERT INTO assistant_messages (user_id, role, text) VALUES (?, ?, ?)");
+  for (let i = 1; i <= 20; i++) {
+    add.run(jan.id, "user", `pytanie nr ${i}.`);
+    add.run(jan.id, "assistant", `odpowiedz nr ${i}.`);
+  }
+  await send(ola, "i co dalej?");
+  await waitFor(async () => (await json(ola, "GET", "")).summary);
+  const run = JSON.parse(fs.readFileSync(path.join(tmp, `u${ola.id}`, "config", "fake-summary.json"), "utf8"));
+  assert.match(run.input, /^Dotychczasowe streszczenie:\n\(brak\)[\s\S]*Ola: co dzisiaj\?[\s\S]*Jan: pytanie nr 1\./);
+  assert.doesNotMatch(run.input, /i co dalej/);
+  assert.ok(!run.argv.includes("--mcp-config"));
+
+  await send(jan, "a teraz?");
+  const { input } = last(jan);
+  assert.match(input, /^Streszczenie starszej części rozmowy:\n- ustalone: STRESZCZENIE Z ATRAPY\n\nWcześniejsza rozmowa[\s\S]*Ola: i co dalej\?/);
+  assert.doesNotMatch(input, /pytanie nr 1\./);
+  assert.match(input, /pytanie nr 20\./);
+  // na ekranie nic nie znika
+  assert.ok((await json(ola, "GET", "")).messages.some((m) => m.text === "pytanie nr 1."));
 });
 
 test("walidacja wiadomosci", async () => {
@@ -170,17 +179,22 @@ test("walidacja wiadomosci", async () => {
   assert.equal((await call(ola, "POST", "/messages", { text: "a".repeat(4001) })).status, 400);
 });
 
-test("bledy CLI: zly token, limit, awaria", async () => {
+test("bledy CLI: wygasle logowanie, limit, awaria", async () => {
   for (const [word, code] of [["TEST_AUTH", "auth"], ["TEST_LIMIT", "limit"], ["TEST_BLAD", "failed"]]) {
     const end = (await send(ola, word)).at(-1);
     assert.equal(end.type, "error", word);
     assert.equal(end.code, code, word);
     assert.ok(end.error.length > 5);
+    if (code === "auth") {
+      assert.equal((await json(ola, "GET", "")).connected, false);
+      await new Promise((r) => setTimeout(r, 20));
+      login(ola);
+      assert.equal((await json(ola, "GET", "")).connected, true);
+    }
   }
 });
 
-test("jedna odpowiedz naraz, stop przerywa, limit dwoch procesow", async () => {
-  await json(jan, "PUT", "/token", { token: TOKEN_B });
+test("jedna odpowiedz naraz, takze dla drugiej osoby, stop przerywa", async () => {
   // czytamy strumien na biezaco, zeby przerwac dopiero po pierwszym slowie odpowiedzi
   let got = "";
   const slow = call(ola, "POST", "/messages", { text: "TEST_WOLNO" }).then(async (res) => {
@@ -188,22 +202,15 @@ test("jedna odpowiedz naraz, stop przerywa, limit dwoch procesow", async () => {
     return got.trim().split("\n").map((l) => JSON.parse(l));
   });
   await waitFor(async () => (await json(ola, "GET", "")).busy);
-  const busy = await call(ola, "POST", "/messages", { text: "hej" });
+  assert.equal((await json(jan, "GET", "")).busy, "Ola");
+  const busy = await call(jan, "POST", "/messages", { text: "hej" });
   assert.equal(busy.status, 409);
   assert.equal((await busy.json()).code, "busy");
 
-  const other = call(jan, "POST", "/messages", { text: "TEST_WOLNO" }).then(lines);
-  await waitFor(async () => (await json(jan, "GET", "")).busy);
-  const third = addUser("ela", "Ela");
-  await json(third, "PUT", "/token", { token: TOKEN_B });
-  assert.equal((await (await call(third, "POST", "/messages", { text: "hej" })).json()).code, "busy");
-
   await waitFor(async () => got.includes('"delta"'));
   assert.deepEqual(await json(ola, "POST", "/stop"), { ok: true });
-  await json(jan, "POST", "/stop");
   const out = await slow;
   assert.equal(out.at(-1).code, "stopped");
-  await other;
   await idle(ola);
   // to, co zdazylo przyjsc, zostaje w rozmowie
   assert.match((await json(ola, "GET", "")).messages.at(-1).text, /^Już/);
@@ -234,14 +241,13 @@ test("zamkniecie przegladarki nie przerywa odpowiedzi", async () => {
   assert.match(messages.at(-1).text, /Kalendarzu/);
 });
 
-test("nowa rozmowa czysci wiadomosci, notatki zostaja; rozlaczenie usuwa token", async () => {
+test("nowa rozmowa czysci wszystko u obu osob, wylogowanie dotyczy tylko jednej", async () => {
   assert.deepEqual(await json(ola, "POST", "/reset"), { ok: true });
-  const state = await json(ola, "GET", "");
-  assert.deepEqual(state.messages, []);
-  assert.equal(state.notes.length, 1);
-  assert.deepEqual(await json(ola, "DELETE", `/notes/${state.notes[0].id}`), { ok: true });
-  assert.deepEqual(await json(ola, "DELETE", "/token"), { connected: false });
+  const state = await json(jan, "GET", "");
+  assert.deepEqual([state.messages, state.summary], [[], ""]);
+  assert.deepEqual(await json(ola, "POST", "/logout"), { connected: false });
   assert.equal((await json(ola, "GET", "")).connected, false);
+  assert.equal((await json(jan, "GET", "")).connected, true);
 });
 
 // fetch nie pozwala podac wszystkich naglowkow, wiec surowe http
@@ -303,13 +309,11 @@ test("zadne narzedzie nie zwraca PESEL-u, dowodu, konta, adresu domowego ani sek
     szczegoly_firmy: { id: Number(lead) },
     czytaj_dokument: { id: "samouczek" },
     dodaj_pomysl: { tytul: "Nowy", opis: "opis" },
-    zapamietaj: { tekst: `lubi kawe, ${leak}` },
-    zapomnij: { id: 999999 },
   };
   const outputs = [];
   for (const tool of TOOLS) {
     const result = await run(tool.name, args[tool.name]);
-    if (tool.name !== "zapomnij") assert.equal(result.isError, false, `${tool.name}: ${result.content[0].text}`);
+    assert.equal(result.isError, false, `${tool.name}: ${result.content[0].text}`);
     outputs.push(result.content[0].text);
   }
   for (const doc of DOCS) outputs.push((await run("czytaj_dokument", { id: doc.id })).content[0].text);
@@ -318,16 +322,9 @@ test("zadne narzedzie nie zwraca PESEL-u, dowodu, konta, adresu domowego ani sek
   const all = outputs.join("\n");
   assert.match(all, /Barber Testowy/);
   assert.match(all, /Zaległe|telefony_dzis/);
-  for (const secret of [pesel, idCard, bank, bank.replace(/ /g, ""), home, "SEKRET", "2028-07-1", TOKEN_A, TOKEN_B]) {
+  for (const secret of [pesel, idCard, bank, bank.replace(/ /g, ""), home, "SEKRET", "2028-07-1"]) {
     assert.ok(!all.includes(secret), `wyciek: ${secret}`);
   }
-  // zapis tylko w obrebie wlasnych notatek
-  const noteId = db.prepare("SELECT id FROM assistant_notes WHERE user_id = ?").pluck().get(ola.id);
-  const janNonce = mcp.openSession(jan.id);
-  const res = await rpc(janNonce, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "zapomnij", arguments: { id: noteId } } });
-  assert.equal(JSON.parse(res.body).result.isError, true);
-  mcp.closeSession(janNonce);
-
   const state = await json(ola, "GET", "");
   assert.match(state.hint.text, /^Masz .*telefon na dziś.*2 rachunki do ogarnięcia\.$/);
   assert.equal(state.hint.prompt, "Co mam teraz zrobić?");

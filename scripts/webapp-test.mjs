@@ -126,12 +126,12 @@ async function run() {
       await p.close();
     }
   })).then(() => console.log(`Obejrzane widoki: ${total} (komputer 1440, telefon 390)`));
-  const clicking = only.length ? null : launch().then((b) => clicks((...a) => open(b, ...a)));
+  const clicking = only.length ? null : launch().then((b) => clicks((...a) => open(b, ...a), base, env));
   await Promise.all([serverTests, pages, clicking]);
   if (log.trim()) fail("Błędy w logu serwera: " + log.trim().slice(0, 400));
 }
 
-async function clicks(open) {
+async function clicks(open, base, env) {
   const step = async (name, fn) => {
     try {
       const r = await fn();
@@ -206,13 +206,14 @@ async function clicks(open) {
     await p.close();
     if (after !== before - 1) throw new Error(`było ${before}, jest ${after}`);
   });
-  await step("Claude: podłączenie konta, pytanie, odpowiedź z linkiem i przerwanie", async () => {
+  await step("Claude: logowanie, pytanie, odpowiedź z linkiem, przerwanie i wiadomość drugiej osoby", async () => {
     const p = await open("/kalendarz.html");
     await p.click(".claude-open");
-    await p.waitForSelector(".claude-connect input", { timeout: 8000 });
+    await p.waitForSelector(".claude-steps", { timeout: 8000 });
     if (process.argv.includes("--zrzuty")) await p.screenshot({ path: join(shots, "claude-konto.png") });
-    await p.type(".claude-connect input", "sk-ant-oat01-test");
-    await p.click(".claude-connect button");
+    // logowanie dzieje sie poza appka, a otwarte okienko samo to zauwaza
+    const login = spawnSync(process.execPath, ["server/scripts/claude-login.js", "sylwester"], { cwd: app, env, encoding: "utf8" });
+    if (login.status !== 0) throw new Error("claude-login: " + login.stderr);
     await p.waitForSelector(".claude-chips button", { visible: true });
     await p.click(".claude-chips button");
     await p.waitForSelector('.claude-msg.is-assistant a[href="/kalendarz.html"]', { timeout: 10000 });
@@ -229,6 +230,10 @@ async function clicks(open) {
     const q = await open("/kasa.html", 390, 844);
     await q.click(".claude-open");
     await q.waitForSelector(".claude-msg.is-user");
+    spawnSync(process.execPath, ["server/scripts/claude-login.js", "nikodem"], { cwd: app, env });
+    const other = await fetch(base + "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: '{"username":"nikodem","password":"test"}' });
+    await fetch(base + "/api/assistant/messages", { method: "POST", headers: { "content-type": "application/json", cookie: other.headers.get("set-cookie").split(";")[0] }, body: '{"text":"Kto dzwoni do barbera?"}' }).then((r) => r.text());
+    await q.waitForFunction(() => document.querySelector(".claude-msg.is-other small")?.textContent === "Nikodem" && !document.querySelector(".claude-status"), { timeout: 10000 });
     await sleep(400);
     if (process.argv.includes("--zrzuty")) await q.screenshot({ path: join(shots, "claude-telefon.png") });
     await q.close();

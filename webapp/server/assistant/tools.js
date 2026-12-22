@@ -1,5 +1,5 @@
 // Jedyne narzedzia asystenta (serwer MCP "mmates"). Prawie wszystko tylko czyta; zapisac mozna
-// wylacznie pomysl (tabela ideas) i notatke asystenta. Kolumny zawsze po nazwie - zadnego SELECT *.
+// wylacznie pomysl (tabela ideas). Kolumny zawsze po nazwie - zadnego SELECT *.
 
 const fs = require("fs");
 const path = require("path");
@@ -284,31 +284,6 @@ const TOOLS = [
       const note = String(args.opis || "").trim().slice(0, 5000);
       const info = db.prepare("INSERT INTO ideas (title, note, created_by) VALUES (?, ?, ?)").run(title, note, user.display_name);
       return { zapisane: true, id: info.lastInsertRowid, link: "/baza.html" };
-    },
-  },
-  {
-    name: "zapamietaj",
-    label: "Zapamiętuję",
-    description: "Zapisuje krótką notatkę, którą będziesz widzieć w kolejnych rozmowach z tą osobą.",
-    inputSchema: obj({ tekst: text("Co zapamiętać, jedno zdanie") }, ["tekst"]),
-    run(args, user) {
-      const value = String(args.tekst || "").trim().slice(0, 500);
-      if (!value) fail("Nie ma czego zapamiętać.");
-      const count = db.prepare("SELECT COUNT(*) c FROM assistant_notes WHERE user_id = ?").get(user.id).c;
-      if (count >= 50) fail("Jest już 50 notatek. Najpierw usuń niepotrzebne.");
-      const info = db.prepare("INSERT INTO assistant_notes (user_id, text) VALUES (?, ?)").run(user.id, value);
-      return { zapisane: true, id: info.lastInsertRowid };
-    },
-  },
-  {
-    name: "zapomnij",
-    label: "Usuwam notatkę",
-    description: "Usuwa zapamiętaną notatkę tej osoby.",
-    inputSchema: obj({ id: int("Numer notatki") }, ["id"]),
-    run(args, user) {
-      const info = db.prepare("DELETE FROM assistant_notes WHERE id = ? AND user_id = ?").run(Number(args.id) || 0, user.id);
-      if (!info.changes) fail("Nie ma takiej notatki.");
-      return { usuniete: true };
     },
   },
 ];
