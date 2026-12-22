@@ -101,6 +101,9 @@
       <label>Dane</label>
       <a class="btn" id="export-csv-btn" href="#" download>⬇ Pobierz CSV (aktualny stan)</a>
       <div class="hint">Plik zawiera tabelę po wszystkich naniesionych zmianach, razem z notatkami.</div>
+      <button type="button" class="btn" id="import-csv-btn" style="margin-top:10px;">⬆ Dołóż leady z pliku CSV</button>
+      <input type="file" id="import-csv-file" accept=".csv,text/csv" hidden>
+      <div class="hint" id="import-csv-info">Np. plik od scrapera. Firmy, które już są w aplikacji, zostaną pominięte i nic się w nich nie zmieni.</div>
 
       <div class="actions" style="justify-content:space-between;">
         <button type="button" class="btn danger" id="settings-delete-btn">Usuń niszę</button>

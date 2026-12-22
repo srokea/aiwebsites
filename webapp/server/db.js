@@ -446,6 +446,9 @@ addColumnIfMissing("leads", "tag_tiktok INTEGER NOT NULL DEFAULT 0");
 // znaczek "verified" przy ramce social - ustawiany raz, gdy ktos recznie poprawi tagi
 // platform (odroznia recznie zweryfikowane dane od tych prosto ze scrapera/importu CSV)
 addColumnIfMissing("leads", "social_verified INTEGER NOT NULL DEFAULT 0");
+// sprawdzenie przez scraper leadow: 'claude' = zolty znaczek, 'niepewne' = szare kolko, '' = nic.
+// Reczna poprawka (social_verified) zawsze wygrywa
+addColumnIfMissing("leads", "social_check TEXT NOT NULL DEFAULT ''");
 // kto ostatnio ustawil "Termin Google" (display_name) - wlasciciel Meeta do kalendarza iCloud,
 // gdy lead nie ma jeszcze "Kto dzwonil" (patrz calendarSync.js meetingOwner)
 addColumnIfMissing("leads", "google_term_by TEXT NOT NULL DEFAULT ''");

@@ -6,7 +6,7 @@
 //   node scripts/webapp-test.mjs --tylko kasa,mapa  tylko wybrane strony, bez testów serwera i klikania
 // Kopia nie zawiera data/, .env ani kluczy z otoczenia, więc nic nie wyjdzie do Cloudflare ani iCloud.
 import { execFile, spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -230,6 +230,22 @@ async function clicks(open, base, env) {
     const bell = await p.$$eval(".notif-day--umowy a", (e) => e.length);
     await p.close();
     if (!start || rows !== start || bell !== start || !chat) throw new Error(JSON.stringify({ start, rows, bell, chat }));
+  });
+  await step("nisza: plik od scrapera dokłada nowe firmy, pomija znane i pokazuje znaczki", async () => {
+    const p = await open("/niche.html?slug=fryzjerzy");
+    await p.waitForSelector(".verified-badge");
+    const titles = new Set(await p.$$eval(".verified-badge", (e) => e.map((x) => x.title.split(",")[0])));
+    for (const t of ["Ręcznie zweryfikowane", "Sprawdzone przez Claude", "Claude nie ma pewności"]) if (!titles.has(t)) throw new Error(`brak znaczka: ${t}`);
+    const known = await p.evaluate(async () => (await (await fetch("/api/niches/fryzjerzy/leads")).json())[0].phone);
+    await p.click("#settings-btn");
+    await p.waitForSelector("#import-csv-btn", { visible: true });
+    const csv = join(work, "import.csv");
+    writeFileSync(csv, `Firma,Miasto,Telefon,Jakość,Sprawdzone\nZnana,Rozprza,${known},4,claude\nNowa Zmyślona Firma,Rozprza,600 700 811,4,claude\n`);
+    await (await p.$("#import-csv-file")).uploadFile(csv);
+    await p.waitForFunction(() => /Dodane: 1\. Pominięte, bo już są w aplikacji: 1/.test(document.getElementById("import-csv-info").textContent), { timeout: 5000 });
+    const ok = await p.evaluate(() => document.body.textContent.includes("Nowa Zmyślona Firma") || [...document.querySelectorAll("input")].some((i) => i.value === "Nowa Zmyślona Firma"));
+    await p.close();
+    return ok;
   });
   await step("dzwonek otwiera i zamyka powiadomienia", async () => {
     const p = await open("/klienci.html");

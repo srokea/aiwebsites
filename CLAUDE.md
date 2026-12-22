@@ -27,7 +27,7 @@ Najdroższy model myśli, tańsze wykonują. Model jest przypisany w pliku agent
 | Implementacja i testy według specyfikacji | agent `builder` | Sonnet |
 | Mechaniczne zmiany w wielu plikach, boilerplate | agent `builder` wywołany z modelem `haiku` | Haiku |
 | Szukanie w kodzie, dokumentacji i sieci | agent `researcher` | Haiku |
-| Leady z Google Maps | agent `lead-scraper` | Haiku |
+| Sprawdzanie leadów, których skrypt nie był pewny (`/leads`) | agent `lead-sprawdzacz` | Sonnet |
 | Review gotowej strony klienta | agent `reviewer` | Opus |
 | Test webapp po większej zmianie i przed aktualizacją serwera | agent `webapp-tester` | Sonnet |
 | Strony na żywo a repo (raz w tygodniu, przed wdrożeniem) | agent `straznik-stron` | Haiku |
@@ -81,14 +81,14 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 
 - `/new-client <nisza> <nazwa>` — folder klienta z `templates/client/` + brief.
 - `/ship <klient>` — zrzuty, reviewer, lista kontrolna, publikacja po potwierdzeniu, testy na żywo.
-- `/leads <nisza> <miasto> [limit]` — leady przez agenta `lead-scraper`.
+- `/leads <branża> <miasta>` — wszystkie firmy z okolicy: skrypt zbiera i sprawdza profile, agenci `lead-sprawdzacz` rozstrzygają niejasne, na końcu plik do wgrania w Cold Call.
 - `/orchestrate <zadanie>` — plan → równolegli wykonawcy → review. Tylko do dużych zadań.
 - `/design-lekcje [od RRRR-MM-DD]` — przegląd dzienników projektowych (`design/dziennik/`): powtarzające się poprawki → propozycje zasad. Raz w miesiącu albo co 5 stron.
 
 ## Narzędzia repo
 
 - **Zrzuty ekranu stron klientów:** `node scripts/screenshot.mjs clients/<klient>` — zawsze mobile + desktop, z obsługą lazy-loadingu. Nie pisz ad-hocowych skryptów Puppeteer.
-- **Leady z Google Maps:** sub-agent `lead-scraper` (albo bezpośrednio `node scripts/scrape-gmaps.mjs "<nisza> <miasto>"`). Wyniki i schemat: `leads/README.md`.
+- **Leady:** `node scripts/leady.mjs` (kroki `zbierz`, `profile`, `pytania`, `gotowe`), całość prowadzi `/leads`. Oceny, znaczki i pliki: `leads/README.md`. Wyniki tylko w `leads/robocze/` (poza gitem). Testy: `node --test scripts/leady.test.mjs`.
 - **Kontrola stron na żywo:** `node scripts/check-sites.mjs [domena]` — czy strony odpowiadają i czy nie wyciekają pliki robocze. Bez argumentu sprawdza wszystkie domeny z `clients/`.
 - **Strona na żywo a repo:** `node scripts/live-diff.mjs [klient]` — czy na żywo nie ma czegoś, czego brakuje w gicie (deploy z repo by to cofnął), i co czeka na wdrożenie. `--save DIR` zapisuje różniące się pliki z sieci.
 - **Test webapp:** `node scripts/webapp-test.mjs` — kopia apki ze zmyślonymi danymi, testy serwera, wszystkie strony na komputerze i telefonie, klikanie. Nigdy nie testuj na `webapp/data/`.
@@ -137,7 +137,7 @@ templates/automations/           katalog produktów-automatyzacji i ich szablony
 templates/polityka-prywatnosci.md wzór treści privacy.html
 docs/                            instrukcja krok po kroku, kontekst biznesowy, pomysły, lista repo, KOLEJKA.md (zadania na wolny limit)
 design/                          DESIGN.md, PRODUCT.md, STYLES.md, SNIPPETS.md, dziennik/ (przed→po + poprawki, LEKCJE.md)
-scripts/                         screenshot, scrape-gmaps, check-sites, live-diff, webapp-test, place-id, zdjecia, qr, ovh, reels, vapi/
+scripts/                         screenshot, leady, check-sites, live-diff, webapp-test, place-id, zdjecia, qr, ovh, reels, vapi/
 clients/<nisza>/active/<klient>/ strony klientów (brief.md + pliki strony)
 leads/<nisza>/                   leady z Google Maps
 workers/opinie-licznik/          wspólny worker: licznik opinii Google dla stron klientów

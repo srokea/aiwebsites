@@ -48,6 +48,7 @@ db.transaction(() => {
         callback_when: ["oczekiwanie", "oddzwon_my", "my_dzwonimy"].includes(st) ? day(rnd(9) - 3) : "",
         google_term: st === "google_meet" ? iso(rnd(8) - 1, 10 + rnd(8)) : "", google_term_by: who, called_at: at,
         dopiete_at: st === "dopiete" ? iso(-10 - rnd(80), 12) : null, open_time: "09:00", close_time: "17:00", research_notes: "4,8 gwiazdki, 120 opinii",
+        social_check: ["", "claude", "niepewne"][k % 3], social_verified: k % 7 === 0 ? 1 : 0,
       });
       if (called) {
         insert("lead_call_attempts", { lead_id: id, happened_at: at.replace("T", " ") + ":00", created_by: who, outcome: rnd(3) ? "odebral" : "nie" });

@@ -70,3 +70,6 @@ __pycache__/
 
 # prywatne hasła (nigdy do repo)
 .envclaudepsw
+
+# surowe wyniki scrapera leadow: numery i nazwiska, a repo jest publiczne
+leads/robocze/

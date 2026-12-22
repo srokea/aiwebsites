@@ -387,6 +387,7 @@ router.get("/:slug/export.csv", (req, res) => {
     row["Kto dzwonił"] = l.caller;
     row["Kiedy oddzwonić"] = l.callback_when;
     row["Termin Google Meet"] = l.google_term;
+    row["Sprawdzone"] = l.social_verified ? "ręcznie" : l.social_check;
     row["Notatki"] = (notesByLead.get(l.id) || []).join(" | ");
     row["Notatki scrapera"] = l.research_notes;
     row["Strona WWW"] = l.website_url;
@@ -401,19 +402,71 @@ router.get("/:slug/export.csv", (req, res) => {
   res.send("\uFEFF" + csv);
 });
 
+const insertImported = db.prepare(`
+  INSERT INTO leads (
+    niche_id, company_name, city, phone, quality, has_social, website_url,
+    tag_instagram, tag_facebook, tag_booksy, tag_youtube, tag_tiktok,
+    answered, interested, caller, reminder, callback_when, google_term, notes, research_notes, called_at,
+    open_time, close_time, social_check, social_verified
+  ) VALUES (
+    @niche_id, @company_name, @city, @phone, @quality, @has_social, @website_url,
+    @tag_instagram, @tag_facebook, @tag_booksy, @tag_youtube, @tag_tiktok,
+    @answered, @interested, @caller, @reminder, @callback_when, @google_term, @notes, @research_notes, @called_at,
+    @open_time, @close_time, @social_check, @social_verified
+  )
+`);
+const insertImportNote = db.prepare("INSERT INTO lead_notes (lead_id, content) VALUES (?, ?)");
+
+function insertLeads(nicheId, leads) {
+  for (const lead of leads) {
+    // ta sama regula "zadzwoniony" co przy recznej edycji leada
+    const leadId = insertImported.run({ ...lead, niche_id: nicheId, called_at: computeCalledAt(lead) }).lastInsertRowid;
+    // anomalie importu (nierozpoznane wartosci itp.) laduja jako pierwsza notatka leada,
+    // bo kolumna leads.notes jest martwa po przejsciu na lead_notes
+    if (lead.notes) insertImportNote.run(leadId, lead.notes);
+  }
+}
+
+// plik z formularza -> leady; przy bledzie { error }
+function leadsFromFile(file) {
+  if (!file) return { error: "Brak pliku CSV" };
+  const parsed = Papa.parse(file.buffer.toString("utf8"), { header: true, skipEmptyLines: true });
+  if (parsed.errors.length && !parsed.data.length) return { error: "Nie udalo sie odczytac pliku CSV" };
+  const leads = mapRowsToLeads(parsed.data, getCallerNames());
+  return leads.length ? { leads } : { error: "Plik CSV nie zawiera zadnych wierszy z danymi" };
+}
+
+// POST /api/niches/:slug/import - doklada leady z pliku do istniejacej niszy. Firma, ktora juz jest
+// w aplikacji (ten sam numer w dowolnej niszy albo ta sama nazwa i miasto), jest pomijana i nic
+// w niej nie zmieniamy: ktos mogl juz do niej dzwonic.
+router.post("/:slug/import", upload.single("file"), (req, res) => {
+  const niche = db.prepare("SELECT id FROM niches WHERE slug = ?").get(req.params.slug);
+  if (!niche) return res.status(404).json({ error: "Nie znaleziono niszy" });
+  const { leads, error } = leadsFromFile(req.file);
+  if (error) return res.status(400).json({ error });
+
+  const keys = (l) => {
+    const digits = String(l.phone || "").replace(/\D/g, "");
+    const name = stripDiacritics(`${l.company_name}|${l.city}`).toLowerCase().replace(/[^a-z0-9|]/g, "");
+    return [digits.length >= 9 && digits.slice(-9), l.city && name].filter(Boolean);
+  };
+  const seen = new Set(db.prepare("SELECT company_name, city, phone FROM leads").all().flatMap(keys));
+  const fresh = leads.filter((l) => {
+    const k = keys(l);
+    if (k.some((x) => seen.has(x))) return false;
+    k.forEach((x) => seen.add(x));
+    return true;
+  });
+  db.transaction(() => insertLeads(niche.id, fresh))();
+  res.status(201).json({ added: fresh.length, skipped: leads.length - fresh.length });
+});
+
 // POST /api/niches/import - tworzy nowa nisze z pliku CSV
 router.post("/import", upload.single("file"), (req, res) => {
   const { name } = req.body;
   if (!name || !name.trim()) return res.status(400).json({ error: "Podaj nazwe niszy" });
-  if (!req.file) return res.status(400).json({ error: "Brak pliku CSV" });
-
-  const parsed = Papa.parse(req.file.buffer.toString("utf8"), { header: true, skipEmptyLines: true });
-  if (parsed.errors.length && !parsed.data.length) {
-    return res.status(400).json({ error: "Nie udalo sie odczytac pliku CSV" });
-  }
-
-  const leads = mapRowsToLeads(parsed.data, getCallerNames());
-  if (!leads.length) return res.status(400).json({ error: "Plik CSV nie zawiera zadnych wierszy z danymi" });
+  const { leads, error } = leadsFromFile(req.file);
+  if (error) return res.status(400).json({ error });
 
   const baseSlug = slugify(name) || "nisza";
   let slug = baseSlug;
@@ -424,31 +477,9 @@ router.post("/import", upload.single("file"), (req, res) => {
 
   const insertNiche = db.prepare("INSERT INTO niches (name, slug, columns) VALUES (?, ?, ?)");
   const importColumns = serializeColumns(req.body.columns);
-  const insertLead = db.prepare(`
-    INSERT INTO leads (
-      niche_id, company_name, city, phone, quality, has_social, website_url,
-      tag_instagram, tag_facebook, tag_booksy, tag_youtube, tag_tiktok,
-      answered, interested, caller, reminder, callback_when, google_term, notes, research_notes, called_at,
-      open_time, close_time
-    ) VALUES (
-      @niche_id, @company_name, @city, @phone, @quality, @has_social, @website_url,
-      @tag_instagram, @tag_facebook, @tag_booksy, @tag_youtube, @tag_tiktok,
-      @answered, @interested, @caller, @reminder, @callback_when, @google_term, @notes, @research_notes, @called_at,
-      @open_time, @close_time
-    )
-  `);
-
-  const insertNote = db.prepare("INSERT INTO lead_notes (lead_id, content) VALUES (?, ?)");
-
   const nicheId = db.transaction(() => {
     const id = insertNiche.run(name.trim(), slug, importColumns).lastInsertRowid;
-    for (const lead of leads) {
-      // ta sama regula "zadzwoniony" co przy recznej edycji leada
-      const leadId = insertLead.run({ ...lead, niche_id: id, called_at: computeCalledAt(lead) }).lastInsertRowid;
-      // anomalie importu (nierozpoznane wartosci itp.) laduja jako pierwsza notatka leada,
-      // bo kolumna leads.notes jest martwa po przejsciu na lead_notes
-      if (lead.notes) insertNote.run(leadId, lead.notes);
-    }
+    insertLeads(id, leads);
     return id;
   })();
 

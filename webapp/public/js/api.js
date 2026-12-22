@@ -253,6 +253,12 @@ const VERIFIED_BADGE_SVG = `<svg viewBox="0 0 24 24">
   <polyline points="7.5,12.2 10.3,15.3 16.8,7.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
+// ta sama rozeta na zolto = profile sprawdzil Claude; szare kolko = sprawdzal i nie ma pewnosci
+const CHECK_BADGES = {
+  claude: ["Sprawdzone przez Claude", VERIFIED_BADGE_SVG.replace("var(--blue)", "#f5b921").replace('stroke="#fff"', 'stroke="#2b1f00"')],
+  niepewne: ["Claude nie ma pewności, czy to ich profil. Kliknij i sprawdź", `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#1b1d24" stroke="#a3a8b4" stroke-width="4"/></svg>`],
+};
+
 // linki do profili z notatek scrapera ("FB: https://... | IG: https://...") -> { facebook: url, ... }
 function profileLinks(lead) {
   const out = {};
@@ -275,9 +281,8 @@ function platformBadge(m, t) {
 // zmienna `meta`/`panelMeta`, wiec przekazywana jawnie zamiast domykania globala.
 function tagsTriggerContent(lead, metaData) {
   const active = metaData.platformTags.filter((t) => lead[`tag_${t}`]);
-  const verified = lead.social_verified
-    ? `<span class="verified-badge" title="Ręcznie zweryfikowane">${VERIFIED_BADGE_SVG}</span>`
-    : "";
+  const [title, svg] = lead.social_verified ? ["Ręcznie zweryfikowane", VERIFIED_BADGE_SVG] : CHECK_BADGES[lead.social_check] || [];
+  const verified = svg ? `<span class="verified-badge" title="${title}">${svg}</span>` : "";
   if (!active.length) return `<span class="plus">+</span>${verified}`;
   return active.map((t) => platformBadge(metaData.platformMeta[t], t)).join("") + verified;
 }

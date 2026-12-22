@@ -69,6 +69,25 @@ function celebrateDeal() {
   setTimeout(() => overlay.remove(), 4000);
 }
 
+// dokladanie leadow z pliku do tej niszy; powtorki odsiewa serwer
+async function importCsv(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const info = document.getElementById("import-csv-info");
+  info.textContent = "Wgrywam…";
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    const { added, skipped } = await api.postForm(`${nicheApi}/import`, fd);
+    info.textContent = `Dodane: ${added}.${skipped ? ` Pominięte, bo już są w aplikacji: ${skipped}.` : ""}`;
+    if (added) await loadLeads();
+  } catch (err) {
+    info.textContent = err.message;
+  } finally {
+    e.target.value = ""; // zeby ten sam plik dalo sie wybrac drugi raz
+  }
+}
+
 async function init() {
   try {
     meta = await api.get("/api/meta");
@@ -76,6 +95,8 @@ async function init() {
     restoreViewState(); // zanim narysujemy pasek filtrow i tabele - patrz nizej
     renderFilterBar();
     document.getElementById("export-csv-btn").href = `${nicheApi}/export.csv`;
+    document.getElementById("import-csv-btn").addEventListener("click", () => document.getElementById("import-csv-file").click());
+    document.getElementById("import-csv-file").addEventListener("change", importCsv);
     if (statusView) {
       // widok zbiorczy nie jest niszą: nie ma gdzie dodac leada ani czego ustawiac
       document.getElementById("add-lead-btn").hidden = true;

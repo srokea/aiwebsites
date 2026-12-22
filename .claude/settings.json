@@ -6,7 +6,7 @@
   "permissions": {
     "allow": [
       "Bash(node scripts/screenshot.mjs *)",
-      "Bash(node scripts/scrape-gmaps.mjs *)",
+      "Bash(node scripts/leady.mjs *)",
       "Bash(node scripts/check-sites.mjs *)",
       "Bash(node scripts/check-sites.mjs)",
       "Bash(node scripts/qr.mjs *)",

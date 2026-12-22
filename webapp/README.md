@@ -41,6 +41,10 @@ Przy imporcie dodatkowo:
 - z treści notatek wykrywane są tagi platform (`IG`, `FB`, `Booksy`, `YouTube`) — z obsługą przeczeń, więc „brak FB" nie zaznaczy taga;
 - wartości, które nie pasują do zamkniętej listy (np. `Odebrał? = "Zamknięte"` przy rozjechanych kolumnach) **nie trafiają do bazy** — lądują w notatkach, żeby nie psuć statystyk.
 
+Kolumna `Sprawdzone` (`claude`, `niepewne`, `ręcznie`) ustawia znaczek przy social mediach: żółty, szare kółko albo niebieski. Niebieski, czyli ręczna poprawka w aplikacji, zawsze wygrywa. Pliki robi `scripts/leady.mjs` (komenda `/leads`, opis w `leads/README.md`).
+
+Plik można wgrać na dwa sposoby: przy zakładaniu niszy albo do istniejącej (Ustawienia niszy → „Dołóż leady z pliku CSV”, `POST /api/niches/:slug/import`). Przy dokładaniu firmy, które już są w aplikacji (ten sam numer w dowolnej niszy albo ta sama nazwa i miasto), są pomijane i nic się w nich nie zmienia.
+
 ## Kiedy lead liczy się jako "zadzwoniony"
 
 Definicja siedzi w jednym miejscu (`server/leadStatus.js`) i obowiązuje tak samo przy imporcie, jak i przy ręcznej edycji:

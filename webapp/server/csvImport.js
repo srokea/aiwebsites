@@ -12,7 +12,7 @@ const FIELD_ALIASES = {
   city: ["miasto", "city", "miejscowosc"],
   phone: ["telefon", "phone", "numer", "nrtelefonu", "tel", "numertelefonu"],
   quality: ["jakosc", "quality", "ocena"],
-  // kolumny surowego pliku ze scripts/scrape-gmaps.mjs - laduja w notatkach z researchu
+  // kolumny surowego pliku ze scripts/leady.mjs - laduja w notatkach z researchu
   reviews_count: ["liczbaopinii", "opinie"],
   maps_url: ["mapsurl", "googlemaps"],
   has_social: [
@@ -30,6 +30,8 @@ const FIELD_ALIASES = {
   interested: ["zainteresowany", "zainteresowana", "interested"],
   caller: ["ktodzwonil", "caller", "dzwonil", "ktodzwonila"],
   reminder: ["reminder", "przypomnienie"],
+  // kto sprawdzil profile: "claude" / "niepewne" (scraper) albo "ręcznie" (eksport z aplikacji)
+  social_check: ["sprawdzone"],
   callback_when: ["kiedyoddzwonic", "kiedyzadzwonic", "kiedydzwonic", "callbackwhen", "oddzwonic"],
   google_term: ["termingooglemeet", "termingoogle", "googleterm", "terminspotkania"],
   notes: ["notatki", "notes", "uwagi", "notatkimoj", "notatkimoje"],
@@ -151,6 +153,8 @@ function mapRowsToLeads(rows, callerNames) {
         close_time: "",
         notes: "",
         research_notes: "",
+        social_check: "",
+        social_verified: 0,
       };
 
       const extraNotes = [];
@@ -175,6 +179,10 @@ function mapRowsToLeads(rows, callerNames) {
             break;
           case "reviews_count":
             research.push(`Opinii: ${value}`);
+            break;
+          case "social_check":
+            if (normalize(value) === "recznie") lead.social_verified = 1;
+            else if (["claude", "niepewne"].includes(normalize(value))) lead.social_check = normalize(value);
             break;
           case "maps_url":
             research.push(`Maps: ${value}`);

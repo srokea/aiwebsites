@@ -33,7 +33,11 @@ Na Starcie filtruje listę „Najbliższe”, a w Kasie, Klientach i Statystykac
    - *Google Meet* i termin: trafi do kalendarza, a dzień wcześniej dostaniesz przypomnienie o SMS-ie.
    - *Dopięte*: apka zapyta, czy dodać firmę do klientów.
 
-Nowa baza firm: w Cold Call kliknij **Dodaj niszę** i wgraj plik CSV.
+Nowa baza firm: w Cold Call kliknij **Dodaj niszę** i wgraj plik CSV. Do niszy, która już jest, dołożysz firmy w jej **Ustawieniach** („Dołóż leady z pliku CSV”). Firmy, które już mamy, są pomijane, więc nic się nie zdubluje.
+
+Znaczek przy social mediach mówi, kto je sprawdził: **niebieski** to człowiek, **żółty** to Claude (zgadzał się numer, adres, pełna nazwa albo logo), a **szare kółko** znaczy, że Claude coś znalazł, ale nie ma pewności. Wtedy zajrzyj do linku i popraw, znaczek zmieni się na niebieski.
+
+Jakość: **6** ma własną stronę, **5** ma Booksy, **4** to aktywna firma bez strony (dzwoń najpierw), dalej coraz mniej ich w internecie. **0** wpisujecie tylko Wy, gdy klient ma się nie liczyć.
 
 ## Restauracje krok po kroku
 
