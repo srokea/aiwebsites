@@ -3,6 +3,7 @@ const db = require("../db");
 const { getCallerNames } = require("../callers");
 const { localDate } = require("../time");
 const { billingTodo, getContractor } = require("../billing");
+const { nfcOverview } = require("./nfc");
 
 const router = express.Router();
 
@@ -14,13 +15,18 @@ function shiftDate(iso, deltaDays) {
   return localDate(d);
 }
 
-// GET /api/notifications?days=N - zadania "na dany dzien" (Google Meet / oddzwonienie / SMS)
-// zalogowanego usera dla dzisiaj + N dni wstecz, zgrupowane po dacie (dzis pierwsze). Alerty NIE sa nigdzie
-// zapisywane - liczymy je z biezacego stanu leadow. "Przeczytane" ogarnia front (localStorage).
+// statusy, po ktorych stary termin oddzwonienia nikogo juz nie obchodzi
+const CLOSED = new Set(["nie", "dopiete", "strona", "zamkniete"]);
+
+// GET /api/notifications?days=N - sprawy zalogowanego usera do dzwonka. Nic nie jest zapisywane:
+// liczymy z biezacego stanu, wiec pozycja znika, gdy sprawa jest zalatwiona. groups w kolejnosci
+// pilnosci: zalegle telefony (do N dni wstecz) / dzis / jutro / rachunki / karty; count = liczba na
+// dzwonku (zalegle + dzis). Minionych Meetow nie ma - to nie jest zadanie.
 router.get("/", (req, res) => {
   const today = localDate();
   const days = Math.min(60, Math.max(1, parseInt(req.query.days, 10) || 14));
   const from = shiftDate(today, -(days - 1));
+  const tomorrow = shiftDate(today, 1);
   // powiadomienia sa per osoba: domyslnie tylko leady zalogowanego usera (+ leady bez
   // przypisanego callera, zeby Meet bez "Kto dzwonil" nie zniknal wszystkim). ?caller=X
   // podglada kogos innego, ?all=1 = wszyscy.
@@ -34,23 +40,21 @@ router.get("/", (req, res) => {
 
   const rows = db
     .prepare(
-      `SELECT leads.id, leads.company_name, leads.caller, leads.google_term, leads.callback_when,
+      `SELECT leads.id, leads.company_name, leads.caller, leads.google_term, leads.callback_when, leads.interested,
               niches.slug AS niche_slug, niches.name AS niche_name
        FROM leads JOIN niches ON niches.id = leads.niche_id
        WHERE (leads.google_term <> '' OR leads.callback_when <> '') ${callerClause}`
     )
     .all(...args);
 
-  // date -> [items]
-  const byDate = new Map();
-  const push = (date, item) => {
-    if (date < from || date > today) return;
-    if (!byDate.has(date)) byDate.set(date, []);
-    byDate.get(date).push(item);
-  };
+  const overdue = [];
+  const byDay = { [today]: [], [tomorrow]: [] };
+  const bills = [];
 
   for (const r of rows) {
     const base = {
+      app: "coldcall",
+      href: `/script.html?leadId=${r.id}`,
       lead_id: r.id,
       company: r.company_name,
       caller: r.caller,
@@ -61,44 +65,63 @@ router.get("/", (req, res) => {
     if (WHEN_FORMAT.test(r.google_term)) {
       const day = r.google_term.slice(0, 10);
       const time = r.google_term.slice(11, 16);
-      push(day, { ...base, kind: "meet", time, label: `Google Meet${time ? ` o ${time}` : ""}` });
+      byDay[day]?.push({ ...base, kind: "meet", time, label: time ? `o ${time}` : "" });
       // SMS potwierdzajacy wysylamy dzien PRZED spotkaniem
-      push(shiftDate(day, -1), { ...base, kind: "sms", time: "", label: `SMS potwierdzający (Meet ${day}${time ? ` ${time}` : ""})` });
+      if (day === tomorrow) byDay[today].push({ ...base, kind: "sms", time: "", label: `potwierdź jutrzejszy Meet${time ? ` o ${time}` : ""}` });
     }
 
     if (WHEN_FORMAT.test(r.callback_when)) {
       const day = r.callback_when.slice(0, 10);
       const time = r.callback_when.length > 10 ? r.callback_when.slice(11, 16) : "";
-      push(day, { ...base, kind: "callback", time, label: `Oddzwonić${time ? ` o ${time}` : ""}` });
+      const item = { ...base, kind: "callback", time, date: day, label: time ? `o ${time}` : "" };
+      if (byDay[day]) byDay[day].push(item);
+      else if (day < today && day >= from && !CLOSED.has(r.interested)) overdue.push({ ...item, label: "" });
     }
   }
 
-  // Przypominajki z rachunkami (modul Klienci: wystaw / wyslij / czy oplacony) - wisza w "dzis",
-  // dopoki sprawa nie jest zalatwiona. Rachunki wystawia zleceniobiorca, wiec widzi je osoba,
+  // Przypominajki z rachunkami (modul Klienci: wystaw / wyslij / czy oplacony) - wisza,
+  // dopoki sprawa nie jest zalatwiona; jedna pozycja na klienta. Rachunki wystawia zleceniobiorca, wiec widzi je osoba,
   // ktorej imie zgadza sie z "Moje dane" (a gdy sie nie da dopasowac - wszyscy).
   const contractorFirst = (getContractor().full_name || "").trim().split(/\s+/)[0];
   const billOwner = getCallerNames().find((n) => n === contractorFirst);
   if (!billOwner || billOwner === req.user.display_name || req.query.all) {
+    const perClient = new Map();
     for (const t of billingTodo(today)) {
-      push(today, {
+      if (!perClient.has(t.client_id)) perClient.set(t.client_id, []);
+      perClient.get(t.client_id).push(t);
+    }
+    for (const [id, list] of perClient) {
+      bills.push({
         kind: "bill",
         time: "",
-        company: t.client_name,
-        label: t.label,
+        company: list[0].client_name,
+        label: list.length === 1 ? list[0].label : `${list.length} ${list.length < 5 ? "sprawy" : "spraw"} z rachunkami`,
         niche_name: "",
-        href: `/klient.html?id=${t.client_id}`,
+        href: `/klient.html?id=${id}`,
       });
     }
   }
 
-  const daysOut = [...byDate.entries()]
-    .map(([date, items]) => ({
-      date,
-      items: items.sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99")),
-    }))
-    .sort((a, b) => (a.date < b.date ? 1 : -1));
+  const cards = nfcOverview().toProgram.map((p) => ({
+    kind: "nfc",
+    app: "nfc",
+    time: "",
+    company: p.name,
+    label: "zgodzili się, zrób kartę",
+    niche_name: "",
+    href: `/reviews.html?nazwa=${encodeURIComponent(p.name)}&pin=${encodeURIComponent(p.ref)}`,
+  }));
 
-  res.json({ today, days: daysOut });
+  const byTime = (a, b) => (a.time || "99:99").localeCompare(b.time || "99:99");
+  const groups = [
+    { key: "zalegle", label: "Zaległe", items: overdue.sort((a, b) => b.date.localeCompare(a.date)) },
+    { key: "dzis", label: "Dziś", items: byDay[today].sort(byTime) },
+    { key: "jutro", label: "Jutro", items: byDay[tomorrow].sort(byTime) },
+    { key: "rachunki", label: "Rachunki", items: bills },
+    { key: "karty", label: "Karty NFC", items: cards },
+  ].filter((g) => g.items.length);
+
+  res.json({ today, count: overdue.length + byDay[today].length, groups });
 });
 
 module.exports = router;

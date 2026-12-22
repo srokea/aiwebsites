@@ -2,7 +2,7 @@
 /**
  * Scraper leadów z Google Maps → CSV/JSON zgodny ze schematem arkusza
  * (docs/AI_WEB_AGENCY_CONTEXT.md §4): nazwa, telefon, miasto, www, facebook,
- * instagram, booksy, liczba opinii, ocena, jakość(1-5), status, notatki.
+ * instagram, booksy, youtube, tiktok (także ze strony firmy), liczba opinii, ocena, jakość(1-5), status, notatki.
  *
  * Użycie:
  *   node scripts/scrape-gmaps.mjs "fryzjer Piotrków Trybunalski" [opcje]
@@ -66,13 +66,49 @@ const OUT = opt('out', join('leads', `${slug}-${new Date().toISOString().slice(0
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const SOCIAL = ['facebook', 'instagram', 'booksy', 'youtube', 'tiktok'];
+
+// Profil firmy, a nie przycisk "udostępnij", wtyczka, regulamin, pojedynczy post ani strona główna serwisu.
+function socialOf(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  const host = u.hostname.replace(/^(www|m|pl-pl|web|l)\./, '');
+  const path = u.pathname.replace(/\/+$/, '');
+  if (host === 'facebook.com' || host === 'fb.com') {
+    return /^\/(sharer|share\.php|plugins|tr|dialog|policies|privacy|help|login|events|hashtag|watch|groups|photo|story\.php)(\/|\.php|$)/i.test(path) || !path ? null : 'facebook';
+  }
+  if (host === 'instagram.com') return /^\/(p|reel|reels|explore|accounts|stories|legal)(\/|$)/i.test(path) || !path ? null : 'instagram';
+  if (host.endsWith('booksy.com')) return path.length > 6 ? 'booksy' : null;
+  if (host === 'youtube.com') return /^\/(@|c\/|channel\/|user\/)/i.test(path) ? 'youtube' : null;
+  if (host === 'tiktok.com') return /^\/@[^/]+$/.test(path) ? 'tiktok' : null;
+  return null;
+}
+
+const isSocialHost = (url) => /(^|\.)(facebook|fb|instagram|booksy|youtube|tiktok)\.com$/i.test(new URL(url).hostname);
+
 function classifyUrl(url) {
-  if (!url) return { www: '', facebook: '', instagram: '', booksy: '' };
-  const u = url.toLowerCase();
-  if (u.includes('facebook.com')) return { www: '', facebook: url, instagram: '', booksy: '' };
-  if (u.includes('instagram.com')) return { www: '', facebook: '', instagram: url, booksy: '' };
-  if (u.includes('booksy.com')) return { www: '', facebook: '', instagram: '', booksy: url };
-  return { www: url, facebook: '', instagram: '', booksy: '' };
+  const out = { www: '', ...Object.fromEntries(SOCIAL.map((s) => [s, ''])) };
+  if (!url) return out;
+  const s = socialOf(url);
+  if (s) out[s] = url;
+  else if (!isSocialHost(url)) out.www = url;
+  return out;
+}
+
+// Linki do social mediów ze strony firmy (najczęściej w stopce). Strona nie działa -> puste, bez paniki.
+async function socialsFromSite(url) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'pl' } });
+    if (!res.ok) return {};
+    const found = {};
+    for (const [, href] of (await res.text()).matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
+      const link = href.replace(/&amp;/g, '&').replace(/^\/\//, 'https://');
+      const s = socialOf(link);
+      // profile.php bez ?id= prowadzi donikąd, reszta parametrów to śledzenie
+      if (s && !found[s]) found[s] = /profile\.php/i.test(link) ? link.split(/[&#]/)[0] : link.split(/[?#]/)[0];
+    }
+    return found;
+  } catch { return {}; }
 }
 
 async function acceptConsent(page) {
@@ -153,7 +189,7 @@ async function main() {
   for (const [i, c] of cards.entries()) {
     const lead = {
       nazwa: c.nazwa, telefon: '', miasto: '', www: '', facebook: '', instagram: '',
-      booksy: '', liczba_opinii: c.liczba_opinii, ocena: c.ocena,
+      booksy: '', youtube: '', tiktok: '', liczba_opinii: c.liczba_opinii, ocena: c.ocena,
       jakosc: '', status: 'nowy', notatki: '', maps_url: c.url,
     };
     // telefon bywa widoczny już w karcie feedu
@@ -183,6 +219,7 @@ async function main() {
         if (d.phone) lead.telefon = d.phone.replace(/[\s-]/g, '');
         if (d.reviews) lead.liczba_opinii = d.reviews;
         Object.assign(lead, classifyUrl(d.website));
+        if (lead.www) for (const [s, link] of Object.entries(await socialsFromSite(lead.www))) lead[s] ||= link;
         // miasto = ostatni człon adresu po kodzie pocztowym
         const city = d.address.match(/\d{2}-\d{3}\s+([^,]+)/);
         if (city) lead.miasto = city[1].trim();
@@ -199,7 +236,7 @@ async function main() {
 
   mkdirSync(dirname(OUT), { recursive: true });
   const cols = ['nazwa', 'telefon', 'miasto', 'www', 'facebook', 'instagram', 'booksy',
-    'liczba_opinii', 'ocena', 'jakosc', 'status', 'notatki', 'maps_url'];
+    'youtube', 'tiktok', 'liczba_opinii', 'ocena', 'jakosc', 'status', 'notatki', 'maps_url'];
   const esc = (v) => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
   const csv = [cols.join(','), ...leads.map((l) => cols.map((k) => esc(String(l[k] ?? ''))).join(','))].join('\n');
   writeFileSync(`${OUT}.csv`, csv);

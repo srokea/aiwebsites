@@ -9,7 +9,13 @@
  *   node scripts/live-diff.mjs --save DIR  dodatkowo zapisuje różniące się pliki z sieci do DIR
  *
  * Tylko odczyt (GET do publicznych adresów). Porównuje pliki śledzone przez gita, w wersji z dysku.
- * Kod wyjścia 1, gdy strona na żywo ma inną treść niż repo.
+ *
+ * Każdą różnicę szuka w historii gita:
+ *   POZA GITEM  takiej wersji pliku nigdy nie było w repo. Ktoś zmienił stronę obok repo, trzeba ją
+ *               ściągnąć (--save), zanim ktokolwiek zrobi deploy.
+ *   CZEKA       na żywo jest starsza wersja z repo, czyli zmiana czeka na wdrożenie. Nic nie zginie.
+ * Kod wyjścia 1 tylko przy POZA GITEM albo gdy strony nie dało się sprawdzić. Potrzebna pełna
+ * historia gita (w GitHub Actions: fetch-depth: 0).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -50,6 +56,18 @@ function findSites() {
 
 const norm = (b) => b.toString('utf8').replace(/\r\n/g, '\n').replace(/^\uFEFF/, '').trimEnd();
 
+const same = (f, repo, live) => !TEXT.test(f) ? repo.equals(live)
+  // Cloudflare dokleja własny blok na początku robots.txt
+  : basename(f) === 'robots.txt' ? norm(live).endsWith(norm(repo))
+  : norm(repo) === norm(live);
+
+// czy taka wersja pliku była kiedyś w repo (--follow, bo foldery klientów się przenosiły)
+function inHistory(path, f, live) {
+  const blobs = new Set(git('log', '--follow', '--raw', '--no-abbrev', '--format=', '--', path)
+    .flatMap((l) => l.split(' ').slice(2, 4)).filter((h) => /^[0-9a-f]{40}$/.test(h) && !/^0+$/.test(h)));
+  return [...blobs].some((h) => same(f, execFileSync('git', ['cat-file', 'blob', h], { maxBuffer: 1e8 }), live));
+}
+
 async function get(url) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -63,7 +81,7 @@ async function get(url) {
 
 async function compare({ dir, url }) {
   const files = tracked.filter((f) => f.startsWith(`${dir}/`)).map((f) => f.slice(dir.length + 1)).filter((f) => !SKIP.test(f) && (TEXT.test(f) || BINARY.test(f)));
-  const out = { diff: [], missing: [], failed: [] };
+  const out = { foreign: [], waiting: [], missing: [], failed: [] };
   let next = 0;
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (next < files.length) {
@@ -72,13 +90,8 @@ async function compare({ dir, url }) {
       try {
         const live = await get(`${url}/${path}`);
         if (!live.ok || (live.html && !f.endsWith('.html'))) { out.missing.push(f); continue; }
-        const local = readFileSync(join(dir, f));
-        // Cloudflare dokleja własny blok na początku robots.txt
-        const same = !TEXT.test(f) ? local.equals(live.body)
-          : basename(f) === 'robots.txt' ? norm(live.body).endsWith(norm(local))
-          : norm(local) === norm(live.body);
-        if (same) continue;
-        out.diff.push(f);
+        if (same(f, readFileSync(join(dir, f)), live.body)) continue;
+        (inHistory(`${dir}/${f}`, f, live.body) ? out.waiting : out.foreign).push(f);
         if (saveDir) {
           const target = join(saveDir, dir, f);
           mkdirSync(dirname(target), { recursive: true });
@@ -96,10 +109,11 @@ const sites = findSites();
 if (!sites.length) { console.error('Nie znalazłem żadnej strony. Uruchom z katalogu głównego repo.'); process.exit(2); }
 const results = await Promise.all(sites.map(compare));
 for (const r of results) {
-  const state = r.diff.length ? 'INNA' : r.missing.length || r.failed.length ? 'UWAGI' : 'OK';
-  console.log(`${state.padEnd(6)} ${r.url}  (${r.dir}, plików: ${r.total})`);
-  if (r.diff.length) console.log(`         ! inna treść na żywo: ${r.diff.join(', ')}`);
-  if (r.missing.length) console.log(`         - jest w repo, nie ma na żywo: ${r.missing.join(', ')}`);
-  if (r.failed.length) console.log(`         - nie sprawdzono: ${r.failed.join(', ')}`);
+  const state = r.foreign.length ? 'POZA GITEM' : r.failed.length ? 'NIE SPRAWDZONO' : r.waiting.length || r.missing.length ? 'CZEKA' : 'OK';
+  console.log(`${state.padEnd(15)}${r.url}  (${r.dir}, plików: ${r.total})`);
+  if (r.foreign.length) console.log(`    ! na żywo wersja, której nie ma w gicie: ${r.foreign.join(', ')}`);
+  if (r.waiting.length) console.log(`    - na żywo starsza wersja z repo, czeka na wdrożenie: ${r.waiting.join(', ')}`);
+  if (r.missing.length) console.log(`    - jest w repo, nie ma na żywo: ${r.missing.join(', ')}`);
+  if (r.failed.length) console.log(`    - nie sprawdzono: ${r.failed.join(', ')}`);
 }
-process.exit(results.some((r) => r.diff.length) ? 1 : 0);
+process.exit(results.some((r) => r.foreign.length || r.failed.length) ? 1 : 0);

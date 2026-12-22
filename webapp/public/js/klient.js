@@ -2,8 +2,6 @@
 // nieopłacony, wystawianie rachunku (typ -> podglad -> zapis -> druk) i dane klienta.
 // Kazda zmiana na serwerze oddaje cala karte (GET /api/clients/:id), wiec po prostu przerysowujemy.
 
-initParticles();
-
 const clientId = Number(new URLSearchParams(location.search).get("id"));
 const contractsEl = document.getElementById("cl-contracts");
 const billsEl = document.getElementById("cl-bills");

@@ -6,6 +6,7 @@ require("./db"); // inicjalizuje baze i tworzy tabele przy starcie
 const { requireAuth } = require("./auth");
 const { scheduleBackups } = require("./backup");
 const calendarSync = require("./calendarSync");
+require("./scriptSource").restoreEditedScripts();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -85,7 +86,6 @@ app.use("/api/upcoming", require("./routes/upcoming"));
 app.use("/api/users", require("./routes/users"));
 app.use("/api/presence", require("./routes/presence"));
 app.use("/api/filter-sets", require("./routes/filterSets"));
-app.use("/api/weather", require("./routes/weather"));
 app.use("/api/jarvis", require("./routes/jarvis"));
 app.use("/api/transactions", require("./routes/transactions"));
 app.use("/api/finance", require("./routes/finance"));
@@ -93,6 +93,8 @@ app.use("/api/calendar", require("./routes/calendar"));
 app.use("/api/calendar-sync", require("./routes/calendarSync"));
 app.use("/api/notifications", require("./routes/notifications"));
 app.use("/api/map", require("./routes/map"));
+app.use("/api/nfc", require("./routes/nfc"));
+app.use("/api/baza", require("./routes/baza"));
 app.use("/api/reviews", require("./routes/reviews"));
 app.use("/api/clients", require("./routes/clients"));
 

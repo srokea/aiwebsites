@@ -45,7 +45,7 @@ function buildScript(lead, niche) {
             {
               type: "text",
               speaker: "you",
-              html: `Świetnie …, wie pan co.. , widziałem ostatnio Wasz profil i że działacie głównie przez ${platform}${otherPlatforms} Tak się składa, że jestem studentem informatyki z okolicy ${city} i żeby wspomóc swoje portfolio, zacząłem robić strony internetowe dla lokalnych biznes i tak się składa ze przygotowałem już jedną (specjalnie) dla Was. Mielibyście może 5-10 minut w tygodniu/przyszłym tygodniu, żebym zaprezentował przykładowy koncept tego, co przygotowałem`,
+              html: `Świetnie …, wie pan co.. , widziałem ostatnio Wasz profil i że działacie głównie przez ${platform}${otherPlatforms}. Tak się składa, że jestem studentem informatyki z okolicy ${city} i żeby wspomóc swoje portfolio, zacząłem robić strony internetowe dla lokalnych biznesów. Przygotowałem już jedną specjalnie dla Was. Mielibyście może 5-10 minut w tym albo przyszłym tygodniu, żebym pokazał przykładowy koncept?`,
             },
           ],
         },

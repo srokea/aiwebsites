@@ -28,6 +28,14 @@ docker image inspect aiwebsites-webapp:latest >/dev/null 2>&1 && \
 echo "2) Sciagam najnowszy kod (git pull)..."
 git pull
 
+# Dokumenty do zakladki "Baza" (server/routes/baza.js): obraz widzi tylko webapp/, wiec kopiujemy
+# tu same pliki .md z repo. Katalog jest w .gitignore i za kazdym razem powstaje od nowa.
+rm -rf webapp/repo
+git ls-files -- CLAUDE.md TODO.md 'docs/*.md' 'design/*.md' 'templates/*.md' 'leads/*.md' 'rsaas/*.md' 'dsaas/*.md' | while IFS= read -r f; do
+  mkdir -p "webapp/repo/$(dirname "$f")"
+  cp "$f" "webapp/repo/$f"
+done
+
 echo "3) Buduje nowy obraz..."
 # Jesli to sie wywali (np. bledny kod, brakujacy plik) - skrypt konczy sie tutaj
 # (set -e), stary kontener NIGDY nie zostaje ruszony, strona dalej dziala normalnie.

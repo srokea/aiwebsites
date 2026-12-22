@@ -220,12 +220,13 @@ router.post("/", async (req, res) => {
   const minOrder = db.prepare("SELECT MIN(sort_order) m FROM review_links").get().m ?? 0;
 
   db.prepare(
-    `INSERT INTO review_links (slug, business_name, tagline, google_review_url, logo_emoji, logo_url, sort_order, show_logo, bg)
-     VALUES (@slug, @business_name, @tagline, @google_review_url, @logo_emoji, @logo_url, @sort_order, @show_logo, @bg)`
+    `INSERT INTO review_links (slug, business_name, tagline, google_review_url, logo_emoji, logo_url, sort_order, show_logo, bg, pin_ref)
+     VALUES (@slug, @business_name, @tagline, @google_review_url, @logo_emoji, @logo_url, @sort_order, @show_logo, @bg, @pin_ref)`
   ).run({
     slug,
     show_logo: req.body.show_logo === undefined || req.body.show_logo ? 1 : 0,
     bg,
+    pin_ref: /^(osm|lead):\d+$/.test(req.body.pin_ref || "") ? req.body.pin_ref : "",
     sort_order: minOrder - 1,
     business_name,
     tagline: String(req.body.tagline || "").trim(),

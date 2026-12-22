@@ -53,6 +53,14 @@ function buildClientModal() {
         <input type="text" id="co-city">
         <label for="co-niche">Nisza</label>
         <input type="text" id="co-niche">
+        <div id="co-source-wrap">
+          <label for="co-source">Skąd ten klient</label>
+          <select id="co-source">
+            <option value="inne">Inne (polecenie, znajomi)</option>
+            <option value="nfc">Karty NFC</option>
+            <option value="coldcall">Cold Call</option>
+          </select>
+        </div>
         <div class="hint">Firmę jak na fakturach, NIP i adres siedziby uzupełnisz w karcie klienta — bez nich nie wystawisz rachunku.</div>
         <div class="error" id="co-error" style="display:none;"></div>
         <div class="actions">
@@ -92,6 +100,7 @@ function buildClientModal() {
         phone: el.querySelector("#co-phone").value,
         city: el.querySelector("#co-city").value,
         niche: el.querySelector("#co-niche").value,
+        source: clientModalState.leadId ? "" : el.querySelector("#co-source").value,
       });
       el.querySelector("#co-form").classList.add("hidden");
       el.querySelector("#co-done").classList.remove("hidden");
@@ -120,6 +129,9 @@ function openClientModal({ lead = null, nicheName = "", onSaved = null } = {}) {
   el.querySelector("#co-phone").value = lead ? lead.phone || "" : "";
   el.querySelector("#co-city").value = lead ? lead.city || "" : "";
   el.querySelector("#co-niche").value = nicheName || "";
+  // klient z leada sam jest z Cold Calla - pytamy tylko przy recznie dodawanym
+  el.querySelector("#co-source-wrap").hidden = !!lead;
+  el.querySelector("#co-source").value = currentApp() === "all" ? "inne" : currentApp();
   el.querySelector("#co-error").style.display = "none";
   el.querySelector("#co-form").classList.remove("hidden");
   el.querySelector("#co-done").classList.add("hidden");

@@ -1,0 +1,16 @@
+[
+  { "id": "granda", "name": "Granda Barber Shop", "niche": "Fryzjerzy", "folder": "clients/fryzjerzy/active/granda-barber-shop", "url": "https://grandabarbershop.pl", "status": "live" },
+  { "id": "psia-lapka", "name": "Psia Łapka", "niche": "Groomerzy", "folder": "clients/groomerzy/active/psia-lapka", "url": "https://psialapkaaldonarutowicz.pl", "status": "live" },
+  { "id": "pudelek", "name": "Salon Psiej Urody Pudelek", "niche": "Groomerzy", "folder": "clients/groomerzy/active/salon-psiej-urody-pudelek", "url": "https://psisalonpudelek.pl", "status": "live" },
+  { "id": "nova", "name": "NOVA Magdalena Kowalska", "niche": "Kosmetyczki", "folder": "clients/kosmetyczki/active/NOVA-Magdalena-Kowalska-2", "url": "https://novamagdalenakowalska.pl", "status": "live" },
+  { "id": "atelier", "name": "Atelier Piękna", "niche": "Kosmetyczki", "folder": "clients/kosmetyczki/active/atelier-piekna", "url": "https://atelierpiekna-tomaszow.pl", "status": "live" },
+  { "id": "colibra", "name": "Colibra iBeauty", "niche": "Kosmetyczki", "folder": "clients/kosmetyczki/active/colibra-ibeauty", "url": "https://colibraspatomaszow.pl", "status": "live" },
+  { "id": "glasomus", "name": "Glasomus", "niche": "Sklepy", "folder": "clients/sklepy/active/glasomus", "url": "https://aquatabsglasomus.pl", "status": "live" },
+  { "id": "ogrodnicze", "name": "Usługi ogrodnicze", "niche": "Ogrodnicy", "folder": "clients/sklepy/active/uslugi-ogrodnicze", "url": "https://uslugiogrodnicze-tomaszow.pl", "status": "live" },
+  { "id": "kotas", "name": "Kotas", "niche": "Fotografowie", "folder": "clients/fotografowie/active/kotas", "url": "https://kotas.pages.dev", "status": "temp", "panel": "https://kotas.pages.dev/admin/", "note": "Czeka na domenę" },
+  { "id": "suszka", "name": "Suszka", "niche": "Fotografowie", "folder": "clients/fotografowie/active/suszka", "url": "https://suszka.pages.dev", "status": "temp", "panel": "https://suszka.pages.dev/admin/", "note": "Czeka na domenę" },
+  { "id": "alticcio", "name": "Alticcio", "niche": "Restauracje", "folder": "clients/sklepy/active/alticcio", "url": "https://alticcio.pages.dev", "status": "temp", "panel": "https://alticcio.pages.dev/panel/", "note": "Rezerwacje stolików, czeka na domenę" },
+  { "id": "perfect-smile", "name": "Perfect Smile", "niche": "Stomatolodzy", "folder": "clients/stomatolodzy/active/perfect-smile", "url": "https://perfect-smile.pages.dev", "status": "temp", "panel": "https://perfect-smile.pages.dev/panel/", "note": "Rejestracja wizyt, wersja pokazowa" },
+  { "id": "szkatulski", "name": "Szkatulski", "niche": "Fotografowie", "folder": "clients/fotografowie/active/szkatulski", "url": "", "status": "stop", "note": "Wstrzymane, nic nie ruszamy" },
+  { "id": "filizanka", "name": "Filiżanka", "niche": "Kawiarnie", "folder": "clients/sklepy/active/filizanka", "url": "", "status": "demo", "note": "Przykład do pokazania, nie klient" }
+]

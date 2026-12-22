@@ -116,6 +116,32 @@ function companyGoogleSearchHref(lead) {
   return `https://www.google.com/search?q=${encodeURIComponent(`${lead.company_name} ${lead.city}`.trim())}`;
 }
 
+// Kopiowanie dziala tez po zwyklym http (appka chodzi na http://...:3000), gdzie
+// navigator.clipboard w ogole nie istnieje - stad fallback na stara metode z <textarea>.
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // np. odmowa uprawnien - lecimy fallbackiem ponizej
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.cssText = "position:fixed; top:-1000px; opacity:0;";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  ta.remove();
+  return ok;
+}
+
 // Weekend = "rest day" dla licznika dziennego celu (patrz uzycie w index.js / niche.js) -
 // sob/niedz nie ma planu dzwonienia, wiec 0/20 wygladaloby jak zaleglosc, a to po prostu wolne.
 function isRestDay() {
@@ -227,6 +253,18 @@ const VERIFIED_BADGE_SVG = `<svg viewBox="0 0 24 24">
   <polyline points="7.5,12.2 10.3,15.3 16.8,7.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
+// linki do profili z notatek scrapera ("FB: https://... | IG: https://...") -> { facebook: url, ... }
+function profileLinks(lead) {
+  const out = {};
+  for (const url of String(lead.research_notes || "").match(/https?:\/\/[^\s|)"]+/g) || []) {
+    const t = { "instagram.com": "instagram", "facebook.com": "facebook", "booksy.com": "booksy", "youtube.com": "youtube", "tiktok.com": "tiktok" }[
+      (/([a-z]+\.com)(?:\/|$)/i.exec(url.split("?")[0]) || [])[1]?.toLowerCase()
+    ];
+    if (t && !out[t]) out[t] = url.replace(/[.,;]+$/, "");
+  }
+  return out;
+}
+
 function platformBadge(m, t) {
   return `<span class="platform-badge" style="background:${m.color}" title="${m.name}">${PLATFORM_ICONS[t] || m.label}</span>`;
 }
@@ -259,31 +297,101 @@ function tagsMenuContent(lead, metaData) {
     .join("");
 }
 
-// ---------- tlo: pojedyncze latajace drobinki (na kazdej stronie) ----------
-function initParticles() {
-  const container = document.getElementById("bg-particles");
-  if (!container) return;
-  const rand = (min, max) => min + Math.random() * (max - min);
+// ---------- aplikacje i tlo (na kazdej stronie) ----------
+// Ekrany aplikacji. Wartosci i nazwy musza sie zgadzac z APPS w server/constants.js (pilnuje tego
+// server/apps.test.js) - tu sa na sztywno, zeby pasek na gorze byl od razu, bez czekania na serwer.
+const APP_VIEWS = [
+  { value: "coldcall", label: "Cold Call", href: "/coldcall.html", pages: ["/coldcall.html", "/niche.html", "/script.html"] },
+  { value: "nfc", label: "Karty NFC", href: "/mapa.html", pages: ["/mapa.html", "/reviews.html"], tabs: [["/mapa.html", "Mapa"], ["/reviews.html", "Karty"]] },
+];
+const pageApp = APP_VIEWS.find((a) => a.pages.includes(location.pathname)) || null;
 
-  const frag = document.createDocumentFragment();
-  for (let i = 0; i < 85; i++) {
-    const p = document.createElement("span");
-    p.className = "particle";
-    const dur = rand(8, 18);
-    p.style.left = `${rand(0, 100)}%`;
-    p.style.top = `${rand(0, 100)}%`;
-    p.style.setProperty("--size", `${rand(1.2, 3).toFixed(1)}px`);
-    p.style.setProperty("--dx", `${rand(-14, 14).toFixed(1)}vw`);
-    p.style.setProperty("--dy", `${rand(-16, 16).toFixed(1)}vh`);
-    p.style.setProperty("--dur", `${dur.toFixed(1)}s`);
-    p.style.setProperty("--delay", `${-rand(0, dur).toFixed(1)}s`); // ujemne opoznienie = start w losowym momencie lotu
-    p.style.setProperty("--tdur", `${rand(3, 7).toFixed(1)}s`);
-    p.style.setProperty("--tdelay", `${-rand(0, 7).toFixed(1)}s`);
-    p.style.setProperty("--peak", rand(0.25, 0.6).toFixed(2));
-    frag.appendChild(p);
+// Na stronach wspolnych (Start, Kasa, Klienci, Statystyki) pasek jest filtrem i pamieta wybor.
+function currentApp() {
+  if (pageApp) return pageApp.value;
+  try {
+    const v = localStorage.getItem("app-view");
+    return APP_VIEWS.some((a) => a.value === v) ? v : "all";
+  } catch {
+    return "all";
   }
-  container.appendChild(frag);
 }
+function setCurrentApp(value) {
+  try {
+    localStorage.setItem("app-view", value);
+  } catch {}
+  document.documentElement.dataset.app = value;
+  document.dispatchEvent(new CustomEvent("appchange", { detail: value }));
+}
+// Zakladki wewnatrz strony (Kasa, Klienci): sekcje [data-tab-panel], wybor w adresie (#rachunki)
+function pageTabs(el, tabs, onChange) {
+  const fromHash = () => (tabs.some(([k]) => `#${k}` === location.hash) ? location.hash.slice(1) : tabs[0][0]);
+  const badges = {};
+  const render = () => {
+    const cur = fromHash();
+    el.innerHTML = tabs
+      .map(([k, label]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === cur}">${label}${badges[k] ? `<span class="tab-badge">${badges[k]}</span>` : ""}</button>`)
+      .join("");
+    for (const p of document.querySelectorAll("[data-tab-panel]")) p.hidden = p.dataset.tabPanel !== cur;
+    onChange?.(cur);
+  };
+  el.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tab]");
+    if (!btn) return;
+    history.replaceState(null, "", `#${btn.dataset.tab}`);
+    render();
+  });
+  window.addEventListener("hashchange", render);
+  render();
+  return {
+    badge(key, n) {
+      badges[key] = n;
+      render();
+    },
+  };
+}
+
+const appLabel = (value) => APP_VIEWS.find((a) => a.value === value)?.label || "Inne";
+const appChip = (value) => `<span class="app-chip app-chip--${escapeHtml(value)}">${escapeHtml(appLabel(value))}</span>`;
+
+// Tlo: kilka warstw wygietego szkla, kazda z jasna krawedzia i cieniem na tej pod spodem. Kolor
+// bierze z --glass-a/b/c, wiec zmienia sie razem z aplikacja. Celowo nieruchome i bez rozmycia:
+// ruch pod przezroczystymi panelami kazalby przeliczac cale szklo w kazdej klatce.
+(function renderBackground() {
+  if (document.body.classList.contains("map-page") || location.pathname === "/rachunek.html") return;
+  const sheets = [
+    ["M-80 250C220 90 420 380 760 300S1240 20 1680 150V1000H-80Z", "a", 0.5],
+    ["M-80 430C180 330 420 560 780 470S1290 210 1680 330V1000H-80Z", "b", 0.55],
+    ["M-80 640C260 470 500 760 860 640S1360 420 1680 540V1000H-80Z", "a", 0.6],
+    ["M-80 800C240 700 560 900 920 790S1420 640 1680 730V1000H-80Z", "c", 0.7],
+  ];
+  const el = document.createElement("div");
+  el.className = "bg-glass";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      ${["a", "b", "c"]
+        .map(
+          (k) => `<linearGradient id="bg-${k}" x1="0" y1="0" x2="0.18" y2="1">
+        <stop offset="0" class="bg-stop-${k}" stop-opacity=".62"/><stop offset=".3" class="bg-stop-${k}" stop-opacity=".2"/><stop offset=".75" class="bg-stop-${k}" stop-opacity="0"/>
+      </linearGradient>`
+        )
+        .join("")}
+      <linearGradient id="bg-rim" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".3" stop-color="#fff" stop-opacity=".34"/><stop offset=".58" stop-color="#fff" stop-opacity=".08"/><stop offset=".84" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/>
+      </linearGradient>
+      <linearGradient id="bg-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#02040a" stop-opacity="0"/><stop offset="1" stop-color="#02040a" stop-opacity=".55"/></linearGradient>
+    </defs>
+    ${sheets
+      .map(
+        ([d, k, o]) => `<path d="${d}" transform="translate(0 -26)" fill="url(#bg-shade)" opacity=".5"/>
+    <path d="${d}" class="bg-base" opacity="${o}"/><path d="${d}" fill="url(#bg-${k})"/><path d="${d}" fill="none" stroke="url(#bg-rim)" stroke-width="1.6"/>`
+      )
+      .join("")}
+  </svg>`;
+  document.body.prepend(el);
+})();
+document.documentElement.dataset.app = currentApp();
 
 // ---------- #12: kalendarzyk terminow Google Meet ----------
 // Wspolny dla tabeli leadow (niche.js) i panelu na scheme rozmowy (script.js). Zastepuje

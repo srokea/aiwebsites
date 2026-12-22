@@ -38,6 +38,15 @@ const PLATFORM_INFO = {
     profileNoun: "profil",
     objectionTitle: "Mam TikToka i mi wystarcza",
   },
+  // Lead bez zadnego tagu: wszystkie leady pochodza z Map Google, wiec to jedyne miejsce, o ktorym
+  // mozna uczciwie powiedziec "widzialem Was". Wczesniej wchodzil tu Instagram, ktorego firma nie miala.
+  google: {
+    name: "Google",
+    accusative: "Google",
+    onPhrase: "w Google",
+    profileNoun: "profil",
+    objectionTitle: "Mam wizytówkę w Google i mi wystarcza",
+  },
 };
 
 const DEFAULT_PRIORITY = ["instagram", "facebook", "booksy", "youtube", "tiktok"];
@@ -46,11 +55,11 @@ function activeTags(lead) {
   return PLATFORM_TAGS.filter((t) => lead[`tag_${t}`]);
 }
 
-// Wybiera tag "glowny" (do hooka) wg priorytetu, domyslnie Instagram gdy brak tagow
+// Wybiera tag "glowny" (do hooka) wg priorytetu; bez tagow - wizytowka Google
 function pickPrimaryTag(lead, priority = DEFAULT_PRIORITY) {
   const active = activeTags(lead);
   const found = priority.find((t) => active.includes(t));
-  return found || "instagram";
+  return found || "google";
 }
 
 // Gdy lead ma wiecej niz jedna platforme, dorzuca do hooka krotka wzmianke o pozostalych

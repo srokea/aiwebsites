@@ -3,20 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cold Calls</title>
+<title>MMates</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%93%9E</text></svg>">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 
-<div class="bg-particles" id="bg-particles" aria-hidden="true"></div>
-
 <div class="wrap">
   <div class="topbar">
     <div class="topbar-title-row">
       <div>
-        <h1>💰 Cold Calls</h1>
-        <div class="topbar-sub">MMates first 10k</div>
+        <h1>💰 MMates</h1>
+        <div class="topbar-sub">first 10k</div>
       </div>
       <div class="team-status" id="team-status"></div>
     </div>
@@ -31,69 +29,19 @@
     </div>
   </div>
 
-  <div class="greeting-panel" id="greeting-panel"></div>
-
   <a class="finance-panel" id="finance-panel" href="/kasa.html"></a>
 
-  <!-- statystyki + wykres w jednym kontenerze z jednym tlem (wewnetrzne podzialy hairline) -->
-  <div class="overview-panel">
-    <div class="stat-row" id="global-stats"></div>
-    <div class="donut-row" id="donut-row"></div>
-  </div>
+  <div class="app-sum-grid" id="app-sums"></div>
 
   <div class="upcoming-head">
     <div class="section-title" style="margin-bottom:0;">Najbliższe</div>
-    <label class="mine-switch">
+    <label class="mine-switch" id="upcoming-mine">
       <input type="checkbox" id="upcoming-mine-toggle">
       <span class="mine-switch-track"><span class="mine-switch-thumb"></span></span>
       <span class="mine-switch-label">Tylko moje</span>
     </label>
   </div>
   <div class="upcoming-panel" id="upcoming-panel"></div>
-
-  <div class="section-title">Nisze</div>
-  <div class="niche-panel" id="niche-grid"></div>
-</div>
-
-<div class="modal-overlay hidden" id="today-tasks-modal">
-  <div class="modal">
-    <h3>📌 Na dziś</h3>
-    <div class="today-tasks-sub">Meety, oddzwonienia, SMS-y i rachunki do ogarnięcia.</div>
-    <div class="today-tasks-list" id="today-tasks-list"></div>
-    <div class="actions">
-      <button type="button" class="btn primary" id="today-tasks-ok">Rozumiem</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay hidden" id="import-modal">
-  <div class="modal">
-    <h3>Nowa nisza</h3>
-    <form id="import-form">
-      <label for="niche-name">Nazwa niszy</label>
-      <input type="text" id="niche-name" name="name" placeholder="np. Fryzjerzy" required>
-
-      <label>Plik CSV <span class="label-optional">— opcjonalnie</span></label>
-      <div class="file-drop" id="niche-file-drop">
-        <input type="file" id="niche-file" name="file" accept=".csv,text/csv" hidden>
-        <button type="button" class="btn file-drop-btn" id="niche-file-btn">Wybierz plik CSV…</button>
-        <span class="file-drop-name" id="niche-file-name">Bez pliku — nisza powstanie pusta</span>
-        <button type="button" class="file-drop-clear" id="niche-file-clear" hidden aria-label="Usuń plik">✕</button>
-      </div>
-      <div class="hint">Z plikiem: kolumny (nazwa, telefon, tagi…) mapują się same. Bez pliku: pusta nisza, leady dodasz ręcznie.</div>
-
-      <label>Kolumny tabeli <span class="label-optional">— odznacz, czego nie chcesz</span></label>
-      <div class="col-picker" id="niche-columns"></div>
-      <div class="hint">Firma i kosz są zawsze. Zestaw zmienisz później w ⚙️ ustawieniach niszy.</div>
-
-      <div class="error" id="import-error" style="display:none;"></div>
-
-      <div class="actions">
-        <button type="button" class="btn" id="import-cancel">Anuluj</button>
-        <button type="submit" class="btn primary" id="import-submit">Utwórz niszę</button>
-      </div>
-    </form>
-  </div>
 </div>
 
 <script src="/js/api.js"></script>

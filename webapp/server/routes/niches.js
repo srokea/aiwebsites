@@ -87,7 +87,10 @@ router.get("/", (req, res) => {
     .prepare(
       `SELECT niche_id, COUNT(*) total,
               COALESCE(SUM(${STATS_ELIGIBLE_SQL}), 0) eligible,
-              COALESCE(SUM(called_at IS NOT NULL AND ${STATS_ELIGIBLE_SQL}), 0) called
+              COALESCE(SUM(called_at IS NOT NULL AND ${STATS_ELIGIBLE_SQL}), 0) called,
+              COALESCE(SUM(interested = 'dopiete'), 0) won,
+              COALESCE(SUM(interested IN ('oddzwon_my', 'my_dzwonimy', 'oczekiwanie')), 0) waiting,
+              COALESCE(SUM(google_term >= strftime('%Y-%m-%dT%H:%M', 'now', 'localtime')), 0) meets
        FROM leads GROUP BY niche_id`
     )
     .all();
@@ -102,6 +105,9 @@ router.get("/", (req, res) => {
         total: s?.total || 0,
         eligible: s?.eligible || 0,
         called: s?.called || 0,
+        won: s?.won || 0,
+        waiting: s?.waiting || 0,
+        meets: s?.meets || 0,
       };
     })
   );

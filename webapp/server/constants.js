@@ -102,6 +102,14 @@ const TRANSACTION_CATEGORIES = [
   { value: "wydatek", label: "Wydatek", sign: -1, color: "#e06050" },
 ];
 
+// Aplikacje w appce: kazda ma swoje ekrany, statystyki i "Najblizsze" (przelacznik na gorze Startu,
+// Kasy, Klientow...). Nowy pomysl na biznes = jeden wpis tutaj + jego strony.
+const APPS = [
+  { value: "coldcall", label: "Cold Call", color: "#6090e0", href: "/coldcall.html" },
+  { value: "nfc", label: "Karty NFC", color: "#2ec9a0", href: "/mapa.html" },
+];
+const APP_OTHER = { value: "inne", label: "Inne", color: "#8088a0" };
+
 const NICHE_COLORS = ["#6090e0", "#5cb85c", "#e06050", "#c0a050", "#a066e0", "#0e86d4", "#e0935c", "#e15a97"];
 
 const DAILY_GOAL = 10;
@@ -183,6 +191,8 @@ module.exports = {
   SITE_PROGRESS_OPTIONS,
   SMS_CONFIRM_TEMPLATE,
   TRANSACTION_CATEGORIES,
+  APPS,
+  APP_OTHER,
   NICHE_COLORS,
   DAILY_GOAL,
   PRICING,

@@ -18,10 +18,12 @@ const {
   CONTRACT_VARIANT_OPTIONS,
 } = require("../constants");
 
+const { isApp } = require("../apps");
+
 const router = express.Router();
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const CLIENT_FIELDS = ["name", "legal_name", "owner_name", "address", "nip", "regon", "phone", "email", "city", "niche", "notes"];
+const CLIENT_FIELDS = ["name", "legal_name", "owner_name", "address", "nip", "regon", "phone", "email", "city", "niche", "notes", "source"];
 const CONTRACTS_DIR = path.join(__dirname, "..", "..", "data", "contracts");
 
 // PDF-y podpisanych umow: TYLKO przez /api (za logowaniem) - w przeciwienstwie do avatarow i logo
@@ -59,6 +61,7 @@ function sendCard(req, res, id) {
 function pickClientFields(body) {
   const out = {};
   for (const f of CLIENT_FIELDS) if (body[f] !== undefined) out[f] = String(body[f] ?? "").trim();
+  if (out.source && !isApp(out.source)) delete out.source;
   return out;
 }
 

@@ -2,20 +2,30 @@
 // najblizszego konca, zeby od razu bylo widac, z kim rozmawiac o przedluzeniu. Na gorze suma
 // abonamentow z aktywnych umow i dopiete leady, ktore nie maja jeszcze karty klienta.
 
-initParticles();
-
 const listEl = document.getElementById("cl-list");
 const summaryEl = document.getElementById("clients-summary");
 const candidatesEl = document.getElementById("cl-candidates");
 let meta = null;
 let candidates = [];
+let data = null; // ostatnia odpowiedz /api/clients
+
+const tabs = pageTabs(document.getElementById("cl-tabs"), [["klienci", "Klienci"], ["rachunki", "Rachunki"]]);
 
 function renderSummary(d) {
+  const app = currentApp();
+  const mine = d.clients.filter((c) => app === "all" || c.app === app);
+  const sum = app === "all" ? d.monthlySum : mine.reduce((s, c) => s + c.monthly, 0);
+  const active = app === "all" ? d.activeCount : mine.reduce((s, c) => s + c.active_contracts, 0);
   summaryEl.innerHTML = `
     <div class="ledger-summary-item">
       <span class="ledger-lbl">Abonamenty / mies.</span>
-      <span class="ledger-val pos">${clZl(d.monthlySum)}</span>
-      <span class="cl-summary-sub">z ${d.activeCount} ${d.activeCount === 1 ? "aktywnej umowy" : "aktywnych umów"}</span>
+      <span class="ledger-val pos">${clZl(sum)}</span>
+      <span class="cl-summary-sub">z ${active} ${active === 1 ? "aktywnej umowy" : "aktywnych umów"}</span>
+    </div>
+    <div class="ledger-summary-item">
+      <span class="ledger-lbl">Klienci</span>
+      <span class="ledger-val">${mine.length}</span>
+      <span class="cl-summary-sub">${app === "all" ? "razem" : escapeHtml(appLabel(app))}</span>
     </div>`;
 }
 
@@ -67,11 +77,9 @@ let lastTodo = [];
 function renderTodo(todo) {
   lastTodo = todo || [];
   if (!todo || !todo.length) {
-    todoEl.hidden = true;
-    todoEl.innerHTML = "";
+    todoEl.innerHTML = `<div class="empty-state">Żaden rachunek nie czeka.</div>`;
     return;
   }
-  todoEl.hidden = false;
   const groups = TODO_GROUPS.map((g) => ({ ...g, items: todo.filter((t) => g.types.includes(t.type)) })).filter((g) => g.items.length);
   todoEl.innerHTML = `
     <div class="cl-candidates-title">Do zrobienia z rachunkami</div>
@@ -130,7 +138,7 @@ todoEl.addEventListener("click", async (e) => {
 });
 
 function renderCandidates() {
-  if (!candidates.length) {
+  if (!candidates.length || currentApp() === "nfc") {
     candidatesEl.hidden = true;
     candidatesEl.innerHTML = "";
     return;
@@ -151,9 +159,13 @@ function renderCandidates() {
     </div>`;
 }
 
-function renderList(clients) {
+function renderList(all) {
+  const app = currentApp();
+  const clients = all.filter((c) => app === "all" || c.app === app);
   if (!clients.length) {
-    listEl.innerHTML = `<div class="empty-state">Brak klientów — dodaj pierwszego albo przepisz dopiętego leada powyżej.</div>`;
+    listEl.innerHTML = `<div class="empty-state">${
+      app === "all" ? "Brak klientów. Dodaj pierwszego albo przepisz dopiętego leada powyżej." : `Nie ma jeszcze klientów z „${escapeHtml(appLabel(app))}”.`
+    }</div>`;
     return;
   }
   listEl.innerHTML = clients
@@ -170,7 +182,7 @@ function renderList(clients) {
       <a class="cl-row" href="/klient.html?id=${c.id}">
         <span class="cl-row-main">
           <span class="cl-row-name">${escapeHtml(c.name)}</span>
-          ${sub ? `<span class="cl-row-sub">${sub}</span>` : ""}
+          <span class="cl-row-sub">${app === "all" ? appChip(c.app) : ""}${sub}</span>
         </span>
         ${contract}
         ${end}
@@ -180,15 +192,23 @@ function renderList(clients) {
     .join("");
 }
 
+function renderView() {
+  renderSummary(data);
+  renderCandidates();
+  renderList(data.clients);
+}
+document.addEventListener("appchange", () => data && renderView());
+
 async function load() {
   try {
     const [m, d] = await Promise.all([meta ? Promise.resolve(meta) : api.get("/api/meta"), api.get("/api/clients")]);
     meta = m;
+    data = d;
+    // dopiete leady bez karty to z definicji Cold Call
     candidates = d.candidates;
-    renderSummary(d);
     renderTodo(d.todo);
-    renderCandidates();
-    renderList(d.clients);
+    tabs.badge("rachunki", (d.todo || []).length);
+    renderView();
   } catch (err) {
     listEl.innerHTML = `<div class="empty-state">Nie udało się wczytać: ${escapeHtml(err.message)}</div>`;
   }

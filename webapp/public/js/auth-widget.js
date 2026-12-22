@@ -39,69 +39,123 @@ function renderWidget() {
     </button>`
     : "";
 
-  // #1.3 - skrot do kalendarza w topbarze (obok dzwonka), tylko na dashboardzie
-  const calBtn = isMainPage
-    ? `
-    <a class="icon-btn icon-btn-cal" href="/kalendarz.html" title="Kalendarz">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-    </a>`
-    : "";
-
-  // #5b - dzwonek "skrzynki powiadomien" tylko na dashboardzie (obok avatara), kropka gdy sa
-  // dzisiejsze zadania jeszcze nie przejrzane w skrzynce
-  const bellBtn = isMainPage
-    ? `
-    <button type="button" class="icon-btn notif-bell" id="notif-bell" title="Powiadomienia">
+  // dzwonek jest wszedzie oprocz ekranu rozmowy (w trakcie telefonu nic nie ma odciagac)
+  const bellBtn =
+    location.pathname === "/script.html"
+      ? ""
+      : `
+    <button type="button" class="icon-btn notif-bell" id="notif-bell" title="Powiadomienia" aria-haspopup="true" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      <span class="notif-bell-dot hidden" id="notif-bell-dot"></span>
-    </button>`
-    : "";
+      <span class="notif-bell-count hidden" id="notif-bell-count"></span>
+    </button>`;
 
   slot.innerHTML = `
     <button type="button" class="user-widget-btn" id="user-widget-open" title="Profil i ustawienia">
       ${avatarGlyphHtml(currentUser, 38)}
       <span class="user-widget-name">${escapeHtml(currentUser.display_name)}</span>
     </button>
-    ${calBtn}
     ${bellBtn}
     ${logoutBtn}
   `;
   document.getElementById("user-widget-open").addEventListener("click", openProfileModal);
   document.getElementById("user-widget-logout")?.addEventListener("click", doLogout);
   document.getElementById("notif-bell")?.addEventListener("click", toggleNotifPanel);
-  if (isMainPage) refreshNotifDot();
+  if (bellBtn) refreshNotifCount();
 }
 
 // ---------- wspolna nawigacja: te same zakladki na kazdej stronie (komputer: pasek nad tytulem,
-// telefon: pasek na dole ekranu). Nowa strona w appce = jeden wpis tutaj. Ekran rozmowy
-// (script.html) celowo jej nie ma - w trakcie telefonu nic nie ma odciagac od schematu.
+// telefon: pasek na dole ekranu, a pozycje z extra: true pod "Wiecej"). Nowa strona w appce = jeden
+// wpis tutaj; nowa aplikacja (jak Cold Call) = wpis w APP_VIEWS w api.js. Ekran rozmowy
+// (script.html) celowo menu nie ma - w trakcie telefonu nic nie ma odciagac od schematu.
 const NAV_ITEMS = [
-  { href: "/", label: "Start", pages: ["/", "/index.html", "/niche.html"], icon: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>' },
+  { href: "/", label: "Start", pages: ["/", "/index.html"], icon: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>' },
+  { href: "/aplikacje.html", label: "Aplikacje", pages: ["/aplikacje.html", ...APP_VIEWS.flatMap((a) => a.pages)], icon: '<rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/>' },
   { href: "/kalendarz.html", label: "Kalendarz", icon: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>' },
-  { href: "/mapa.html", label: "Mapa", icon: '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>' },
   { href: "/klienci.html", label: "Klienci", pages: ["/klienci.html", "/klient.html"], icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>' },
-  { href: "/kasa.html", label: "Kasa", icon: '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/>' },
-  { href: "/statystyki.html", label: "Statystyki", icon: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>' },
-  { href: "/reviews.html", label: "Karty NFC", icon: '<path d="M6 8.5a8 8 0 0 1 0 7M10 6a13 13 0 0 1 0 12M14 3.5a18 18 0 0 1 0 17"/>' },
+  { href: "/kasa.html", label: "Kasa", extra: true, icon: '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6.5 15h4"/>' },
+  { href: "/statystyki.html", label: "Statystyki", extra: true, icon: '<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>' },
+  { href: "/baza.html", label: "Baza", extra: true, icon: '<path d="M3 7.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2h-7L10 5H5a2 2 0 0 0-2 2z"/>' },
 ];
+const navSvg = (icon) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
 
 function renderAppNav() {
   const host = document.querySelector(".wrap:not(.script-wrap)") || document.querySelector(".map-ui");
   if (!host || document.querySelector(".app-nav")) return;
+  const isActive = (it) => (it.pages || [it.href]).includes(location.pathname);
   const nav = document.createElement("nav");
   nav.className = "app-nav";
   nav.setAttribute("aria-label", "Główne menu");
-  nav.innerHTML = NAV_ITEMS.map((it) => {
-    const active = (it.pages || [it.href]).includes(location.pathname);
-    return `<a class="app-nav-link" href="${it.href}"${active ? ' aria-current="page"' : ""}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${it.icon}</svg>
-      <span>${it.label}</span></a>`;
-  }).join("");
+  nav.innerHTML =
+    NAV_ITEMS.map(
+      (it) => `<a class="app-nav-link${it.extra ? " app-nav-link--extra" : ""}" href="${it.href}"${isActive(it) ? ' aria-current="page"' : ""}>
+      ${navSvg(it.icon)}<span>${it.label}</span></a>`
+    ).join("") +
+    `<button type="button" class="app-nav-link app-nav-more${NAV_ITEMS.some((it) => it.extra && isActive(it)) ? " is-current" : ""}" aria-haspopup="true" aria-expanded="false">
+      ${navSvg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')}<span>Więcej</span></button>`;
+
+  const sheet = document.createElement("div");
+  sheet.className = "nav-sheet";
+  sheet.hidden = true;
+  sheet.innerHTML = NAV_ITEMS.filter((it) => it.extra)
+    .map((it) => `<a href="${it.href}"${isActive(it) ? ' aria-current="page"' : ""}>${navSvg(it.icon)}${it.label}</a>`)
+    .join("");
+  const more = nav.querySelector(".app-nav-more");
+  const toggle = (open) => {
+    sheet.hidden = !open;
+    more.setAttribute("aria-expanded", String(open));
+  };
+  more.addEventListener("click", () => toggle(sheet.hidden));
+  document.addEventListener("click", (e) => {
+    if (!sheet.hidden && !sheet.contains(e.target) && !more.contains(e.target)) toggle(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") toggle(false);
+  });
+
   // poza .wrap: na telefonie pasek jest przyklejony do dolu ekranu, a .wrap ma wlasna warstwe
   // (z-index 2) i zostalby pod plakietka "x/10 dzisiaj"
-  if (host.classList.contains("map-ui")) host.appendChild(nav);
-  else host.before(nav);
+  const strip = appStrip();
+  if (host.classList.contains("map-ui")) host.append(...[strip, nav, sheet].filter(Boolean));
+  else host.before(...[strip, nav, sheet].filter(Boolean));
   document.body.classList.add("has-nav");
+}
+
+// ---------- pasek aplikacji na samej gorze ----------
+// Na stronie aplikacji przenosi do drugiej aplikacji (i pokazuje jej podstrony), na stronach
+// wspolnych jest filtrem: strona slucha zdarzenia "appchange" i pyta o currentApp().
+const FILTER_PAGES = ["/", "/index.html", "/kasa.html", "/klienci.html", "/statystyki.html"];
+
+function appStrip() {
+  const filter = FILTER_PAGES.includes(location.pathname);
+  if (!pageApp && !filter) return null;
+  const el = document.createElement("div");
+  el.className = "app-strip";
+  if (pageApp) {
+    el.innerHTML = `
+      <nav class="app-seg" aria-label="Aplikacja">${APP_VIEWS.map(
+        (a) => `<a href="${a.href}" data-app-value="${a.value}"${a === pageApp ? ' aria-current="true"' : ""}>${a.label}</a>`
+      ).join("")}</nav>
+      ${
+        pageApp.tabs
+          ? `<nav class="app-tabs" aria-label="${pageApp.label}">${pageApp.tabs
+              .map(([href, label]) => `<a href="${href}"${href === location.pathname ? ' aria-current="page"' : ""}>${label}</a>`)
+              .join("")}</nav>`
+          : ""
+      }`;
+    return el;
+  }
+  const options = [{ value: "all", label: "Wszystko" }, ...APP_VIEWS];
+  el.innerHTML = `<div class="app-seg" role="group" aria-label="Pokaż dane z">${options
+    .map((a) => `<button type="button" data-app-value="${a.value}" aria-pressed="${a.value === currentApp()}">${a.label}</button>`)
+    .join("")}</div>`;
+  el.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-app-value]");
+    if (!btn || btn.dataset.appValue === currentApp()) return;
+    for (const b of el.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === btn));
+    setCurrentApp(btn.dataset.appValue);
+  });
+  return el;
 }
 renderAppNav();
 
@@ -404,94 +458,91 @@ async function submitPasswordForm(e) {
   }
 }
 
-// ---------- #5b: skrzynka powiadomien (dzwonek obok avatara na dashboardzie) ----------
-// Alerty nie sa nigdzie zapisywane - serwer liczy je z biezacego stanu leadow
-// (GET /api/notifications). "Przejrzane dzis" trzymamy w localStorage per dzien.
+// ---------- dzwonek ----------
+// Serwer liczy sprawy z biezacego stanu (GET /api/notifications), wiec pozycja znika sama, gdy jest
+// zalatwiona. Liczba na dzwonku = zalegle + na dzis.
 
 let notifPanelEl = null;
 let notifData = null;
-
-const NOTIF_KIND_LABEL = { meet: "Meet", callback: "Oddzwoń", sms: "SMS", bill: "Rachunek" };
-
-function notifSeenKey(today) {
-  return `notif-bell-seen-${today}`;
-}
+const NOTIF_KIND_LABEL = { meet: "Meet", callback: "Oddzwoń", sms: "SMS", bill: "Rachunek", nfc: "Karta" };
+const NOTIF_VISIBLE = 5; // dluzsza grupa zwija sie do "Pokaz wszystkie"
 
 async function fetchNotifications() {
   try {
-    notifData = await api.get("/api/notifications?days=14");
+    notifData = await api.get("/api/notifications");
   } catch {
-    notifData = { today: "", days: [] };
+    notifData = notifData || { today: "", count: 0, groups: [] };
   }
   return notifData;
 }
 
-async function refreshNotifDot() {
-  const dot = document.getElementById("notif-bell-dot");
-  if (!dot) return;
-  const data = await fetchNotifications();
-  const todayGroup = data.days.find((d) => d.date === data.today);
-  let seen = false;
-  try {
-    seen = localStorage.getItem(notifSeenKey(data.today)) === "1";
-  } catch {}
-  dot.classList.toggle("hidden", !(todayGroup && todayGroup.items.length && !seen));
+async function refreshNotifCount() {
+  const { count } = await fetchNotifications();
+  const el = document.getElementById("notif-bell-count");
+  if (!el) return;
+  el.textContent = count > 99 ? "99+" : count;
+  el.classList.toggle("hidden", !count);
+  document.getElementById("notif-bell").title = count ? `Powiadomienia: ${count} na dziś i zaległych` : "Powiadomienia";
 }
 
 function closeNotifPanel() {
   if (notifPanelEl) notifPanelEl.remove();
   notifPanelEl = null;
+  document.getElementById("notif-bell")?.setAttribute("aria-expanded", "false");
 }
 
-function notifDateLabel(iso, today) {
-  if (iso === today) return "Dziś";
-  const d = new Date(`${iso}T00:00:00`);
-  const p = (n) => String(n).padStart(2, "0");
-  const wd = d.toLocaleDateString("pl-PL", { weekday: "short" });
-  return `${wd} ${p(d.getDate())}.${p(d.getMonth() + 1)}`;
+function notifAgo(iso, today) {
+  const days = Math.round((new Date(`${today}T00:00:00`) - new Date(`${iso}T00:00:00`)) / 86400000);
+  return days === 1 ? "od wczoraj" : `od ${days} dni`;
+}
+
+function notifGroupHtml(g, today) {
+  const row = (it, i) => `
+    <a class="notif-item${i >= NOTIF_VISIBLE ? " is-more" : ""}" href="${escapeHtml(it.href)}">
+      <span class="notif-item-kind ${it.kind}">${NOTIF_KIND_LABEL[it.kind] || it.kind}</span>
+      <span class="notif-item-body">
+        <span class="notif-item-company">${escapeHtml(it.company)}</span>
+        <span class="notif-item-meta">${[g.key === "zalegle" ? notifAgo(it.date, today) : it.label, it.niche_name].filter(Boolean).map(escapeHtml).join(" · ")}</span>
+      </span>
+    </a>`;
+  return `
+    <section class="notif-day notif-day--${g.key}">
+      <div class="notif-day-head">${escapeHtml(g.label)} <span>${g.items.length}</span></div>
+      ${g.items.map(row).join("")}
+      ${g.items.length > NOTIF_VISIBLE ? `<button type="button" class="notif-more">Pokaż wszystkie (${g.items.length})</button>` : ""}
+    </section>`;
 }
 
 async function toggleNotifPanel() {
   if (notifPanelEl) return closeNotifPanel();
   const bell = document.getElementById("notif-bell");
   if (!bell) return;
-
   const data = notifData || (await fetchNotifications());
 
   const pop = document.createElement("div");
   pop.className = "notif-panel";
-  pop.innerHTML = data.days.length
-    ? data.days
-        .map(
-          (g) => `
-      <div class="notif-day">
-        <div class="notif-day-head">${notifDateLabel(g.date, data.today)}</div>
-        ${g.items
-          .map(
-            (it) => `
-          <a class="notif-item" href="${it.href || `/script.html?leadId=${it.lead_id}`}">
-            <span class="notif-item-kind ${it.kind}">${NOTIF_KIND_LABEL[it.kind] || it.kind}</span>
-            <span class="notif-item-company">${escapeHtml(it.company)}</span>
-            <span class="notif-item-meta">${[it.label, it.niche_name].filter(Boolean).map(escapeHtml).join(" · ")}</span>
-          </a>`
-          )
-          .join("")}
-      </div>`
-        )
-        .join("")
-    : `<div class="notif-empty">Brak zadań w ostatnich dniach.</div>`;
-
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", "Powiadomienia");
+  pop.innerHTML = data.groups.length
+    ? data.groups.map((g) => notifGroupHtml(g, data.today)).join("")
+    : `<div class="notif-empty">Wszystko ogarnięte. Nic nie czeka.</div>`;
+  pop.addEventListener("click", (e) => {
+    const more = e.target.closest(".notif-more");
+    if (!more) return;
+    more.closest(".notif-day").classList.add("is-open");
+    more.hidden = true; // nie remove(): klik "poza panelem" uznalby usuniety przycisk za obcy
+  });
   document.body.appendChild(pop);
   notifPanelEl = pop;
+  bell.setAttribute("aria-expanded", "true");
 
   const r = bell.getBoundingClientRect();
   pop.style.top = `${r.bottom + 8}px`;
-  pop.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
-
-  try {
-    if (data.today) localStorage.setItem(notifSeenKey(data.today), "1");
-  } catch {}
-  document.getElementById("notif-bell-dot")?.classList.add("hidden");
+  if (window.innerWidth > 600) {
+    const right = Math.max(12, window.innerWidth - r.right);
+    pop.style.right = `${Math.min(right, window.innerWidth - pop.offsetWidth - 12)}px`;
+  }
+  refreshNotifCount(); // swieza liczba na dzwonku; sama lista odswiezy sie przy kolejnym otwarciu
 }
 
 document.addEventListener("click", (e) => {
@@ -499,6 +550,9 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeNotifPanel();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && document.getElementById("notif-bell")) refreshNotifCount();
 });
 
 initAuthWidget();

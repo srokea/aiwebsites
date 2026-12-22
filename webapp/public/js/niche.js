@@ -4,7 +4,7 @@ const params = new URLSearchParams(location.search);
 // jako klucz localStorage (widok/scroll/ostatni lead) - dane ida z /api/niches/_status/:value.
 const statusView = params.get("status");
 const slug = statusView ? `_status-${statusView}` : params.get("slug");
-if (!slug) location.href = "/";
+if (!slug) location.href = "/coldcall.html";
 const nicheApi = statusView
   ? `/api/niches/_status/${encodeURIComponent(statusView)}`
   : `/api/niches/${encodeURIComponent(slug)}`;
@@ -70,7 +70,6 @@ function celebrateDeal() {
 }
 
 async function init() {
-  initParticles();
   try {
     meta = await api.get("/api/meta");
     highlightStatuses = new Set(meta.interestedOptions.filter((o) => o.highlight).map((o) => o.value));
@@ -103,7 +102,7 @@ async function init() {
     document.getElementById("niche-title").textContent = "Nie udało się wczytać niszy";
     document.getElementById("niche-sub").textContent = err.message;
     document.getElementById("leads-tbody").innerHTML =
-      `<tr><td colspan="14"><div class="empty-state">${escapeHtml(err.message)} — <a href="/" style="color:var(--blue)">wróć do listy nisz</a></div></td></tr>`;
+      `<tr><td colspan="14"><div class="empty-state">${escapeHtml(err.message)} — <a href="/coldcall.html" style="color:var(--blue)">wróć do listy nisz</a></div></td></tr>`;
   }
 }
 
@@ -1705,7 +1704,7 @@ document.getElementById("settings-delete-btn").addEventListener("click", async (
   if (!confirm(`Usunąć niszę „${currentNiche.name}" wraz ze wszystkimi ${currentNiche.total} leadami? Tej operacji nie da się cofnąć.`)) return;
   try {
     await api.del(`/api/niches/${currentNiche.id}`);
-    location.href = "/";
+    location.href = "/coldcall.html";
   } catch (err) {
     alert("Blad usuwania: " + err.message);
   }

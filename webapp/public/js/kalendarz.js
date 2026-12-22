@@ -2,21 +2,20 @@
 // (wariant "Podswietlenie dnia"), oddzwonienie = mala niebieska kropka; oba naraz = czerwona
 // komorka + niebieska kropka. Dane: GET /api/calendar?month=YYYY-MM (wszystkie nisze).
 
-initParticles();
-
 const WEEKDAYS = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
 const gridEl = document.getElementById("cal-grid");
 const monthEl = document.getElementById("cal-month");
 const detailEl = document.getElementById("cal-day-detail");
 
 const now = new Date();
-const state = { year: now.getFullYear(), month: now.getMonth(), selected: "" };
+const state = { year: now.getFullYear(), month: now.getMonth(), selected: "", mine: false };
 let byDate = new Map(); // "YYYY-MM-DD" -> { meets, callbacks, items: [] }
 
 const pad = (n) => String(n).padStart(2, "0");
 // (api.js ma juz globalne isoDay(Date) - tu wersja z (rok, miesiac, dzien), inna nazwa)
 const dayIso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const todayIso = dayIso(now.getFullYear(), now.getMonth(), now.getDate());
+state.selected = todayIso; // wchodzac do kalendarza od razu widac, co jest dzisiaj
 
 function fmtDatePl(iso) {
   const d = new Date(`${iso}T00:00:00`);
@@ -28,7 +27,7 @@ async function load() {
   monthEl.textContent = new Date(state.year, state.month, 1).toLocaleDateString("pl-PL", { month: "long", year: "numeric" });
   byDate = new Map();
   try {
-    const { items } = await api.get(`/api/calendar?month=${month}`);
+    const { items } = await api.get(`/api/calendar?month=${month}${state.mine && currentUser ? `&caller=${encodeURIComponent(currentUser.display_name)}` : ""}`);
     for (const it of items) {
       if (!byDate.has(it.date)) byDate.set(it.date, { meets: 0, callbacks: 0, items: [] });
       const bucket = byDate.get(it.date);
@@ -42,7 +41,7 @@ async function load() {
   }
   renderGrid();
   if (state.selected && state.selected.slice(0, 7) === month) renderDetail(state.selected);
-  else detailEl.innerHTML = `<div class="empty-state">Kliknij dzień w kalendarzu.</div>`;
+  else detailEl.innerHTML = `<div class="empty-state">Wybierz dzień, żeby zobaczyć szczegóły.</div>`;
 }
 
 function renderGrid() {
@@ -118,6 +117,17 @@ gridEl.addEventListener("click", (e) => {
   state.selected = btn.dataset.day;
   renderGrid();
   renderDetail(state.selected);
+});
+
+document.getElementById("cal-today").addEventListener("click", () => {
+  state.year = now.getFullYear();
+  state.month = now.getMonth();
+  state.selected = todayIso;
+  load();
+});
+document.getElementById("cal-mine").addEventListener("change", (e) => {
+  state.mine = e.target.checked;
+  load();
 });
 
 document.getElementById("cal-prev").addEventListener("click", () => {

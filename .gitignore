@@ -24,6 +24,8 @@ build/
 # - backupy, avatary, logo kart NFC, PDF-y umow klientow
 # - seed-klienci-umowy.json (PESEL, nr dowodu, nr konta)
 webapp/data/
+# kopia dokumentow .md dla zakladki "Baza" (robi ja redeploy.sh)
+webapp/repo/
 *.db-shm
 *.db-wal
 

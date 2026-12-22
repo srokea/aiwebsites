@@ -29,6 +29,9 @@ Najdroższy model myśli, tańsze wykonują. Model jest przypisany w pliku agent
 | Szukanie w kodzie, dokumentacji i sieci | agent `researcher` | Haiku |
 | Leady z Google Maps | agent `lead-scraper` | Haiku |
 | Review gotowej strony klienta | agent `reviewer` | Opus |
+| Test webapp po większej zmianie i przed aktualizacją serwera | agent `webapp-tester` | Sonnet |
+| Strony na żywo a repo (raz w tygodniu, przed wdrożeniem) | agent `straznik-stron` | Haiku |
+| Kto czeka na odpowiedź, szkice maili (nic nie wysyła) | agent `follow-up` | Sonnet |
 
 - Review robi zawsze inny model niż autor. Jeśli główna sesja sama pisała kod na Opusie, reviewera wywołaj z modelem `sonnet`.
 - Wygląd stron klientów projektuje główna sesja ze skillem `web-design`, nie `builder`. To nasz produkt i na nim nie oszczędzamy.
@@ -88,6 +91,7 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 - **Leady z Google Maps:** sub-agent `lead-scraper` (albo bezpośrednio `node scripts/scrape-gmaps.mjs "<nisza> <miasto>"`). Wyniki i schemat: `leads/README.md`.
 - **Kontrola stron na żywo:** `node scripts/check-sites.mjs [domena]` — czy strony odpowiadają i czy nie wyciekają pliki robocze. Bez argumentu sprawdza wszystkie domeny z `clients/`.
 - **Strona na żywo a repo:** `node scripts/live-diff.mjs [klient]` — czy na żywo nie ma czegoś, czego brakuje w gicie (deploy z repo by to cofnął), i co czeka na wdrożenie. `--save DIR` zapisuje różniące się pliki z sieci.
+- **Test webapp:** `node scripts/webapp-test.mjs` — kopia apki ze zmyślonymi danymi, testy serwera, wszystkie strony na komputerze i telefonie, klikanie. Nigdy nie testuj na `webapp/data/`.
 - **Licznik opinii Google na stronach:** wspólny worker w `workers/opinie-licznik/` (instrukcja w jego README). Liczbę opinii z Google oznaczaj na stronie atrybutem `data-opinie`, nie wpisuj jej tylko na sztywno. `node scripts/place-id.mjs "<firma miasto>"` szuka identyfikatora miejsca.
 - **Zdjęcia na stronę:** `node scripts/zdjecia.mjs <plik-lub-folder> [--crop 4:3] [--srcset]` — WebP, zmniejszenie, kadr, bez GPS. Zasady w skillu `zdjecia`.
 - **Kod QR do druku:** `node scripts/qr.mjs <adres> <plik.svg>`.
@@ -133,11 +137,11 @@ templates/automations/           katalog produktów-automatyzacji i ich szablony
 templates/polityka-prywatnosci.md wzór treści privacy.html
 docs/                            instrukcja krok po kroku, kontekst biznesowy, pomysły, lista repo, KOLEJKA.md (zadania na wolny limit)
 design/                          DESIGN.md, PRODUCT.md, STYLES.md, SNIPPETS.md, dziennik/ (przed→po + poprawki, LEKCJE.md)
-scripts/                         screenshot, scrape-gmaps, check-sites, live-diff, place-id, zdjecia, qr, ovh, reels, vapi/
+scripts/                         screenshot, scrape-gmaps, check-sites, live-diff, webapp-test, place-id, zdjecia, qr, ovh, reels, vapi/
 clients/<nisza>/active/<klient>/ strony klientów (brief.md + pliki strony)
 leads/<nisza>/                   leady z Google Maps
 workers/opinie-licznik/          wspólny worker: licznik opinii Google dla stron klientów
-webapp/                          aplikacja do cold callingu (osobny projekt, własny README)
+webapp/                          nasza apka: Cold Call, karty NFC, klienci, kasa, Baza (własny README)
 rsaas/                           system rezerwacji dla restauracji (Alticcio)
 dsaas/                           system dla gabinetów stomatologicznych (Perfect Smile)
 portfolio/, agency/              strony-przykłady (lookbook stylów) i strona agencji

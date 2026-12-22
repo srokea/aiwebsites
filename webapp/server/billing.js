@@ -8,6 +8,7 @@ const { localDate } = require("./time");
 const { slownie } = require("./slownie");
 const { BILL_PAYMENT_DAYS, BUYOUT_DEFAULT, BILL_KIND_OPTIONS, CONTRACT_DAYS_THRESHOLDS } = require("./constants");
 const { financeSync, confirmDue, reopenDue, splitEven } = require("./finance");
+const { clientApp } = require("./apps");
 
 const pad = (n) => String(n).padStart(2, "0");
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -882,12 +883,13 @@ function clientsOverview() {
 
   let monthlySum = 0;
   let activeCount = 0;
-  for (const list of byClient.values()) {
-    for (const c of list) {
-      if (!isActive(c, today)) continue;
-      activeCount += 1;
-      monthlySum += c.monthly_grosze || 0;
-    }
+  const active = new Map(); // client_id -> { count, grosze } z wlasnych aktywnych umow
+  for (const [id, list] of byClient) {
+    const own = list.filter((c) => isActive(c, today));
+    const grosze = own.reduce((s, c) => s + (c.monthly_grosze || 0), 0);
+    active.set(id, { count: own.length, grosze });
+    activeCount += own.length;
+    monthlySum += grosze;
   }
 
   // kolejnosc: najblizszy koniec umowy na gorze (z kim rozmawiac o przedluzeniu), potem bez daty
@@ -905,6 +907,9 @@ function clientsOverview() {
         city: cl.city,
         niche: cl.niche,
         lead_id: cl.lead_id,
+        app: clientApp(cl),
+        active_contracts: active.get(cl.id)?.count || 0,
+        monthly: (active.get(cl.id)?.grosze || 0) / 100,
         contract,
         countdown: countdown(cur, today),
       };

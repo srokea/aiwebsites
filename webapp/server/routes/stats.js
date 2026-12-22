@@ -2,6 +2,7 @@ const express = require("express");
 const db = require("../db");
 const { INTERESTED_OPTIONS, INTERESTED_STATS_ORDER, INTERESTED_DONUT_ORDER, DAILY_GOAL, PRICING } = require("../constants");
 const { STATS_ELIGIBLE_SQL, STATS_BREAKDOWN_SQL } = require("../leadStatus");
+const { moneyByApp } = require("../apps");
 const { getCallers, getCallerNames } = require("../callers");
 const { financeSync, summary: financeSummary, fullMonthsElapsed } = require("../finance");
 
@@ -63,7 +64,7 @@ router.get("/", (req, res) => {
   // #6 - zmergowana sekcja finansowa: realne liczby z historii transakcji (Bilans / Przychod /
   // Koszty) + kontekst (klienci, potencjalny MRR) + ile naleznosci czeka na potwierdzenie.
   financeSync();
-  const finance = { ...financeSummary(), pipelineCount, monthlyRate: PRICING.monthly };
+  const finance = { ...financeSummary(), pipelineCount, monthlyRate: PRICING.monthly, byApp: moneyByApp() };
 
   res.json({
     total: totals.total,

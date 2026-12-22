@@ -1,5 +1,3 @@
-initParticles();
-
 const params = new URLSearchParams(location.search);
 const next = params.get("next");
 const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";

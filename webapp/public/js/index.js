@@ -1,113 +1,13 @@
+// Start (index.html) i Cold Call (coldcall.html) - wspolny plik, bo dziela statystyki, wyszukiwarke
+// i okienko osoby. Kazdy kawalek rysuje sie tylko tam, gdzie jest jego kontener.
+
 let meta = null;
 let usersByName = {}; // display_name -> user (patrz "Kto dzwonił" ikonki w panelu "Najblizsze")
+const byId = (id) => document.getElementById(id);
 
-// ---------- panel powitalny ----------
-
-const MMATES_QUOTES = [
-  "Sell me this pen. 🖊️",
-  "Nie odkładaj na jutro telefonu, który możesz spartolić dzisiaj.",
-  "Coffee is for closers.",
-  "Każde „nie” to o jedno „tak” bliżej.",
-  "The show goes on i tak, telefon numer dalej.",
-  "Dziś dzwonisz Ty, jutro dzwonią do Ciebie.",
-  "Rekord bije się jeden telefon na raz.",
-  "Najgorsze, co usłyszysz, to „nie”. Już to przeżyłeś.",
-  "ABC: Always Be Calling.",
-  "Nikt nie pamięta setnego telefonu w tygodniu. Wszyscy pamiętają ten jeden dopięty.",
-  "Cisza na linii boli bardziej niż odmowa — więc dzwoń dalej.",
-  "10k samo się nie wydzwoni.",
-  "Klient nie wie jeszcze, że Cię potrzebuje. Twoja robota mu to powiedzieć.",
-  "Rutyna to najlepszy sprzedawca — pilnuj codziennego minimum.",
-  "Nie sprzedajesz usługi. Sprzedajesz spokój głowy właścicielowi salonu.",
-  "„Zadzwonię później” to najczęstsze kłamstwo w tej branży. Dzwoń teraz.",
-  "Lepszy jeden telefon więcej niż jedna wymówka więcej.",
-  "Nikodem czy Sylwester — nieważne kto, ważne ile.",
-  "Formularz sam się nie wypełni, a lead sam nie zadzwoni.",
-  "Najlepszy czas na telefon był rano. Drugi najlepszy jest teraz.",
-  "Odmowa to dane, nie wyrok.",
-  "Nie licz telefonów, które zrobisz jutro. Zrób jeden więcej dzisiaj.",
-  "Ludzie kupują od tych, którzy dzwonią, nie od tych, którzy planują zadzwonić.",
-  "Głos pewny, oferta prosta, telefon w ręku.",
-  "Serie się liczą — nie przerywaj passy dla jednej kawy za długo.",
-  "Dobry sprzedawca słucha więcej, niż mówi. Ale najpierw musi wybrać numer.",
-  "Nikt nie zbudował firmy czekając, aż telefon zadzwoni sam.",
-  "Uśmiechnij się przed „halo” — słychać to po drugiej stronie.",
-  "Statystyka nie kłamie: więcej telefonów, więcej „tak”.",
-  "Dziś ich niszę, jutro cały rynek.",
-  "Nie ma złych leadów, są tylko telefony, których jeszcze nie wykonałeś.",
-  "Small talk krótki, oferta konkretna, follow-up zaplanowany.",
-  "Pierwsze 10 sekund decyduje — więc się nie jąkaj, tylko dzwoń.",
-  "Konsekwencja bije talent, kiedy talent nie odbiera telefonu.",
-  "Każdy „Oddzwonię” to lead, nie porażka — zapisz i wróć.",
-  "Nie czekaj na idealny moment, bo idealny moment to teraz.",
-  "MMates nie robi sobie wolnego od dzwonienia, robi sobie wolne od wymówek.",
-];
-
-const TIMEZONE_CITY = {
-  "Europe/Warsaw": "Warszawa",
-  "Europe/Berlin": "Berlin",
-  "Europe/London": "Londyn",
-  "Europe/Paris": "Paryż",
-  "America/New_York": "Nowy Jork",
-  "America/Los_Angeles": "Los Angeles",
-};
-
-function greetingForHour(h) {
-  if (h >= 5 && h < 12) return { text: "Dzień dobry", emoji: "☀️" };
-  if (h >= 12 && h < 18) return { text: "Miłego popołudnia", emoji: "🌤️" };
-  if (h >= 18 && h < 23) return { text: "Dobry wieczór", emoji: "🌆" };
-  return { text: "Nocna zmiana?", emoji: "🌙" };
-}
-
-function utcOffsetLabel() {
-  const offsetMin = -new Date().getTimezoneOffset();
-  const sign = offsetMin >= 0 ? "+" : "-";
-  return `UTC${sign}${Math.abs(offsetMin / 60)}`;
-}
-
-// ---------- pogoda (Piotrkow Trybunalski) - doklejona do panelu powitalnego ----------
-let lastWeather = null;
-
-function weatherInlineHtml() {
-  if (!lastWeather) return "";
-  return ` · ${lastWeather.icon} ${lastWeather.temp}°C`;
-}
-
-async function loadWeather() {
-  try {
-    lastWeather = await api.get("/api/weather");
-  } catch {
-    // brak pogody nie powinien wywalic reszty dashboardu - zostaje placeholder "⏳"
-  }
-  renderGreetingPanel();
-}
-
-function renderGreetingPanel() {
-  const now = new Date();
-  const { text, emoji } = greetingForHour(now.getHours());
-  const time = now.toLocaleTimeString("pl-PL");
-  const date = now.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const city = TIMEZONE_CITY[tz] || tz.split("/").pop().replace(/_/g, " ");
-  const quote = MMATES_QUOTES[Math.floor(Date.now() / 60000) % MMATES_QUOTES.length];
-
-  document.getElementById("greeting-panel").innerHTML = `
-    <div class="greeting-main">
-      <div class="greeting-text">${emoji} ${text}, <span class="greeting-brand">MMates</span></div>
-      <div class="greeting-quote">${escapeHtml(quote)}</div>
-    </div>
-    <div class="greeting-meta">
-      <div class="greeting-clock">${time}</div>
-      <div class="greeting-sub">${date.charAt(0).toUpperCase() + date.slice(1)}${weatherInlineHtml()}</div>
-      <div class="greeting-sub">📍 ${escapeHtml(city)} &middot; ${utcOffsetLabel()}</div>
-    </div>
-  `;
-}
-
-// ---------- #6: zmergowany panel finansowy ----------
-// Uklad ze starszej wersji panelu "Kasa" (4 kafelki + linijka "W grze"), ale liczby sa REALNE
-// z historii transakcji: Przychod / Koszty / "Juz zarobione na czysto" (= bilans). Caly panel
-// to jeden <a> -> klik gdziekolwiek prowadzi na /kasa.html.
+// ---------- panel Kasy na Starcie ----------
+// Realne liczby z historii transakcji. Pasek na gorze zaweza je do jednej aplikacji. Caly panel to
+// jeden <a> -> klik gdziekolwiek prowadzi na /kasa.html.
 
 const money = (n) => `${Math.round(n).toLocaleString("pl-PL")} zł`;
 const plCount = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -120,40 +20,65 @@ function financePipelineHtml(f) {
 }
 
 function renderFinancePanel(f) {
-  const panel = document.getElementById("finance-panel");
+  const panel = byId("finance-panel");
   if (!panel || !f) return;
+  const app = currentApp();
+  const all = app === "all";
+  const v = all ? f : f.byApp[app];
 
-  const today = new Date().toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
-  const alert = f.pendingDues
-    ? `<span class="finance-alert"><b class="finance-alert-mark">!</b> ${f.pendingDues} ${plCount(f.pendingDues, "płatność do potwierdzenia", "płatności do potwierdzenia", "płatności do potwierdzenia")}</span>`
+  const alert = v.pendingDues
+    ? `<span class="finance-alert"><b class="finance-alert-mark">!</b> ${v.pendingDues} ${plCount(v.pendingDues, "płatność do potwierdzenia", "płatności do potwierdzenia", "płatności do potwierdzenia")}</span>`
     : "";
+  const item = (num, lbl) => `<div class="finance-item"><div class="finance-num">${num}</div><div class="finance-lbl">${lbl}</div></div>`;
 
   panel.innerHTML = `
     <div class="finance-head">
-      <span class="finance-title">💰 Kasa</span>
+      <span class="finance-title">💰 Kasa${all ? "" : ` · ${escapeHtml(appLabel(app))}`}</span>
       ${alert}
-      <span class="finance-asof">Stan na ${today}</span>
+      <span class="finance-more" aria-hidden="true">›</span>
     </div>
     <div class="finance-row">
-      <div class="finance-item">
-        <div class="finance-num">${f.clients}</div>
-        <div class="finance-lbl">Klientów</div>
-      </div>
-      <div class="finance-item">
-        <div class="finance-num">${money(f.income)}</div>
-        <div class="finance-lbl">Przychód</div>
-      </div>
-      <div class="finance-item">
-        <div class="finance-num">${money(f.expense)}</div>
-        <div class="finance-lbl">Koszty</div>
-      </div>
-      <div class="finance-item">
-        <div class="finance-num">${money(f.balance)}</div>
-        <div class="finance-lbl">Już zarobione na czysto</div>
-      </div>
+      ${item(v.clients, plCount(v.clients, "Klient", "Klientów", "Klientów"))}
+      ${item(money(v.income), "Przychód")}
+      ${item(money(v.expense), "Koszty")}
+      ${item(money(v.balance), "Zarobione na czysto")}
     </div>
-    ${f.pipelineCount ? `<div class="finance-foot">${financePipelineHtml(f)}</div>` : ""}
+    ${f.pipelineCount && app !== "nfc" ? `<div class="finance-foot">${financePipelineHtml(f)}</div>` : ""}
   `;
+}
+
+// ---------- skrot kazdej aplikacji na Starcie ----------
+
+let lastStats = null;
+let lastNfc = null;
+
+function appSumHtml(app, tiles) {
+  return `
+    <section class="app-sum app-sum--${app.value}">
+      <a class="app-sum-head" href="${app.href}">${escapeHtml(app.label)}<span>Otwórz ›</span></a>
+      <div class="app-sum-row">${tiles.map(([num, lbl]) => `<div><b>${num}</b><span>${lbl}</span></div>`).join("")}</div>
+    </section>`;
+}
+
+function renderAppSums() {
+  const el = byId("app-sums");
+  if (!el || !lastStats || !lastNfc) return;
+  const view = currentApp();
+  const tiles = {
+    coldcall: [
+      [isRestDay() ? "wolne" : `${lastStats.calledToday}/${lastStats.dailyGoal}`, "dzisiaj"],
+      [lastStats.todo, "do zadzwonienia"],
+      [lastStats.called, "zadzwonionych"],
+    ],
+    nfc: [
+      [`${lastNfc.done}/${lastNfc.points}`, "obejrzanych firm"],
+      [lastNfc.cards, plCount(lastNfc.cards, "karta", "karty", "kart")],
+      [lastNfc.scans, plCount(lastNfc.scans, "skan", "skany", "skanów")],
+    ],
+  };
+  el.innerHTML = APP_VIEWS.filter((a) => view === "all" || a.value === view)
+    .map((a) => appSumHtml(a, tiles[a.value]))
+    .join("");
 }
 
 // ---------- panel: najblizsze spotkania i callbacki ----------
@@ -290,13 +215,34 @@ function openNotePopover(btn, notes) {
 // zamiast przycinac juz wczytana (nieprzefiltrowana) liste po stronie przegladarki.
 let showOnlyMine = false;
 
+// firma z mapy NFC: "wroc" (nie bylo wlasciciela) albo "zrob karte" (zgodzili sie, a karty nie ma)
+function nfcItemHtml(p, list) {
+  const href =
+    list === "card"
+      ? `/reviews.html?nazwa=${encodeURIComponent(p.name)}&pin=${encodeURIComponent(p.ref)}`
+      : `/mapa.html?punkt=${encodeURIComponent(p.ref)}`;
+  const seen = p.last_visited_at ? new Date(p.last_visited_at.length > 10 ? p.last_visited_at : `${p.last_visited_at}T00:00:00`) : null;
+  return `
+    <a class="upcoming-item" href="${href}">
+      <div class="upcoming-who">
+        <span class="upcoming-name">${escapeHtml(p.name || "bez nazwy")}</span>
+        <span class="upcoming-niche">${escapeHtml(p.place || "")}</span>
+      </div>
+      <div class="upcoming-when">
+        ${seen && !isNaN(seen) ? `<span class="upcoming-date">${seen.toLocaleDateString("pl-PL", { day: "numeric", month: "long" })}</span>` : ""}
+        ${p.caller && usersByName[p.caller] ? `<span class="upcoming-badge-row"><span class="upcoming-caller-icon" style="--ring-color:${usersByName[p.caller].color || "#888"}" title="${escapeHtml(p.caller)}">${avatarGlyphHtml(usersByName[p.caller], 18)}</span></span>` : ""}
+      </div>
+    </a>`;
+}
+
 async function loadUpcoming() {
+  const view = currentApp();
   const url =
     showOnlyMine && currentUser
       ? `/api/upcoming?caller=${encodeURIComponent(currentUser.display_name)}`
       : "/api/upcoming";
   const { meets, meetsTotal, callbacks, callbacksTotal, sms, smsTotal, closing, closingTotal } = await api.get(url);
-  const panel = document.getElementById("upcoming-panel");
+  const panel = byId("upcoming-panel");
 
   meets.forEach((i) => (i._list = "meet"));
   callbacks.forEach((i) => (i._list = "cb"));
@@ -305,28 +251,34 @@ async function loadUpcoming() {
   upcomingNotes = new Map([...meets, ...callbacks, ...sms, ...closing].map((i) => [itemKey(i), i.notes || []]));
 
   // total = wszystkie zaplanowane pozycje (nie tylko widoczne na liscie, ktora ma limit)
-  const col = (title, icon, items, total, withTime) => `
+  const col = (app, title, icon, rows, total, empty) => `
     <div class="upcoming-col">
-      <div class="upcoming-col-title">${icon} ${title} <span class="upcoming-count">(${total})</span></div>
-      <div class="upcoming-list">
-        ${
-          items.length
-            ? items.map((i) => upcomingItemHtml(i, withTime)).join("")
-            : `<div class="upcoming-empty">Nic zaplanowanego</div>`
-        }
-      </div>
+      <div class="upcoming-col-title">${icon} ${title} <span class="upcoming-count">(${total})</span>${view === "all" ? appChip(app) : ""}</div>
+      <div class="upcoming-list">${rows.length ? rows.join("") : `<div class="upcoming-empty">${empty}</div>`}</div>
     </div>
   `;
+  const calls = (title, icon, items, total, withTime) =>
+    col("coldcall", title, icon, items.map((i) => upcomingItemHtml(i, withTime)), total, "Nic zaplanowanego");
+  const mine = (p) => !showOnlyMine || !currentUser || p.caller === currentUser.display_name;
+  const places = (title, icon, items, list, empty) => {
+    const rows = items.filter(mine);
+    return col("nfc", title, icon, rows.map((p) => nfcItemHtml(p, list)), rows.length, empty);
+  };
 
   panel.innerHTML =
-    col("Najbliższe Google Meety", "🖥️", meets, meetsTotal, true) +
-    col("Do oddzwonienia", "📞", callbacks, callbacksTotal, false) +
-    col("SMS do wysłania", "✉️", sms, smsTotal, true) +
-    col("Closing", "🤝", closing, closingTotal, false);
+    (view === "nfc"
+      ? ""
+      : calls("Google Meety", "🖥️", meets, meetsTotal, true) +
+        calls("Do oddzwonienia", "📞", callbacks, callbacksTotal, false) +
+        calls("SMS do wysłania", "✉️", sms, smsTotal, true) +
+        calls("Closing", "🤝", closing, closingTotal, false)) +
+    (view === "coldcall" || !lastNfc
+      ? ""
+      : places("Karty do zrobienia", "🔗", lastNfc.toProgram, "card", "Nikt nie czeka na kartę") +
+        places("Wróć do nich", "📍", lastNfc.comeback, "back", "Nie ma do kogo wracać"));
 }
 
-const mineToggleInput = document.getElementById("upcoming-mine-toggle");
-mineToggleInput.addEventListener("change", async (e) => {
+byId("upcoming-mine-toggle")?.addEventListener("change", async (e) => {
   // bez zalogowanego usera (jeszcze nie doladowany) nie ma czego filtrowac - w praktyce
   // zmiana zawsze przychodzi dlugo po starcie strony, wiec currentUser juz jest gotowy
   if (!currentUser) {
@@ -336,32 +288,6 @@ mineToggleInput.addEventListener("change", async (e) => {
   showOnlyMine = e.target.checked;
   await loadUpcoming();
 });
-
-// Kopiowanie dziala tez po zwyklym http (appka chodzi na http://...:3000), gdzie
-// navigator.clipboard w ogole nie istnieje - stad fallback na stara metode z <textarea>.
-async function copyText(text) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // np. odmowa uprawnien - lecimy fallbackiem ponizej
-  }
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.cssText = "position:fixed; top:-1000px; opacity:0;";
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    ok = false;
-  }
-  ta.remove();
-  return ok;
-}
 
 // Odmalowuje sam guzik po zmianie etapu (bez przeladowania calej listy) - patrz uzasadnienie
 // przy wywolaniu ponizej.
@@ -379,7 +305,7 @@ function applySiteProgressStage(btn, stage) {
 // scroll (.upcoming-list, max-height + overflow-y), a panel.innerHTML = ... w loadUpcoming()
 // buduje te listy od zera, wiec kazdy taki reload zerowal scrollTop i "wyrzucal" na gore listy
 // kogokolwiek, kto byl przescrollowany nizej - dokladnie ten bug, ktory to omija.
-document.getElementById("upcoming-panel").addEventListener("click", async (e) => {
+byId("upcoming-panel")?.addEventListener("click", async (e) => {
   const btn = e.target.closest(".site-progress");
   if (!btn) return;
   e.preventDefault();
@@ -398,7 +324,7 @@ document.getElementById("upcoming-panel").addEventListener("click", async (e) =>
 });
 
 // #10 - guzik kopiuje gotowa tresc SMS-a z podstawiona godzina jutrzejszego spotkania
-document.getElementById("upcoming-panel").addEventListener("click", async (e) => {
+byId("upcoming-panel")?.addEventListener("click", async (e) => {
   const btn = e.target.closest(".sms-copy-btn");
   if (!btn) return;
   e.preventDefault();
@@ -415,7 +341,7 @@ document.getElementById("upcoming-panel").addEventListener("click", async (e) =>
 });
 
 // pinezka siedzi w <a> - preventDefault, zeby klik nie nawigowal do niszy
-document.getElementById("upcoming-panel").addEventListener("click", (e) => {
+byId("upcoming-panel")?.addEventListener("click", (e) => {
   const btn = e.target.closest(".note-pin-btn");
   if (!btn) return;
   e.preventDefault();
@@ -457,23 +383,6 @@ function countUpPct(el, to, duration = 900) {
   requestAnimationFrame(step);
 }
 
-// Ten sam "dopaminowy" doliczanie co countUpPct, tylko na dowolna liczbe/kwote (panel Kasy) -
-// stad osobny formatter zamiast sztywnego dopisywania "%".
-function countUpValue(el, to, format = String, duration = 900) {
-  if (!el) return;
-  if (reducedMotion()) {
-    el.textContent = format(to);
-    return;
-  }
-  const start = performance.now();
-  const step = (now) => {
-    const t = Math.min(1, (now - start) / duration);
-    el.textContent = format(Math.round(to * (1 - Math.pow(1 - t, 3))));
-    if (t < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
 // Paski renderuja sie z width:0 i docelowa szerokoscia w data-w - tu tylko ja przypisujemy,
 // a rozjezdzanie sie robi transition z CSS. Podwojne rAF, bo po jednym przegladarka potrafi
 // zlaczyc "0%" i "60%" w jedno wyliczenie stylu i animacja by nie ruszyla.
@@ -496,6 +405,10 @@ function growBars(selector, stagger = 90) {
 
 async function loadStats() {
   const stats = await api.get("/api/stats");
+  lastStats = stats;
+  renderFinancePanel(stats.finance);
+  renderAppSums();
+  if (!byId("global-stats")) return;
 
   // "Wszystkich leadów" pokazuje eligible (bez wlasnej strony/jakosci 0), nie surowy total z bazy -
   // inaczej "Wszystkich" nie sumowaloby sie do "Zadzwonionych" + "Do zrobienia" (te dwa juz
@@ -504,15 +417,13 @@ async function loadStats() {
     <div class="stat-card"><div class="num">${stats.eligible}</div><div class="label">${statIcon("layers")}Wszystkich leadów</div></div>
     <div class="stat-card"><div class="num">${stats.called}</div><div class="label">${statIcon("check")}Zadzwonionych</div></div>
     <div class="stat-card"><div class="num">${stats.todo}</div><div class="label">${statIcon("list")}Do zrobienia</div></div>
-    <div class="stat-card"><div class="num">${isRestDay() ? "💤" : `${stats.calledToday}/${stats.dailyGoal}`}</div><div class="label">${statIcon("flame")}${isRestDay() ? "Rest day" : "Dzisiaj"}</div></div>
+    <div class="stat-card"><div class="num">${stats.calledToday}/${stats.dailyGoal}</div><div class="label">${statIcon("flame")}Dzisiaj${isRestDay() ? " (wolne)" : ""}</div></div>
   `;
-
-  renderFinancePanel(stats.finance);
 
   const donutRow = document.getElementById("donut-row");
   const total = stats.interestedBreakdown.reduce((s, o) => s + o.count, 0);
   if (!total) {
-    donutRow.innerHTML = `<div class="empty-state">Brak danych do statystyk zbiorczych — zaimportuj pierwsza nisze.</div>`;
+    donutRow.innerHTML = `<div class="empty-state">Brak danych do statystyk zbiorczych — dodaj pierwszą niszę.</div>`;
     return;
   }
 
@@ -582,7 +493,7 @@ async function loadStats() {
     </div>
     <div class="caller-bars" style="flex:1; min-width:200px;">
       <div class="section-title" style="margin-bottom:2px">Zadzwonione wg osoby</div>
-      ${callerBars || '<div class="legend-item"><span class="lbl">Brak jeszcze polaczen</span></div>'}
+      ${callerBars || '<div class="legend-item"><span class="lbl">Jeszcze żadnych połączeń</span></div>'}
     </div>
   `;
 
@@ -599,38 +510,38 @@ let presenceByNiche = new Map(); // niche_id -> [{ display_name, avatar, avatar_
 
 let nicheBarsAnimated = false;
 
-function nicheRowHtml(n) {
+function nicheCardHtml(n) {
   const pct = n.eligible ? Math.round((n.called / n.eligible) * 100) : 0;
   const present = presenceByNiche.get(n.id) || [];
   const icons = present.length
-    ? `<span class="niche-presence-icons">${present.map((u) => avatarGlyphHtml(u, 20)).join("")}</span>`
+    ? `<span class="niche-presence-icons">${present.map((u) => avatarGlyphHtml(u, 22)).join("")}</span>`
     : "";
+  const todo = n.eligible - n.called;
+  const fact = (num, lbl, cls = "") => `<span class="${num ? cls : "is-zero"}"><b>${num}</b> ${lbl}</span>`;
   return `
-    <a class="niche-row" href="/niche.html?slug=${encodeURIComponent(n.slug)}">
-      <span class="niche-dot" style="background:${n.color || "#555"}"></span>
-      <span class="niche-row-name" ${n.color ? `style="color:${n.color}"` : ""}>${escapeHtml(n.name)}</span>
-      ${icons}
-      <span class="niche-row-count">${n.called}/${n.eligible} zadzwonionych</span>
-      <span class="niche-row-progress">
-        <span class="progress-track"><span class="progress-fill ${progressClass(pct)}" style="width:${nicheBarsAnimated ? pct : 0}%" data-w="${pct}"></span></span>
-        <span class="progress-pct ${progressClass(pct)}">${pct}%</span>
+    <a class="niche-card" style="--niche:${n.color || "#8088a0"}" href="/niche.html?slug=${encodeURIComponent(n.slug)}">
+      <span class="niche-card-head"><span class="niche-card-name">${escapeHtml(n.name)}</span>${icons}</span>
+      <span class="niche-card-todo"><b>${todo}</b> do zadzwonienia</span>
+      <span class="niche-card-bar"><span class="progress-track"><span class="progress-fill" style="width:${nicheBarsAnimated ? pct : 0}%" data-w="${pct}"></span></span><span>${n.called}/${n.eligible}</span></span>
+      <span class="niche-card-facts">
+        ${fact(n.meets, plCount(n.meets, "Meet", "Meety", "Meetów"))}
+        ${fact(n.waiting, "czeka na telefon")}
+        ${fact(n.won, "dopięte", "is-won")}
       </span>
-      <span class="niche-row-chevron">›</span>
     </a>
   `;
 }
 
 function renderNicheRows() {
-  // lista wierszy w jednym boxie (nie osobne kafelki) - postep liczony wzgledem "eligible",
-  // czyli leadow bez wlasnej strony (patrz STATS_ELIGIBLE_SQL po stronie serwera)
-  const rows = lastNiches.map(nicheRowHtml).join("");
-  document.getElementById("niche-grid").innerHTML =
-    rows + `<button type="button" class="niche-row add-row" id="add-tile"><span class="niche-dot add">+</span><span class="niche-row-name">Dodaj niszę</span></button>`;
-  document.getElementById("add-tile").addEventListener("click", openModal);
+  // postep liczony wzgledem "eligible", czyli leadow bez wlasnej strony (STATS_ELIGIBLE_SQL)
+  byId("niche-grid").innerHTML =
+    lastNiches.map(nicheCardHtml).join("") +
+    `<button type="button" class="niche-card niche-card--add" id="add-tile"><span aria-hidden="true">+</span>Dodaj niszę</button>`;
+  byId("add-tile").addEventListener("click", openModal);
 
   if (!nicheBarsAnimated) {
     nicheBarsAnimated = true;
-    growBars(".niche-row-progress .progress-fill", 50);
+    growBars(".niche-card .progress-fill", 50);
   }
 }
 
@@ -754,7 +665,7 @@ function renderCallerStats(s, user) {
 
     <div class="caller-stat-grid">
       ${tile(s.called, "Zadzwonionych")}
-      ${tile(isRestDay() ? "💤" : `${s.calledToday}/${s.dailyGoal}`, isRestDay() ? "Rest day" : "Dzisiaj")}
+      ${tile(`${s.calledToday}/${s.dailyGoal}`, isRestDay() ? "Dzisiaj (wolne)" : "Dzisiaj")}
       ${tile(s.calledWeek, "Ostatnie 7 dni")}
       ${tile(s.answered, "Odebranych")}
       ${tile(s.clients, "Dopiętych")}
@@ -773,7 +684,7 @@ function renderCallerStats(s, user) {
 
     <div class="section-title" style="margin-bottom:2px">Zadzwonione wg niszy</div>
     <div class="caller-bars">
-      ${s.byNiche.length ? s.byNiche.map((n) => statBarRow(n.name, n.c, maxNiche, n.color || "#6090e0")).join("") : '<div class="legend-item"><span class="lbl">Jeszcze zadnego telefonu</span></div>'}
+      ${s.byNiche.length ? s.byNiche.map((n) => statBarRow(n.name, n.c, maxNiche, n.color || "#6090e0")).join("") : '<div class="legend-item"><span class="lbl">Jeszcze żadnego telefonu</span></div>'}
     </div>
 
     <div class="actions"><button type="button" class="btn" id="caller-modal-close">Zamknij</button></div>
@@ -796,7 +707,7 @@ async function openCallerStats(name) {
 // oba miejsca z osobami (pasek online i wykres "wg osoby") przebudowuja sie przy kazdym
 // pollingu, wiec nasluch siedzi na kontenerach, nie na samych elementach
 for (const id of ["team-status", "donut-row"]) {
-  document.getElementById(id).addEventListener("click", (e) => {
+  byId(id)?.addEventListener("click", (e) => {
     const target = e.target.closest("[data-caller]");
     if (target) openCallerStats(target.dataset.caller);
   });
@@ -808,7 +719,7 @@ document.addEventListener("keydown", (e) => {
 
 // Nowa nisza: nazwa + opcjonalny plik CSV. Plik -> import; bez pliku -> pusta nisza
 // (wszystkie kolumny; zestaw kolumn zawezisz potem w ustawieniach niszy).
-const nicheFileInput = document.getElementById("niche-file");
+const nicheFileInput = byId("niche-file");
 
 function resetNicheFile() {
   nicheFileInput.value = "";
@@ -848,48 +759,50 @@ function closeModal() {
   document.getElementById("import-modal").classList.add("hidden");
 }
 
-document.getElementById("import-cancel").addEventListener("click", closeModal);
-document.getElementById("import-modal").addEventListener("click", (e) => {
-  if (e.target.id === "import-modal") closeModal();
-});
+if (nicheFileInput) {
+  document.getElementById("import-cancel").addEventListener("click", closeModal);
+  document.getElementById("import-modal").addEventListener("click", (e) => {
+    if (e.target.id === "import-modal") closeModal();
+  });
 
-document.getElementById("niche-file-btn").addEventListener("click", () => nicheFileInput.click());
-document.getElementById("niche-file-clear").addEventListener("click", resetNicheFile);
-nicheFileInput.addEventListener("change", () => {
-  const f = nicheFileInput.files[0];
-  if (!f) return resetNicheFile();
-  document.getElementById("niche-file-name").textContent = f.name;
-  document.getElementById("niche-file-btn").textContent = "Zmień plik";
-  document.getElementById("niche-file-clear").hidden = false;
-});
+  document.getElementById("niche-file-btn").addEventListener("click", () => nicheFileInput.click());
+  document.getElementById("niche-file-clear").addEventListener("click", resetNicheFile);
+  nicheFileInput.addEventListener("change", () => {
+    const f = nicheFileInput.files[0];
+    if (!f) return resetNicheFile();
+    document.getElementById("niche-file-name").textContent = f.name;
+    document.getElementById("niche-file-btn").textContent = "Zmień plik";
+    document.getElementById("niche-file-clear").hidden = false;
+  });
 
-document.getElementById("import-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const errorEl = document.getElementById("import-error");
-  errorEl.style.display = "none";
+  document.getElementById("import-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById("import-error");
+    errorEl.style.display = "none";
 
-  const submitBtn = document.getElementById("import-submit");
-  submitBtn.disabled = true;
-  try {
-    const name = document.getElementById("niche-name").value.trim();
-    const columns = selectedNicheColumns();
-    let niche;
-    if (nicheFileInput.files[0]) {
-      const fd = new FormData(e.target);
-      fd.append("columns", JSON.stringify(columns));
-      niche = await api.postForm("/api/niches/import", fd);
-    } else {
-      niche = await api.post("/api/niches", { name, columns });
+    const submitBtn = document.getElementById("import-submit");
+    submitBtn.disabled = true;
+    try {
+      const name = document.getElementById("niche-name").value.trim();
+      const columns = selectedNicheColumns();
+      let niche;
+      if (nicheFileInput.files[0]) {
+        const fd = new FormData(e.target);
+        fd.append("columns", JSON.stringify(columns));
+        niche = await api.postForm("/api/niches/import", fd);
+      } else {
+        niche = await api.post("/api/niches", { name, columns });
+      }
+      closeModal();
+      location.href = `/niche.html?slug=${encodeURIComponent(niche.slug)}`;
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.style.display = "block";
+    } finally {
+      submitBtn.disabled = false;
     }
-    closeModal();
-    location.href = `/niche.html?slug=${encodeURIComponent(niche.slug)}`;
-  } catch (err) {
-    errorEl.textContent = err.message;
-    errorEl.style.display = "block";
-  } finally {
-    submitBtn.disabled = false;
-  }
-});
+  });
+}
 
 // ---------- globalna sticky wyszukiwarka leadow ----------
 // Szuka po wszystkich niszach naraz (telefon / firma / miasto), klik w wynik = przejscie
@@ -996,88 +909,32 @@ document.getElementById("import-form").addEventListener("submit", async (e) => {
   });
 })();
 
-initParticles();
-renderGreetingPanel();
-setInterval(renderGreetingPanel, 1000);
-loadWeather();
-setInterval(loadWeather, 20 * 60 * 1000); // dopasowane do cache serwera (server/routes/weather.js)
-
 pingOnlinePresence(); // "jestem na dashboardzie" - patrz auth-widget.js
 
+async function loadAll() {
+  if (byId("app-sums")) lastNfc = await api.get("/api/nfc").catch(() => null);
+  await Promise.all([loadStats(), byId("niche-grid") && loadNiches(), byId("upcoming-panel") && loadUpcoming()]);
+}
+
 // Powrot "wstecz" z niszy/scheme oddaje strone z bfcache - ze statystykami sprzed wyjscia.
-// Dociagamy je same, zeby nie trzeba bylo dodatkowo odswiezac recznie (wykresy rysuja sie
-// przy okazji od nowa, patrz growBars/countUpPct).
+// Dociagamy je same, zeby nie trzeba bylo dodatkowo odswiezac recznie.
 window.addEventListener("pageshow", (e) => {
-  if (!e.persisted || !meta) return;
-  Promise.all([loadStats(), loadNiches(), loadUpcoming()]).catch(() => {});
+  if (e.persisted && meta) loadAll().catch(() => {});
 });
 
-// #5a - jednorazowy (raz na sesje, per dzien) alert po zalogowaniu z zadaniami na dzis:
-// Google Meety, oddzwonienia, SMS-y. "Jednorazowy" = flaga w sessionStorage, nie pokazuje
-// sie przy kazdym odswiezeniu. (NOTIF_KIND_LABEL zyje w auth-widget.js - tu wlasna nazwa,
-// bo oba skrypty dziela globalny scope i const by sie zderzyl.)
-const TASK_KIND_LABEL = { meet: "Meet", callback: "Oddzwoń", sms: "SMS", bill: "Rachunek" };
-
-// Najpierw telefony i spotkania (maja swoja godzine), rachunki na koncu i po jednym wierszu na
-// klienta - trzy zalegle miesiace jednej firmy nie moga zepchnac Meeta pod krawedz okienka.
-function groupTodayItems(items) {
-  const bills = new Map();
-  for (const it of items.filter((i) => i.kind === "bill")) {
-    if (!bills.has(it.href)) bills.set(it.href, []);
-    bills.get(it.href).push(it);
-  }
-  const merged = [...bills.values()].map((list) =>
-    list.length === 1 ? list[0] : { ...list[0], label: `${list.length} ${plCount(list.length, "sprawa", "sprawy", "spraw")} z rachunkami` }
-  );
-  return [...items.filter((i) => i.kind !== "bill"), ...merged];
-}
-
-async function showTodayTasksAlert() {
-  let data;
-  try {
-    data = await api.get("/api/notifications?days=1");
-  } catch {
-    return;
-  }
-  const todayGroup = data.days.find((d) => d.date === data.today);
-  if (!todayGroup || !todayGroup.items.length) return;
-
-  const key = `notif-alert-${data.today}`;
-  try {
-    if (sessionStorage.getItem(key)) return;
-  } catch {}
-
-  document.getElementById("today-tasks-list").innerHTML = groupTodayItems(todayGroup.items)
-    .map(
-      (it) => `
-      <a class="today-task" href="${it.href || `/script.html?leadId=${it.lead_id}`}">
-        <span class="today-task-kind ${it.kind}">${TASK_KIND_LABEL[it.kind] || it.kind}</span>
-        <span class="today-task-body">
-          <span class="today-task-company">${escapeHtml(it.company)}</span>
-          <span class="today-task-meta">${[it.label, it.niche_name].filter(Boolean).map(escapeHtml).join(" · ")}</span>
-        </span>
-      </a>`
-    )
-    .join("");
-  document.getElementById("today-tasks-modal").classList.remove("hidden");
-  try {
-    sessionStorage.setItem(key, "1");
-  } catch {}
-}
-
-document.getElementById("today-tasks-ok").addEventListener("click", () => {
-  document.getElementById("today-tasks-modal").classList.add("hidden");
-});
-document.getElementById("today-tasks-modal").addEventListener("click", (e) => {
-  if (e.target.id === "today-tasks-modal") e.currentTarget.classList.add("hidden");
+// pasek na gorze: Wszystko / Cold Call / Karty NFC
+document.addEventListener("appchange", () => {
+  if (!lastStats) return;
+  renderFinancePanel(lastStats.finance);
+  renderAppSums();
+  loadUpcoming().catch(() => {});
 });
 
 (async () => {
   const [metaRes, usersRes] = await Promise.all([api.get("/api/meta"), api.get("/api/users")]);
   meta = metaRes;
   usersByName = Object.fromEntries(usersRes.map((u) => [u.display_name, u]));
-  await Promise.all([loadStats(), loadNiches(), loadUpcoming()]);
-  startNichePresencePolling();
+  await loadAll();
+  if (byId("niche-grid")) startNichePresencePolling();
   startTeamStatusPolling();
-  showTodayTasksAlert();
 })();

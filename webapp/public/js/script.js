@@ -1,6 +1,6 @@
 const params = new URLSearchParams(location.search);
 const leadId = params.get("leadId");
-if (!leadId) location.href = "/";
+if (!leadId) location.href = "/coldcall.html";
 
 const SPEAKER_LABEL = { you: "Ty", them: "Oni", info: "Info" };
 
@@ -28,7 +28,7 @@ function renderBlock(b) {
     case "branch":
       return `
         <div class="branch ${b.open ? "open" : ""}">
-          <div class="branch-header">
+          <div class="branch-header" role="button" tabindex="0" aria-expanded="${Boolean(b.open)}">
             <div class="branch-dot ${b.dot}"></div>
             <div class="branch-title">${escapeHtml(b.title)}</div>
             <div class="branch-arrow">&#9656;</div>
@@ -196,9 +196,10 @@ async function renderBestTime() {
 async function render() {
   // meta osobno (rownolegle) - potrzebne tylko do ikonek platform w naglowku ponizej
   // (kolory/etykiety z platformMeta), niezaleznie od panelMeta ktore doladowuje loadLeadPanel()
-  const [{ lead, niche, script, scriptFile: file }, meta] = await Promise.all([
+  const [{ lead, niche, script, scriptFile: file }, meta, me] = await Promise.all([
     api.get(`/api/scripts/lead/${leadId}${editMode ? "?edit=1" : ""}`),
     api.get("/api/meta"),
+    api.get("/api/auth/me"),
   ]);
   scriptFile = file;
   document.getElementById("edit-file").textContent = `${file}.js`;
@@ -212,7 +213,12 @@ async function render() {
   document.getElementById("script-title").textContent = script.title;
   document.getElementById("script-subtitle").textContent = script.subtitle;
 
-  const activeTags = ["instagram", "facebook", "booksy", "youtube"].filter((t) => lead[`tag_${t}`]);
+  const activeTags = meta.platformTags.filter((t) => lead[`tag_${t}`]);
+  const links = profileLinks(lead);
+  const tagHtml = (t) =>
+    links[t]
+      ? `<a href="${escapeHtml(links[t])}" target="_blank" rel="noopener" title="Otwórz profil: ${escapeHtml(meta.platformMeta[t].name)}">${platformBadge(meta.platformMeta[t], t)}</a>`
+      : platformBadge(meta.platformMeta[t], t);
   const phoneHref = telHref(lead.phone);
   document.getElementById("lead-context").innerHTML = `
     <div><a class="lead-context-name" href="${escapeHtml(companyGoogleSearchHref(lead))}" target="_blank" rel="noopener" title="Szukaj w Google"><b>${escapeHtml(lead.company_name)}</b></a></div>
@@ -224,7 +230,7 @@ async function render() {
     }</div>
     <div>${
       activeTags.length
-        ? `<span class="lead-context-tags">${activeTags.map((t) => platformBadge(meta.platformMeta[t], t)).join("")}</span>`
+        ? `<span class="lead-context-tags">${activeTags.map(tagHtml).join("")}</span>`
         : "brak tagów platform"
     }</div>
   `;
@@ -235,14 +241,28 @@ async function render() {
   if (script.differences && script.differences.length) {
     body += `
       <div class="section">
-        <h2>Roznice vs inne nisze</h2>
+        <h2>Różnice względem innych nisz</h2>
         <div class="differences">
           ${script.differences.map((d) => `<div class="diff-card"><h4>${escapeHtml(d.title)}</h4><p>${d.html}</p></div>`).join("")}
         </div>
       </div>
     `;
   }
-  document.getElementById("script-body").innerHTML = body;
+  document.getElementById("script-body").innerHTML = editMode ? body : fillKnown(body, lead, me.user.display_name);
+}
+
+// To, co i tak wiadomo, wstawiamy od razu: imie dzwoniacego oraz dzien i godzine umowionego Meeta.
+// W trybie edycji zostaja surowe [nawiasy], zeby nie trafily do pliku jako tekst.
+function fillKnown(html, lead, name) {
+  const term = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(lead.google_term) ? new Date(lead.google_term) : null;
+  let out = html;
+  if (name) out = out.replaceAll("[Twoje imię]", escapeHtml(name));
+  if (term) {
+    out = out
+      .replaceAll("[data]", term.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" }))
+      .replaceAll("[godzina]", term.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" }));
+  }
+  return out;
 }
 
 // rozwijanie galezi - w trybie edycji klik w naglowek nie moze zwijac galezi pod palcem,
@@ -250,7 +270,13 @@ async function render() {
 document.getElementById("script-body").addEventListener("click", (e) => {
   const header = e.target.closest(".branch-header");
   if (!header) return;
-  header.parentElement.classList.toggle("open");
+  header.setAttribute("aria-expanded", String(header.parentElement.classList.toggle("open")));
+});
+document.getElementById("script-body").addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("branch-header")) {
+    e.preventDefault();
+    e.target.click();
+  }
 });
 
 // ---------- panel boczny: szybkie akcje na leadzie, bez opuszczania scheme rozmowy ----------
@@ -258,6 +284,7 @@ document.getElementById("script-body").addEventListener("click", (e) => {
 // zapis idzie przez ten sam PATCH /api/leads/:id, wiec zmiany tu widac tez od razu w niszy.
 let panelMeta = null;
 let panelLead = null;
+let callerSuggested = false;
 
 // "Czas do decyzji" - zabawowy stoper: ile czasu minelo na tej podstronie do PIERWSZEJ zmiany
 // "Zainteresowany" w tej wizycie. Zamraza sie raz - kolejne zmiany juz nie licza czasu od nowa.
@@ -294,7 +321,8 @@ async function resetPanelTimer() {
   clearInterval(panelTimerInterval);
   panelTimerInterval = setInterval(renderPanelTimer, 1000);
   try {
-    panelLead = await api.patch(`/api/leads/${leadId}`, { decision_seconds: null });
+    const saved = await api.patch(`/api/leads/${leadId}`, { decision_seconds: null });
+    panelLead = callerSuggested ? { ...saved, caller: panelLead.caller } : saved;
   } catch {
     // reset lokalny i tak sie udal - brak zapisu na serwerze nie blokuje pracy dalej
   }
@@ -307,7 +335,7 @@ function panelNoteHtml(n) {
   if (n.id === editingPanelNoteId) {
     return `
       <div class="panel-note panel-note-editing">
-        <textarea class="panel-note-edit-input">${escapeHtml(n.content)}</textarea>
+        <textarea class="panel-note-edit-input" data-note-id="${n.id}">${escapeHtml(n.content)}</textarea>
         <div class="panel-note-edit-actions">
           <button type="button" class="panel-note-edit-cancel">Anuluj</button>
           <button type="button" class="panel-note-edit-save" data-note-id="${n.id}">Zapisz</button>
@@ -356,6 +384,14 @@ async function deletePanelNote(noteId) {
 function renderLeadPanel() {
   const panel = document.getElementById("lead-panel");
   if (!panel || !panelLead || !panelMeta) return;
+
+  // Panel rysuje sie od nowa po kazdym zapisie - to, co ktos wlasnie pisze w notatce, musi to przezyc
+  // (w trakcie rozmowy pisze sie i klika status naraz).
+  const draft = document.getElementById("panel-note-input");
+  const draftText = draft ? draft.value : "";
+  const draftFocused = draft && document.activeElement === draft;
+  const editDraft = document.querySelector(".panel-note-edit-input");
+  const editText = editDraft && Number(editDraft.dataset.noteId) === editingPanelNoteId ? editDraft.value : null;
 
   const callerOptions = panelMeta.callers.map((c) => ({ value: c, label: c, color: panelMeta.callerColors[c] || "#888" }));
 
@@ -419,9 +455,17 @@ function renderLeadPanel() {
   `;
   renderPanelTimer();
 
+  const input = document.getElementById("panel-note-input");
+  input.value = draftText;
+  if (draftFocused) {
+    input.focus();
+    input.setSelectionRange(draftText.length, draftText.length);
+  }
+
   if (editingPanelNoteId != null) {
     const textarea = document.querySelector(".panel-note-edit-input");
     if (textarea) {
+      if (editText != null) textarea.value = editText;
       textarea.focus();
       textarea.setSelectionRange(textarea.value.length, textarea.value.length);
     }
@@ -431,12 +475,16 @@ function renderLeadPanel() {
 async function savePanelField(field, value) {
   try {
     const body = { [field]: value };
+    // "Kto dzwoni" podpowiada Ciebie, ale zapisuje sie dopiero z pierwsza prawdziwa zmiana -
+    // samo zajrzenie do schematu nie przypisuje juz leada
+    if (field !== "caller" && callerSuggested) body.caller = panelLead.caller;
     // pierwsza zmiana Zainteresowany w tej wizycie - zamrazamy I ZAPISUJEMY czas na leadzie
     // (w tym samym requescie), zeby przetrwal odswiezenie/kolejna wizyte na tej podstronie
     if (field === "interested" && panelTimerFrozenAt == null) {
       body.decision_seconds = Math.round((Date.now() - panelTimerStart) / 1000);
     }
     panelLead = await api.patch(`/api/leads/${leadId}`, body);
+    callerSuggested = false;
     if (field === "interested") freezeTimerOnce();
     renderLeadPanel();
     closeAllPopovers();
@@ -544,7 +592,8 @@ async function saveTagField(tagField, checked) {
   try {
     const body = { [tagField]: checked, social_verified: true };
     if (tagField === "tag_booksy" && checked && panelLead.has_social !== "Tak") body.has_social = "Booksy";
-    panelLead = await api.patch(`/api/leads/${leadId}`, body);
+    const saved = await api.patch(`/api/leads/${leadId}`, body);
+    panelLead = callerSuggested ? { ...saved, caller: panelLead.caller } : saved;
 
     const trigger = document.querySelector("#lead-panel .tags-trigger");
     if (trigger) trigger.innerHTML = tagsTriggerContent(panelLead, panelMeta);
@@ -562,7 +611,8 @@ document.getElementById("lead-panel").addEventListener("submit", async (e) => {
   try {
     panelLead.notes_list = await api.post(`/api/leads/${leadId}/notes`, { content });
     input.value = "";
-    renderLeadPanel();
+    if (callerSuggested) await savePanelField("caller", panelLead.caller);
+    else renderLeadPanel();
   } catch (err) {
     alert("Błąd zapisu notatki: " + err.message);
   }
@@ -594,7 +644,8 @@ async function loadLeadPanel() {
   // "Kto dzwoni" pusty - domyslnie Ty (zazwyczaj to Ty dzwonisz), ale zawsze edytowalne -
   // przydaje sie, gdy dzwonicie "za" siebie nawzajem
   if (!panelLead.caller) {
-    panelLead = await api.patch(`/api/leads/${leadId}`, { caller: me.user.display_name });
+    panelLead.caller = me.user.display_name;
+    callerSuggested = true;
   }
 
   // decyzja juz zapadla w poprzedniej wizycie - pokaz zapisany czas zamrozony, nie startuj
@@ -607,8 +658,8 @@ async function loadLeadPanel() {
   renderLeadPanel();
 }
 
-initParticles();
-render();
-loadLeadPanel();
+Promise.all([render(), loadLeadPanel()]).catch((err) => {
+  document.getElementById("script-body").innerHTML = `<div class="empty-state">Nie udało się wczytać leada: ${escapeHtml(err.message)}</div>`;
+});
 loadMeets(); // zajete terminy do kalendarzyka przy "Termin Google Meet" (#12)
 pingOnlinePresence(); // "jestem na scheme rozmowy" - patrz auth-widget.js

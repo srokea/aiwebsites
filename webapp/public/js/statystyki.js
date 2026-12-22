@@ -2,8 +2,6 @@
 // kamienie milowe i rozklad na miesiace/lata. Dane = surowe zdarzenia z /api/stats/history
 // (call, dopiecie, Meet), wszystko liczone tutaj - pytanie "przy X callach" odpowiada od reki.
 
-initParticles();
-
 const fmtDate = (ms) => {
   const d = new Date(ms);
   const p = (n) => String(n).padStart(2, "0");
@@ -302,6 +300,71 @@ function renderAll() {
   renderPeriods();
 }
 
+// ---------- karty NFC ----------
+let nfc = null;
+let cards = null;
+let mapStatuses = [];
+
+function renderNfc() {
+  const el = document.getElementById("st-nfc");
+  const tile = (lbl, val, sub = "") =>
+    `<div class="ledger-summary-item"><span class="ledger-lbl">${lbl}</span><span class="ledger-val">${val}</span>${sub ? `<span class="st-tile-sub">${sub}</span>` : ""}</div>`;
+  const won = nfc.byStatus.dopiete || 0;
+  const max = Math.max(1, ...mapStatuses.map((s) => nfc.byStatus[s.value] || 0));
+  const top = [...cards].sort((a, b) => b.scan_count - a.scan_count).slice(0, 10);
+  el.innerHTML = `
+    ${currentApp() === "all" ? '<div class="section-title">Karty NFC</div>' : ""}
+    <div class="ledger-summary">
+      ${tile("Obejrzane firmy", `${nfc.done}/${nfc.points}`, pct(nfc.done, nfc.points))}
+      ${tile("Zgodzili się", won, `${pct(won, nfc.done)} obejrzanych`)}
+      ${tile("Karty", nfc.cards, `${nfc.activeCards} włączonych`)}
+      ${tile("Skany", nfc.scans.toLocaleString("pl-PL"), "przyłożenia telefonu")}
+      ${tile("Kliknięcia", nfc.clicks.toLocaleString("pl-PL"), `${pct(nfc.clicks, nfc.scans)} skanów`)}
+    </div>
+    <div class="donut-row"><div class="caller-bars" style="flex:1">
+      <div class="networth-title">Stan firm na mapie</div>
+      ${mapStatuses
+        .map((s) => {
+          const n = nfc.byStatus[s.value] || 0;
+          return `<div class="caller-bar-row"><span>${escapeHtml(s.label)}</span><div class="caller-bar-track"><div class="caller-bar-fill" style="width:${(n / max) * 100}%; background:${s.color}"></div></div><span>${n}</span></div>`;
+        })
+        .join("")}
+    </div></div>
+    <div class="section-title">Które karty działają</div>
+    <div class="st-table-wrap"><table class="st-table">${
+      top.length
+        ? `<thead><tr><th>Firma</th><th class="num">Skany</th><th class="num">7 dni</th><th class="num">Kliknięcia</th><th class="num">Klika</th></tr></thead>
+           <tbody>${top
+             .map(
+               (c) => `<tr><td>${escapeHtml(c.business_name)}</td><td class="num">${c.scan_count}</td><td class="num">${Number(c.scan_7d) || 0}</td><td class="num">${c.click_count}</td><td class="num">${pct(c.click_count, c.scan_count)}</td></tr>`
+             )
+             .join("")}</tbody>`
+        : '<tbody><tr><td class="st-empty">Nie ma jeszcze żadnej karty.</td></tr></tbody>'
+    }</table></div>`;
+}
+
+// pasek na gorze: Wszystko / Cold Call / Karty NFC
+async function renderApp() {
+  const app = currentApp();
+  document.getElementById("st-coldcall").hidden = app === "nfc";
+  document.getElementById("st-coldcall-head").hidden = app !== "all";
+  document.getElementById("st-nfc").hidden = app === "coldcall";
+  if (app !== "nfc" && data) renderChart(); // szerokosc wykresu liczy sie dopiero, gdy jest widoczny
+  if (app === "coldcall") return;
+  try {
+    if (!nfc) {
+      const [n, c, m] = await Promise.all([api.get("/api/nfc"), api.get("/api/reviews"), api.get("/api/map")]);
+      nfc = n;
+      cards = c;
+      mapStatuses = m.statuses;
+    }
+    renderNfc();
+  } catch (err) {
+    document.getElementById("st-nfc").innerHTML = `<div class="empty-state">Nie udało się wczytać kart: ${escapeHtml(err.message)}</div>`;
+  }
+}
+document.addEventListener("appchange", renderApp);
+
 // ---------- zdarzenia ----------
 
 document.getElementById("st-scope").addEventListener("click", (e) => {
@@ -332,6 +395,7 @@ window.addEventListener("resize", () => {
     const mine = me && data.callers.findIndex((c) => c.name === me.user.display_name);
     if (mine != null && mine >= 0) scope = mine;
     renderAll();
+    renderApp();
   } catch (err) {
     document.getElementById("st-plot").innerHTML = `<div class="networth-empty">Nie udało się wczytać: ${escapeHtml(err.message)}</div>`;
   }

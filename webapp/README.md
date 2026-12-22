@@ -1,6 +1,6 @@
-# Cold Call Tracker
+# MMates (webapp)
 
-Lekka aplikacja do zarządzania cold callingiem (Nikodem &amp; Sylwester) — zastępuje arkusz Google Sheets.
+Wewnętrzna aplikacja Nikodema i Sylwestra: Cold Call, karty NFC, kalendarz, klienci, kasa i Baza (strony klientów, pomysły, dokumenty). Jak z niej korzystać: `content/samouczek.md`, w apce **Baza → Samouczek**.
 
 ## Uruchomienie
 
@@ -21,9 +21,11 @@ server/
   constants.js    # JEDYNE źródło prawdy dla list wyboru i kolorów (front pobiera je przez /api/meta)
   leadStatus.js   # reguła "kiedy lead liczy się jako zadzwoniony"
   csvImport.js    # elastyczne mapowanie kolumn CSV + wykrywanie tagów/URL z notatek
+  apps.js         # podział klientów i pieniędzy na aplikacje (Cold Call / Karty NFC / Inne)
   db.js           # SQLite + proste migracje kolumn
-  routes/         # niches, leads, stats, meta, scripts, upcoming, filterSets
+  routes/         # API; baza.js = strony klientów, pomysły, dokumenty .md
   scriptsData/    # treść scheme rozmowy per nisza
+content/          # strony.json (portfolio w Bazie) i samouczek.md
 public/           # frontend: czysty HTML/CSS/JS, bez frameworka
 data/             # plik bazy (gitignored)
 ```
@@ -67,11 +69,26 @@ Każdy podpina **swój** kalendarz: avatar w prawym górnym rogu → Profil → 
 
 ## Nawigacja
 
-Wspólne zakładki (komputer: góra, telefon: dół ekranu) buduje `renderAppNav()` w `public/js/auth-widget.js`. Nowa strona = jeden wpis w `NAV_ITEMS`. Ekran rozmowy (`script.html`) celowo ich nie ma.
+Wspólne zakładki (komputer: góra, telefon: dół ekranu, reszta pod „Więcej”) buduje `renderAppNav()` w `public/js/auth-widget.js`. Nowa strona = jeden wpis w `NAV_ITEMS`. Ekran rozmowy (`script.html`) celowo ich nie ma.
+
+**Aplikacje.** Pasek na samej górze przełącza Cold Call i Karty NFC, a na Starcie, w Kasie, Klientach i Statystykach jest filtrem (zdarzenie `appchange`, `currentApp()`). Nowa aplikacja = wpis w `APPS` (`server/constants.js`) i w `APP_VIEWS` (`public/js/api.js`). Test pilnuje, żeby obie listy były takie same. Skąd jest klient albo wpis w Kasie, rozstrzyga `server/apps.js`: wybór ręczny, potem lead, na końcu „Inne”.
+
+**Baza.** Nowy klient = wpis w `content/strony.json` i miniatura `public/img/strony/<id>.webp` (640×400). Dokumenty .md apka czyta z repo, lista plików to `DOCS` w `server/routes/baza.js`. Na serwerze kopiuje je `redeploy.sh` (do `webapp/repo/`, poza gitem).
+
+**Dzwonek** (`server/routes/notifications.js`): zaległe, dziś, jutro, rachunki, karty do zrobienia. Liczba = zaległe i dzisiejsze.
+
+## Testy
+
+- `npm test`: serwer, na bazie w pamięci.
+- `node scripts/webapp-test.mjs` (z głównego folderu repo): kopia apki ze zmyślonymi danymi, wszystkie strony na komputerze i telefonie, klikanie, zrzuty. Prawdziwej bazy nie dotyka.
+
+## Schematy rozmów
+
+Treść z repo leży w `server/scriptsData/`. Poprawki zrobione ołówkiem w apce zapisują się w `data/scripts/` i mają pierwszeństwo, więc przeżywają aktualizację serwera.
 
 ## Wygląd
 
-Styl „Liquid Glass” (ciemny): tokeny i hierarchia warstw szkła na początku `public/css/style.css`, wspólny materiał paneli na końcu pliku. Zasady produktu i tonu: `PRODUCT.md`.
+Tło to wygięte tafle szkła (`renderBackground()` w `api.js`), nieruchome, w kolorze wybranej aplikacji. Styl „Liquid Glass” (ciemny): tokeny i hierarchia warstw szkła na początku `public/css/style.css`, wspólny materiał paneli na końcu pliku. Zasady produktu i tonu: `PRODUCT.md`.
 
 ## Wystawienie na zewnątrz
 

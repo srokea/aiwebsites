@@ -41,6 +41,26 @@ const EXPR_TO_TOKEN = {
 };
 const TOKEN_TO_EXPR = Object.fromEntries(Object.entries(EXPR_TO_TOKEN).map(([k, v]) => [v, k]));
 
+// Edycje z appki trzymamy tez w data/scripts: na serwerze scriptsData/ siedzi w obrazie Dockera, wiec
+// bez tej kopii kazdy redeploy po cichu cofal tresc rozmow do wersji z repo. Przy starcie kopia
+// wraca na miejsce. Chcesz wrocic do wersji z repo -> skasuj plik z data/scripts i zrestartuj.
+const EDITED_DIR = path.join(__dirname, "..", "data", "scripts");
+
+function restoreEditedScripts() {
+  if (!fs.existsSync(EDITED_DIR)) return;
+  for (const f of fs.readdirSync(EDITED_DIR).filter((x) => /^[\w-]+\.js$/.test(x) && x !== "platformTokens.js")) {
+    const target = path.join(SCRIPTS_DIR, f);
+    const code = fs.readFileSync(path.join(EDITED_DIR, f), "utf8");
+    try {
+      compileAndTest(code, target);
+      fs.writeFileSync(target, code);
+      console.log(`[schemat] przywrocono edycje z appki: ${f}`);
+    } catch (err) {
+      console.error(`[schemat] pomijam data/scripts/${f}: ${err.message}`);
+    }
+  }
+}
+
 function parseFile(filePath) {
   return recast.parse(fs.readFileSync(filePath, "utf8"), PARSE_OPTS);
 }
@@ -151,6 +171,8 @@ function saveBlock(fileName, index, raw) {
   fs.writeFileSync(`${filePath}.tmp`, out);
   fs.copyFileSync(filePath, `${filePath}.bak`);
   fs.renameSync(`${filePath}.tmp`, filePath);
+  fs.mkdirSync(EDITED_DIR, { recursive: true });
+  fs.writeFileSync(path.join(EDITED_DIR, `${fileName}.js`), out);
 }
 
 // Wariant require'a, ktory dokleja kazdemu blokowi tekstowemu _src = <indeks w zrodle>.
@@ -171,4 +193,4 @@ function loadInstrumented(fileName) {
   return m.exports;
 }
 
-module.exports = { listBlocks, saveBlock, loadInstrumented };
+module.exports = { restoreEditedScripts, listBlocks, saveBlock, loadInstrumented };

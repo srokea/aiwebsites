@@ -3,14 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Klient — Cold Calls</title>
+<title>Klient — MMates</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%93%84</text></svg>">
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="/css/rachunek.css">
 </head>
 <body>
-
-<div class="bg-particles" id="bg-particles" aria-hidden="true"></div>
 
 <div class="wrap">
   <div class="topbar">
@@ -53,6 +51,12 @@
       <label>Telefon<input type="text" data-f="phone" inputmode="tel"></label>
       <label>E-mail<input type="text" data-f="email" inputmode="email"></label>
       <label>Nisza<input type="text" data-f="niche"></label>
+      <label>Skąd ten klient<select data-f="source">
+        <option value="">Automatycznie (lead = Cold Call)</option>
+        <option value="coldcall">Cold Call</option>
+        <option value="nfc">Karty NFC</option>
+        <option value="inne">Inne (polecenie, znajomi)</option>
+      </select></label>
       <label class="cl-span">Notatki<textarea data-f="notes" rows="3"></textarea></label>
     </div>
     <div class="cl-form-actions">

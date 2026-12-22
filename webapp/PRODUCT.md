@@ -10,7 +10,7 @@ Sylwester i Nikodem (plus konto admina) — dwuosobowy zespół MMates, który c
 
 ## Product Purpose
 
-Cold Call Tracker zastępuje arkusz Google Sheets: nisze i leady z importu CSV, statusy rozmów, schemat rozmowy z panelem leada, kalendarz Meetów i oddzwonień (z synchronizacją do iCloud), klienci i umowy z rachunkami, Kasa (przychody/koszty), mapa obchodu i karty NFC z opiniami. Sukces = więcej dopiętych klientów przy mniejszym tarciu: nic nie ginie, nic nie wymaga szukania, terminy same lądują w kalendarzu.
+MMates zastępuje arkusz Google Sheets i zbiera całą pracę agencji w jednym miejscu, podzieloną na aplikacje (Cold Call, Karty NFC): nisze i leady z importu CSV, statusy rozmów, schemat rozmowy z panelem leada, kalendarz Meetów i oddzwonień (z synchronizacją do iCloud), klienci i umowy z rachunkami, Kasa (przychody/koszty), mapa obchodu i karty NFC z opiniami, a w Bazie strony klientów, pomysły i dokumenty. Sukces = więcej dopiętych klientów przy mniejszym tarciu: nic nie ginie, nic nie wymaga szukania, terminy same lądują w kalendarzu.
 
 ## Brand Personality
 
@@ -21,7 +21,8 @@ Spokojny, szybki, dopracowany. Wewnętrzne narzędzie dwóch osób, więc ton je
 - Generyczny „SaaS dashboard" z identycznymi kafelkami z ikonką i wielką liczbą.
 - Szkło jako dekoracja wszystkiego naraz (rozmyte każde pole i wiersz tabeli) kosztem czytelności i płynności.
 - Neonowy „gamer/crypto" dark mode, gradientowy tekst, krzykliwe glow.
-- Zmienianie układu i nawyków: przyciski i miejsca zostają tam, gdzie są.
+- Zmienianie układu i nawyków bez prośby: przyciski i miejsca zostają tam, gdzie są (układ z aplikacjami wprowadzony na życzenie 22.12.2026).
+- Ozdobniki o niczym: powitania, zegar, pogoda, cytaty.
 
 ## Design Principles
 
@@ -33,4 +34,4 @@ Spokojny, szybki, dopracowany. Wewnętrzne narzędzie dwóch osób, więc ton je
 
 ## Accessibility & Inclusion
 
-Kontrast tekstu ≥ 4.5:1 mimo przezroczystości (szkło musi mieć wystarczająco ciemną bazę pod tekstem), widoczny focus z klawiatury, `prefers-reduced-motion` wyłącza animowane tło i drgania, `prefers-reduced-transparency` daje pełne, nieprzezroczyste powierzchnie. Statusy nie tylko kolorem — zawsze z etykietą.
+Kontrast tekstu ≥ 4.5:1 mimo przezroczystości (szkło musi mieć wystarczająco ciemną bazę pod tekstem), widoczny focus z klawiatury, `prefers-reduced-motion` wyłącza animacje i drgania (tło jest zawsze nieruchome), `prefers-reduced-transparency` daje pełne, nieprzezroczyste powierzchnie. Statusy nie tylko kolorem — zawsze z etykietą.

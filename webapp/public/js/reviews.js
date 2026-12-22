@@ -1,8 +1,6 @@
 // Panel admina dla kart NFC (mmates.pl/r/:slug) - CRUD nad review_links, synchronizowany
 // do Cloudflare KV po stronie serwera (patrz server/routes/reviews.js).
 
-initParticles();
-
 const gridEl = document.getElementById("review-grid");
 const form = document.getElementById("review-form");
 const errEl = document.getElementById("rv-error");
@@ -215,6 +213,11 @@ function reviewCardHtml(r) {
       <span title="Ostatnie 7 dni: ${Number(r.scan_7d) || 0}">👆 ${r.scan_count} skanów</span>
       <span title="Ostatnie 7 dni: ${Number(r.click_7d) || 0}">🖱️ ${r.click_count} kliknięć</span>
     </div>
+    <div class="review-program">
+      <button type="button" class="btn primary" data-write="${escapeHtml(r.slug)}">Zapisz na kartę</button>
+      <button type="button" class="btn" data-copy="${escapeHtml(r.slug)}">Kopiuj adres</button>
+    </div>
+    <div class="review-write-msg" data-write-msg aria-live="polite" hidden></div>
     <div class="review-actions">
       <button type="button" class="btn" data-edit="${escapeHtml(r.slug)}">Edytuj</button>
       <button type="button" class="btn" data-duplicate="${escapeHtml(r.slug)}">Duplikuj</button>
@@ -292,6 +295,32 @@ async function load() {
   }
 }
 
+// ---------- nowa karta: adres sam z nazwy, dane z mapy ----------
+const slugInput = document.getElementById("rv-slug");
+const businessInput = document.getElementById("rv-business");
+const slugFrom = (name) =>
+  String(name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+let slugTouched = false;
+slugInput.addEventListener("input", () => (slugTouched = !!slugInput.value));
+businessInput.addEventListener("input", () => {
+  if (!slugTouched) slugInput.value = slugFrom(businessInput.value);
+});
+
+// /reviews.html?nazwa=...&pin=osm:12 - przycisk "Zrob karte" na mapie
+let pinRef = "";
+(() => {
+  const q = new URLSearchParams(location.search);
+  const name = q.get("nazwa");
+  if (!name) return;
+  businessInput.value = name;
+  slugInput.value = slugFrom(name);
+  pinRef = q.get("pin") || "";
+  const note = document.getElementById("rv-from-map");
+  note.textContent = `Dane z mapy: ${name}. Dodaj link do opinii Google i zapisz.`;
+  note.hidden = false;
+  document.getElementById("rv-google").focus();
+})();
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   errEl.style.display = "none";
@@ -303,6 +332,7 @@ form.addEventListener("submit", async (e) => {
     emoji: document.getElementById("rv-emoji").value.trim(),
     logo_url: document.getElementById("rv-logo").value.trim(),
     show_logo: !document.getElementById("rv-nologo").checked,
+    pin_ref: pinRef,
   };
   const fileInput = document.getElementById("rv-logo-file");
   const file = fileInput.files[0];
@@ -317,11 +347,55 @@ form.addEventListener("submit", async (e) => {
       await api.postForm(`/api/reviews/${body.slug}/logo`, fd);
     }
     form.reset();
+    slugTouched = false;
+    pinRef = "";
+    document.getElementById("rv-from-map").hidden = true;
+    history.replaceState(null, "", "/reviews.html");
     await load();
+    gridEl.querySelector(`[data-slug="${CSS.escape(body.slug)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (err) {
     errEl.textContent = err.message;
     errEl.style.display = "block";
   } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---------- programowanie karty ----------
+// Zapis wprost z przegladarki (Web NFC) dziala tylko w Chrome na Androidzie i po https. Wszedzie
+// indziej pokazujemy krotka instrukcje i kopiujemy adres, zeby wkleic go w aplikacji NFC Tools.
+gridEl.addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-copy], [data-write]");
+  if (!btn) return;
+  const href = cardHref(btn.dataset.copy || btn.dataset.write);
+  const msg = btn.closest(".review-card").querySelector("[data-write-msg]");
+  const say = (text) => {
+    msg.textContent = text;
+    msg.hidden = false;
+  };
+  if (btn.dataset.copy) return say((await copyText(href)) ? "Adres skopiowany." : `Nie udało się skopiować. Adres: ${href}`);
+
+  if (!("NDEFReader" in window)) {
+    const copied = await copyText(href);
+    return say(`${copied ? "Adres skopiowany. " : `Adres: ${href} `}Na tym urządzeniu zapisz go aplikacją NFC Tools: Zapisz → Dodaj rekord → URL → wklej. Bezpośredni zapis działa w Chrome na Androidzie.`);
+  }
+  btn.disabled = true;
+  say("Przyłóż kartę do tyłu telefonu…");
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 30000);
+  try {
+    await new NDEFReader().write({ records: [{ recordType: "url", data: href }] }, { signal: stop.signal });
+    say("Gotowe, karta zapisana. Przyłóż ją jeszcze raz, żeby sprawdzić.");
+  } catch (err) {
+    say(
+      err.name === "AbortError"
+        ? "Nie wykryto karty. Spróbuj jeszcze raz."
+        : err.name === "NotAllowedError"
+        ? "Zezwól przeglądarce na NFC i sprawdź, czy NFC jest włączone w telefonie."
+        : `Nie udało się zapisać karty: ${err.message}`
+    );
+  } finally {
+    clearTimeout(timer);
     btn.disabled = false;
   }
 });
@@ -694,13 +768,10 @@ gridEl.addEventListener("pointercancel", endCropDrag);
 // prefiks linku do opinii - klik = kopiuj (dalej wystarczy dokleic Place ID)
 document.getElementById("rv-copy-prefix").addEventListener("click", async (e) => {
   const el = e.currentTarget;
-  try {
-    await navigator.clipboard.writeText(el.textContent.trim());
-    el.classList.add("copied");
-    setTimeout(() => el.classList.remove("copied"), 1200);
-  } catch {
-    /* brak dostepu do schowka - tekst i tak da sie zaznaczyc recznie (user-select: all) */
-  }
+  // bez dostepu do schowka tekst i tak da sie zaznaczyc recznie (user-select: all)
+  if (!(await copyText(el.textContent.trim()))) return;
+  el.classList.add("copied");
+  setTimeout(() => el.classList.remove("copied"), 1200);
 });
 
 load();

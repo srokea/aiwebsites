@@ -1,0 +1,238 @@
+#!/usr/bin/env node
+// Test webapp w przeglądarce, na kopii ze zmyślonymi danymi.
+//   node scripts/webapp-test.mjs                    testy serwera + strony + klikanie
+//   node scripts/webapp-test.mjs --zrzuty DIR       zapisuje też zrzuty (domyślnie w katalogu tymczasowym)
+//   node scripts/webapp-test.mjs --tylko kasa,mapa  tylko wybrane strony, bez testów serwera i klikania
+// Kopia nie zawiera data/, .env ani kluczy z otoczenia, więc nic nie wyjdzie do Cloudflare ani iCloud.
+import { execFile, spawn, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import puppeteer from "puppeteer-core";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const src = resolve(here, "..", "webapp");
+const arg = (name) => {
+  const i = process.argv.indexOf(name);
+  return i > 0 ? process.argv[i + 1] : "";
+};
+const only = arg("--tylko").split(",").filter(Boolean);
+const work = mkdtempSync(join(tmpdir(), "webapp-test-"));
+const app = join(work, "webapp");
+const shots = resolve(arg("--zrzuty") || join(tmpdir(), "webapp-zrzuty"));
+const problems = [];
+const fail = (msg) => {
+  problems.push(msg);
+  console.log("  ✗ " + msg);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const PAGES = {
+  start: "/", aplikacje: "/aplikacje.html", coldcall: "/coldcall.html", nisza: "/niche.html?slug=fryzjerzy", rozmowa: "/script.html?leadId=5",
+  mapa: "/mapa.html", karty: "/reviews.html", kalendarz: "/kalendarz.html", klienci: "/klienci.html", rachunki: "/klienci.html#rachunki", klient: "/klient.html?id=1",
+  kasa: "/kasa.html", platnosci: "/kasa.html#platnosci", wpisy: "/kasa.html#wpisy", podatki: "/kasa.html#podatki", statystyki: "/statystyki.html",
+  samouczek: "/baza.html", strony: "/baza.html?tab=strony", pomysly: "/baza.html?tab=pomysly", dokumenty: "/baza.html?tab=dokumenty", login: "/login.html",
+};
+const CHROME = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => p && existsSync(p));
+
+const freePort = () =>
+  new Promise((ok) => {
+    const s = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = s.address();
+      s.close(() => ok(port));
+    });
+  });
+
+let server;
+const browsers = [];
+async function run() {
+  if (!CHROME) throw new Error("Nie znalazłem Chrome. Ustaw CHROME_PATH.");
+  if (!existsSync(join(src, "node_modules"))) throw new Error("Najpierw: cd webapp && npm install");
+  const skip = new Set(["data", "node_modules", "repo", ".wrangler"]);
+  cpSync(src, app, { recursive: true, filter: (f) => { const rel = relative(src, f).split(sep); return !skip.has(rel[0]) && !rel.some((x) => /^\.(env|dev\.vars)/.test(x)); } });
+  mkdirSync(join(app, "data"), { recursive: true });
+
+  // tylko to, czego potrzebuje system - zadnych tokenow z terminala
+  const env = Object.fromEntries(["PATH", "Path", "SystemRoot", "TEMP", "TMP", "HOME", "USERPROFILE"].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+  env.NODE_PATH = join(src, "node_modules"); // paczki czytane z oryginalu, kopia ich nie ma
+  // testy serwera, strony i klikanie ida rownolegle; testy maja wlasna baze w pamieci
+  const serverTests = only.length ? null : new Promise((done) => {
+    execFile(process.execPath, ["--test"], { cwd: app, env: { ...env }, encoding: "utf8", maxBuffer: 1e8 }, (err, stdout) => {
+      const count = (k) => new RegExp(`${k} (\\d+)`).exec(stdout)?.[1] || "0";
+      console.log(`Testy serwera: przeszło ${count("pass")}, nie przeszło ${count("fail")}`);
+      if (err) fail("npm test: " + stdout.split("\n").filter((l) => l.startsWith("✖")).slice(0, 5).join(" | "));
+      done();
+    });
+  });
+
+  const port = await freePort();
+  Object.assign(env, { DB_FILE: join(app, "data", "test.db"), PORT: String(port) });
+  const s = spawnSync(process.execPath, [join(here, "webapp-test-dane.cjs"), app], { cwd: app, env, encoding: "utf8" });
+  if (s.status !== 0) throw new Error("Dane testowe: " + s.stderr);
+  server = spawn(process.execPath, ["server/index.js"], { cwd: app, env, stdio: ["ignore", "ignore", "pipe"] });
+  let log = "";
+  server.stderr.on("data", (d) => (log += d));
+  const base = `http://localhost:${port}`;
+  for (let i = 0; ; i++) {
+    if (await fetch(base + "/login.html").then((r) => r.ok, () => false)) break;
+    if (i > 50) throw new Error("Serwer nie wstał: " + log);
+    await sleep(200);
+  }
+
+  const login = await fetch(base + "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: '{"username":"sylwester","password":"test"}' });
+  const session = /session=([^;]+)/.exec(login.headers.get("set-cookie"))[1];
+  const launch = async () => {
+    const b = await puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 25000 });
+    browsers.push(b);
+    await b.setCookie({ name: "session", value: session, domain: "localhost", path: "/" });
+    return b;
+  };
+  const open = async (browser, path, w = 1440, h = 900) => {
+    const p = await browser.newPage();
+    p.errs = [];
+    p.on("pageerror", (e) => p.errs.push("błąd JS: " + e.message));
+    p.on("response", (r) => r.status() >= 400 && !(path === "/login.html" && r.status() === 401) && r.url().startsWith(base) && p.errs.push(r.status() + " " + r.url().replace(base, "")));
+    await p.setViewport({ width: w, height: h, isMobile: w < 700, hasTouch: w < 700 });
+    await p.goto(base + path, { waitUntil: "load", timeout: 20000 });
+    await sleep(900);
+    return p;
+  };
+
+  mkdirSync(shots, { recursive: true });
+  const jobs = Object.entries(PAGES).filter(([n]) => !only.length || only.includes(n)).flatMap(([n, u]) => [[n, u, "komputer", 1440, 900], [n, u, "telefon", 390, 844]]);
+  // osobna przegladarka na watek: karta w tle przestaje sie rysowac i zrzut wisi
+  const total = jobs.length;
+  const pages = Promise.all(Array.from({ length: Math.min(4, jobs.length) }, async () => {
+    const browser = await launch();
+    const guest = await browser.createBrowserContext(); // bez sesji: ekran logowania
+    for (let job; (job = jobs.shift()); ) {
+      const [name, url, kind, w, h] = job;
+      const p = await open(url === "/login.html" ? guest : browser, url, w, h);
+      const m = await p.evaluate(() => {
+        const vis = (e) => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== "hidden"; };
+        const c = [...document.querySelectorAll("button,a,select,input")].filter(vis);
+        const name = (e) => e.innerText || e.title || e.ariaLabel || e.placeholder || e.labels?.length || e.getAttribute("aria-labelledby") || e.querySelector("img[alt]:not([alt=''])");
+        return { over: document.documentElement.scrollWidth - innerWidth, noName: c.filter((e) => !name(e)).map((e) => e.outerHTML.slice(0, 70)), leak: /\bundefined\b|\bNaN\b|\[object Object\]/.exec(document.body.innerText)?.[0] };
+      });
+      const bad = [...new Set(p.errs)];
+      if (m.over > 0) bad.push(`wystaje w bok o ${m.over}px`);
+      if (m.noName.length) bad.push(`przyciski bez nazwy: ${m.noName.join(" ")}`);
+      if (m.leak) bad.push(`na ekranie widać „${m.leak}”`);
+      await p.screenshot({ path: join(shots, `${name}-${kind}.png`) });
+      if (bad.length) fail(`${name} (${kind}): ${bad.join("; ")}`);
+      await p.close();
+    }
+  })).then(() => console.log(`Obejrzane widoki: ${total} (komputer 1440, telefon 390)`));
+  const clicking = only.length ? null : launch().then((b) => clicks((...a) => open(b, ...a)));
+  await Promise.all([serverTests, pages, clicking]);
+  if (log.trim()) fail("Błędy w logu serwera: " + log.trim().slice(0, 400));
+}
+
+async function clicks(open) {
+  const step = async (name, fn) => {
+    try {
+      const r = await fn();
+      if (r === false) fail(name);
+      else console.log("  ✓ " + name);
+    } catch (e) {
+      fail(`${name}: ${e.message.split("\n")[0]}`);
+    }
+  };
+  const visible = (p, sel) => p.$eval(sel, (e) => !!e.getClientRects().length);
+
+  await step("pasek na Starcie przełącza Najbliższe na karty NFC", async () => {
+    const p = await open("/");
+    await p.click('.app-seg [data-app-value="nfc"]');
+    await sleep(300);
+    const ok = await p.evaluate(() => document.documentElement.dataset.app === "nfc" && document.querySelector('.app-seg [data-app-value="nfc"]').getAttribute("aria-pressed") === "true");
+    await p.close();
+    return ok;
+  });
+  await step("dzwonek otwiera i zamyka powiadomienia", async () => {
+    const p = await open("/klienci.html");
+    await p.click("#notif-bell");
+    await sleep(500);
+    const opened = await p.$$eval(".notif-item", (e) => e.length);
+    await p.keyboard.press("Escape");
+    await sleep(300);
+    const closed = !(await p.$(".notif-panel")) || !(await visible(p, ".notif-panel"));
+    await p.close();
+    return opened > 0 && closed;
+  });
+  await step("telefon: menu Więcej prowadzi do Bazy", async () => {
+    const p = await open("/", 360, 740);
+    await p.click(".app-nav-more");
+    await sleep(300);
+    await Promise.all([p.waitForNavigation(), p.click('.nav-sheet a[href="/baza.html"]')]);
+    const ok = p.url().endsWith("/baza.html");
+    await p.close();
+    return ok;
+  });
+  await step("dodanie pomysłu", async () => {
+    const p = await open("/baza.html?tab=pomysly");
+    const count = () => p.$$eval(".idea-card", (e) => e.length);
+    const before = await count();
+    await p.type(".idea-form input", "Pomysł z testu");
+    await p.click(".idea-form .btn");
+    await sleep(500);
+    const after = await count();
+    await p.close();
+    return after === before + 1;
+  });
+  await step("nowy wpis w Kasie z wybraną aplikacją", async () => {
+    const p = await open("/kasa.html#wpisy");
+    const r = await p.evaluate(async () => {
+      const d = new Date().toISOString().slice(0, 10);
+      const res = await fetch("/api/transactions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ occurred_on: d, description: "Test", amount: "50", category: "przychod", app: "nfc" }) });
+      return res.ok;
+    });
+    await p.close();
+    return r;
+  });
+  await step("mapa: szukanie otwiera firmę, a „Zrób kartę” wypełnia formularz", async () => {
+    const p = await open("/mapa.html?punkt=osm:3");
+    await sleep(600);
+    if (!(await visible(p, "#map-detail"))) throw new Error("adres ?punkt= nie otworzył firmy");
+    await p.type("#map-search", "Testowa 5");
+    await sleep(400);
+    await p.click(".map-search-results button");
+    await sleep(500);
+    const href = await p.$eval('.map-detail-links a[href*="reviews.html"]', (e) => e.getAttribute("href"));
+    await p.close();
+    const q = await open(href);
+    const [name, slug] = await q.evaluate(() => ["rv-business", "rv-slug"].map((id) => document.getElementById(id).value));
+    await q.close();
+    if (!name || !slug) throw new Error(`pusty formularz po wejściu z ${href}`);
+  });
+  await step("kalendarz: klik w dzień pokazuje szczegóły", async () => {
+    const p = await open("/kalendarz.html");
+    await p.click(".cal-day--today");
+    await sleep(300);
+    const ok = await visible(p, ".cal-day-detail");
+    const overlap = await p.$$eval(".cal-day", (e) => {
+      const r = e.map((x) => x.getBoundingClientRect());
+      return r.some((x, i) => i && Math.abs(x.top - r[i - 1].top) < 2 && x.left < r[i - 1].right - 1);
+    });
+    if (overlap) throw new Error("dni nachodzą na siebie");
+    await p.close();
+    return ok;
+  });
+}
+
+try {
+  await run();
+} catch (e) {
+  fail(e.message);
+} finally {
+  await Promise.all(browsers.map((b) => b.close().catch(() => {})));
+  if (server) {
+    const gone = new Promise((r) => server.once("exit", r));
+    server.kill();
+    await gone;
+  }
+}
+console.log(`\nZrzuty: ${shots}\nKopia testowa (można usunąć): ${work}`);
+console.log(problems.length ? `Problemy: ${problems.length}` : "Wszystko działa.");
+process.exit(problems.length ? 1 : 0);

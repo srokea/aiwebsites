@@ -128,7 +128,9 @@
     const ld = leadsToggle.checked ? visibleLeads().length : 0;
     const osmDone = pins.filter(isDone).length;
     const ldDone = leads.filter(isDone).length;
-    countEl.textContent = `OSM: ${osm} (${osmDone} obr.) · Leady: ${ld} (${ldDone} obr.)`;
+    const all = pins.length + leads.length;
+    const done = osmDone + ldDone;
+    countEl.innerHTML = `Obejrzane ${done} z ${all}${osm + ld < all ? ` · widać ${osm + ld}` : ""}<span class="map-progress"><span style="width:${all ? (done / all) * 100 : 0}%"></span></span>`;
   }
 
   function renderLegend() {
@@ -144,6 +146,57 @@
         .join("") +
       `</div>`;
   }
+
+  // prowadzenie do punktu + karta dla firmy, ktora sie zgodzila (nazwa i punkt przepisuja sie same)
+  function placeActions(ref, name, lat, lng, status) {
+    return `
+      <div class="map-detail-links">
+        <a class="btn" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${lat},${lng}" target="_blank" rel="noopener">Prowadź</a>
+        <a class="btn${status === "dopiete" ? " primary" : ""}" href="/reviews.html?nazwa=${encodeURIComponent(name || "")}&pin=${encodeURIComponent(ref)}">Zrób kartę</a>
+      </div>`;
+  }
+
+  // ---------- szukanie po nazwie ----------
+  const searchEl = document.getElementById("map-search");
+  const resultsEl = document.getElementById("map-search-results");
+  const plain = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l");
+
+  function openRef(ref) {
+    const [kind, id] = String(ref).split(":");
+    if (kind === "osm" && pins.some((p) => p.id === Number(id))) selectPin(Number(id));
+    else if (kind === "lead" && leads.some((l) => l.lead_id === Number(id))) selectLead(Number(id));
+    else return;
+    const pin = kind === "osm" ? pins.find((p) => p.id === Number(id)) : null;
+    const at = pin ? [pin.lat, pin.lng] : leadLatLng(leads.find((l) => l.lead_id === Number(id)));
+    map.setView(at, Math.max(map.getZoom(), 16));
+  }
+  function renderSearch() {
+    const q = plain(searchEl.value.trim());
+    const hits =
+      q.length < 2
+        ? []
+        : [
+            ...pins.map((p) => ({ ref: `osm:${p.id}`, name: p.name, sub: p.address || p.street, color: statusColor(p.status) })),
+            ...leads.map((l) => ({ ref: `lead:${l.lead_id}`, name: l.company_name, sub: l.city, color: statusColor(l.status) })),
+          ]
+            .filter((x) => plain(`${x.name} ${x.sub}`).includes(q))
+            .slice(0, 8);
+    resultsEl.hidden = q.length < 2;
+    resultsEl.innerHTML = hits.length
+      ? hits.map((h) => `<button type="button" data-ref="${h.ref}"><span class="map-legend-dot" style="background:${h.color}"></span><span>${escapeHtml(h.name)}</span><small>${escapeHtml(h.sub || "")}</small></button>`).join("")
+      : '<div class="map-search-empty">Nie ma takiej firmy</div>';
+  }
+  searchEl.addEventListener("input", renderSearch);
+  searchEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") resultsEl.querySelector("button")?.click();
+    if (e.key === "Escape") resultsEl.hidden = true;
+  });
+  resultsEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-ref]");
+    if (!btn) return;
+    resultsEl.hidden = true;
+    openRef(btn.dataset.ref);
+  });
 
   // ---------- panel szczegółów: OSM ----------
   function selectPin(id) {
@@ -197,6 +250,7 @@
       </div>
       <div class="map-detail-addr">${escapeHtml(addr)}</div>
       <div class="map-detail-contact">${phone}${site ? " · " + site : ""}</div>
+      ${placeActions(`osm:${p.id}`, p.name, p.lat, p.lng, p.status)}
 
       <label class="map-detail-field">
         <span>Status</span>
@@ -286,6 +340,7 @@
       </div>
       <div class="map-detail-addr">${escapeHtml(l.city || "—")}</div>
       <div class="map-detail-contact">${phone}</div>
+      ${placeActions(`lead:${l.lead_id}`, l.company_name, l.lat, l.lng, l.status)}
       ${approx}
       <label class="map-detail-field">
         <span>Status</span>
@@ -393,6 +448,9 @@
 
     renderOsm();
     renderLeads();
+    // link ze Startu ("Wroc do nich") i z dzwonka: /mapa.html?punkt=osm:12
+    const wanted = new URLSearchParams(location.search).get("punkt");
+    if (wanted) openRef(wanted);
     setTimeout(() => map.invalidateSize(), 120);
     window.addEventListener("resize", () => map.invalidateSize());
   }

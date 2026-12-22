@@ -3,13 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Karty NFC — Cold Calls</title>
+<title>Karty NFC — MMates</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%93%9E</text></svg>">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-
-<div class="bg-particles" id="bg-particles" aria-hidden="true"></div>
 
 <div class="wrap">
   <div class="topbar">
@@ -18,8 +16,8 @@
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
     </a>
     <div>
-      <h1>🔗 Karty NFC</h1>
-      <div class="topbar-sub">Zarządzanie kartami z opiniami Google — mmates.pl/r/:slug</div>
+      <h1>Karty NFC</h1>
+      <div class="topbar-sub">Klient przykłada telefon i ląduje na opinii Google</div>
     </div>
     </div>
     <div style="display:flex; align-items:center; gap:14px;">
@@ -30,17 +28,18 @@
     </div>
   </div>
 
-  <div class="section-title">Nowa karta</div>
+  <div class="section-title" id="new-card">Nowa karta</div>
+  <div class="rv-from-map" id="rv-from-map" hidden></div>
   <div class="review-form-hint">
-    <a href="https://developers.google.com/maps/documentation/javascript/examples/places-placeid-finder" target="_blank" rel="noopener">Google Place ID Finder</a>
+    <div>Link do opinii: znajdź firmę w <a href="https://developers.google.com/maps/documentation/javascript/examples/places-placeid-finder" target="_blank" rel="noopener">Google Place ID Finder</a>, skopiuj Place ID i doklej go do:</div>
     <div><code class="rv-copy" id="rv-copy-prefix" title="Kliknij, żeby skopiować">https://search.google.com/local/writereview?placeid=</code></div>
   </div>
   <form class="review-form" id="review-form">
-    <input type="text" id="rv-slug" placeholder="slug (np. salon-naomi)" required>
     <input type="text" id="rv-business" placeholder="Nazwa firmy" required>
-    <input type="text" id="rv-tagline" placeholder="Tagline (opcjonalnie)">
+    <input type="text" id="rv-slug" placeholder="Adres karty (np. salon-naomi)" title="Końcówka adresu mmates.pl/r/… Uzupełnia się sama z nazwy" required>
+    <input type="text" id="rv-tagline" placeholder="Hasło pod nazwą (opcjonalnie)">
     <input type="url" id="rv-google" placeholder="Link do opinii Google (opcjonalnie)">
-    <input type="text" id="rv-emoji" placeholder="Emoji (np. 💈)" maxlength="4">
+    <input type="text" id="rv-emoji" placeholder="Emoji" title="Np. 💈" maxlength="4">
     <input type="url" id="rv-logo" placeholder="Logo URL (opcjonalnie)">
     <label class="rv-check"><input type="checkbox" id="rv-nologo"> Bez logo — sam tekst</label>
     <label class="review-file-btn">

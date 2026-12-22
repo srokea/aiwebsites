@@ -11,6 +11,7 @@ const db = require("./db");
 const { PRICING, EXPENSES } = require("./constants");
 const { localDate } = require("./time");
 const { getCallers } = require("./callers");
+const { appResolver } = require("./apps");
 
 const pad = (n) => String(n).padStart(2, "0");
 const ym = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
@@ -294,6 +295,7 @@ function perPerson() {
 const KIND_LABEL = { onetime: "Wdrożenie", monthly: "Abonament" };
 
 function pendingDuesList() {
+  const { ofLead } = appResolver();
   return db
     .prepare(
       `SELECT d.id, d.lead_id, d.kind, d.period, d.amount_grosze, leads.company_name
@@ -303,6 +305,7 @@ function pendingDuesList() {
     )
     .all()
     .map((d) => ({
+      app: ofLead(d.lead_id),
       id: d.id,
       lead_id: d.lead_id,
       kind: d.kind,

@@ -90,6 +90,16 @@ CREATE TABLE IF NOT EXISTS transactions (
 
 CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(occurred_on);
 
+-- pomysly wpisywane w appce (Baza -> Pomysly); dluzsze opisy zyja w docs/POMYSLY.md
+CREATE TABLE IF NOT EXISTS ideas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'nowy',
+  created_by TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- #6 - naleznosci klientow do POTWIERDZENIA. Generowane z dopietych leadow (jedno 'onetime'
 -- wdrozenie + 'monthly' za kazdy pelny miesiac od dopiete_at). status: pending -> confirmed
 -- (tworzy wpis w transactions) | skipped (klient nie zaplacil / zrezygnowal).
@@ -463,6 +473,11 @@ addColumnIfMissing("review_links", "bg_blur INTEGER NOT NULL DEFAULT 0");
 // kadr zdjecia w tle osobno dla telefonu (m) i komputera (d): JSON {"m":{x,y,z},"d":{x,y,z}},
 // x/y = punkt zdjecia w % (50/50 = srodek), z = zblizenie w % (100 = bez zblizenia). '' = srodek
 addColumnIfMissing("review_links", "bg_crop TEXT NOT NULL DEFAULT ''");
+// punkt z mapy, z ktorego powstala karta ("osm:12" / "lead:34"), '' = dodana recznie
+addColumnIfMissing("review_links", "pin_ref TEXT NOT NULL DEFAULT ''");
+// skad klient / wpis w Kasie: wartosc z APPS (constants.js), '' = wylicz samo (patrz apps.js)
+addColumnIfMissing("clients", "source TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing("transactions", "app TEXT NOT NULL DEFAULT ''");
 // Jednorazowy backfill: istniejace karty (sprzed dodania tej kolumny) dostaja kolejnosc
 // zgodna z dotychczasowym sortowaniem (najnowsze pierwsze), zeby nic nie "skoczylo" po starcie.
 // Warunek na sort_order=0 dla wszystkich = po pierwszym uruchomieniu juz nie zlapie (nowe karty
@@ -496,6 +511,20 @@ try {
 db.prepare(
   `UPDATE leads SET interested = 'nieruszone' WHERE interested = 'nie' AND caller = '' AND answered = ''`
 ).run();
+
+// Naprawa po starych importach: w notatkach z researchu jest link do profilu (IG/FB/Booksy...), a tag
+// zostal pusty. Dokladamy tylko brakujace i tylko tam, gdzie nikt nie poprawial tagow recznie.
+{
+  const { PROFILE_URL_PATTERNS } = require("./csvImport");
+  const rows = db.prepare("SELECT * FROM leads WHERE research_notes LIKE '%.%/%' AND social_verified = 0").all();
+  db.transaction(() => {
+    for (const lead of rows) {
+      for (const [tag, re] of Object.entries(PROFILE_URL_PATTERNS)) {
+        if (!lead[`tag_${tag}`] && re.test(lead.research_notes)) db.prepare(`UPDATE leads SET tag_${tag} = 1 WHERE id = ?`).run(lead.id);
+      }
+    }
+  })();
+}
 
 // Jednorazowa migracja danych: "Strona" i "Tymczasowo zamkniete" licza sie teraz jako zrobione
 // samodzielnie (patrz autoCall w constants.js / leadStatus.js), nawet bez Kto dzwonil / Odebral -

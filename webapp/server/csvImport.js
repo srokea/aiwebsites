@@ -12,6 +12,9 @@ const FIELD_ALIASES = {
   city: ["miasto", "city", "miejscowosc"],
   phone: ["telefon", "phone", "numer", "nrtelefonu", "tel", "numertelefonu"],
   quality: ["jakosc", "quality", "ocena"],
+  // kolumny surowego pliku ze scripts/scrape-gmaps.mjs - laduja w notatkach z researchu
+  reviews_count: ["liczbaopinii", "opinie"],
+  maps_url: ["mapsurl", "googlemaps"],
   has_social: [
     "czymajawlasnastrone",
     "czymawlasnastrone",
@@ -53,6 +56,11 @@ const TRUTHY = new Set(["tak", "yes", "y", "true", "1", "x", "v"]);
 function truthy(val) {
   return TRUTHY.has(normalize(val));
 }
+
+// Scraper wpisuje w kolumny Facebook/Instagram/Booksy LINK do profilu, a arkusze "Tak" - jedno i
+// drugie znaczy, ze firma tam jest. Bez tego caly surowy plik importowal sie bez social mediow.
+const PROFILE_LINK = /^(https?:\/\/|www\.|@)|\.(com|pl|be)(\/|$)/i;
+const TAG_NOTE_LABEL = { instagram: "IG", facebook: "FB", booksy: "Booksy", youtube: "YT", tiktok: "TT" };
 
 function normalizeInterested(raw) {
   const n = normalize(raw);
@@ -115,6 +123,8 @@ function mapRowsToLeads(rows, callerNames) {
   if (!rows.length) return [];
   const headers = Object.keys(rows[0]);
   const headerMap = buildHeaderMap(headers);
+  // "ocena" to w plikach scrapera gwiazdki z Google (4.9), a nie nasza jakosc leada 0-6
+  const hasQualityColumn = headers.some((h) => ["jakosc", "quality"].includes(normalize(h)));
 
   return rows
     .filter((row) => Object.values(row).some((v) => String(v || "").trim() !== ""))
@@ -144,6 +154,7 @@ function mapRowsToLeads(rows, callerNames) {
       };
 
       const extraNotes = [];
+      const research = [];
 
       for (const [header, raw] of Object.entries(row)) {
         const mapping = headerMap[header];
@@ -151,11 +162,23 @@ function mapRowsToLeads(rows, callerNames) {
         if (!mapping || value === "") continue;
 
         if (mapping.type === "tag") {
-          lead[`tag_${mapping.tag}`] = truthy(value) ? 1 : 0;
+          const isLink = PROFILE_LINK.test(value);
+          lead[`tag_${mapping.tag}`] = truthy(value) || isLink ? 1 : 0;
+          if (isLink) research.push(`${TAG_NOTE_LABEL[mapping.tag]}: ${value}`);
           continue;
         }
 
         switch (mapping.field) {
+          case "quality":
+            if (/^[0-6]$/.test(value) && !(hasQualityColumn && normalize(header) === "ocena")) lead.quality = value;
+            else research.push(`${normalize(header) === "ocena" ? "Ocena Google" : "Jakość (import)"}: ${value}`);
+            break;
+          case "reviews_count":
+            research.push(`Opinii: ${value}`);
+            break;
+          case "maps_url":
+            research.push(`Maps: ${value}`);
+            break;
           case "answered":
             // Tylko Tak/Nie sa poprawne. Cokolwiek innego znaczy, ze kolumny w pliku sie
             // rozjechaly - takiej wartosci NIE wpuszczamy do bazy (psulaby statystyki),
@@ -194,7 +217,7 @@ function mapRowsToLeads(rows, callerNames) {
           case "notes":
             // notatki scrapera trzymamy osobno (research_notes) - kolumna "Notatki" w UI
             // ma zostac pusta do recznego uzytku zespolu (patrz tez detectTagsAndUrl ponizej)
-            lead.research_notes = value;
+            research.unshift(value);
             break;
           case "open_time":
           case "close_time":
@@ -211,6 +234,7 @@ function mapRowsToLeads(rows, callerNames) {
         }
       }
 
+      lead.research_notes = research.join(" | ");
       if (extraNotes.length) {
         lead.notes = [lead.notes, ...extraNotes].filter(Boolean).join(" | ");
       }
@@ -226,6 +250,14 @@ function mapRowsToLeads(rows, callerNames) {
     });
 }
 
+// Link do profilu w notatkach jest dowodem silniejszym niz slowa obok ("brak strony www FB: https://...")
+const PROFILE_URL_PATTERNS = {
+  instagram: /instagram\.com\/[^\s/|)"]/i,
+  facebook: /(facebook|fb)\.com\/(?!sharer|plugins|tr\b|dialog)[^\s/|)"]/i,
+  booksy: /booksy\.com\/[^\s|)"]/i,
+  youtube: /(youtube\.com|youtu\.be)\/(?!embed)[^\s/|)"]/i,
+  tiktok: /tiktok\.com\/@/i,
+};
 const NOTE_TAG_PATTERNS = {
   instagram: /\b(ig|instagram)\b/i,
   facebook: /\b(fb|facebook)\b/i,
@@ -267,6 +299,10 @@ function detectTagsAndUrlFromNotes(lead) {
 
   for (const [tag, pattern] of Object.entries(NOTE_TAG_PATTERNS)) {
     if (lead[`tag_${tag}`]) continue;
+    if (PROFILE_URL_PATTERNS[tag].test(text)) {
+      lead[`tag_${tag}`] = 1;
+      continue;
+    }
     const match = pattern.exec(text);
     if (match && !isNegatedMention(text, match.index, match[0].length)) lead[`tag_${tag}`] = 1;
   }
@@ -287,4 +323,4 @@ function detectTagsAndUrlFromNotes(lead) {
   }
 }
 
-module.exports = { mapRowsToLeads, buildHeaderMap, normalize, detectTagsAndUrlFromNotes };
+module.exports = { PROFILE_URL_PATTERNS, mapRowsToLeads, buildHeaderMap, normalize, detectTagsAndUrlFromNotes };

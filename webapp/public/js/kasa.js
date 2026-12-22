@@ -1,11 +1,11 @@
-// #6 - Historia transakcji (Kasa). Jedno miejsce na finanse:
+// Kasa. Jedno miejsce na finanse, w zakladkach (#przeglad / #platnosci / #wpisy / #podatki):
 //   - naleznosci klientow DO POTWIERDZENIA (domyslnie 300 zl wdrozenie + 100 zl/mies., cene
 //     kazdego klienta mozna zmienic w sekcji "Ceny klientow"),
 //   - reczne wpisy (przychod / wydatek),
 //   - auto-koszty subskrypcji (dopisywane same, bez potwierdzania).
 // Podsumowanie (przychod / koszty / bilans) = te same liczby co panel na dashboardzie.
-
-initParticles();
+// Pasek na gorze (Cold Call / Karty NFC) zaweza wykres, sumy, platnosci i wpisy do jednej aplikacji.
+// Podzial per osoba i limit podatkowy zawsze licza calosc - tak dziala umowa i ulga.
 
 const listEl = document.getElementById("tx-list");
 const summaryEl = document.getElementById("ledger-summary");
@@ -13,13 +13,24 @@ const splitSection = document.getElementById("split-section");
 const splitGridEl = document.getElementById("split-grid");
 const taxSection = document.getElementById("tax-section");
 const taxCardEl = document.getElementById("tax-card");
-const duesSection = document.getElementById("dues-section");
 const duesListEl = document.getElementById("dues-list");
 const pricesSection = document.getElementById("prices-section");
 const pricesListEl = document.getElementById("prices-list");
 const form = document.getElementById("tx-form");
 const errEl = document.getElementById("tx-error");
 const dateInput = document.getElementById("tx-date");
+
+const tabs = pageTabs(document.getElementById("kasa-tabs"), [
+  ["przeglad", "Przegląd"],
+  ["platnosci", "Płatności"],
+  ["wpisy", "Wpisy"],
+  ["podatki", "Podatki"],
+]);
+const APP_OPTIONS = [...APP_VIEWS.map((a) => [a.value, a.label]), ["inne", "Inne"]];
+const appOptionsHtml = (value) => APP_OPTIONS.map(([v, l]) => `<option value="${v}"${v === value ? " selected" : ""}>${l}</option>`).join("");
+const inApp = (row) => currentApp() === "all" || row.app === currentApp();
+const txAppSelect = document.getElementById("tx-app");
+const syncFormApp = () => (txAppSelect.innerHTML = appOptionsHtml(currentApp() === "all" ? "inne" : currentApp()));
 
 const zl = (n) => `${Number(n).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} zł`;
 
@@ -43,8 +54,32 @@ function renderSummary(s) {
     <div class="ledger-summary-item"><span class="ledger-lbl">Bilans</span><span class="ledger-val ${s.balance >= 0 ? "pos" : "neg"}">${zl(s.balance)}</span></div>`;
 }
 
+// skad pieniadze: jedna karta na aplikacje (tylko w widoku "Wszystko")
+function renderMoneyApps(byApp) {
+  const el = document.getElementById("money-apps");
+  if (currentApp() !== "all" || !byApp) {
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = `
+    <div class="section-title">Skąd pieniądze</div>
+    <div class="money-apps">${APP_OPTIONS.map(([v, label]) => {
+      const m = byApp[v];
+      return `
+      <div class="money-app money-app--${v}">
+        <div class="money-app-name">${label}</div>
+        <div class="money-app-balance ${m.balance >= 0 ? "pos" : "neg"}">${zl(m.balance)}</div>
+        <div class="split-lines">
+          <div><span>Przychód</span><span>${zl(m.income)}</span></div>
+          <div><span>Koszty</span><span>${zl(m.expense)}</span></div>
+          <div><span>Klienci</span><span>${m.clients}</span></div>
+        </div>
+      </div>`;
+    }).join("")}</div>`;
+}
+
 function renderSplit(pp) {
-  if (!pp || !pp.people || pp.people.length < 2) {
+  if (!pp || currentApp() !== "all" || !pp.people || pp.people.length < 2) {
     splitSection.hidden = true;
     splitGridEl.innerHTML = "";
     return;
@@ -102,12 +137,10 @@ function renderTax(t) {
 }
 
 function renderDues(dues) {
-  if (!dues || !dues.length) {
-    duesSection.hidden = true;
-    duesListEl.innerHTML = "";
+  if (!dues.length) {
+    duesListEl.innerHTML = `<div class="empty-state">Nic nie czeka na potwierdzenie.</div>`;
     return;
   }
-  duesSection.hidden = false;
   duesListEl.innerHTML = dues
     .map(
       (d) => `
@@ -130,7 +163,7 @@ let editingPriceId = null;
 const plainNum = (n) => String(Number(n)).replace(".", ",");
 
 function renderPrices() {
-  if (!clientsPricing.length) {
+  if (!clientsPricing.length || currentApp() === "nfc") {
     pricesSection.hidden = true;
     pricesListEl.innerHTML = "";
     return;
@@ -218,7 +251,7 @@ pricesListEl.addEventListener("keydown", (e) => {
 
 function renderList(rows) {
   if (!rows.length) {
-    listEl.innerHTML = `<div class="empty-state">Brak wpisów — dodaj pierwszy albo potwierdź należność powyżej.</div>`;
+    listEl.innerHTML = `<div class="empty-state">${currentApp() === "all" ? "Brak wpisów. Dodaj pierwszy albo potwierdź płatność w zakładce Płatności." : `Brak wpisów z „${escapeHtml(appLabel(currentApp()))}”.`}</div>`;
     return;
   }
   listEl.innerHTML = rows
@@ -229,6 +262,7 @@ function renderList(rows) {
         <span class="tx-date">${fmtDate(t.occurred_on)}</span>
         <span class="tx-desc">${escapeHtml(t.description || "—")}${t.auto ? ' <span class="tx-tag">auto</span>' : ""}</span>
         <span class="tx-by">${escapeHtml(t.created_by || "")}</span>
+        <select class="tx-app app-chip app-chip--${t.app}" data-tx-app="${t.id}" title="Skąd ten wpis" aria-label="Skąd ten wpis">${appOptionsHtml(t.app)}</select>
         <span class="tx-amount ${income ? "pos" : "neg"}">${income ? "+" : "−"}${zl(t.amount)}</span>
         ${t.auto ? '<span class="tx-del-slot"></span>' : `<button type="button" class="tx-del" data-del="${t.id}" title="Usuń wpis">✕</button>`}
       </div>`;
@@ -407,7 +441,7 @@ function renderNetworthChart() {
   };
 
   host.innerHTML = `
-    <svg class="nw-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Net worth w czasie">
+    <svg class="nw-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Ile mamy na czysto w czasie">
       ${grid}${zeroLine}
       <path d="${areaD}" class="nw-area"/>
       <polyline points="${linePts}" class="nw-line"/>
@@ -503,8 +537,11 @@ nwClearBtn.addEventListener("click", () => {
   renderNetworthChart();
 });
 
+let lastBundle = null;
+
 function applyBundle(b) {
-  nwTransactions = b.transactions || [];
+  lastBundle = b;
+  nwTransactions = (b.transactions || []).filter(inApp);
   const dates = nwTransactions.map((t) => t.occurred_on).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
   if (dates.length) {
     nwFromInput.min = nwToInput.min = dates[0];
@@ -513,14 +550,22 @@ function applyBundle(b) {
   nwSyncRangeUI();
   renderNetworthChart();
   document.querySelectorAll("#networth-gran button").forEach((b2) => b2.classList.toggle("active", b2.dataset.g === nwGranularity));
-  renderSummary(b.summary);
+  renderSummary(currentApp() === "all" ? b.summary : b.byApp[currentApp()]);
+  renderMoneyApps(b.byApp);
   renderSplit(b.perPerson);
   renderTax(b.taxLimits);
-  renderDues(b.pendingDues);
+  const dues = (b.pendingDues || []).filter(inApp);
+  renderDues(dues);
+  tabs.badge("platnosci", dues.length);
   clientsPricing = b.clients || [];
   renderPrices();
-  renderList(b.transactions);
+  renderList((b.transactions || []).filter(inApp));
 }
+
+document.addEventListener("appchange", () => {
+  syncFormApp();
+  if (lastBundle) applyBundle(lastBundle);
+});
 
 async function load() {
   try {
@@ -538,6 +583,7 @@ form.addEventListener("submit", async (e) => {
     description: document.getElementById("tx-desc").value,
     amount: document.getElementById("tx-amount").value,
     category: form.querySelector('input[name="tx-cat"]:checked').value,
+    app: txAppSelect.value,
   };
   const btn = form.querySelector('button[type="submit"]');
   btn.disabled = true;
@@ -553,6 +599,17 @@ form.addEventListener("submit", async (e) => {
   }
 });
 
+listEl.addEventListener("change", async (e) => {
+  const sel = e.target.closest("[data-tx-app]");
+  if (!sel) return;
+  try {
+    applyBundle(await api.patch(`/api/transactions/${sel.dataset.txApp}`, { app: sel.value }));
+  } catch (err) {
+    alert("Nie udało się zapisać: " + err.message);
+    applyBundle(lastBundle);
+  }
+});
+
 listEl.addEventListener("click", async (e) => {
   const del = e.target.closest("[data-del]");
   if (!del) return;
@@ -560,7 +617,7 @@ listEl.addEventListener("click", async (e) => {
   try {
     applyBundle(await api.del(`/api/transactions/${del.dataset.del}`));
   } catch (err) {
-    alert("Blad usuwania: " + err.message);
+    alert("Nie udało się usunąć: " + err.message);
   }
 });
 
@@ -574,7 +631,7 @@ duesListEl.addEventListener("click", async (e) => {
   try {
     applyBundle(await api.post(`/api/finance/dues/${id}/${action}`, {}));
   } catch (err) {
-    alert("Blad: " + err.message);
+    alert("Nie udało się: " + err.message);
   }
 });
 
@@ -585,4 +642,5 @@ duesListEl.addEventListener("click", async (e) => {
   dateInput.value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 })();
 
+syncFormApp();
 load();
