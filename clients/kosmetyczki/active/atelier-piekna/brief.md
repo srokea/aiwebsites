@@ -72,12 +72,11 @@ Obie czcionki open-source (Google Fonts / Creative Commons) — hostować lokaln
 
 - **Izabela Iskierka** — właścicielka
 - Monika P.
-- Martyna S.
 - Wiktoria B.
 - Ania S.
 - Wiktoria S.
 
-6-osobowy zespół — copy w liczbie mnogiej („upiększamy", nie „upiększam"). Nie jest to jednoosobowa działalność jak większość klientów agencji.
+5-osobowy zespół — copy w liczbie mnogiej („upiększamy", nie „upiększam"). Nie jest to jednoosobowa działalność jak większość klientów agencji.
 
 **Potwierdzone: dodajemy sekcję "Zespół".** Format: imię + inicjał nazwiska (jak na Booksy), zdjęcia z `resource_photos` Booksy jeśli dostępne w dobrej jakości — jeśli nie, awatar-placeholder z inicjałem zamiast zdjęcia niskiej rozdzielczości.
 
