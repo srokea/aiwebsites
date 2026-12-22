@@ -147,11 +147,26 @@ async function clicks(open, base, env) {
     const p = await open("/");
     await p.click('.app-seg [data-app-value="nfc"]');
     await sleep(600);
-    const ok = await p.evaluate(() => document.documentElement.dataset.app === "nfc" && document.querySelector('[data-widget="walk"] a[href^="/mapa.html?ulica="]') && document.querySelectorAll('[data-widget="idle"] a').length === 2 && !document.querySelector(".widget-goal, [data-widget=meet]") && document.querySelector('.app-seg [data-app-value="nfc"]').getAttribute("aria-pressed") === "true");
+    const ok = await p.evaluate(() => document.documentElement.dataset.app === "nfc" && document.querySelector('[data-widget="walk"] a[href^="/mapa.html?ulica="]') && document.querySelectorAll('[data-widget="idle"] a').length === 2 && !document.querySelector(".goal-float:not([hidden]), [data-widget=meet]") && document.querySelector('.app-seg [data-app-value="nfc"]').getAttribute("aria-pressed") === "true");
     await p.click('.app-seg [data-app-value="all"]'); // filtr jest zapamietany w przegladarce
     await p.close();
     return ok;
   });
+  for (const [kind, w, h] of [["komputer", 1440, 900], ["telefon", 390, 844]])
+    await step(`Start (${kind}): „Tylko moje” włączone, listy się przewijają, szukanie i cel zostają na ekranie`, async () => {
+      const p = await open("/", w, h);
+      await p.waitForSelector(".widget-list.is-long");
+      const mine = await p.evaluate(() => document.getElementById("upcoming-mine-toggle").checked && currentUser && [...document.querySelectorAll('[data-app-part="coldcall"] .upcoming-caller-icon')].every((i) => i.title === currentUser.display_name));
+      const list = await p.$eval(".widget-list.is-long", (e) => { e.scrollTop = 80; return e.scrollTop; });
+      await p.evaluate(() => scrollTo(0, 700));
+      await sleep(400);
+      const at = await p.evaluate(() => ["#global-search", "#goal-float"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top, r.bottom, r.left].map(Math.round); }));
+      const goalOff = await p.evaluate(() => isRestDay()); // w weekend celu nie ma
+      if (process.argv.includes("--zrzuty")) await p.screenshot({ path: join(shots, `start-nizej-${kind}.png`) });
+      await p.close();
+      if (!mine || list < 40 || at[0][0] < 0 || at[0][0] > 40) throw new Error(JSON.stringify({ mine, list, at }));
+      if (!goalOff && kind === "komputer" && (at[1][1] > h || at[1][1] < h - 60 || at[1][2] > 40)) throw new Error("cel dnia: " + at[1]);
+    });
   await step("dzwonek otwiera i zamyka powiadomienia", async () => {
     const p = await open("/klienci.html");
     await p.click("#notif-bell");

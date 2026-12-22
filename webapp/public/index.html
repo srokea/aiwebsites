@@ -20,32 +20,43 @@
       </div>
       <div class="team-status" id="team-status"></div>
     </div>
-    <div class="sticky-search-bar" id="global-search-bar">
-      <div class="search-wrap">
-        <input type="text" id="global-search" class="search-input" placeholder="🔍 Szukaj leada...">
-        <button type="button" class="search-clear hidden" id="global-search-clear" title="Wyczyść szukanie">✕</button>
-        <div class="sticky-search-results hidden" id="global-search-results"></div>
-      </div>
-    </div>
     <div id="user-widget"></div>
   </div>
 
-  <div class="greeting-panel" id="greeting-panel"></div>
+  <!-- tuz pod profilem, a przy przewijaniu trzyma sie gory ekranu -->
+  <div class="sticky-search-bar" id="global-search-bar">
+    <div class="search-wrap">
+      <input type="text" id="global-search" class="search-input" placeholder="🔍 Szukaj leada...">
+      <button type="button" class="search-clear hidden" id="global-search-clear" title="Wyczyść szukanie">✕</button>
+      <div class="sticky-search-results hidden" id="global-search-results"></div>
+    </div>
+  </div>
+
+  <div class="greeting-panel" id="greeting-panel">
+    <a class="day-side" id="day-next"></a>
+    <div class="greeting-main" id="greeting-main"></div>
+    <a class="day-side day-side--right" id="day-today" href="/kalendarz.html"></a>
+  </div>
 
   <a class="finance-panel" id="finance-panel" href="/kasa.html"></a>
 
   <!-- przelacznik Wszystko / Cold Call / Karty NFC (auth-widget.js) dotyczy listy pod spodem -->
+  <div class="upcoming-bar">
   <div id="app-switch-slot"></div>
   <div class="upcoming-head">
     <div class="section-title" style="margin-bottom:0;">Najbliższe</div>
     <label class="mine-switch" id="upcoming-mine">
-      <input type="checkbox" id="upcoming-mine-toggle">
+      <input type="checkbox" id="upcoming-mine-toggle" checked>
       <span class="mine-switch-track"><span class="mine-switch-thumb"></span></span>
       <span class="mine-switch-label">Tylko moje</span>
     </label>
   </div>
-  <div class="upcoming-panel" id="upcoming-panel"></div>
+  </div>
+  <div id="upcoming-panel"></div>
 </div>
+
+<!-- cel dnia: przyklejony do lewego dolnego rogu ekranu -->
+<a class="goal-float" id="goal-float" href="/coldcall.html" hidden></a>
 
 <script src="/js/api.js"></script>
 <script src="/js/auth-widget.js"></script>

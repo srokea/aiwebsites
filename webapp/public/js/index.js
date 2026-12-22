@@ -176,7 +176,7 @@ function openNotePopover(btn, notes) {
 // przypisanych zalogowanemu (patrz "caller" na leadzie). Serwer filtruje sam (nie tylko widoczne
 // pozycje, ale i licznik "(N)" w naglowku), wiec przy wlaczonym przelaczniku dociagamy dane od nowa
 // zamiast przycinac juz wczytana (nieprzefiltrowana) liste po stronie przegladarki.
-let showOnlyMine = false;
+let showOnlyMine = true; // przy kazdym wejsciu wlaczone
 
 // firma z mapy NFC: "wroc" (nie bylo wlasciciela) albo "zrob karte" (zgodzili sie, a karty nie ma)
 function nfcItemHtml(p, list) {
@@ -206,18 +206,43 @@ const plainItem = (href, name, sub, right) => `
       ${right ? `<div class="upcoming-when"><span class="upcoming-date">${escapeHtml(right)}</span></div>` : ""}
     </a>`;
 
-// Cold Call: ile telefonow zostalo do dziennego celu (w weekend nie ma planu)
-function goalHtml() {
-  if (!lastStats || isRestDay() || !lastStats.todo) return "";
+// Cold Call: ile telefonow zostalo do dziennego celu, w rogu ekranu (w weekend nie ma planu)
+function renderGoal(view) {
+  const el = byId("goal-float");
+  el.hidden = view === "nfc" || !lastStats || isRestDay() || !lastStats.todo;
+  if (el.hidden) return;
   const { calledToday: done, dailyGoal: goal } = lastStats;
   const left = goal - done;
-  return `
-    <a class="widget widget-goal" href="/coldcall.html">
-      <span class="goal-ring" style="--share:${Math.min(1, done / goal) * 360}deg"><b>${done}</b></span>
-      <span class="goal-text"><strong>${left > 0 ? `${plCount(left, "Został", "Zostały", "Zostało")} ${left} ${plCount(left, "telefon", "telefony", "telefonów")} na dziś` : "Cel na dziś zrobiony"}</strong>
-      <span>${left > 0 ? `Cel: ${goal} dziennie` : `Zadzwonione dziś: ${done}`}</span></span>
-      <span class="goal-go">Dzwoń ›</span>
-    </a>`;
+  el.innerHTML = `
+    <span class="goal-ring" style="--share:${Math.min(1, done / goal) * 360}deg"><b>${done}</b></span>
+    <span class="goal-text">${left > 0 ? `<strong>${left} ${plCount(left, "telefon", "telefony", "telefonów")}</strong><span>na dziś</span>` : "<strong>Cel zrobiony</strong><span>na dziś</span>"}</span>`;
+}
+
+// Panel powitania: po lewej najblizszy termin, po prawej ile jest na dzis (z wlaczonym "Tylko moje" - Twoje)
+function renderDay({ meets, callbacks, sms }) {
+  const today = isoDay(new Date());
+  const day = (i) => i.when_at.slice(0, 10);
+  const now = Date.now();
+  const meet = meets.find((i) => new Date(i.when_at) >= now);
+  const next = meet || callbacks.find((i) => day(i) >= today);
+  const box = byId("day-next");
+  if (next) {
+    const inDays = Math.round((Date.parse(day(next)) - Date.parse(today)) / 86400000);
+    const when = meet ? `${dayLabel(inDays)}, ${clockTime(new Date(next.when_at))}` : dayLabel(inDays);
+    box.href = `/niche.html?slug=${encodeURIComponent(next.niche_slug)}&lead=${next.id}`;
+    box.innerHTML = `<span>${meet ? "Najbliższy Meet" : "Najbliższy telefon"}</span><strong>${escapeHtml(next.company_name)}</strong><span>${when}</span>`;
+  } else {
+    box.href = "/coldcall.html";
+    box.innerHTML = "<span>Najbliższy termin</span><strong>Nic nie umówione</strong><span>Dobra pora, żeby podzwonić</span>";
+  }
+  const count = (n, ...forms) => (n ? `${n} ${plCount(n, ...forms)}` : "");
+  const todo = [
+    count(meets.filter((i) => day(i) === today).length, "Meet", "Meety", "Meetów"),
+    count(callbacks.filter((i) => day(i) === today).length, "telefon", "telefony", "telefonów"),
+    count(sms.length, "SMS", "SMS-y", "SMS-ów"),
+  ].filter(Boolean);
+  const late = callbacks.filter((i) => day(i) < today).length;
+  byId("day-today").innerHTML = `<span>Na dziś</span><strong>${todo.join(", ") || "Nic nie goni"}</strong><span>${late ? `${count(late, "zaległy telefon", "zaległe telefony", "zaległych telefonów")}` : "Bez zaległości"}</span>`;
 }
 
 // Karty NFC: gdzie teraz isc i do kogo zajrzec, bo jego karty nikt nie uzywa
@@ -233,6 +258,8 @@ async function loadUpcoming() {
       : "/api/upcoming";
   const { meets, meetsTotal, callbacks, callbacksTotal, sms, smsTotal, closing, closingTotal } = await api.get(url);
   const panel = byId("upcoming-panel");
+  renderGoal(view);
+  renderDay({ meets, callbacks, sms });
 
   meets.forEach((i) => (i._list = "meet"));
   callbacks.forEach((i) => (i._list = "cb"));
@@ -240,20 +267,18 @@ async function loadUpcoming() {
   closing.forEach((i) => (i._list = "closing"));
   upcomingNotes = new Map([...meets, ...callbacks, ...sms, ...closing].map((i) => [itemKey(i), i.notes || []]));
 
-  // Kazda lista to osobny widzet: 4 pierwsze pozycje, reszta po kliknieciu. Pusta lista nie zajmuje
-  // miejsca - trafia do jednej linijki pod spodem. total = wszystkie pozycje.
-  const quiet = [];
+  // Kazda lista to osobny widzet i przewija sie w srodku. Pusta lista nie zajmuje miejsca - trafia
+  // do jednej linijki pod spodem. total = wszystkie pozycje.
+  let quiet = [];
   const widget = (key, title, rows, total, note = "") => {
     if (!rows.length) {
       quiet.push(title);
       return "";
     }
-    const more = rows.length - WIDGET_VISIBLE;
     return `
-    <section class="widget${openWidgets.has(key) ? " is-open" : ""}" data-widget="${key}">
+    <section class="widget" data-widget="${key}">
       <div class="widget-head"><span class="widget-icon widget-icon--${key}">${navSvg(WIDGET_ICONS[key])}</span><span>${title}${note ? `<small>${note}</small>` : ""}</span>${total === null ? "" : `<span class="upcoming-count">${total}</span>`}</div>
-      ${rows.map((r, i) => (i < WIDGET_VISIBLE ? r : `<div class="is-more">${r}</div>`)).join("")}
-      ${more > 0 ? `<button type="button" class="widget-more">${openWidgets.has(key) ? "Zwiń" : `Pokaż jeszcze ${more}`}</button>` : ""}
+      <div class="widget-list${rows.length > WIDGET_FITS ? " is-long" : ""}">${rows.join("")}</div>
     </section>`;
   };
   const calls = (key, title, items, total, withTime) => widget(key, title, items.map((i) => upcomingItemHtml(i, withTime)).filter(Boolean), total);
@@ -263,25 +288,36 @@ async function loadUpcoming() {
     return widget(key, title, rows.map((p) => nfcItemHtml(p, key)), rows.length);
   };
 
-  const html =
+  // osobna czesc na kazda aplikacje; naglowek tylko w "Wszystko", bo przy jednej mowi to przelacznik
+  const section = (app, widgets) => {
+    quiet = [];
+    const html = widgets();
+    const { label, icon } = APP_VIEWS.find((a) => a.value === app);
+    return `
+    <section class="upcoming-app" data-app-part="${app}">
+      ${view === "all" ? `<h2 class="upcoming-app-head">${navSvg(icon)}${label}</h2>` : ""}
+      ${html ? `<div class="upcoming-panel">${html}</div>` : ""}
+      ${quiet.length ? `<p class="widgets-quiet">${html ? "Tu nic nie czeka" : "Nic nie czeka"}: ${quiet.join(", ")}.</p>` : ""}
+    </section>`;
+  };
+  panel.innerHTML =
     (view === "nfc"
       ? ""
-      : goalHtml() +
-        calls("meet", "Spotkania na Meet", meets, meetsTotal, true) +
-        calls("call", "Do oddzwonienia", callbacks, callbacksTotal, false) +
-        calls("sms", "SMS-y do wysłania", sms, smsTotal, true) +
-        calls("closing", "Do domknięcia", closing, closingTotal, false)) +
+      : section("coldcall", () =>
+          calls("meet", "Spotkania na Meet", meets, meetsTotal, true) +
+          calls("call", "Do oddzwonienia", callbacks, callbacksTotal, false) +
+          calls("sms", "SMS-y do wysłania", sms, smsTotal, true) +
+          calls("closing", "Do domknięcia", closing, closingTotal, false))) +
     (view === "coldcall" || !lastNfc
       ? ""
-      : places("card", "Karty do zrobienia", lastNfc.toProgram) +
-        places("back", "Wróć do nich", lastNfc.comeback) +
-        widget("idle", "Karty bez ruchu", idleRows(lastNfc), lastNfc.idle.length, "Zajrzyj, czy karta stoi na ladzie") +
-        widget("walk", "Pora na obchód", walkRows(lastNfc), null, walkNote(lastNfc)));
-  panel.innerHTML = html + (quiet.length ? `<p class="widgets-quiet">${html ? "Tu nic nie czeka" : "Nic nie czeka"}: ${quiet.join(", ")}.</p>` : "");
+      : section("nfc", () =>
+          places("card", "Karty do zrobienia", lastNfc.toProgram) +
+          places("back", "Wróć do nich", lastNfc.comeback) +
+          widget("idle", "Karty bez ruchu", idleRows(lastNfc), lastNfc.idle.length, "Zajrzyj, czy karta stoi na ladzie") +
+          widget("walk", "Pora na obchód", walkRows(lastNfc), null, walkNote(lastNfc))));
 }
 
-const WIDGET_VISIBLE = 4;
-const openWidgets = new Set(); // przezywa odswiezenie listy
+const WIDGET_FITS = 4; // wiecej wierszy = lista przewija sie w srodku
 const WIDGET_ICONS = {
   meet: '<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>',
   call: APP_VIEWS[0].icon,
@@ -292,14 +328,6 @@ const WIDGET_ICONS = {
   walk: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7z"/><path d="M9 4v13M15 7v13"/>',
   back: '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/>',
 };
-byId("upcoming-panel")?.addEventListener("click", (e) => {
-  const btn = e.target.closest(".widget-more");
-  if (!btn) return;
-  const box = btn.closest(".widget");
-  const open = box.classList.toggle("is-open");
-  openWidgets[open ? "add" : "delete"](box.dataset.widget);
-  btn.textContent = open ? "Zwiń" : `Pokaż jeszcze ${box.querySelectorAll(".is-more").length}`;
-});
 // panel powitania nad Kasa: pora dnia, zegar i data
 function greeting(h) {
   if (h >= 5 && h < 12) return "☀️ Dzień dobry";
@@ -309,7 +337,7 @@ function greeting(h) {
 }
 if (byId("greeting-panel")) {
   everyMinute((d) => {
-    byId("greeting-panel").innerHTML = `
+    byId("greeting-main").innerHTML = `
       <div class="greeting-text">${greeting(d.getHours())}, <span>MMates</span></div>
       <div class="greeting-clock">${clockTime(d)}</div>
       <div class="greeting-date">${d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" })}</div>`;
@@ -953,13 +981,15 @@ async function loadAll() {
   const nfc = start && api.get("/api/nfc").catch(() => null);
   await Promise.all([loadStats(), byId("niche-grid") && loadNiches(), nfc]);
   if (!start) return;
-  lastNfc = await nfc;
+  [lastNfc] = await Promise.all([nfc, authReady]);
   await loadUpcoming();
 }
 
 // Powrot "wstecz" z niszy/scheme oddaje strone z bfcache - ze statystykami sprzed wyjscia.
 // Dociagamy je same, zeby nie trzeba bylo dodatkowo odswiezac recznie.
 window.addEventListener("pageshow", (e) => {
+  const mine = byId("upcoming-mine-toggle");
+  if (mine) showOnlyMine = mine.checked = true; // takze po "wstecz" i gdy przegladarka pamieta stary stan
   if (e.persisted && meta) loadAll().catch(() => {});
 });
 

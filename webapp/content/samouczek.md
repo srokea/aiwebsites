@@ -6,7 +6,7 @@ Jedno zdanie na start: **Start** pokazuje, co jest do zrobienia dzisiaj, **Aplik
 
 | Zakładka | Po co tam wchodzić |
 |---|---|
-| **Start** | Kasa w skrócie, a pod spodem wszystko, co czeka: telefony na dziś, Meety, SMS-y, karty bez ruchu i propozycja obchodu |
+| **Start** | Najbliższy termin i Kasa w skrócie, a pod spodem wszystko, co czeka, osobno dla Cold Calla i kart NFC. Zawsze zaczyna od Twoich spraw; wyłącz „Tylko moje”, żeby zobaczyć też drugą osobę. W lewym dolnym rogu widać, ile telefonów zostało na dziś |
 | **Aplikacje** | Cold Call, Karty NFC, panele klientów i nasze narzędzia |
 | **Kalendarz** | Wszystkie Meety i oddzwonienia miesiąc po miesiącu |
 | **Klienci** | Kto jest naszym klientem, jego dane i umowa |

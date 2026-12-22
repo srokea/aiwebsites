@@ -116,11 +116,7 @@ function renderAppNav() {
   const topbar = host.querySelector(".topbar");
   const slot = document.getElementById("app-switch-slot"); // Start: przelacznik nad "Najblizsze"
   if (slot) slot.replaceWith(strip);
-  else if (strip) {
-    topbar.after(strip);
-    const search = document.getElementById("global-search-bar");
-    if (search) strip.append(search);
-  }
+  else if (strip) (document.getElementById("global-search-bar") || topbar).after(strip);
 }
 
 // Zegar: wywoluje draw(Date) od razu i potem rowno ze zmiana minuty
@@ -576,4 +572,4 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && document.getElementById("notif-bell")) refreshNotifCount();
 });
 
-initAuthWidget();
+const authReady = initAuthWidget(); // Start czeka na to z lista "Tylko moje"
