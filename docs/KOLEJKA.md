@@ -1,6 +1,6 @@
 # Kolejka zadań dla Claude'a
 
-Lista do „spalenia” wolnego limitu subskrypcji (ręcznie: „rób kolejkę”, docelowo Jarvis — `docs/JARVIS.md`).
+Lista do „spalenia” wolnego limitu subskrypcji (ręcznie: „rób kolejkę”, docelowo Jarvis, plan w folderze Prywatne-Jarvis poza repo).
 Kolejność = priorytet. Przy każdym: szacunek limitu okna 5-godzinnego. Po zrobieniu: przenieś do „Zrobione” z datą.
 
 ## Może zrobić sam (zasady z CLAUDE.md: agenci, commit i push skończonych zmian)

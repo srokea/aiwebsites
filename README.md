@@ -17,7 +17,7 @@ klientów. Zasady dla Claude'a są w `CLAUDE.md`, kontekst biznesowy w `docs/AI_
 | `clients/` | strony klientów |
 | `templates/` | szkielet nowego klienta i katalog automatyzacji |
 | `workers/` | wspólne workery Cloudflare (licznik opinii) |
-| `webapp/`, `rsaas/` | aplikacja do cold callingu i system rezerwacji (osobne projekty) |
+| `webapp/`, `rsaas/`, `dsaas/` | aplikacja do cold callingu, rezerwacje dla restauracji, system dla gabinetów (osobne projekty) |
 | `redeploy.sh`, `rollback.sh` | aktualizacja webappa na serwerze; muszą zostać w katalogu głównym |
 
 ## Pierwsze uruchomienie (około 5 minut)
@@ -54,8 +54,10 @@ model wybrać do czego.
 Wspólne reguły są w `.claude/settings.json`:
 
 - **bez pytania:** skrypty z `scripts/`, `git status/diff/log/add/commit`, `wrangler dev`,
-- **zawsze z pytaniem, także w trybie bypass:** publikacja (`wrangler deploy`), sekrety i bazy
-  Cloudflare, `scripts/ovh.mjs` (DNS), `redeploy.sh`, `rollback.sh`, `docker`,
+- **zawsze z pytaniem, także w trybie bypass:** sekrety i bazy Cloudflare, `scripts/ovh.mjs` (DNS),
+  `redeploy.sh`, `rollback.sh`, `docker`,
+- **publikacja (`wrangler deploy`):** od 10.12.2026 bez technicznej blokady. Pilnuje jej tylko zasada
+  z `CLAUDE.md`: najpierw wyraźna zgoda w rozmowie,
 - **zablokowane:** czytanie `.env`, `.dev.vars`, `haslo.txt`, `webapp/data/` i `~/.ovh.conf` oraz
   `git push --force`.
 

@@ -181,9 +181,6 @@ Po `git pull` zniknie mu plik `.claude/settings.local.json`. Odtwarza go polecen
 
 | Zadanie | Co napisać |
 |---|---|
-| Skill do zdjęć (zmniejszanie, kadrowanie, WebP) | `zrób skill do zdjęć` |
-| Dane strukturalne dla Grandy i Pudelka | `dodaj dane strukturalne Grandzie i Pudelkowi` |
-| Lokalne fonty zamiast Google w Filiżance i szablonie fotografa | `przenieś fonty na lokalne` |
 | Test całego procesu na jednym kliencie | `/new-client <nisza> <nazwa>` i dalej według kroków wyżej |
 
 ## Gotowe polecenia do wklejenia

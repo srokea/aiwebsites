@@ -1,5 +1,7 @@
 # Pomysły na później
 
+> Ścieżki `reels/…` i `META-GLASSES.md` prowadzą do folderu Prywatne-Jarvis (poza tym repo, przeniesione 19.12.2026).
+
 Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 
 ## Agent Reach (dostęp Claude'a do YouTube'a, Reddita, X i innych)
@@ -64,7 +66,7 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
   Claude API z trybem ustawionym wcześniej (np. „spacer: przyroda”) → tekst na ekranie Display albo głos.
   Baza: oficjalny przykład „Display Access App” z SDK Mety. Sprawdzić najpierw Web Apps na Display —
   może wystarczy strona na Cloudflare zamiast aplikacji iOS.
-- **Raport i ryzyka:** `docs/META-GLASSES.md` (region, gwarancja, korekcja, ceny).
+- **Raport i ryzyka:** `META-GLASSES.md` (region, gwarancja, korekcja, ceny).
 - **Stan:** konto deweloperskie zweryfikowane, okularów jeszcze nie ma. Kroki w `TODO.md`.
 
 ## Umami (statystyki odwiedzin dla klientów)

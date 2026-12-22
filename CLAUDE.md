@@ -87,6 +87,7 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 - **Zrzuty ekranu stron klientów:** `node scripts/screenshot.mjs clients/<klient>` — zawsze mobile + desktop, z obsługą lazy-loadingu. Nie pisz ad-hocowych skryptów Puppeteer.
 - **Leady z Google Maps:** sub-agent `lead-scraper` (albo bezpośrednio `node scripts/scrape-gmaps.mjs "<nisza> <miasto>"`). Wyniki i schemat: `leads/README.md`.
 - **Kontrola stron na żywo:** `node scripts/check-sites.mjs [domena]` — czy strony odpowiadają i czy nie wyciekają pliki robocze. Bez argumentu sprawdza wszystkie domeny z `clients/`.
+- **Strona na żywo a repo:** `node scripts/live-diff.mjs [klient]` — czy na żywo nie ma czegoś, czego brakuje w gicie (deploy z repo by to cofnął), i co czeka na wdrożenie. `--save DIR` zapisuje różniące się pliki z sieci.
 - **Licznik opinii Google na stronach:** wspólny worker w `workers/opinie-licznik/` (instrukcja w jego README). Liczbę opinii z Google oznaczaj na stronie atrybutem `data-opinie`, nie wpisuj jej tylko na sztywno. `node scripts/place-id.mjs "<firma miasto>"` szuka identyfikatora miejsca.
 - **Zdjęcia na stronę:** `node scripts/zdjecia.mjs <plik-lub-folder> [--crop 4:3] [--srcset]` — WebP, zmniejszenie, kadr, bez GPS. Zasady w skillu `zdjecia`.
 - **Kod QR do druku:** `node scripts/qr.mjs <adres> <plik.svg>`.
@@ -132,11 +133,14 @@ templates/automations/           katalog produktów-automatyzacji i ich szablony
 templates/polityka-prywatnosci.md wzór treści privacy.html
 docs/                            instrukcja krok po kroku, kontekst biznesowy, pomysły, lista repo, KOLEJKA.md (zadania na wolny limit)
 design/                          DESIGN.md, PRODUCT.md, STYLES.md, SNIPPETS.md, dziennik/ (przed→po + poprawki, LEKCJE.md)
-scripts/                         screenshot, scrape-gmaps, check-sites, qr, ovh
+scripts/                         screenshot, scrape-gmaps, check-sites, live-diff, place-id, zdjecia, qr, ovh, reels, vapi/
 clients/<nisza>/active/<klient>/ strony klientów (brief.md + pliki strony)
 leads/<nisza>/                   leady z Google Maps
 workers/opinie-licznik/          wspólny worker: licznik opinii Google dla stron klientów
 webapp/                          aplikacja do cold callingu (osobny projekt, własny README)
+rsaas/                           system rezerwacji dla restauracji (Alticcio)
+dsaas/                           system dla gabinetów stomatologicznych (Perfect Smile)
+portfolio/, agency/              strony-przykłady (lookbook stylów) i strona agencji
 ```
 
 ## Uczenie się na błędach

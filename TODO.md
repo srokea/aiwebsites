@@ -14,21 +14,25 @@ Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły 
 
 ## Do zrobienia z Claude'em (wystarczy napisać)
 
+- [ ] **Atelier Piękna:** wdrożyć wersję z repo. Na żywo brakuje licznika opinii i akapitu o nim w polityce prywatności (22.12)
+- [ ] **Colibra:** przepisać cennik 2027 ze strony do `brief.md` (w briefie są jeszcze stare ceny)
+- [ ] **Suszka, Glasomus:** drobiazgi czekają na wdrożenie (limity znaków w formularzach, ikona panelu)
+
 - [x] Skill do zdjęć: `zdjecia` + `scripts/zdjecia.mjs` (9.12)
 - [ ] Test całego procesu na prawdziwym kliencie: `/new-client <nisza> <nazwa>`, potem budowa i `/ship`
 - [ ] Wdrożenie strony Kotas (licznik opinii jest już w kodzie)
 - [x] Stan stron spoza codziennej kontroli (sprawdzone 9.12):
   - **Kotas, Suszka:** działają na `kotas.pages.dev` / `suszka.pages.dev`, zgodne z repo. Do kontroli wejdą po podpięciu domeny klientki.
   - **Szkatulski:** `szkatulski.pages.dev` działa, ale to wersja sprzed 2 miesięcy; w repo jest nowsza (pokaz zdjęć w hero, worker z niewypełnionym `database_id` i `R2_PUBLIC_URL`). Canonical wskazuje `szkatulskiphotography.pl`, a ta domena nie ma DNS. Przed publikacją: worker, domena, potem `pages deploy`.
-  - **Colibra:** brak konfiguracji wdrożenia i domeny, nie wiadomo, gdzie stoi. Ustalić z Sylwestrem.
+  - **Colibra:** wdrożona 10.12 na `colibraspatomaszow.pl`. Cennik 2027 był tylko na żywo, do repo ściągnięty 22.12.
   - **Alticcio:** `alticcio.pages.dev` (noindex), `alticcio.pl` wskazuje na OVH i nie odpowiada — czeka na klienta (RSaaS).
   - **Filiżanka:** strona demo, nie klient. Nie publikujemy.
   - **Perfect Smile:** `perfect-smile.pages.dev`, poza kontrolą do czasu domeny.
-  - `scripts/check-sites.mjs` czyta tylko `wrangler.jsonc` z `routes`; strony na Pages i z `wrangler.toml` pomija.
+  - `scripts/check-sites.mjs` bierze domeny z `wrangler.jsonc` i listę `scripts/check-sites.extra.txt` (Pages).
 - [ ] RSaaS ma własną listę: `rsaas/TODO.md`. Pierwszy punkt to rezerwacje telefoniczne w panelu. Alticcio czeka na listę stolików i domenę od klienta.
 - Szkatulski: wstrzymane (10.12.2026), spór z klientem, przejął stronę. Nic nie robimy bez decyzji Sylwestra.
 
-## Okulary Meta + Claude (Nikodem, raport: `docs/META-GLASSES.md`)
+## Okulary Meta + Claude (Nikodem, raport `META-GLASSES.md` jest w folderze Prywatne-Jarvis, poza repo)
 
 - [x] Konto w Wearables Developer Center + weryfikacja tożsamości (4.12.2026)
 - [ ] Dokończyć instalację aplikacji Meta AI na telefonie i zalogować się (np. przez Facebooka)
