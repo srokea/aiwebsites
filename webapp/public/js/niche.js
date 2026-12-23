@@ -691,6 +691,32 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") rememberScroll();
 });
 
+// Strzalki w rozmowie chodza po tej samej liscie, ktora widac tutaj (filtry, szukanie, kolejnosc).
+// Zapisujemy ja w chwili otwarcia rozmowy: firma, ktorej status wlasnie zmieniasz, wypada
+// z filtra, ale nie moze przez to zniknac ze srodka listy, po ktorej idziesz.
+let scriptOpened = false;
+function rememberQueue(e) {
+  if (!e.target.closest(".phone-call-btn")) return;
+  scriptOpened = true;
+  try {
+    localStorage.setItem(`coldcalls.queue.${slug}`, JSON.stringify(getVisibleLeads().map((l) => l.id)));
+  } catch {
+    // brak localStorage - rozmowa po prostu nie pokaze strzalek
+  }
+}
+for (const type of ["click", "auxclick", "contextmenu"]) document.getElementById("leads-tbody").addEventListener(type, rememberQueue);
+
+// rozmowa otwiera sie w osobnej karcie - po powrocie tabela ma juz miec wyniki z tamtej karty
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || !scriptOpened) return;
+  try {
+    await loadNicheHeader();
+    await loadLeads();
+  } catch {
+    // brak sieci - zostaje to, co bylo
+  }
+});
+
 // Powrot "wstecz" ze scheme rozmowy oddaje strone z bfcache - czyli dokladnie taka, jaka byla
 // przed wyjsciem, ze starymi danymi (dlatego trzeba bylo odswiezac recznie). Dociagamy je same,
 // bez location.reload(), zeby nie zgubic pozycji scrolla ani otwartych filtrow.
@@ -775,7 +801,7 @@ function rowHtml(lead, index) {
       ${
         showCol("phone")
           ? `<td class="phone-cell">
-        <a class="phone-call-btn" href="/script.html?leadId=${lead.id}" target="_blank" rel="noopener" title="Scheme rozmowy (nowe okno)">📖</a>
+        <a class="phone-call-btn" href="/script.html?leadId=${lead.id}&lista=${encodeURIComponent(slug)}" target="_blank" rel="noopener" title="Scheme rozmowy (nowe okno)">📖</a>
         <span class="phone-text">${escapeHtml(formatPhone(lead.phone))}</span>
       </td>`
           : ""

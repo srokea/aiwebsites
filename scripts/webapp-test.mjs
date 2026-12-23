@@ -301,6 +301,75 @@ async function clicks(open, base, env) {
     await p.close();
     need(wide <= 390, "szerokość na telefonie: " + wide);
   });
+  await step("tryb dzwonienia: strzałki tylko po przefiltrowanych, wynik zapisuje się i otwiera następną", async () => {
+    const need = (ok, what) => { if (!ok) throw new Error(what); };
+    const shot = (n) => process.argv.includes("--zrzuty") && p.screenshot({ path: join(shots, `dzwonienie-${n}.png`) });
+    const p = await open("/niche.html?slug=kosmetyczki");
+    await p.waitForSelector("#leads-tbody tr[data-id]");
+    await p.evaluate(() => { filters.interested = ["nieruszone"]; sortState = { id: "x", field: "company_name", dir: "desc" }; renderLeads(); });
+    const ids = await p.$$eval("#leads-tbody tr[data-id]", (e) => e.map((r) => r.dataset.id));
+    need(ids.length > 5 && ids.length < 60, "filtr w tabeli: " + ids.length);
+    const href = await p.evaluate(() => { const a = document.querySelectorAll(".phone-call-btn")[1]; a.removeAttribute("target"); return a.getAttribute("href"); });
+    need(href.includes("lista=kosmetyczki"), href);
+    const at = async (i, act) => {
+      if (act) await Promise.all([p.waitForNavigation(), act()]);
+      await p.waitForSelector(".call-bar:not([hidden])");
+      await p.waitForSelector(".queue-pos");
+      const now = new URL(p.url()).searchParams.get("leadId");
+      need(now === ids[i], `miejsce ${i}: jest ${now}, ma być ${ids[i]}`);
+      need((await p.$eval(".queue-pos", (e) => e.textContent)) === `${i + 1} z ${ids.length}`, "licznik");
+    };
+    const lead = (i) => p.evaluate((id) => api.get("/api/leads/" + id), ids[i]);
+    const tries = (i) => p.evaluate((id) => api.get(`/api/leads/${id}/attempts`), ids[i]);
+    await at(1, () => p.evaluate(() => document.querySelectorAll(".phone-call-btn")[1].click()));
+    await sleep(600);
+    await shot("komputer");
+    await at(0, () => p.click(".queue-arrow-prev"));
+    need(await p.$eval(".queue-arrow-prev", (e) => e.disabled), "pierwsza firma: strzałka w lewo ma być wyłączona");
+    await at(1, () => p.keyboard.press("ArrowRight"));
+    await p.type("#panel-note-input", "Notatka w pół słowa");
+    await p.keyboard.press("ArrowRight"); // w notatce strzalka rusza kursorem, a nie lista
+    await at(2, () => p.click(".queue-arrow-next"));
+    need((await lead(1)).notes_list[0]?.content === "Notatka w pół słowa", "notatka nie zapisała się przy przejściu");
+    await at(3, () => p.click('[data-result="no"]'));
+    let l = await lead(2);
+    need(l.answered === "Nie" && l.interested === "nieruszone" && l.caller === "Sylwester" && (await tries(2)).length === 1, "nie odebrał: " + JSON.stringify([l.answered, l.interested, l.caller]));
+    await p.waitForSelector(".toast.in");
+    await shot("nastepna");
+    await at(2, () => p.click(".queue-arrow-prev"));
+    await at(3, () => p.click('[data-result="no"]')); // drugi telefon do tej samej firmy
+    need((await tries(2)).length === 2, "druga próba się nie dopisała");
+    await p.evaluate((id) => api.patch("/api/leads/" + id, { callback_when: "2026-01-02" }), ids[3]);
+    await at(4, () => p.click('[data-result="refused"]'));
+    l = await lead(3);
+    need(l.answered === "Tak" && l.interested === "nie" && !l.callback_when && l.called_at, "nie chce");
+    await p.click('[data-result="later"]');
+    await p.waitForSelector(".term-pop [data-callback-day]");
+    await shot("oddzwonic");
+    await p.click(".term-pop [data-callback-nav='1']");
+    await p.evaluate(() => document.querySelectorAll("[data-callback-day]")[9].click());
+    await at(5, () => p.click("[data-callback-save]"));
+    l = await lead(4);
+    need(l.interested === "oddzwon_my" && /-10$/.test(l.callback_when), "oddzwonić");
+    await p.click('[data-result="meet"]');
+    await p.waitForSelector(".term-pop");
+    await p.click(".term-pop .term-nav:last-of-type");
+    await p.evaluate(() => document.querySelectorAll(".term-day:not(.empty)")[9].click());
+    await p.evaluate(() => [...document.querySelectorAll("[data-term-hour]")].find((b) => !b.disabled).click());
+    await p.waitForFunction(() => panelLead.google_term && panelLead.interested === "google_meet" && panelLead.answered === "Tak", { timeout: 5000 });
+    await at(5);
+    for (const [w, h, n] of [[1280, 720, "maly-laptop"], [1024, 768, "tablet"], [390, 844, "telefon"]]) {
+      await p.setViewport({ width: w, height: h, isMobile: w < 700, hasTouch: w < 700 });
+      await p.reload({ waitUntil: "networkidle0" });
+      const m = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { wide: document.documentElement.scrollWidth, left: r(".queue-arrow-prev").right - r(".script-main").left, right: r(".script-layout").right - r(".queue-arrow-next").left, mid: r(".queue-arrow-next").top + r(".queue-arrow-next").height / 2 - innerHeight / 2 }; });
+      await shot(n);
+      need(m.wide <= w && m.left <= 0 && m.right <= 0 && Math.abs(m.mid) < 2, `${n}: ${JSON.stringify(m)}`);
+    }
+    await p.goto(base + "/script.html?leadId=5", { waitUntil: "networkidle0" });
+    need(await p.$eval(".queue-arrow-next", (e) => e.hidden), "bez listy strzałek ma nie być");
+    need(!p.errs.length, p.errs.join());
+    await p.close();
+  });
   await step("dzwonek otwiera i zamyka powiadomienia", async () => {
     const p = await open("/klienci.html");
     await p.click("#notif-bell");

@@ -46,6 +46,8 @@
       <div class="talk-bar" id="talk-bar"></div>
 
       <div id="script-body"></div>
+
+      <div class="call-bar" id="call-bar" role="group" aria-label="Wynik rozmowy" hidden></div>
     </div>
 
     <div class="lead-panel-slot">
@@ -53,6 +55,13 @@
     </div>
   </div>
 </div>
+
+<button type="button" class="queue-arrow queue-arrow-prev" data-queue="-1" title="Poprzednia firma z listy (strzałka ←)" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 5 8 12 15 19"/></svg>
+</button>
+<button type="button" class="queue-arrow queue-arrow-next" data-queue="1" title="Następna firma z listy (strzałka →)" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 5 16 12 9 19"/></svg>
+</button>
 
 <script src="/js/api.js"></script>
 <script src="/js/search.js"></script>

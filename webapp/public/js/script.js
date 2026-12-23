@@ -380,8 +380,10 @@ async function render() {
 
   // #10 - guzik powrotu jest teraz ikonka-w-kwadraciku (jak ⚙️), wiec pelna nazwa niszy
   // ląduje w title (tooltip), a nie jako widoczny tekst obok strzalki
-  document.getElementById("back-link").href = `/niche.html?slug=${encodeURIComponent(niche.slug)}`;
-  document.getElementById("back-link").title = `Powrót do ${niche.name}`;
+  loadQueue(niche.slug);
+  const status = queue.list.startsWith("_status-") && queue.list.slice(8); // lista zbiorcza, nie nisza
+  document.getElementById("back-link").href = status ? `/niche.html?status=${encodeURIComponent(status)}` : `/niche.html?slug=${encodeURIComponent(niche.slug)}`;
+  document.getElementById("back-link").title = status ? "Powrót do listy" : `Powrót do ${niche.name}`;
 
   document.title = `${lead.company_name} — scheme rozmowy`;
   document.getElementById("script-title").textContent = script.title;
@@ -407,6 +409,7 @@ async function render() {
         ? `<span class="lead-context-tags">${activeTags.map(tagHtml).join("")}</span>`
         : "brak tagów platform"
     }</div>
+    ${queue.index >= 0 ? `<div class="queue-pos" title="Lista z tabeli, z Twoimi filtrami i kolejnością"><b>${queue.index + 1}</b> z ${queue.ids.length}</div>` : ""}
   `;
 
   renderBestTime();
@@ -656,25 +659,36 @@ function renderLeadPanel() {
   }
 }
 
-async function savePanelField(field, value) {
+const savePanelField = (field, value) => savePanel({ [field]: value });
+
+async function savePanel(changes) {
   try {
-    const body = { [field]: value };
+    const body = { ...changes };
     // "Kto dzwoni" podpowiada Ciebie, ale zapisuje sie dopiero z pierwsza prawdziwa zmiana -
     // samo zajrzenie do schematu nie przypisuje juz leada
-    if (field !== "caller" && callerSuggested) body.caller = panelLead.caller;
+    if (!("caller" in body) && callerSuggested) body.caller = panelLead.caller;
     // pierwsza zmiana Zainteresowany w tej wizycie - zamrazamy I ZAPISUJEMY czas na leadzie
     // (w tym samym requescie), zeby przetrwal odswiezenie/kolejna wizyte na tej podstronie
-    if (field === "interested" && panelTimerFrozenAt == null) {
+    if ("interested" in body && panelTimerFrozenAt == null) {
       body.decision_seconds = Math.round((Date.now() - panelTimerStart) / 1000);
     }
     panelLead = await api.patch(`/api/leads/${leadId}`, body);
     callerSuggested = false;
-    if (field === "interested") freezeTimerOnce();
+    if ("answered" in body) answeredHere = true;
+    if ("interested" in body) freezeTimerOnce();
     renderLeadPanel();
     closeAllPopovers();
+    return true;
   } catch (err) {
     alert("Błąd zapisu: " + err.message);
+    return false;
   }
+}
+
+async function saveTerm(changes) {
+  if (!(await savePanel(changes))) return;
+  await loadMeets();
+  if (typeof calSyncAfterTermChange === "function") calSyncAfterTermChange(panelLead.id, changes.google_term);
 }
 
 // nasluchy dopiete raz na staly kontener #lead-panel (przetrwaja kazdy renderLeadPanel, bo
@@ -689,11 +703,7 @@ document.getElementById("lead-panel").addEventListener("click", (e) => {
       value: panelLead.google_term,
       caller: panelLead.caller || (currentUser && currentUser.display_name) || "",
       leadId: panelLead.id,
-      onPick: async (value) => {
-        await savePanelField("google_term", value);
-        await loadMeets();
-        if (typeof calSyncAfterTermChange === "function") calSyncAfterTermChange(panelLead.id, value);
-      },
+      onPick: (value) => saveTerm({ google_term: value }),
     });
     return;
   }
@@ -786,21 +796,28 @@ async function saveTagField(tagField, checked) {
   }
 }
 
-document.getElementById("lead-panel").addEventListener("submit", async (e) => {
+document.getElementById("lead-panel").addEventListener("submit", (e) => {
   if (e.target.id !== "panel-note-form") return;
   e.preventDefault();
+  addPanelNote();
+});
+
+// false = notatka sie nie zapisala (nie wolno wtedy przejsc do nastepnej firmy)
+async function addPanelNote() {
   const input = document.getElementById("panel-note-input");
-  const content = input.value.trim();
-  if (!content) return;
+  const content = input ? input.value.trim() : "";
+  if (!content) return true;
   try {
     panelLead.notes_list = await api.post(`/api/leads/${leadId}/notes`, { content });
     input.value = "";
     if (callerSuggested) await savePanelField("caller", panelLead.caller);
     else renderLeadPanel();
+    return true;
   } catch (err) {
     alert("Błąd zapisu notatki: " + err.message);
+    return false;
   }
-});
+}
 
 document.getElementById("lead-panel").addEventListener("keydown", (e) => {
   if (e.target.id === "panel-note-input") {
@@ -819,6 +836,125 @@ document.getElementById("lead-panel").addEventListener("keydown", (e) => {
       renderLeadPanel();
     }
   }
+});
+
+// ---------- tryb dzwonienia: strzalki po liscie i wynik jednym kliknieciem ----------
+// Liste (id firm po filtrach, w kolejnosci z tabeli) zapisuje niche.js przy otwieraniu rozmowy.
+// Wejscie z innego miejsca (szukanie, Start) dziala tak samo, o ile firma jest na ostatniej liscie niszy.
+let queue = { list: "", ids: [], index: -1 };
+let answeredHere = false; // wynik tego telefonu jest juz zapisany - drugi raz go nie dopisujemy
+let leaving = false;
+
+function loadQueue(nicheSlug) {
+  const list = params.get("lista") || nicheSlug;
+  let ids = [];
+  try {
+    ids = JSON.parse(localStorage.getItem(`coldcalls.queue.${list}`)) || [];
+  } catch {
+    // uszkodzony wpis albo brak localStorage = brak strzalek
+  }
+  queue = { list, ids, index: ids.indexOf(Number(leadId)) };
+  const on = queue.index >= 0 && ids.length > 1;
+  document.body.classList.toggle("has-queue", on);
+  document.querySelectorAll(".queue-arrow").forEach((btn) => {
+    btn.hidden = !on;
+    btn.disabled = queue.ids[queue.index + Number(btn.dataset.queue)] == null;
+  });
+}
+
+// Przejscie do sasiedniej firmy. Niedokonczona notatka zapisuje sie przy tej, ktora zostawiasz.
+async function goQueue(step, doneMsg = "") {
+  const id = queue.index >= 0 ? queue.ids[queue.index + step] : null;
+  if (id == null || leaving) return;
+  leaving = true;
+  const edited = document.querySelector(".panel-note-edit-input");
+  if (edited) await savePanelNoteEdit(editingPanelNoteId);
+  if ((edited && editingPanelNoteId != null) || !(await addPanelNote())) {
+    leaving = false;
+    return;
+  }
+  if (doneMsg) sessionStorage.setItem("coldcalls.done", doneMsg);
+  location.href = `/script.html?${new URLSearchParams({ leadId: id, lista: queue.list })}`;
+}
+
+document.querySelectorAll(".queue-arrow").forEach((btn) => btn.addEventListener("click", () => goQueue(Number(btn.dataset.queue))));
+document.addEventListener("keydown", (e) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!step || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || editMode) return;
+  if (e.target.closest("input, textarea, select, [contenteditable], .claude") || document.querySelector(".term-pop, .csel.open, .tags-popover.open")) return;
+  goQueue(step);
+});
+window.addEventListener("pageshow", (e) => e.persisted && location.reload()); // "wstecz" w przegladarce: swieze dane
+
+const RESULTS = [
+  { key: "no", label: "Nie odebrał", done: "nie odebrał" },
+  { key: "later", label: "Oddzwonić", done: "oddzwonić", attr: "data-callback-open" },
+  { key: "refused", label: "Nie chce", done: "nie chce" },
+  { key: "meet", label: "Google Meet", attr: "data-term-open" },
+];
+
+function renderCallBar() {
+  const bar = document.getElementById("call-bar");
+  const phone = telHref(panelLead.phone);
+  bar.innerHTML = `
+    ${phone ? `<a class="call-bar-dial" href="tel:${escapeHtml(phone)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg><span>Zadzwoń</span></a>` : ""}
+    ${RESULTS.map((r) => `<button type="button" class="call-result" data-result="${r.key}" ${r.attr || ""}>${r.label}</button>`).join("")}`;
+  bar.hidden = false;
+}
+
+// Odebral/nie odebral: pierwszy raz idzie do pola "Odebral?", kolejne telefony do tej samej firmy
+// dopisuja sie do Prob (pole sie nie zmienia, a "Tak" z dawnej rozmowy ma zostac).
+async function saveResult(answer, changes = {}) {
+  const body = { ...changes };
+  if (panelLead.answered !== answer && !(panelLead.answered === "Tak" && !answeredHere)) {
+    body.answered = answer;
+  } else if (!answeredHere) {
+    try {
+      await api.post(`/api/leads/${leadId}/attempts`, { outcome: answer === "Tak" ? "odebral" : "nie" });
+      answeredHere = true;
+    } catch (err) {
+      alert("Błąd zapisu: " + err.message);
+      return false;
+    }
+  }
+  if (callerSuggested) body.caller = panelLead.caller;
+  return Object.keys(body).length ? savePanel(body) : true;
+}
+
+async function finishCall(result, answer, changes) {
+  const bar = document.getElementById("call-bar");
+  bar.inert = true;
+  const saved = await saveResult(answer, changes);
+  bar.inert = false;
+  if (!saved) return;
+  if (queue.ids[queue.index + 1] != null && queue.index >= 0) return goQueue(1, `${panelLead.company_name}: ${result.done}`);
+  calSyncToast(queue.index >= 0 ? "Zapisane. To była ostatnia firma z tej listy" : "Zapisane");
+}
+
+document.getElementById("call-bar").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-result]");
+  if (!btn) return;
+  const result = RESULTS.find((r) => r.key === btn.dataset.result);
+  if (result.key === "no") return finishCall(result, "Nie");
+  // po odmowie nie ma juz do kogo oddzwaniac - stary termin nie moze wracac w "Najblizszych"
+  if (result.key === "refused") return finishCall(result, "Tak", { interested: "nie", callback_when: "" });
+  if (result.key === "later") {
+    return openCallbackPicker({
+      anchor: btn,
+      value: panelLead.callback_when,
+      onPick: (value) => value && finishCall(result, "Tak", { interested: "oddzwon_my", callback_when: value }),
+    });
+  }
+  // po umowieniu Meeta zostajemy przy firmie: jest co zanotowac, a termin leci do kalendarza
+  openTermPicker({
+    anchor: btn,
+    value: panelLead.google_term,
+    caller: panelLead.caller || "",
+    leadId: panelLead.id,
+    onPick: async (value) => {
+      if (value && (await saveResult("Tak"))) saveTerm({ interested: "google_meet", google_term: value, callback_when: "" });
+    },
+  });
 });
 
 async function loadLeadPanel() {
@@ -840,6 +976,10 @@ async function loadLeadPanel() {
     panelTimerInterval = setInterval(renderPanelTimer, 1000);
   }
   renderLeadPanel();
+  renderCallBar();
+  const done = sessionStorage.getItem("coldcalls.done");
+  sessionStorage.removeItem("coldcalls.done");
+  if (done) calSyncToast(`Zapisane. ${done}`);
 }
 
 Promise.all([render(), loadLeadPanel()]).catch((err) => {

@@ -347,7 +347,7 @@ Nic z tego nie jest wprowadzone, wybierają Sylwester i Nikodem. Lista z uzasadn
 
 **Apka**
 
-15. ⭐ **Tryb dzwonienia:** Jedna firma na ekranie, duże „Zadzwoń”, cztery wyniki do kliknięcia i od razu następna.
+15. ✅ **Tryb dzwonienia (zrobione 23.12.2026):** Jedna firma na ekranie, duże „Zadzwoń”, cztery wyniki do kliknięcia i od razu następna.
 16. **Trzy próby i koniec:** Kto nie odebrał, wraca sam po 2 i 5 dniach o innej porze. Po trzeciej próbie schodzi z listy.
 17. **Powód odmowy jednym kliknięciem:** Cztery guziki: cena, ma stronę, nie teraz, nie ta osoba. Raz w tygodniu Claude pokazuje, co przeważa.
 18. **SMS po rozmowie, gdy klient o niego prosi:** Gotowa treść z imieniem i przykładem strony z tej branży. Otwiera się w telefonie, wysyła człowiek.
