@@ -241,11 +241,6 @@ function reminderInfo(lead) {
   return { cls, text: kind === "Google" ? "Google minął!" : "Oddzwoń!" };
 }
 
-function formatPhone(raw) {
-  const digits = String(raw || "").replace(/\D/g, "");
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-}
-
 // ---------- filtry (multi-select) + sortowanie ----------
 
 function renderFilterBar() {

@@ -51,7 +51,7 @@ db.transaction(() => {
         social_check: ["", "claude", "niepewne"][k % 3], social_verified: k % 7 === 0 ? 1 : 0,
       });
       if (called) {
-        insert("lead_call_attempts", { lead_id: id, happened_at: at.replace("T", " ") + ":00", created_by: who, outcome: rnd(3) ? "odebral" : "nie" });
+        insert("lead_call_attempts", { lead_id: id, happened_at: at, created_by: who, outcome: rnd(3) ? "odebral" : "nie" });
         if (rnd(2)) insert("lead_notes", { lead_id: id, content: "Właścicielka prosi o telefon po 14, zainteresowana stroną z cennikiem." });
       }
       if (st === "dopiete") won.push([id, company_name, name]);

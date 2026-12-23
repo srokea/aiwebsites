@@ -110,6 +110,12 @@ function telHref(raw) {
   return digits.length === 9 ? `+48${digits}` : `+${digits}`;
 }
 
+// "500100200" -> "500 100 200" (tabela niszy i naglowek rozmowy)
+function formatPhone(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
 // link "szukaj w Google" po nazwie firmy + miescie - wspolne dla niche.js (kolumna Firma)
 // i script.js (naglowek scheme rozmowy)
 function companyGoogleSearchHref(lead) {

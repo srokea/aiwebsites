@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Scheme rozmowy — MMates</title>
+<title>Schemat rozmowy — MMates</title>
 <link rel="icon" href="/img/ikona.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/ikona-180.png">
 <meta name="theme-color" content="#050608">
@@ -20,6 +20,7 @@
     <a class="icon-btn icon-btn-back" id="back-link" href="/" title="Powrót">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
     </a>
+    <span class="queue-pos" id="queue-pos" title="Która to firma na liście z tabeli, z Twoimi filtrami"></span>
     </div>
     <div style="display:flex; align-items:center; gap:14px;">
       <div id="user-widget"></div>
@@ -35,13 +36,8 @@
 
   <div class="script-layout">
     <div class="script-main">
-      <div class="lead-context" id="lead-context"></div>
+      <header class="call-head" id="call-head"></header>
       <div class="best-time" id="best-time"></div>
-
-      <div class="script-header">
-        <h1 id="script-title">Scheme rozmowy</h1>
-        <p id="script-subtitle"></p>
-      </div>
 
       <div class="talk-bar" id="talk-bar"></div>
 

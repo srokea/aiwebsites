@@ -1502,14 +1502,22 @@ table.leads tr.row-flash td { animation: rowFlash 2.4s ease-out; }
 .empty-state { color: var(--muted); font-size: 13px; padding: 40px 0; text-align: center; }
 
 /* ---------- call script page (bazuje na dostarczonym wzorze) ---------- */
-.script-header {
-  text-align: center;
-  padding: 24px 0 32px;
-  border-bottom: 1px solid var(--border-soft);
-  margin-bottom: 28px;
+/* naglowek rozmowy: do kogo dzwonisz i duzy numer */
+.call-head { text-align: center; padding: 18px 0 20px; }
+.call-head h1 { font-size: clamp(26px, 4vw, 36px); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.call-head h1 a { color: inherit; text-decoration: none; }
+.call-head h1 a:hover { color: #9cc0ff; }
+.call-head p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin-top: 8px; min-height: 24px; font-size: 16px; color: var(--muted); }
+.call-head-tags { display: inline-flex; align-items: center; gap: 7px; }
+.call-head-phone {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 58px; margin-top: 18px; padding: 8px 30px;
+  font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; color: #fff; text-decoration: none;
+  background: #2566d8; border: 1px solid rgba(150,190,255,0.5); border-radius: 999px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 14px 34px -14px rgba(37,102,216,0.9);
+  transition: background .15s, transform .12s var(--ease-out);
 }
-.script-header h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
-.script-header p { color: var(--muted); font-size: 13px; }
+.call-head-phone svg { width: 20px; height: 20px; flex: none; }
+.call-head-phone:hover { background: #2f74ec; }
+.call-head-phone:active { transform: scale(0.97); }
 .script-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 
 /* ---------- tryb edycji tresci schematu ---------- */
@@ -1601,7 +1609,7 @@ body.edit-mode .script-block[data-src]:hover { box-shadow: inset 0 0 0 1px rgba(
 .talk-btn:active { transform: scale(0.97); }
 .talk-btn[aria-pressed="true"] { color: #fff; background: rgba(76,150,255,0.32); border-color: rgba(76,150,255,0.65); }
 /* tryb dzwonienia: strzalki po liscie z tabeli i pasek z wynikiem rozmowy (js/script.js) */
-.queue-pos { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.queue-pos { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .queue-arrow {
   position: fixed; top: 50%; z-index: 60; translate: 0 -50%;
   display: grid; place-items: center; width: 50px; height: 50px; padding: 0;
@@ -1718,41 +1726,38 @@ body:not(.edit-mode) .script-text em[data-t]:hover { background: rgba(76,150,255
 
 em { color: #9cc0ff; font-style: normal; }
 
-.lead-context {
-  border-radius: var(--r-card);
-  padding: 14px 18px;
-  margin-bottom: 24px;
-  font-size: 13px;
-  color: var(--muted);
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
+/* najlepsza pora na telefon: zdanie pod numerem, po kliknieciu mapa dzien x godzina */
+.best-time { padding-bottom: 26px; margin-bottom: 26px; border-bottom: 1px solid var(--border-soft); font-size: 13px; line-height: 1.5; text-align: center; color: var(--muted); }
+.best-time:empty { padding: 0; }
+.best-time p { max-width: 46ch; margin-inline: auto; text-wrap: balance; }
+.best-time b { color: var(--text); font-weight: 650; }
+.best-time-firm + p, .best-time-map + .best-time-firm { margin-top: 8px; }
+.best-time-map summary { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 7px; min-height: 36px; padding: 6px 15px; font-size: 14px; border: 1px solid var(--border); border-radius: 999px; background: rgba(255,255,255,0.05); cursor: pointer; list-style: none; transition: background .15s; }
+.best-time-map summary::-webkit-details-marker { display: none; }
+.best-time-map summary::after { content: ""; width: 7px; height: 7px; margin: -3px 2px 0 3px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; }
+.best-time-map[open] summary::after { margin-top: 4px; rotate: 225deg; }
+.best-time-map summary:hover { background: rgba(255,255,255,0.09); }
+.best-time-card { max-width: 520px; margin: 14px auto 0; padding: 14px; background: var(--panel); border: 1px solid var(--glass-edge); border-radius: var(--r-card); }
+.best-time-card table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; font-variant-numeric: tabular-nums; }
+.best-time-card :is(th, thead td) { width: 46px; padding: 2px 0; font-size: 12px; font-weight: 550; white-space: nowrap; }
+.best-time-card thead th { width: auto; }
+.best-time-card th.is-today { color: var(--text); }
+.best-time-card tbody td { position: relative; height: 44px; border-radius: 10px; line-height: 1.15; background: color-mix(in srgb, #2f74ec calc(var(--p) * 0.85 + 6%), #1b1f2a); }
+.best-time-card td b { display: block; font-size: 13px; color: #fff; }
+.best-time-card td small { font-size: 11px; color: rgba(255,255,255,0.78); }
+.best-time-card tbody td.is-empty { background: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); }
+.best-time-card tbody td.is-best { box-shadow: 0 0 0 2px #cfe1ff; }
+.best-time-card td.is-now::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.best-time-card p { margin-top: 10px; font-size: 12px; }
+@media (max-width: 760px) {
+  .best-time-card { padding: 10px 6px; }
+  .best-time-card table { border-spacing: 3px; }
+  .best-time-card :is(th, thead td) { width: 38px; font-size: 11px; }
+  .best-time-card tbody td { padding: 0; border-radius: 8px; }
+  .best-time-card td b { font-size: 11px; letter-spacing: -0.02em; }
+  .best-time-card td small { font-size: 10px; }
+  .best-time-card td.is-now::after { top: 3px; right: 3px; width: 5px; height: 5px; }
 }
-.lead-context b { color: var(--text); }
-.best-time { margin: -12px 0 24px; padding: 0 18px; font-size: 13px; color: var(--muted); }
-.best-time:empty { display: none; }
-.best-time-map summary { cursor: pointer; margin-top: 6px; }
-.best-time-scroll { overflow-x: auto; margin-top: 8px; }
-.best-time-map table { border-collapse: separate; border-spacing: 3px; font-size: 12px; }
-.best-time-map th { font-weight: 500; padding: 2px 6px; text-align: center; }
-.best-time-map td { min-width: 34px; height: 26px; text-align: center; border-radius: 6px; color: var(--text); }
-.lead-context-tags { display: inline-flex; align-items: center; gap: 6px; }
-.lead-context-name:hover b { color: var(--blue); }
-.lead-call-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: linear-gradient(180deg, rgba(76,150,255,0.3), rgba(76,150,255,0.14));
-  border: 1px solid rgba(120,175,255,0.45);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
-  color: #cfe1ff;
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  transition: background .15s, transform .1s;
-}
-.lead-call-btn:hover { background: linear-gradient(180deg, rgba(76,150,255,0.42), rgba(76,150,255,0.2)); transform: scale(1.03); }
 
 @media (max-width: 640px) {
   table.leads { min-width: 900px; }
@@ -3774,7 +3779,7 @@ body.map-page { overflow: hidden; }
    ===================================================================================== */
 .overview-panel, .donut-row, .stat-card,
 .ledger-summary-item, .split-card, .tx-form, .review-form, .review-card,
-.networth-card, .cl-panel, .lead-context {
+.networth-card, .cl-panel {
   background: var(--panel);
   border: 1px solid var(--glass-edge);
   box-shadow: var(--rim), var(--shadow-panel);

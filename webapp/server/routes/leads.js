@@ -5,7 +5,7 @@ const { computeCalledAt, computeDopieteAt } = require("../leadStatus");
 const { getCallerNames } = require("../callers");
 const { localDateTime } = require("../time");
 const { findFirms } = require("../search");
-const { OUTCOMES, analyze, leadPickups } = require("../bestTime");
+const { OUTCOMES, analyzeWithFallback, leadPickups } = require("../bestTime");
 
 const router = express.Router();
 
@@ -173,7 +173,7 @@ router.get("/:id/best-time", (req, res) => {
     )
     .all();
   const nicheRows = rows.filter((r) => r.niche_id === lead.niche_id);
-  const result = analyze(nicheRows, rows);
+  const result = analyzeWithFallback(nicheRows, rows);
   res.json({ ...result, lead_pickups: leadPickups(rows.filter((r) => r.lead_id === lead.id)) });
 });
 

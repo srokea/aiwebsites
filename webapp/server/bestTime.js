@@ -103,6 +103,9 @@ function analyze(nicheAttempts, allAttempts) {
   return {
     ...rec,
     n: grid.n,
+    // ile najwiecej prob jest o jednej porze i ile trzeba, zeby cokolwiek podpowiedziec
+    most: Math.max(...BANDS.map((_, b) => grid.cells.reduce((sum, day) => sum + day[b].n, 0))),
+    need: MIN_N,
     rate: pickupRate(grid),
     days: DAY_SHORT,
     bands: BANDS,
@@ -110,6 +113,12 @@ function analyze(nicheAttempts, allAttempts) {
       row.map((c) => ({ n: c.n, x: c.x, rate: c.n ? c.x / c.n : null, smoothed: smooth(c.x, c.n, prior) }))
     ),
   };
+}
+
+// Branza, a gdy ma za malo telefonow - wszystkie branze razem (scope mowi, co pokazujemy).
+function analyzeWithFallback(nicheAttempts, allAttempts) {
+  const niche = analyze(nicheAttempts, allAttempts);
+  return niche.window ? { ...niche, scope: "niche" } : { ...analyze(allAttempts, allAttempts), scope: "all" };
 }
 
 // Firma: kiedy ta konkretna firma juz odebrala (najnowsze pierwsze), np. "cz 11:20".
@@ -124,4 +133,4 @@ function leadPickups(attempts, limit = 3) {
     });
 }
 
-module.exports = { OUTCOMES, BANDS, DAY_SHORT, MIN_N, PRIOR_STRENGTH, bucketOf, buildGrid, smooth, recommend, analyze, leadPickups };
+module.exports = { OUTCOMES, BANDS, DAY_SHORT, MIN_N, PRIOR_STRENGTH, bucketOf, buildGrid, smooth, recommend, analyze, analyzeWithFallback, leadPickups };

@@ -330,34 +330,42 @@ document.getElementById("talk-bar").addEventListener("click", (e) => {
   else setPlatform(btn.dataset.platform);
 });
 
-// "Najlepsza pora na telefon": podpowiedz przed wybraniem numeru + heatmapa dzien x godzina
-// dla branzy. Liczy serwer (server/bestTime.js); blad tu nie moze psuc scheme rozmowy.
+// "Najlepsza pora na telefon": jedno zdanie pod numerem, a po kliknieciu mapa dzien x godzina.
+// Liczy serwer (server/bestTime.js); blad tu nie moze psuc rozmowy.
 async function renderBestTime() {
   const el = document.getElementById("best-time");
   try {
     const bt = await api.get(`/api/leads/${leadId}/best-time`);
-    const maxRate = Math.max(0.01, ...bt.cells.flat().map((c) => (c.n ? c.rate : 0)));
-    const head = bt.days.map((d) => `<th>${d}</th>`).join("");
-    const rows = bt.bands
-      .map(
-        (b, bi) =>
-          `<tr><th>${b.from}-${b.to}</th>${bt.days
-            .map((_, di) => {
-              const c = bt.cells[di][bi];
-              const alpha = c.n ? (0.15 + 0.7 * (c.rate / maxRate)).toFixed(2) : 0;
-              const title = c.n ? `${Math.round(c.rate * 100)}% (${c.x}/${c.n})` : "brak prób";
-              return `<td title="${title}" style="background:rgba(92,184,92,${alpha})">${c.n ? Math.round(c.rate * 100) : ""}</td>`;
-            })
-            .join("")}</tr>`
-      )
-      .join("");
-    const firm = bt.lead_pickups.length ? ` · ta firma odbierała: ${escapeHtml(bt.lead_pickups.join(", "))}` : "";
+    const firm = bt.lead_pickups.length ? `<p class="best-time-firm">Ta firma odbierała: <b>${escapeHtml(bt.lead_pickups.join(", "))}</b></p>` : "";
+    if (!bt.window) {
+      el.innerHTML = `${firm}<p>Najlepszą porę na telefon pokażę po ${bt.need} telefonach o podobnej godzinie. Na razie jest ${bt.most}.</p>`;
+      return;
+    }
+    const w = bt.window;
+    const days = w.dayFrom === w.dayTo ? bt.days[w.dayFrom] : `${bt.days[w.dayFrom]}–${bt.days[w.dayTo]}`;
+    const now = new Date();
+    const today = (now.getDay() + 6) % 7;
+    // weekend pokazujemy tylko wtedy, gdy ktos w weekend dzwonil
+    const shown = bt.days.map((_, d) => d).filter((d) => d < 5 || bt.cells[d].some((c) => c.n));
+    const cell = (d, b, bi) => {
+      const c = bt.cells[d][bi];
+      const isNow = d === today && now.getHours() >= b.from && now.getHours() < b.to;
+      const best = d >= w.dayFrom && d <= w.dayTo && b.from === w.bandFrom;
+      const pct = c.n ? Math.round(c.rate * 100) : 0;
+      const title = `${bt.days[d]} ${b.from}–${b.to}: ${c.n ? `odebrało ${c.x} z ${c.n}` : "nikt jeszcze nie dzwonił"}${isNow ? " (teraz)" : ""}`;
+      return `<td class="${[c.n ? "" : "is-empty", best ? "is-best" : "", isNow ? "is-now" : ""].join(" ").trim()}" title="${title}" style="--p:${pct}%">${c.n ? `<b>${pct}%</b><small>${c.x} z ${c.n}</small>` : "<small>–</small>"}</td>`;
+    };
     el.innerHTML = `
-      <div>🕒 ${escapeHtml(bt.hint[0].toUpperCase() + bt.hint.slice(1))}${firm}</div>
       <details class="best-time-map">
-        <summary>Heatmapa branży (% odebranych, ${bt.n} prób)</summary>
-        <div class="best-time-scroll"><table><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
-      </details>`;
+        <summary>Najlepiej dzwonić <b>${days}, ${w.bandFrom}–${w.bandTo}</b> <span>odbiera ${w.rate}%</span></summary>
+        <div class="best-time-card">
+          <table>
+            <thead><tr><td></td>${shown.map((d) => `<th scope="col" class="${d === today ? "is-today" : ""}">${bt.days[d]}</th>`).join("")}</tr></thead>
+            <tbody>${bt.bands.map((b, bi) => `<tr><th scope="row">${b.from}–${b.to}</th>${shown.map((d) => cell(d, b, bi)).join("")}</tr>`).join("")}</tbody>
+          </table>
+          <p>${bt.scope === "all" ? "Wszystkie branże razem, bo w tej jest jeszcze za mało telefonów." : "Tylko ta branża."} Im jaśniej, tym częściej odbierają. Ramka to najlepsza pora, kropka to teraz.</p>
+        </div>
+      </details>${firm}`;
   } catch {
     el.innerHTML = "";
   }
@@ -385,9 +393,7 @@ async function render() {
   document.getElementById("back-link").href = status ? `/niche.html?status=${encodeURIComponent(status)}` : `/niche.html?slug=${encodeURIComponent(niche.slug)}`;
   document.getElementById("back-link").title = status ? "Powrót do listy" : `Powrót do ${niche.name}`;
 
-  document.title = `${lead.company_name} — scheme rozmowy`;
-  document.getElementById("script-title").textContent = script.title;
-  document.getElementById("script-subtitle").textContent = script.subtitle;
+  document.title = `${lead.company_name} — schemat rozmowy`;
 
   const activeTags = meta.platformTags.filter((t) => lead[`tag_${t}`]);
   const links = profileLinks(lead);
@@ -396,20 +402,15 @@ async function render() {
       ? `<a href="${escapeHtml(links[t])}" target="_blank" rel="noopener" title="Otwórz profil: ${escapeHtml(meta.platformMeta[t].name)}">${platformBadge(meta.platformMeta[t], t)}</a>`
       : platformBadge(meta.platformMeta[t], t);
   const phoneHref = telHref(lead.phone);
-  document.getElementById("lead-context").innerHTML = `
-    <div><a class="lead-context-name" href="${escapeHtml(companyGoogleSearchHref(lead))}" target="_blank" rel="noopener" title="Szukaj w Google"><b>${escapeHtml(lead.company_name)}</b></a></div>
-    <div>${escapeHtml(lead.city || "—")}</div>
-    <div>${
+  document.getElementById("queue-pos").textContent = queue.index >= 0 ? `${queue.index + 1} z ${queue.ids.length}` : "";
+  document.getElementById("call-head").innerHTML = `
+    <h1><a href="${escapeHtml(companyGoogleSearchHref(lead))}" target="_blank" rel="noopener" title="Szukaj w Google">${escapeHtml(lead.company_name)}</a></h1>
+    <p>${escapeHtml(lead.city || "")}${activeTags.length ? `<span class="call-head-tags">${activeTags.map(tagHtml).join("")}</span>` : ""}</p>
+    ${
       phoneHref
-        ? `<a class="lead-call-btn" href="tel:${escapeHtml(phoneHref)}">📞 ${escapeHtml(lead.phone)}</a>`
-        : escapeHtml(lead.phone || "—")
-    }</div>
-    <div>${
-      activeTags.length
-        ? `<span class="lead-context-tags">${activeTags.map(tagHtml).join("")}</span>`
-        : "brak tagów platform"
-    }</div>
-    ${queue.index >= 0 ? `<div class="queue-pos" title="Lista z tabeli, z Twoimi filtrami i kolejnością"><b>${queue.index + 1}</b> z ${queue.ids.length}</div>` : ""}
+        ? `<a class="call-head-phone" href="tel:${escapeHtml(phoneHref)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>${escapeHtml(formatPhone(lead.phone))}</a>`
+        : `<p>${escapeHtml(lead.phone || "Brak numeru")}</p>`
+    }
   `;
 
   renderBestTime();

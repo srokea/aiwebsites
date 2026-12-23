@@ -336,6 +336,12 @@ async function clicks(open, base, env) {
     need(l.answered === "Nie" && l.interested === "nieruszone" && l.caller === "Sylwester" && (await tries(2)).length === 1, "nie odebrał: " + JSON.stringify([l.answered, l.interested, l.caller]));
     await p.waitForSelector(".toast.in");
     await shot("nastepna");
+    const head = await p.$eval("#call-head", (e) => [e.querySelector("h1").textContent, e.querySelector("p").textContent.trim(), e.querySelector("a[href^='tel:+48']").textContent]);
+    const firm = await lead(3);
+    need(head[0] === firm.company_name && head[1].startsWith(firm.city) && head[2] === firm.phone, "nagłówek: " + head.join(" | "));
+    await p.click(".best-time-map summary");
+    need(await p.evaluate(() => document.querySelectorAll(".best-time-card tbody tr").length === 6 && document.querySelector(".best-time-card .is-best") && /z \d/.test(document.querySelector(".best-time-card small").parentElement.closest("tbody").textContent)), "mapa pory dzwonienia");
+    await shot("pora");
     await at(2, () => p.click(".queue-arrow-prev"));
     await at(3, () => p.click('[data-result="no"]')); // drugi telefon do tej samej firmy
     need((await tries(2)).length === 2, "druga próba się nie dopisała");
@@ -363,10 +369,16 @@ async function clicks(open, base, env) {
       await p.reload({ waitUntil: "networkidle0" });
       const m = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { wide: document.documentElement.scrollWidth, left: r(".queue-arrow-prev").right - r(".script-main").left, right: r(".script-layout").right - r(".queue-arrow-next").left, mid: r(".queue-arrow-next").top + r(".queue-arrow-next").height / 2 - innerHeight / 2 }; });
       await shot(n);
+      await p.click(".best-time-map summary");
+      if (w < 700) await shot("telefon-pora");
+      m.wide = Math.max(m.wide, await p.evaluate(() => document.documentElement.scrollWidth));
       need(m.wide <= w && m.left <= 0 && m.right <= 0 && Math.abs(m.mid) < 2, `${n}: ${JSON.stringify(m)}`);
     }
     await p.goto(base + "/script.html?leadId=5", { waitUntil: "networkidle0" });
     need(await p.$eval(".queue-arrow-next", (e) => e.hidden), "bez listy strzałek ma nie być");
+    await p.evaluate(() => { const get = api.get; api.get = async (u) => (u.endsWith("/best-time") ? { ...(await get(u)), window: null, most: 4, need: 12, lead_pickups: [] } : get(u)); return renderBestTime(); });
+    need(/po 12 telefonach.*jest 4/.test(await p.$eval("#best-time", (e) => e.textContent)), "tekst, gdy danych jest za mało");
+    await shot("malo-danych");
     need(!p.errs.length, p.errs.join());
     await p.close();
   });

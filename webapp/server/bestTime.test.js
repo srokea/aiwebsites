@@ -1,7 +1,7 @@
 // npm test (node --test)
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { bucketOf, buildGrid, smooth, recommend, analyze, leadPickups } = require("./bestTime");
+const { bucketOf, buildGrid, smooth, recommend, analyze, analyzeWithFallback, leadPickups } = require("./bestTime");
 
 // 2026-12-14 to poniedzialek
 const at = (day, hour, outcome) => ({
@@ -39,6 +39,16 @@ test("za malo danych", () => {
   assert.equal(r.hint, "za mało danych");
   assert.equal(r.window, null);
   assert.equal(analyze([], []).hint, "za mało danych");
+});
+
+test("branza bez danych bierze wszystkie branze, a bez niczego mowi, ile brakuje", () => {
+  const all = [...many(1, 10, 9, 5), ...many(3, 16, 2, 8)];
+  const r = analyzeWithFallback(all.slice(0, 3), all);
+  assert.deepEqual([r.scope, r.n, r.window.bandFrom, r.window.rate], ["all", 24, 10, 64]);
+  assert.equal(analyzeWithFallback(all, all).scope, "niche");
+  const few = many(1, 10, 2, 2);
+  const none = analyzeWithFallback(few, [...few, ...many(4, 11, 1, 0)]);
+  assert.deepEqual([none.window, none.most, none.need], [null, 5, 12]);
 });
 
 test("podpowiedz: najlepsze okno wt, śr 10-12", () => {
