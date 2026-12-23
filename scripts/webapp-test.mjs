@@ -371,6 +371,7 @@ async function clicks(open, base, env) {
       await shot(n);
       await p.click(".best-time-map summary");
       if (w < 700) await shot("telefon-pora");
+      need(await p.evaluate(() => document.querySelector(".best-time-card table").getBoundingClientRect().right <= document.querySelector(".best-time-card").getBoundingClientRect().right), n + ": mapa pory wystaje z karty");
       m.wide = Math.max(m.wide, await p.evaluate(() => document.documentElement.scrollWidth));
       need(m.wide <= w && m.left <= 0 && m.right <= 0 && Math.abs(m.mid) < 2, `${n}: ${JSON.stringify(m)}`);
     }

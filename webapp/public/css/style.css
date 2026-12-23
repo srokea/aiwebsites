@@ -1753,6 +1753,7 @@ em { color: #9cc0ff; font-style: normal; }
   .best-time-card { padding: 10px 6px; }
   .best-time-card table { border-spacing: 3px; }
   .best-time-card :is(th, thead td) { width: 38px; font-size: 11px; }
+  .best-time-card thead th { width: auto; }
   .best-time-card tbody td { padding: 0; border-radius: 8px; }
   .best-time-card td b { font-size: 11px; letter-spacing: -0.02em; }
   .best-time-card td small { font-size: 10px; }
