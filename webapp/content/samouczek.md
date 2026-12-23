@@ -33,7 +33,7 @@ Na Starcie filtruje listę „Najbliższe”, a w Kasie, Klientach i Statystykac
    - Niebieskie słowa w tekście też możesz kliknąć, przełączą się tak samo.
    - **Ołówek** na górze włącza poprawianie tekstu. Kliknij fragment i wstaw guzikiem miasto, firmę, profil albo Pan/Pani, u każdej firmy wypełnią się same. Pod spodem od razu widać, jak to zabrzmi. Zmiana dotyczy całej branży.
 4. **Dzwonienie po kolei.** Ustaw filtry w tabeli i kliknij 📖 przy firmie. Strzałki po bokach ekranu (albo ← → na klawiaturze) prowadzą po firmach z tej przefiltrowanej listy, w tej samej kolejności. Zmieniłeś filtry? Kliknij 📖 jeszcze raz.
-   - Na dole jest pasek: **Zadzwoń** i cztery wyniki. *Nie odebrał*, *Oddzwonić* (wybierasz dzień) i *Nie chce* zapisują się i od razu otwierają następną firmę. Po *Google Meet* zostajesz przy tej samej, żeby dopisać notatkę.
+   - Dzwonisz, klikając niebieski numer u góry. Na dole są cztery wyniki, czyli skróty do panelu firmy. *Nie odebrał*, *Oddzwonić* (wybierasz dzień) i *Nie chce* zapisują się i od razu otwierają następną firmę. Po *Google Meet* zostajesz przy tej samej, żeby dopisać notatkę.
    - Niedokończona notatka zapisuje się sama, gdy przechodzisz dalej.
 5. Resztę **statusów** ustawisz w panelu firmy. Od statusu zależy cała reszta:
    - *Oddzwoń* i dzień: firma wróci w „Najbliższych” i w dzwonku.
