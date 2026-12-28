@@ -2822,6 +2822,7 @@ table.leads tr:hover .lead-delete-btn { opacity: 1; }
 .cal-legend-swatch { width: 8px; height: 8px; border-radius: 50%; }
 .cal-legend-swatch.meet { background: #ff7a66; }
 .cal-legend-swatch.callback { background: var(--blue); }
+.cal-legend-swatch.reminder { background: #b794ff; }
 /* minmax(0, ...): bez tego nazwa firmy rozpycha kolumne i dni wychodza poza ekran */
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 30px; padding: 16px; border-radius: var(--r-panel); background: #171b25; border: 1px solid var(--glass-edge); }
 .cal-dow { font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: center; padding-bottom: 4px; }
