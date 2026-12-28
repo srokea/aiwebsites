@@ -82,41 +82,49 @@ Treść opinii i galeria — użytkownik doda później (jak zawsze).
 
 Klientka oferuje vouchery podarunkowe — dodać widoczne CTA/sekcję „Kup voucher" lub przynajmniej wzmiankę z odsyłaczem do kontaktu/Booksy.
 
-## Cennik (źródło: sfotografowana tabliczka w gabinecie, zdjęcie 18)
+## Cennik 2027 (źródło: plakat klientki z Facebooka, prośba mailowa z 14.12.2026)
 
-### Zabiegi odmładzania twarzy
+Obowiązuje na stronie od 14.12.2026. Ten sam cennik jest w grafice `cennik-2027/` (PNG na FB, PDF A4 do druku, granat + srebro na prośbę klientki). Poprzedni cennik z tabliczki w gabinecie jest w historii gita.
 
-| Usługa | Cena |
-|---|---|
-| Mezo Pen — mezoterapia mikroigłowa (twarz) | 250 zł |
-| Mezo Pen — mezoterapia mikroigłowa (twarz, szyja) | 270 zł |
-| Mezo Pen — mezoterapia mikroigłowa (twarz, szyja, dekolt) | 300 zł |
-| Mezoterapia bezigłowa | 180–200 zł |
-| Vacufrax RF (twarz) | 380 zł |
-| Vacufrax RF (twarz, szyja) | 400 zł |
-| Vacufrax RF (twarz, szyja, dekolt) | 450 zł |
-| Pielęgnacja dobrana do potrzeb skóry + lifting Kobido | 200 zł |
-| Wieloetapowy zabieg oczyszczający twarz (peeling + wodorowe + AHA) | 200 zł |
-| Henna / farbka / oprawa oka | 50–60 zł |
-
-### Zabiegi na ciało
+### Twarz: pielęgnacja i odmładzanie
 
 | Usługa | Cena |
 |---|---|
-| Masaż relaksacyjny ajurwedyjski + Lomi (regulacja czakr, myśli, synchronizacja, wyciszenie) | 200 zł |
-| Masaż relaksacyjny ajurwedyjski + pielęgnacja SPA twarzy | 250 zł |
-| Endomasaż drenujący (brzuch, uda, pośladki) | 100 zł / 30 min |
-| Elektrostymulacja BOTT | 50 zł / 30 min, 65 zł / 45 min |
+| Sekret Wiecznej Młodości: masaż liftingujący + pielęgnacja | 160 zł |
+| Sekret Wiecznej Młodości: z kwasami AHA | 200 zł |
+| Sekret Wiecznej Młodości: z ultradźwiękami, BTL, RF lub mikrodermabrazją | 230 zł |
+| Oczyszczanie wodorowe / HydroDiamond | 200–220 zł |
+| Mezopen (mezoterapia nanoigłowa): twarz / + szyja / + szyja + dekolt | 250 / 270 / 300 zł |
+| VacuFrax RF (nanoigły + radiofrekwencja): twarz / + szyja / + szyja + dekolt | 300 / 330 / 360 zł |
+| Geneo Oxy (dotlenienie i odnowa skóry): twarz / + szyja / + szyja + dekolt | 300 / 330 / 350 zł |
+| Korekta i koloryzacja brwi THUYA | 60 zł |
 
-### Depilacja laserowa Vectus (na zapisy — raz w miesiącu)
+### Ciało: rytuały SPA (60–70 minut, na koniec relaksacja dźwiękiem mis tybetańskich)
 
 | Usługa | Cena |
+|---|---|
+| Dotyk Słońca – Rytuał SPA Larens (masaż + peeling solny lub cukrowy + olejek Omega 3-6-9) | 170 zł |
+| Rytuał Królewski (masaż relaksacyjny z elementami masażu balijskiego + pielęgnacja twarzy) | 200 zł |
+| Aroma Touch (masaż aromaterapeutyczny doTERRA) | 170 zł |
+| Gorące Kamienie (relaksacyjny masaż ciepłymi kamieniami bazaltowymi) | 170 zł |
+| Endomasaż antycellulitowy (30 minut) | 100 zł |
+
+### Depilacja laserowa Vectus (w wyznaczonych terminach, co 6 tygodni)
+
+| Partia | Cena |
 |---|---|
 | Wąsik | 100 zł |
-| Nogi całe | 400 zł |
-| Pachy | 200 zł |
-| Bikini kostiumowe | 200 zł |
+| Broda | 100 zł |
+| Pachy | 150 zł |
+| Bikini kostiumowe | 150 zł |
+| Bikini głębokie | 300 zł |
+| Nogi do połowy | 250 zł |
+| Całe nogi | 400 zł |
+| 3 dowolne partie | 500 zł |
 
-⚠️ **Aktualna promocja** (z plakatu Vectus, ważna do 30 września 2026 — sprawdź czy jeszcze aktualna przed publikacją): 500 zł za 3 dowolne części ciała, 150 zł bikini kostiumowe, 150 zł pachy, wąsik gratis przy innej części ciała.
+### Z plakatu 2027, ale jeszcze nie na stronie (do potwierdzenia z klientką)
 
-⚠️ **Brak cennika masażu falą dźwiękową / misami tybetańskimi** — to sygnaturowa usługa wspomniana w jej „o niej", ale nie ma jej w sfotografowanym cenniku. Warto zapytać klientkę o cenę, żeby uwzględnić tę usługę na stronie zamiast pomijać unikalny element jej oferty.
+- **„Wizyty i zapisy wyłącznie telefonicznie."** Strona nadal kieruje do Booksy (profil Booksy działa). Jeśli zapisy są już tylko przez telefon, przyciski Booksy trzeba zamienić na „Zadzwoń".
+- **Adres z piętrem:** „Barlickiego 30, I piętro, lokal 5". Na stronie jest bez piętra.
+- **Nazwa „Colibra SPA by Colibra iBeauty"** (na plakacie, domena colibraspatomaszow.pl). Strona używa „Colibra iBeauty".
+- **Usługi ze starego cennika, których nie ma na plakacie** (zdjęte ze strony): mezoterapia bezigłowa, pielęgnacja z liftingiem Kobido, henna/farbka/oprawa oka (zastąpione brwiami THUYA), masaże ajurwedyjskie z Lomi i z pielęgnacją SPA twarzy, elektrostymulacja BOTT, osobny masaż falą dźwiękową z misami (200 zł).

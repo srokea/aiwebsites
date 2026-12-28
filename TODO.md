@@ -15,7 +15,7 @@ Stan na 9.12.2026 (punkty Sylwestra nie były sprawdzane od 14.11). Szczegóły 
 ## Do zrobienia z Claude'em (wystarczy napisać)
 
 - [ ] **Atelier Piękna:** wdrożyć wersję z repo. Na żywo brakuje licznika opinii i akapitu o nim w polityce prywatności (22.12)
-- [ ] **Colibra:** przepisać cennik 2027 ze strony do `brief.md` (w briefie są jeszcze stare ceny)
+- [x] **Colibra:** cennik 2027 w `brief.md`, grafika PNG i PDF w `cennik-2027/` (28.12)
 - [ ] **Suszka, Glasomus:** drobiazgi czekają na wdrożenie (limity znaków w formularzach, ikona panelu)
 
 - [x] Skill do zdjęć: `zdjecia` + `scripts/zdjecia.mjs` (9.12)
