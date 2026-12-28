@@ -126,7 +126,7 @@ Codziennie rano na skrzynkę restauracji: lista dzisiejszych rezerwacji (godzina
 
 | Właściwość | Domyślnie | Zmiana |
 |---|---|---|
-| Poranny mail | **włączony** (działa, gdy jest skrzynka `notify_email`) | ⚙️ wyłącz: `daily_digest = false` |
+| Poranny mail | **włączony** (działa, gdy jest skrzynka `notify_email`) | ⚙️ panel: zębatka → „Powiadomienia” → „Wyłącz brief” (właściciel) |
 | O której | 9:00 | ⚙️ od 5:00 do 14:00 (`digest_hour`) |
 | Na jaki adres | `notify_email` restauracji | ⚙️ jeden adres (np. wspólna skrzynka lokalu) |
 

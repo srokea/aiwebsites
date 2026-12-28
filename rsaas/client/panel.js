@@ -9,6 +9,7 @@ import { normalizeEmail } from './email.js';
 import { flagElement } from './flags.js';
 import { settingsView } from './panel-settings.js';
 import { mountPushBar } from './panel-push.js';
+import { digestBar } from './panel-digest.js';
 import { createFloor, createPlanPicker } from './panel-floor.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -292,8 +293,9 @@ export function mountPanel(root, api) {
       const ctx = { body: target, settings, tables, setHash, onStop: (fn) => viewStops.push(fn), open, isOwner };
       if (tab === 'zapytania') inquiriesView(ctx);
       else if (tab === 'powiadomienia') {
-        target.replaceChildren(h('h1', { class: 'pn-section-title', text: 'Powiadomienia na telefon' }), pushBar.node,
-          h('p', { class: 'pn-push-none', text: 'Na tym urządzeniu powiadomienia nie są dostępne. Otwórz panel na telefonie, ze skrótu na ekranie głównym.' }));
+        target.replaceChildren(h('h1', { class: 'pn-section-title', text: 'Powiadomienia' }), pushBar.node,
+          h('p', { class: 'pn-push-none', text: 'Na tym urządzeniu powiadomienia na telefon nie są dostępne. Otwórz panel na telefonie, ze skrótu na ekranie głównym.' }),
+          ...(isOwner ? [digestBar(api, { onSettings: () => open('ustawienia') })] : []));
       }
       else if (tab === 'ustawienia' && isOwner) settingsView(ctx, api, { onSaved: refreshConfig });
       else if (tab === 'goscie') guestsView(ctx, opts);
