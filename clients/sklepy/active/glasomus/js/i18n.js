@@ -26,7 +26,7 @@ const translations = {
     buy_retail_label: "Klienci indywidualni", buy_retail_body: "Produkt można zamówić bezpośrednio w aptece, stacjonarnie lub wysyłkowo.",
     buy_trade_label: "Apteki i hurtownie farmaceutyczne", buy_trade_body: "Dystrybutor Aquatabs-Glasomus w Polsce. Prosimy o kontakt ze swoimi przedstawicielami handlowymi lub bezpośrednio z nami.",
     buy_email: "Napisz e-mail",
-    pkg1_name: "Opakowanie 1 litr", pkg1_desc: "60 tabletek — 60 litrów wody do picia",
+    pkg1_name: "Opakowanie 1 litr", pkg1_desc: "60 tabletek na 60 litrów wody do picia",
     contact_eyebrow: "Kontakt", contact_title: "Skontaktuj się z nami",
     contact_distrib: "Punkt sprzedaży", contact_distributor: "Dystrybutor w Polsce", contact_producer: "Producent", contact_write: "Napisz do nas",
     form_name: "Imię i nazwisko", form_email: "Adres e-mail", form_msg: "Twoja wiadomość...", form_send: "Wyślij wiadomość",
@@ -37,10 +37,10 @@ const translations = {
     travel_stats_title: "Kilka liczb…",
     travel_stats_body: "<li>Ryzyko biegunki podróżnych zależy od regionu: w krajach wysoko rozwiniętych (Europa Zachodnia, USA, Kanada, Australia) sięga <strong>do 8%</strong>.</li><li>W Europie Południowej, RPA i na Karaibach ryzyko wynosi <strong>8–20%</strong>.</li><li>W krajach rozwijających się Azji, Afryki i Ameryki Południowej ryzyko sięga nawet <strong>20–66%</strong>.</li><li>Choroba trwa średnio <strong>4 dni</strong> (u 1% chorych ponad miesiąc).</li><li>Biegunka podróżnych przenoszona jest przez wodę i skażone surowe warzywa.</li>",
     travel_risk_title: "Kiedy woda staje się zagrożeniem",
-    travel_risk_body: "Woda jest czymś naturalnym — ale jej jakość do picia już nie. W podróży picie, mycie zębów, mycie owoców i warzyw mogą stać się niebezpieczne. Podróżnicy są szczególnie narażeni na biegunkę wywołaną spożyciem skażonej wody lub żywności. Przezroczystość, smak ani zapach wody nie dają żadnej gwarancji jej jakości mikrobiologicznej.",
+    travel_risk_body: "Woda jest czymś naturalnym, ale jej jakość do picia już nie. W podróży picie, mycie zębów, mycie owoców i warzyw mogą stać się niebezpieczne. Podróżnicy są szczególnie narażeni na biegunkę wywołaną spożyciem skażonej wody lub żywności. Przezroczystość, smak ani zapach wody nie dają żadnej gwarancji jej jakości mikrobiologicznej.",
     travel_tips_title: "Porady higieniczne dla podróżników",
     travel_tips_body: "<li>🧼 Myć ręce przed posiłkami</li><li>🍳 Spożywać wyłącznie ciepłe i gotowane potrawy</li><li>🍶 Pić wyłącznie wodę butelkowaną lub dezynfekowaną Aquatabs-Glasomus</li><li>🥦 Myć i obierać owoce oraz warzywa, lub moczyć 30 min w wodzie z tabletkami Aquatabs-Glasomus</li><li>🧊 Unikać lodu w napojach</li><li>💉 Zasięgnąć informacji o zalecanych szczepieniach</li><li>💧 Pić dużo wody, aby uniknąć odwodnienia</li><li>✅ Zawsze mieć przy sobie Aquatabs-Glasomus</li>",
     travel_disinfection_title: "Dezynfekcja wody",
-    travel_disinfection_body: "Dezynfekcja wody jest absolutną koniecznością. <strong>Aquatabs-Glasomus</strong> to formuła na bazie Troclozenu sodu posiadająca zezwolenie na uzdatnianie wody do picia — najbardziej skuteczna, prosta i praktyczna w formie tabletek musujących. Zgodna z zaleceniami WHO, z zezwoleniem na obrót w Polsce wydanym przez URPL.",
+    travel_disinfection_body: "Dezynfekcja wody jest absolutną koniecznością. <strong>Aquatabs-Glasomus</strong> to formuła na bazie Troclozenu sodu posiadająca zezwolenie na uzdatnianie wody do picia, najbardziej skuteczna, prosta i praktyczna w formie tabletek musujących. Zgodna z zaleceniami WHO, z zezwoleniem na obrót w Polsce wydanym przez URPL.",
   }
 };

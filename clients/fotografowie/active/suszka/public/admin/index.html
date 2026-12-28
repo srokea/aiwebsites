@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Panel portfolio — Magda Suszka-Krawiec Photography</title>
+<title>Panel portfolio · Magda Suszka-Krawiec Photography</title>
 <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
 <!-- Fonty hostowane lokalnie (assets/fonts/admin/), nie z fonts.googleapis.com —
      ekran logowania laduje sie PRZED jakimkolwiek uwierzytelnieniem, wiec
@@ -884,7 +884,7 @@ function buildAlbum(album) {
   const name = el('button', 'album-name');
   name.type = 'button';
   name.title = 'Kliknij, żeby zmienić nazwę';
-  name.textContent = album.name || 'Bez nazwy — nagłówek nie pokaże się na stronie';
+  name.textContent = album.name || 'Bez nazwy, nagłówek nie pokaże się na stronie';
   name.classList.toggle('unnamed', !album.name);
   name.addEventListener('click', () => renameAlbum(album.id));
 
@@ -1124,8 +1124,8 @@ function buildUploadTile(upload) {
 async function renamePhoto(id) {
   const { item } = findItem(id);
   const title = item.type === 'video'
-    ? 'Podpis rolki (np. „18stka — Piotrków”)'
-    : 'Opis zdjęcia — trafia do atrybutu alt i do podpisu w lightboxie';
+    ? 'Podpis rolki (np. „18stka, Piotrków”)'
+    : 'Opis zdjęcia (trafia do atrybutu alt i do podpisu w lightboxie)';
   const name = await askText(title, item.display_name || '');
   if (name === null) return;
   item.display_name = name.trim();
@@ -1593,7 +1593,7 @@ async function uploadFiles(fileList, albumId) {
       const album = albums.find((candidate) => candidate.id === albumId);
       if (album) album.items.push(item);   // album może być z innego folderu, jeśli ktoś przełączył widok
     } catch (error) {
-      setStatus('Błąd: ' + files[i].name + ' — ' + error.message);
+      setStatus('Błąd: ' + files[i].name + ': ' + error.message);
     }
     queue.splice(queue.indexOf(upload), 1);
     refreshAlbum(albumId);
@@ -1678,7 +1678,7 @@ function postVideo(file, poster, albumId, caption, onProgress) {
 }
 
 async function uploadVideoFile(file, albumId) {
-  const caption = await askText('Podpis rolki (np. „18stka — Piotrków”)', '');
+  const caption = await askText('Podpis rolki (np. „18stka, Piotrków”)', '');
   if (caption === null) return;
 
   const queue = uploads.get(albumId) || [];
@@ -1699,7 +1699,7 @@ async function uploadVideoFile(file, albumId) {
     if (album) album.items.push(item);
     setStatus('Gotowe');
   } catch (error) {
-    setStatus('Błąd: ' + file.name + ' — ' + error.message);
+    setStatus('Błąd: ' + file.name + ': ' + error.message);
   }
 
   queue.splice(queue.indexOf(upload), 1);

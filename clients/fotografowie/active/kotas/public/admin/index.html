@@ -788,7 +788,7 @@ function buildAlbum(album) {
   const name = el('button', 'album-name');
   name.type = 'button';
   name.title = 'Kliknij, żeby zmienić nazwę';
-  name.textContent = album.name || 'Bez nazwy — nagłówek nie pokaże się na stronie';
+  name.textContent = album.name || 'Bez nazwy, nagłówek nie pokaże się na stronie';
   name.classList.toggle('unnamed', !album.name);
   name.addEventListener('click', () => renameAlbum(album.id));
 
@@ -1458,7 +1458,7 @@ async function uploadFiles(fileList, albumId) {
       const album = albums.find((candidate) => candidate.id === albumId);
       if (album) album.items.push(item);   // album może być z innego folderu, jeśli ktoś przełączył widok
     } catch (error) {
-      setStatus('Błąd: ' + files[i].name + ' — ' + error.message);
+      setStatus('Błąd: ' + files[i].name + ': ' + error.message);
     }
     queue.splice(queue.indexOf(upload), 1);
     refreshAlbum(albumId);
