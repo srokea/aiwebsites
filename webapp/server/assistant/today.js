@@ -19,7 +19,7 @@ function todayData(name, today = localDate()) {
   const calls = db
     .prepare(
       `${select("callback_when")} WHERE l.callback_when <> '' AND substr(l.callback_when, 1, 10) <= @today
-         AND l.interested NOT IN ${CLOSED} ${mineCalls} ORDER BY l.callback_when`
+         AND (l.callback_pinned OR l.interested NOT IN ${CLOSED}) ${mineCalls} ORDER BY l.callback_when`
     )
     .all({ today, name })
     .filter((r) => DATE.test(r.termin));

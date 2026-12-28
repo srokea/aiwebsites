@@ -419,6 +419,18 @@ CREATE TABLE IF NOT EXISTS calendar_reminders (
   synced_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (user_id, reminder_id)
 );
+-- i dla telefonow zaplanowanych przez Claude (leads.callback_pinned)
+CREATE TABLE IF NOT EXISTS calendar_callbacks (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lead_id INTEGER NOT NULL,
+  calendar_url TEXT NOT NULL,
+  href TEXT NOT NULL,
+  term TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  etag TEXT NOT NULL DEFAULT '',
+  synced_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, lead_id)
+);
 
 -- Asystent (Claude Code w appce, patrz server/assistant/): jedna wspolna rozmowa. user_id = kto
 -- napisal, a przy odpowiedzi: komu Claude odpowiadal. Kont tu nie ma, loguje sie samo Claude Code.
@@ -534,6 +546,8 @@ addColumnIfMissing("review_links", "pin_ref TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing("review_links", "last_scan_on TEXT NOT NULL DEFAULT ''");
 // skad klient / wpis w Kasie: wartosc z APPS (constants.js), '' = wylicz samo (patrz apps.js)
 addColumnIfMissing("clients", "source TEXT NOT NULL DEFAULT ''");
+// 1 = "Oddzwon" zapisane przez Claude na czyjas prosbe: idzie do iCloud i obowiazuje takze przy dopietym kliencie
+addColumnIfMissing("leads", "callback_pinned INTEGER NOT NULL DEFAULT 0");
 addColumnIfMissing("transactions", "app TEXT NOT NULL DEFAULT ''");
 // Jednorazowy backfill: istniejace karty (sprzed dodania tej kolumny) dostaja kolejnosc
 // zgodna z dotychczasowym sortowaniem (najnowsze pierwsze), zeby nic nie "skoczylo" po starcie.

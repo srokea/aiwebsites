@@ -372,10 +372,10 @@ const TOOLS = [
     name: "dodaj_przypomnienie",
     label: "Zapisuję w kalendarzu",
     description:
-      "Zapisuje przypomnienie albo wydarzenie. Pojawi się w dzwonku i w Kalendarzu apki oraz w kalendarzu iCloud tej osoby. Dla telefonu do znanej firmy podaj id_firmy, wtedy numer będzie pod ręką.",
+      "Zapisuje „Pamiętaj”: coś, czego nie da się zapisać przy firmie (np. kupić karty, zadzwonić do drukarni). Telefon do firmy, którą mamy w apce, i Google Meet zapisuj przez zmien_firme. Pojawi się w dzwonku, Kalendarzu i iCloud tej osoby.",
     inputSchema: obj(
       {
-        tytul: text("Krótko, co zrobić, np. 'Zadzwoń do pani Ani z salonu Iskra'"),
+        tytul: text("Krótko, co zrobić, np. 'Odebrać wizytówki z drukarni'"),
         kiedy: text("RRRR-MM-DD (cały dzień) albo RRRR-MM-DDTGG:MM czasu polskiego"),
         dla: text("Imię osoby albo 'obaj'. Puste = osoba, która teraz pisze"),
         id_firmy: int("id_firmy z szukaj_firmy, jeśli dotyczy leada"),
@@ -385,6 +385,13 @@ const TOOLS = [
       ["tytul", "kiedy"]
     ),
     async run(args, user) {
+      // telefon do firmy z apki to "Oddzwon" przy tej firmie, a nie osobna karteczka
+      if (/dzwo[nń]|telefon|meet/i.test(args.tytul || "")) {
+        const numbers = `${args.tytul} ${args.opis || ""}`.match(/\d(?:[\s-]?\d){8,}/g) || [];
+        const known = numbers.flatMap((n) => findFirms(n.replace(/\D/g, "").slice(-9)).filter((r) => r.niche_slug).map((r) => r.id));
+        const ids = [...new Set([...(args.id_firmy ? [args.id_firmy] : []), ...known])];
+        if (ids.length) fail(`Ta firma jest w apce. Zapisz to przez zmien_firme (oddzwonic albo spotkanie, do tego notatka), każdą firmę osobno. id: ${ids.join(", ")}.`);
+      }
       const r = reminders.add(
         { title: args.tytul, when_at: args.kiedy, who: whoFor(args.dla, user), lead_id: args.id_firmy || null, note: args.opis || "", duration_min: args.trwa_minut || 0 },
         user
@@ -430,7 +437,7 @@ const TOOLS = [
     name: "zmien_firme",
     label: "Zapisuję przy firmie",
     description:
-      "Zapisuje przy leadzie z Cold Call: termin Google Meet, dzień oddzwonienia, status, kto dzwoni albo notatkę. Podaj tylko to, o co proszono. Pusty tekst przy terminie go czyści. Meet trafia do iCloud osoby, która dzwoni.",
+      "Zapisuje przy leadzie z Cold Call: termin Google Meet, dzień oddzwonienia, status, kto dzwoni albo notatkę. Podaj tylko to, o co proszono. Pusty tekst przy terminie go czyści. To właściwe miejsce na „przypomnij mi, żeby zadzwonić do…”. Meet i oddzwonienie trafiają też do dzwonka, Kalendarza i iCloud osoby, która dzwoni.",
     inputSchema: obj(
       {
         id: int("id_firmy z szukaj_firmy"),
@@ -469,16 +476,23 @@ const TOOLS = [
         const { error } = updateLead(lead.id, body, user);
         if (error) fail(error);
       }
+      if (body.callback_when) db.prepare("UPDATE leads SET callback_pinned = 1 WHERE id = ?").run(lead.id);
       if (note) db.prepare("INSERT INTO lead_notes (lead_id, content) VALUES (?, ?)").run(lead.id, note);
       const after = db.prepare("SELECT interested, caller, google_term, callback_when FROM leads WHERE id = ?").get(lead.id);
       const show = (l) => ({ status: statusLabel(l.interested), kto: l.caller, spotkanie: l.google_term, oddzwonic: l.callback_when });
+      const where = async (field, flush) => {
+        if (!(field in body)) return {};
+        const result = await icloud(flush(lead.id));
+        return { [field === "google_term" ? "icloud_spotkanie" : "icloud_telefon"]: after[field] ? result : "usunięte z kalendarza" };
+      };
       return {
         zapisane: true,
         firma: lead.company_name,
         bylo: show(lead),
         jest: show(after),
         ...(note ? { dopisana_notatka: note } : {}),
-        ...("google_term" in body ? { icloud: after.google_term ? await icloud(calendarSync.flushForLead(lead.id)) : (await icloud(calendarSync.flushForLead(lead.id)), "usunięte z kalendarza") } : {}),
+        ...(await where("google_term", calendarSync.flushForLead)),
+        ...(await where("callback_when", calendarSync.flushForCallback)),
         link: `/script.html?leadId=${lead.id}`,
       };
     },

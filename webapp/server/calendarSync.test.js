@@ -314,6 +314,21 @@ test("sync: przypomnienia trafiaja do iCloud osoby, ktorej dotycza, a odhaczone 
     await sync.syncAll();
     assert.equal(mock.resources.size, 0);
 
+    // "Oddzwon" od Claude (callback_pinned) idzie do iCloud z notatka, zwykle nie; zamknieta sprawa je zdejmuje
+    const { updateLead } = require("./routes/leads");
+    const lead = addLead({ company_name: "Foto Zmyślone", phone: "600500400", caller: "Sylwester" });
+    db.prepare("INSERT INTO lead_notes (lead_id, content) VALUES (?, 'Wrócić w styczniu')").run(lead);
+    updateLead(lead, { callback_when: day }, me);
+    assert.deepEqual((await sync.flushForCallback(lead)).inCalendars, []);
+    db.prepare("UPDATE leads SET callback_pinned = 1 WHERE id = ?").run(lead);
+    assert.deepEqual((await sync.flushForCallback(lead)).inCalendars.map((x) => x.name), ["Sylwester"]);
+    const call = mock.resources.get(`/1234/calendars/home/mmates-telefon-${lead}-u${sylwester}.ics`).replace(/\r\n /g, "");
+    assert.match(call, /SUMMARY:Zadzwoń: Foto Zmyślone/);
+    assert.match(call, /Wrócić w styczniu/);
+    updateLead(lead, { interested: "nie" }, me);
+    await sync.syncAll();
+    assert.equal(mock.resources.size, 0);
+
     assert.throws(() => reminders.add({ title: " ", when_at: day }, me), /Wpisz/);
     assert.throws(() => reminders.add({ title: "x", when_at: `${day}T25:00` }, me), /datę/);
     await sync.disconnect(sylwester);

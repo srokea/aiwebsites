@@ -2907,7 +2907,7 @@ table.leads tr:hover .lead-delete-btn { opacity: 1; }
 .cal-detail-kind.callback { color: var(--blue); }
 .cal-detail-kind.reminder { color: #c3a6ff; }
 .cal-reminder .cal-detail-company { white-space: normal; overflow-wrap: anywhere; }
-.cal-reminder .cal-detail-company small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.cal-reminder .cal-detail-company small { -webkit-line-clamp: none; }
 .cal-reminder .cal-detail-company a { color: #9cc4ff; }
 .cal-reminder.is-done .cal-detail-company { color: var(--muted); text-decoration: line-through; }
 .cal-reminder-actions { grid-column: 1 / -1; order: 5; display: flex; gap: 8px; }
@@ -2921,6 +2921,7 @@ table.leads tr:hover .lead-delete-btn { opacity: 1; }
 .cal-add .btn { margin-left: auto; }
 .cal-detail-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .cal-detail-company { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-detail-company small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; font-size: 12px; font-weight: 400; white-space: normal; color: var(--muted); }
 .cal-detail-niche { color: var(--muted-soft); font-size: 12px; }
 
 .notif-item-kind {

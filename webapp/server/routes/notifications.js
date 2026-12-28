@@ -41,7 +41,7 @@ router.get("/", (req, res) => {
 
   const rows = db
     .prepare(
-      `SELECT leads.id, leads.company_name, leads.caller, leads.google_term, leads.callback_when, leads.interested,
+      `SELECT leads.id, leads.company_name, leads.caller, leads.google_term, leads.callback_when, leads.callback_pinned, leads.interested,
               niches.slug AS niche_slug, niches.name AS niche_name
        FROM leads JOIN niches ON niches.id = leads.niche_id
        WHERE (leads.google_term <> '' OR leads.callback_when <> '') ${callerClause}`
@@ -76,7 +76,7 @@ router.get("/", (req, res) => {
       const time = r.callback_when.length > 10 ? r.callback_when.slice(11, 16) : "";
       const item = { ...base, kind: "callback", time, date: day, label: time ? `o ${time}` : "" };
       if (byDay[day]) byDay[day].push(item);
-      else if (day < today && day >= from && !CLOSED.has(r.interested)) overdue.push({ ...item, label: "" });
+      else if (day < today && day >= from && (r.callback_pinned || !CLOSED.has(r.interested))) overdue.push({ ...item, label: "" });
     }
   }
 

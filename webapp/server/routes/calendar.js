@@ -33,7 +33,8 @@ router.get("/", (req, res) => {
   const callbacks = db
     .prepare(
       `SELECT leads.id, leads.company_name, leads.city, leads.caller, leads.callback_when AS when_at,
-              leads.interested IN ${CLOSED} AS closed,
+              (leads.interested IN ${CLOSED} AND NOT leads.callback_pinned) AS closed,
+              (SELECT substr(content, 1, 200) FROM lead_notes WHERE lead_id = leads.id ORDER BY id DESC LIMIT 1) AS note,
               niches.slug AS niche_slug, niches.name AS niche_name
        FROM leads JOIN niches ON niches.id = leads.niche_id
        WHERE leads.callback_when LIKE ? ${callerClause}`
@@ -48,6 +49,7 @@ router.get("/", (req, res) => {
     company: r.company_name,
     city: r.city,
     caller: r.caller,
+    note: r.note || "", // najnowsza notatka przy firmie, zeby bylo widac, po co dzwonisz
     niche_slug: r.niche_slug,
     niche_name: r.niche_name,
     closed: Boolean(r.closed), // sprawa zamknieta, wiec stary termin nie jest zalegly

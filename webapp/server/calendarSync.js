@@ -88,7 +88,19 @@ function leadsWithTerms() {
     .filter((l) => TERM_FORMAT.test(l.google_term));
 }
 
-// Co wysylamy: Meety i przypomnienia. Kazde zrodlo ma wlasna tabele z tym, co juz jest w iCloud.
+// "Oddzwon" zapisane przez Claude. Klikane w Cold Callu tu nie trafiaja, bo zalalyby kalendarz.
+const pinnedCallbacks = () =>
+  db
+    .prepare(
+      `SELECT id, 'telefon' AS key, 'Zadzwoń: ' || company_name AS title, callback_when AS when_at, 0 AS duration_min,
+              id AS lead_id, company_name AS company, city, phone, caller,
+              COALESCE((SELECT substr(content, 1, 500) FROM lead_notes WHERE lead_id = leads.id ORDER BY id DESC LIMIT 1), '') AS note
+         FROM leads WHERE callback_pinned = 1 AND callback_when <> ''`
+    )
+    .all()
+    .filter((l) => reminders.isWhen(l.when_at));
+
+// Co wysylamy: Meety, przypomnienia i telefony. Kazde zrodlo ma wlasna tabele z tym, co juz jest w iCloud.
 const SOURCES = [
   {
     table: "calendar_events",
@@ -108,6 +120,15 @@ const SOURCES = [
     term: (r) => r.when_at,
     // odhaczone znika z kalendarza, ale to, co juz minelo, zostaje jako historia
     wants: (acc, user, r, today) => (r.user_id === null || r.user_id === user.id) && !(r.done_at && r.when_at.slice(0, 10) >= today),
+    build: (r, acc) => buildReminderEvent(r, { userId: acc.user_id, alarmMin: acc.alarm_min, appUrl: acc.app_url }),
+  },
+  {
+    table: "calendar_callbacks",
+    idCol: "lead_id",
+    action: "callbackId",
+    load: pinnedCallbacks,
+    term: (r) => r.when_at,
+    wants: (acc, user, r) => acc.scope === "all" || r.caller === user.display_name,
     build: (r, acc) => buildReminderEvent(r, { userId: acc.user_id, alarmMin: acc.alarm_min, appUrl: acc.app_url }),
   },
 ];
@@ -525,6 +546,7 @@ async function flushFor({ table, idCol, action }, id) {
 }
 const flushForLead = (leadId) => flushFor(SOURCES[0], leadId);
 const flushForReminder = (id) => flushFor(SOURCES[1], id);
+const flushForCallback = (leadId) => flushFor(SOURCES[2], leadId);
 
 function start() {
   const tick = () => {
@@ -556,6 +578,7 @@ module.exports = {
   disconnect,
   flushForLead,
   flushForReminder,
+  flushForCallback,
   kick,
   hasAccounts,
   start,

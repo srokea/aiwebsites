@@ -86,12 +86,12 @@ Pomarańczowy przycisk w prawym dolnym rogu to rozmowa z Claude, który widzi da
 
 - **Pierwszy raz:** otwórz okienko, kliknij „Otwórz stronę Claude”, zaloguj się i wklej kod, który tam dostaniesz. Każdy loguje się na własne konto.
 - **Wspólny czat:** widzicie tę samą rozmowę, przy wiadomości drugiej osoby jest jej imię. Starsza część sama skraca się do kilku punktów, znajdziesz je pod zakładką w górnym rzędzie okienka.
-- **Zapisze za Ciebie:** „Przypomnij mi 4 stycznia zadzwonić do drukarni”, „Umów Meeta z barberem Iskra na piątek na 14”, „Dopisz przy tej firmie, że wolą rano”. Bez podanej osoby zapisuje dla tego, kto pisze. Możesz dodać „dla nas obu”.
+- **Zapisze za Ciebie:** „Przypomnij mi 4 stycznia zadzwonić do barbera Iskra” (zrobi „Oddzwoń” przy firmie, z notatką), „Umów Meeta z barberem Iskra na piątek na 14”, „Dopisz przy tej firmie, że wolą rano”. Bez podanej osoby zapisuje dla tego, kto pisze. Możesz dodać „dla nas obu”.
 - **Czego nie zrobi:** nie ruszy Kasy, umów ani dopięcia klienta, nie usunie firmy i nic nie wyśle do klienta. Nie widzi też PESEL-u, dowodu, konta ani adresu domowego.
 
 ## Przypomnienia
 
-Dodaje je Claude albo Ty: **Kalendarz**, kliknij dzień, wpisz, o czym pamiętać, i ewentualnie godzinę. Przypomnienie jest potem w Kalendarzu, w dzwonku, na Starcie i w iPhonie, jeśli masz połączony iCloud (Kalendarz → „Połącz z iCloud”, każdy łączy swój). Z godziną iPhone zadzwoni o tej godzinie, bez godziny o 9:00. Gdy załatwione, kliknij ✓ w dzwonku albo „Zrobione” w Kalendarzu.
+„Pamiętaj” jest na to, czego nie da się zapisać przy firmie. Telefon do firmy z apki to „Oddzwoń”, a spotkanie to Google Meet. Dodaje je Claude albo Ty: **Kalendarz**, kliknij dzień, wpisz, o czym pamiętać, i ewentualnie godzinę. Przypomnienie jest potem w Kalendarzu, w dzwonku, na Starcie i w iPhonie, jeśli masz połączony iCloud (Kalendarz → „Połącz z iCloud”, każdy łączy swój). Z godziną iPhone zadzwoni o tej godzinie, bez godziny o 9:00. Gdy załatwione, kliknij ✓ w dzwonku albo „Zrobione” w Kalendarzu.
 
 ## Czym są te wszystkie narzędzia
 

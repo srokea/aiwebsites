@@ -293,6 +293,9 @@ function updateLead(id, body, user) {
     updates.google_term_by = updates.google_term ? user?.display_name || "" : "";
   }
 
+  // zaplanowany telefon przestaje obowiazywac, gdy ktos wyczysci termin albo zamknie sprawe
+  if (updates.callback_when === "" || (updates.interested !== lead.interested && ["nie", "dopiete", "strona", "zamkniete"].includes(updates.interested))) updates.callback_pinned = 0;
+
   const calledAt = computeCalledAt({ ...lead, ...updates }, lead.called_at);
   const dopieteAt = computeDopieteAt({ ...lead, ...updates }, lead.dopiete_at);
 

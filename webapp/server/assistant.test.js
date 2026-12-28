@@ -386,6 +386,19 @@ test("Claude zapisuje: przypomnienie, Meet i oddzwonienie przy firmie, a pilnowa
   await run("zmien_przypomnienie", { id: row.id, usun: true });
   assert.equal(db.prepare("SELECT 1 FROM reminders WHERE id = ?").get(row.id), undefined);
 
+  // telefon do firmy z apki to "Oddzwon" przy niej, nie "Pamietaj" (rozpoznane po id albo numerze)
+  assert.match((await run("dodaj_przypomnienie", { tytul: "Zadzwoń do Masaż Próbny", kiedy: day, id_firmy: lead })).error, /zmien_firme/);
+  assert.match((await run("dodaj_przypomnienie", { tytul: "Zadzwoń do pani od masażu", kiedy: day, opis: "tel. 600-200-300" })).error, new RegExp(`id: ${lead}\\.`));
+  db.prepare("UPDATE leads SET interested = 'dopiete' WHERE id = ?").run(lead);
+  const called = await run("zmien_firme", { id: lead, oddzwonic: day, notatka: "Chciała wrócić do tematu w styczniu" });
+  assert.equal(called.jest.oddzwonic, day);
+  assert.ok(called.icloud_telefon);
+  const pinned = () => db.prepare("SELECT callback_when, callback_pinned, interested FROM leads WHERE id = ?").get(lead);
+  assert.deepEqual({ ...pinned() }, { callback_when: day, callback_pinned: 1, interested: "dopiete" }); // dopiety klient zostaje dopiety
+  await run("zmien_firme", { id: lead, oddzwonic: "" });
+  assert.equal(pinned().callback_pinned, 0);
+  db.prepare("UPDATE leads SET interested = 'nieruszone', caller = '' WHERE id = ?").run(lead);
+
   // firma: termin sam zmienia status, notatka sie dopisuje
   await run("zmien_firme", { id: lead, spotkanie: `${day}T14:00`, kto: "Jan", notatka: "Chce galerię" });
   const l = db.prepare("SELECT * FROM leads WHERE id = ?").get(lead);

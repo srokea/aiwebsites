@@ -150,7 +150,7 @@ function renderDetail(iso) {
       <a class="cal-detail-row" href="/script.html?leadId=${it.lead_id}">
         <span class="cal-detail-kind ${it.kind}">${it.kind === "meet" ? "Meet" : "Oddzwoń"}</span>
         <span class="cal-detail-time">${escapeHtml(all ? shortDate(it.date) : it.time)}</span>
-        <span class="cal-detail-company">${escapeHtml(it.company)}</span>
+        <span class="cal-detail-company">${escapeHtml(it.company)}${it.note ? `<small>${escapeHtml(it.note)}</small>` : ""}</span>
         <span class="cal-detail-niche">${escapeHtml(it.niche_name)}${it.caller ? " · " + escapeHtml(it.caller) : ""}</span>
       </a>`
     )
