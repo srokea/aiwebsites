@@ -327,6 +327,10 @@ test("zadne narzedzie nie zwraca PESEL-u, dowodu, konta, adresu domowego ani sek
     szczegoly_firmy: { id: Number(lead) },
     czytaj_dokument: { id: "samouczek" },
     dodaj_pomysl: { tytul: "Nowy", opis: "opis" },
+    szczegoly_klienta: { id: Number(client) },
+    dodaj_przypomnienie: { tytul: "Oddać klucze", kiedy: today, id_firmy: Number(lead), opis: leak },
+    zmien_przypomnienie: { id: 1, tytul: "Oddać klucze do studia" },
+    zmien_firme: { id: Number(lead), notatka: "Woli rano" },
   };
   const outputs = [];
   for (const tool of TOOLS) {
@@ -348,4 +352,46 @@ test("zadne narzedzie nie zwraca PESEL-u, dowodu, konta, adresu domowego ani sek
   assert.match(state.hint.text, /Barber Testowy o 12:00|^Ola, na dziś/);
   assert.match(state.hint.text, /telefon na dziś.*2 rachunki do ogarnięcia\.$/);
   assert.ok(state.hint.cta && state.hint.prompt);
+});
+
+test("Claude zapisuje: przypomnienie, Meet i oddzwonienie przy firmie, a pilnowanych rzeczy nie rusza", async () => {
+  const niche = db.prepare("INSERT INTO niches (name, slug) VALUES ('Masaze', 'masaze')").run().lastInsertRowid;
+  const lead = Number(db.prepare("INSERT INTO leads (niche_id, company_name, phone) VALUES (?, 'Masaz Probny', '600 200 300')").run(niche).lastInsertRowid);
+  const nonce = mcp.openSession(jan.id);
+  const run = async (name, args) => {
+    const { result } = JSON.parse((await rpc(nonce, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })).body);
+    return result.isError ? { error: result.content[0].text } : JSON.parse(result.content[0].text);
+  };
+  const day = `${Number(localDate().slice(0, 4)) + 1}-01-04`;
+
+  // samo przypomnienie: dla osoby, ktora pisze
+  const mine = await run("dodaj_przypomnienie", { tytul: "Zadzwoń do drukarni", kiedy: day });
+  assert.equal(mine.zapisane, true);
+  const row = db.prepare("SELECT * FROM reminders WHERE title = 'Zadzwoń do drukarni'").get();
+  assert.deepEqual([row.user_id, row.when_at, row.created_by], [jan.id, day, "Jan"]);
+  await run("dodaj_przypomnienie", { tytul: "Wspólne", kiedy: `${day}T10:00`, dla: "obaj" });
+  assert.equal(db.prepare("SELECT user_id FROM reminders WHERE title = 'Wspólne'").get().user_id, null);
+  assert.ok(JSON.stringify(await run("kalendarz", { od: day, do: day })).includes("Zadzwoń do drukarni"));
+
+  // bledy wracaja do Claude jako tekst i nic nie zapisuja
+  const before = db.prepare("SELECT COUNT(*) c FROM reminders").get().c;
+  assert.match((await run("dodaj_przypomnienie", { tytul: "x", kiedy: "2027-02-30" })).error, /datę/);
+  assert.match((await run("dodaj_przypomnienie", { tytul: "x", kiedy: "2020-01-01" })).error, /minął/);
+  assert.ok((await run("dodaj_przypomnienie", { tytul: "x", kiedy: day, dla: "Nieznajomy" })).error);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM reminders").get().c, before);
+
+  // odhaczenie i usuniecie
+  await run("zmien_przypomnienie", { id: row.id, zrobione: true });
+  assert.ok(db.prepare("SELECT done_at FROM reminders WHERE id = ?").get(row.id).done_at);
+  await run("zmien_przypomnienie", { id: row.id, usun: true });
+  assert.equal(db.prepare("SELECT 1 FROM reminders WHERE id = ?").get(row.id), undefined);
+
+  // firma: termin sam zmienia status, notatka sie dopisuje
+  await run("zmien_firme", { id: lead, spotkanie: `${day}T14:00`, kto: "Jan", notatka: "Chce galerię" });
+  const l = db.prepare("SELECT * FROM leads WHERE id = ?").get(lead);
+  assert.deepEqual([l.google_term, l.interested, l.caller], [`${day}T14:00`, "google_meet", "Jan"]);
+  assert.ok((await run("zmien_firme", { id: lead, spotkanie: day })).error); // Meet bez godziny
+  assert.ok((await run("zmien_firme", { id: lead, status: "Dopięte" })).error);
+  assert.equal(db.prepare("SELECT interested FROM leads WHERE id = ?").get(lead).interested, "google_meet");
+  mcp.closeSession(nonce);
 });

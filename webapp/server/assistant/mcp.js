@@ -20,19 +20,19 @@ function openSession(userId) {
 
 const closeSession = (nonce) => sessions.delete(nonce);
 
-function callTool(name, args, user) {
+async function callTool(name, args, user) {
   const tool = TOOLS.find((t) => t.name === name);
   const answer = (text, isError = false) => ({ content: [{ type: "text", text }], isError });
   if (!tool) return answer("Nie ma takiego narzędzia.", true);
   try {
-    return answer(redact(JSON.stringify(tool.run(args || {}, user))));
+    return answer(redact(JSON.stringify(await tool.run(args || {}, user))));
   } catch (err) {
     if (!err.forClaude) console.error(`Asystent: narzedzie ${tool.name} nie zadzialalo:`, redact(err.message));
-    return answer(err.forClaude ? err.message : "Nie udało się odczytać danych.", true);
+    return answer(err.forClaude ? err.message : "Coś poszło nie tak, nie udało się.", true);
   }
 }
 
-function handle(message, user) {
+async function handle(message, user) {
   const { method, params } = message;
   if (method === "initialize") {
     return {
@@ -47,13 +47,13 @@ function handle(message, user) {
   if (method === "tools/list") {
     return { result: { tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) } };
   }
-  if (method === "tools/call") return { result: callTool(params?.name, params?.arguments, user) };
+  if (method === "tools/call") return { result: await callTool(params?.name, params?.arguments, user) };
   return { error: { code: -32601, message: "Method not found" } };
 }
 
 const router = express.Router();
 
-router.use("/:nonce", (req, res) => {
+router.use("/:nonce", async (req, res) => {
   const userId = sessions.get(req.params.nonce);
   const forwarded = FORWARD_HEADERS.some((h) => req.headers[h] !== undefined);
   if (!userId || forwarded || !LOOPBACK.has(req.socket.remoteAddress)) return res.status(404).end();
@@ -64,7 +64,7 @@ router.use("/:nonce", (req, res) => {
     return res.status(400).json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } });
   }
   if (message.id === undefined || message.id === null) return res.status(202).end(); // powiadomienie
-  res.json({ jsonrpc: "2.0", id: message.id, ...handle(message, user) });
+  res.json({ jsonrpc: "2.0", id: message.id, ...(await handle(message, user)) });
 });
 
 module.exports = { router, openSession, closeSession };

@@ -17,7 +17,8 @@
 const db = require("./db");
 const caldav = require("./caldav");
 const secret = require("./calendarSecret");
-const { buildMeetEvent, buildTestEvent, addMinutes } = require("./ics");
+const reminders = require("./reminders");
+const { buildMeetEvent, buildReminderEvent, buildTestEvent, addMinutes } = require("./ics");
 
 const TERM_FORMAT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const PERIODIC_MS = 10 * 60 * 1000;
@@ -87,6 +88,30 @@ function leadsWithTerms() {
     .filter((l) => TERM_FORMAT.test(l.google_term));
 }
 
+// Co wysylamy: Meety i przypomnienia. Kazde zrodlo ma wlasna tabele z tym, co juz jest w iCloud.
+const SOURCES = [
+  {
+    table: "calendar_events",
+    idCol: "lead_id",
+    action: "leadId",
+    load: leadsWithTerms,
+    term: (lead) => lead.google_term,
+    wants: (acc, user, lead) => acc.scope === "all" || meetingOwner(lead) === user.display_name,
+    build: (lead, acc) =>
+      buildMeetEvent(lead, { userId: acc.user_id, ownerName: meetingOwner(lead), durationMin: acc.duration_min, alarmMin: acc.alarm_min, appUrl: acc.app_url }),
+  },
+  {
+    table: "calendar_reminders",
+    idCol: "reminder_id",
+    action: "reminderId",
+    load: () => reminders.list({ done: true }),
+    term: (r) => r.when_at,
+    // odhaczone znika z kalendarza, ale to, co juz minelo, zostaje jako historia
+    wants: (acc, user, r, today) => (r.user_id === null || r.user_id === user.id) && !(r.done_at && r.when_at.slice(0, 10) >= today),
+    build: (r, acc) => buildReminderEvent(r, { userId: acc.user_id, alarmMin: acc.alarm_min, appUrl: acc.app_url }),
+  },
+];
+
 // ---------- kolejka: jeden przebieg naraz, kolejne prosby sklejaja sie w jeden ----------
 let chain = Promise.resolve();
 let queued = null;
@@ -131,12 +156,12 @@ async function runAll(forceUsers = new Set()) {
     .filter((a) => a.status !== "auth_error" || forceUsers.has(a.user_id));
   if (!accounts.length) return { results: [] };
 
-  const leads = leadsWithTerms();
+  const items = new Map(SOURCES.map((source) => [source, source.load()]));
   const today = warsawNow().slice(0, 10);
   const results = [];
   for (const acc of accounts) {
     try {
-      results.push(await syncAccount(acc, leads, today));
+      results.push(await syncAccount(acc, items, today));
     } catch (err) {
       console.error(`[kalendarz] konto ${acc.user_id}:`, err);
       results.push({ userId: acc.user_id, name: "", created: 0, updated: 0, deleted: 0, failed: 1, actions: [], error: err.message });
@@ -145,7 +170,7 @@ async function runAll(forceUsers = new Set()) {
   return { results };
 }
 
-async function syncAccount(acc, leads, today) {
+async function syncAccount(acc, items, today) {
   const user = db.prepare("SELECT id, display_name FROM users WHERE id = ?").get(acc.user_id);
   const out = { userId: acc.user_id, name: user ? user.display_name : "", created: 0, updated: 0, deleted: 0, failed: 0, actions: [], error: "" };
   if (!user) return out;
@@ -159,25 +184,10 @@ async function syncAccount(acc, leads, today) {
     return out;
   }
 
-  const wanted = new Map();
-  for (const lead of leads) {
-    if (acc.scope === "all" || meetingOwner(lead) === user.display_name) wanted.set(lead.id, lead);
-  }
-
-  const rows = db.prepare("SELECT * FROM calendar_events WHERE user_id = ?").all(acc.user_id);
-  const rowByLead = new Map(rows.map((r) => [r.lead_id, r]));
-  const deleteRow = db.prepare("DELETE FROM calendar_events WHERE user_id = ? AND lead_id = ?");
-  const upsertRow = db.prepare(
-    `INSERT INTO calendar_events (user_id, lead_id, calendar_url, href, term, content_hash, etag, synced_at)
-     VALUES (@user_id, @lead_id, @calendar_url, @href, @term, @content_hash, @etag, datetime('now'))
-     ON CONFLICT(user_id, lead_id) DO UPDATE SET calendar_url = excluded.calendar_url, href = excluded.href,
-       term = excluded.term, content_hash = excluded.content_hash, etag = excluded.etag, synced_at = excluded.synced_at`
-  );
-
   const errors = [];
   // null = OK, inaczej blad. Blad logowania przerywa caly przebieg tego konta - nie ma sensu
   // walic w iCloud kolejnymi requestami ze zlym haslem.
-  const attempt = async (leadId, fn) => {
+  const attempt = async (ref, fn) => {
     try {
       await fn();
       return null;
@@ -185,34 +195,43 @@ async function syncAccount(acc, leads, today) {
       if (err.code === "auth") throw err;
       errors.push(err.message);
       out.failed++;
-      out.actions.push({ leadId, action: "error", error: err.message });
+      out.actions.push({ ...ref, action: "error", error: err.message });
       return err;
     }
   };
 
-  try {
+  const syncSource = async (source) => {
+    const { table, idCol } = source;
+    const ref = (id) => ({ [source.action]: id });
+    const wanted = items.get(source).filter((item) => source.wants(acc, user, item, today));
+    const wantedIds = new Set(wanted.map((item) => item.id));
+    const rows = db.prepare(`SELECT * FROM ${table} WHERE user_id = ?`).all(acc.user_id);
+    const rowById = new Map(rows.map((r) => [r[idCol], r]));
+    const deleteRow = db.prepare(`DELETE FROM ${table} WHERE user_id = ? AND ${idCol} = ?`);
+    const upsertRow = db.prepare(
+      `INSERT INTO ${table} (user_id, ${idCol}, calendar_url, href, term, content_hash, etag, synced_at)
+       VALUES (@user_id, @id, @calendar_url, @href, @term, @content_hash, @etag, datetime('now'))
+       ON CONFLICT(user_id, ${idCol}) DO UPDATE SET calendar_url = excluded.calendar_url, href = excluded.href,
+         term = excluded.term, content_hash = excluded.content_hash, etag = excluded.etag, synced_at = excluded.synced_at`
+    );
+
     for (const row of rows) {
-      if (wanted.has(row.lead_id)) continue;
-      const err = await attempt(row.lead_id, () => caldav.deleteEvent({ auth, url: row.href }));
+      const id = row[idCol];
+      if (wantedIds.has(id)) continue;
+      const err = await attempt(ref(id), () => caldav.deleteEvent({ auth, url: row.href }));
       // 403 = nie mamy juz prawa do tamtego kalendarza - nic wiecej nie zrobimy, zapominamy wpis
       if (!err || err.code === "forbidden") {
-        deleteRow.run(acc.user_id, row.lead_id);
+        deleteRow.run(acc.user_id, id);
         out.deleted++;
-        out.actions.push({ leadId: row.lead_id, action: "deleted" });
+        out.actions.push({ ...ref(id), action: "deleted" });
       }
     }
 
-    for (const lead of wanted.values()) {
-      const row = rowByLead.get(lead.id);
-      const event = buildMeetEvent(lead, {
-        userId: acc.user_id,
-        ownerName: meetingOwner(lead),
-        durationMin: acc.duration_min,
-        alarmMin: acc.alarm_min,
-        appUrl: acc.app_url,
-      });
+    for (const item of wanted) {
+      const row = rowById.get(item.id);
+      const event = source.build(item, acc);
       if (row && row.calendar_url === acc.calendar_url && row.content_hash === event.hash) continue;
-      if (!row && lead.google_term.slice(0, 10) < today) continue;
+      if (!row && source.term(item).slice(0, 10) < today) continue;
 
       // zmieniony kalendarz docelowy - sprzatamy w starym (best effort, blad nie blokuje nowego)
       if (row && row.calendar_url !== acc.calendar_url) {
@@ -223,23 +242,27 @@ async function syncAccount(acc, leads, today) {
 
       const href = acc.calendar_url + event.fileName;
       let etag = "";
-      const err = await attempt(lead.id, async () => {
+      const err = await attempt(ref(item.id), async () => {
         ({ etag } = await caldav.putEvent({ auth, url: href, ics: event.ics }));
       });
       if (err) continue;
       upsertRow.run({
         user_id: acc.user_id,
-        lead_id: lead.id,
+        id: item.id,
         calendar_url: acc.calendar_url,
         href,
-        term: lead.google_term,
+        term: source.term(item),
         content_hash: event.hash,
         etag,
       });
       if (row) out.updated++;
       else out.created++;
-      out.actions.push({ leadId: lead.id, action: row ? "updated" : "created" });
+      out.actions.push({ ...ref(item.id), action: row ? "updated" : "created" });
     }
+  };
+
+  try {
+    for (const source of SOURCES) await syncSource(source);
   } catch (err) {
     if (err.code !== "auth") throw err;
     setStatus(acc.user_id, { status: "auth_error", lastError: err.message });
@@ -316,7 +339,7 @@ async function connect(userId, { username, password, appUrl, serverUrl = caldav.
     const keepCalendar = sameLogin && found.calendars.some((c) => c.url === prev.calendar_url);
     db.transaction(() => {
       // inne konto Apple = wpisy o starych wydarzeniach nic juz nie znacza (tamtego kalendarza nie widzimy)
-      if (!sameLogin) db.prepare("DELETE FROM calendar_events WHERE user_id = ?").run(userId);
+      if (!sameLogin) for (const { table } of SOURCES) db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).run(userId);
       db.prepare(
         `INSERT INTO calendar_accounts (user_id, provider, server_url, username, secret, home_url, calendar_url,
                                         calendar_name, calendar_color, app_url, status, last_error, test_href)
@@ -463,9 +486,9 @@ function disconnect(userId, { removeEvents = false } = {}) {
       }
       if (auth) {
         const today = warsawNow().slice(0, 10);
-        const rows = db
-          .prepare("SELECT href FROM calendar_events WHERE user_id = ? AND substr(term, 1, 10) >= ?")
-          .all(userId, today);
+        const rows = SOURCES.flatMap(({ table }) =>
+          db.prepare(`SELECT href FROM ${table} WHERE user_id = ? AND substr(term, 1, 10) >= ?`).all(userId, today)
+        );
         const hrefs = rows.map((r) => r.href);
         if (acc.test_href) hrefs.push(acc.test_href);
         for (const href of hrefs) {
@@ -479,7 +502,7 @@ function disconnect(userId, { removeEvents = false } = {}) {
       }
     }
     db.transaction(() => {
-      db.prepare("DELETE FROM calendar_events WHERE user_id = ?").run(userId);
+      for (const { table } of SOURCES) db.prepare(`DELETE FROM ${table} WHERE user_id = ?`).run(userId);
       db.prepare("DELETE FROM calendar_accounts WHERE user_id = ?").run(userId);
     })();
     return { removed, failed: Math.max(failed, 0) };
@@ -488,20 +511,20 @@ function disconnect(userId, { removeEvents = false } = {}) {
 
 // Po zmianie terminu w UI (kalendarzyk) - wymus sync od razu i powiedz, gdzie ten Meet teraz jest,
 // zeby front mogl pokazac "Dodano do kalendarza iCloud" zamiast kazac wierzyc na slowo.
-async function flushForLead(leadId) {
+async function flushFor({ table, idCol, action }, id) {
   if (!hasAccounts()) return { connected: false, inCalendars: [], actions: [] };
   const { results } = await syncAll();
-  const actions = results.flatMap((r) =>
-    r.actions.filter((a) => a.leadId === leadId).map((a) => ({ ...a, userId: r.userId, name: r.name }))
-  );
+  const actions = results.flatMap((r) => r.actions.filter((a) => a[action] === id).map((a) => ({ ...a, userId: r.userId, name: r.name })));
   const inCalendars = db
     .prepare(
-      `SELECT users.id AS userId, users.display_name AS name FROM calendar_events
-         JOIN users ON users.id = calendar_events.user_id WHERE calendar_events.lead_id = ?`
+      `SELECT users.id AS userId, users.display_name AS name FROM ${table} e
+         JOIN users ON users.id = e.user_id WHERE e.${idCol} = ?`
     )
-    .all(leadId);
+    .all(id);
   return { connected: true, inCalendars, actions };
 }
+const flushForLead = (leadId) => flushFor(SOURCES[0], leadId);
+const flushForReminder = (id) => flushFor(SOURCES[1], id);
 
 function start() {
   const tick = () => {
@@ -532,6 +555,7 @@ module.exports = {
   removeTestEvent,
   disconnect,
   flushForLead,
+  flushForReminder,
   kick,
   hasAccounts,
   start,

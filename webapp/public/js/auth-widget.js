@@ -472,7 +472,7 @@ async function submitPasswordForm(e) {
 
 let notifPanelEl = null;
 let notifData = null;
-const NOTIF_KIND_LABEL = { meet: "Meet", callback: "Oddzwoń", sms: "SMS", bill: "Rachunek", contract: "Umowa", nfc: "Karta" };
+const NOTIF_KIND_LABEL = { meet: "Meet", callback: "Oddzwoń", sms: "SMS", bill: "Rachunek", contract: "Umowa", nfc: "Karta", reminder: "Pamiętaj" };
 const NOTIF_VISIBLE = 5; // dluzsza grupa zwija sie do "Pokaz wszystkie"
 
 async function fetchNotifications() {
@@ -506,13 +506,16 @@ function notifAgo(iso, today) {
 
 function notifGroupHtml(g, today) {
   const row = (it, i) => `
-    <a class="notif-item${i >= NOTIF_VISIBLE ? " is-more" : ""}" href="${escapeHtml(it.href)}">
+    <div class="notif-row${i >= NOTIF_VISIBLE ? " is-more" : ""}">
+    <a class="notif-item" href="${escapeHtml(it.href)}">
       <span class="notif-item-kind ${it.kind}">${NOTIF_KIND_LABEL[it.kind] || it.kind}</span>
       <span class="notif-item-body">
         <span class="notif-item-company">${escapeHtml(it.company)}</span>
         <span class="notif-item-meta">${[g.key === "zalegle" ? notifAgo(it.date, today) : it.label, it.niche_name].filter(Boolean).map(escapeHtml).join(" · ")}</span>
       </span>
-    </a>`;
+    </a>
+    ${it.kind === "reminder" ? `<button type="button" class="notif-done" data-done="${it.id}" title="Zrobione" aria-label="Zrobione: ${escapeHtml(it.company)}">✓</button>` : ""}
+    </div>`;
   return `
     <section class="notif-day notif-day--${g.key}">
       <div class="notif-day-head">${escapeHtml(g.label)} <span>${g.items.length}</span></div>
@@ -534,7 +537,20 @@ async function toggleNotifPanel() {
   pop.innerHTML = data.groups.length
     ? data.groups.map((g) => notifGroupHtml(g, data.today)).join("")
     : `<div class="notif-empty">Wszystko ogarnięte. Nic nie czeka.</div>`;
-  pop.addEventListener("click", (e) => {
+  pop.addEventListener("click", async (e) => {
+    const done = e.target.closest(".notif-done");
+    if (done) {
+      done.disabled = true;
+      try {
+        await api.patch(`/api/reminders/${done.dataset.done}`, { done: true });
+        done.closest(".notif-row").classList.add("is-done");
+        document.dispatchEvent(new Event("mmates:zmiana"));
+      } catch (err) {
+        done.disabled = false;
+        alert(err.message);
+      }
+      return;
+    }
     const more = e.target.closest(".notif-more");
     if (!more) return;
     more.closest(".notif-day").classList.add("is-open");
@@ -562,5 +578,9 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && document.getElementById("notif-bell")) refreshNotifCount();
 });
+
+// cos sie zmienilo bez przeladowania strony (Claude cos zapisal, odhaczone przypomnienie)
+document.addEventListener("mmates:zmiana", refreshNotifCount);
+setInterval(() => document.visibilityState === "visible" && document.getElementById("notif-bell") && refreshNotifCount(), 5 * 60 * 1000);
 
 const authReady = initAuthWidget(); // Start czeka na to z lista "Tylko moje"

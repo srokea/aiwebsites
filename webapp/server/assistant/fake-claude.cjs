@@ -1,7 +1,7 @@
 // Atrapa Claude Code CLI do testow (CLAUDE_BIN=server/assistant/fake-claude.cjs). Udaje strumien
 // stream-json i naprawde wola narzedzie `dzisiaj` przez MCP z pliku --mcp-config.
 // Slowa sterujace w wiadomosci: TEST_AUTH (zly token), TEST_LIMIT (koniec limitu), TEST_WOLNO
-// (odpowiada ok. 10 s), TEST_BLAD (wywraca sie).
+// (odpowiada ok. 10 s), TEST_BLAD (wywraca sie), TEST_PRZYPOMNIJ <kiedy> (zapisuje przypomnienie).
 
 const fs = require("fs");
 const path = require("path");
@@ -97,6 +97,13 @@ async function main() {
   record.toolResult = answer.result?.content?.[0]?.text || "";
   save();
   const data = record.toolResult ? JSON.parse(record.toolResult) : {};
+
+  const when = /TEST_PRZYPOMNIJ (\S+)/.exec(message)?.[1];
+  if (when) {
+    const saved = await mcpCall(url, "tools/call", { name: "dodaj_przypomnienie", arguments: { tytul: "Zadzwoń do pana Zmyślonego", kiedy: when } }, 3);
+    record.saved = saved.result;
+    save();
+  }
 
   stream({ type: "content_block_start", index: 2, content_block: { type: "text", text: "" } });
   // linia rozcieta na dwie porcje - parser po stronie serwera musi ja skleic

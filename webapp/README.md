@@ -61,13 +61,13 @@ ostatnie 7 dni (po najechaniu). Worker wdrażamy z repo: `cd webapp/cloudflare-w
 w `wrangler.jsonc`), nie przez wklejanie kodu w panelu. Podglądy linków
 w komunikatorach i boty nie są liczone.
 
-## Kalendarz iCloud (Meety → iPhone)
+## Kalendarz iCloud (Meety i przypomnienia → iPhone)
 
 Każdy podpina **swój** kalendarz: avatar w prawym górnym rogu → Profil → „Kalendarz iCloud” (albo przycisk „Połącz z iCloud” na `/kalendarz.html`, albo podpowiedź w kalendarzyku wyboru terminu).
 
 - **Parowanie:** Apple ID + **hasło do aplikacji** (account.apple.com → Logowanie i bezpieczeństwo → Hasła do aplikacji). Zwykłe hasło do Apple ID nie przejdzie (iCloud odda 401). Potem wybór kalendarza — domyślnie appka tworzy osobny „Cold Call — Meety”, który łatwo ukryć/usunąć na iPhonie. W oknie jest też „Wyślij testowe wydarzenie”.
-- **Co trafia do kalendarza:** leady z ustawionym „Termin Google”. Domyślnie tylko *moje* (jestem w „Kto dzwonił”, a gdy nikt nie jest wpisany — termin ustawiono z mojego konta, `leads.google_term_by`); można przełączyć na „Całego zespołu”. Zmiana terminu przesuwa wydarzenie, wyczyszczenie terminu albo skasowanie leada/niszy je usuwa. Przeszłych Meetów nie dosyłamy wstecz (już wysłane zostają jako historia).
-- **Jak to działa:** `server/calendarSync.js` uzgadnia stan (co powinno być w kalendarzu vs. co już wysłano — tabela `calendar_events`) po każdym udanym zapisie leadów/nisz/kont i dodatkowo co 10 minut. Klient CalDAV bez zależności: `server/caldav.js`; wydarzenia `.ics` w strefie `Europe/Warsaw`: `server/ics.js`.
+- **Co trafia do kalendarza:** leady z ustawionym „Termin Google”. Domyślnie tylko *moje* (jestem w „Kto dzwonił”, a gdy nikt nie jest wpisany — termin ustawiono z mojego konta, `leads.google_term_by`); można przełączyć na „Całego zespołu”. Zmiana terminu przesuwa wydarzenie, wyczyszczenie terminu albo skasowanie leada/niszy je usuwa. Przeszłych Meetów nie dosyłamy wstecz (już wysłane zostają jako historia). Trafiają tam też przypomnienia (własne i wspólne). Zwykłe oddzwonienia z Cold Calla celowo nie, bo zalałyby kalendarz.
+- **Jak to działa:** `server/calendarSync.js` uzgadnia stan (co powinno być w kalendarzu vs. co już wysłano — tabele `calendar_events` i `calendar_reminders`) po każdym udanym zapisie leadów/nisz/kont i dodatkowo co 10 minut. Klient CalDAV bez zależności: `server/caldav.js`; wydarzenia `.ics` w strefie `Europe/Warsaw`: `server/ics.js`.
 - **Hasło do aplikacji** jest szyfrowane (AES-256-GCM). Klucz: `CALENDAR_SECRET` w `.env` albo — gdy go brak — `data/calendar.key` tworzony automatycznie (leży w `data/`, czyli na wolumenie Dockera, więc przeżywa redeploy). Utrata/zmiana klucza = trzeba połączyć kalendarze ponownie (appka sama to zgłosi).
 - **Testy:** `npm test` (atrapa serwera iCloud w `server/calendarSync.test.js`). `CALDAV_SERVER_URL` służy wyłącznie do lokalnych testów z atrapą — na produkcji nie ustawiać.
 
@@ -83,6 +83,8 @@ Wspólne zakładki (komputer: pasek u góry, telefon: dół ekranu; Baza i dzwon
 
 **Szukanie** (`public/js/search.js`, `server/search.js`): pasek na każdej stronie, wstawiany pod `.topbar`; leady, klienci i firmy z mapy, numer porównywany po 9 ostatnich cyfrach. Skrypt musi być przed `auth-widget.js`.
 
+**Przypomnienia** (`server/reminders.js`, tabela `reminders`): dodaje człowiek w Kalendarzu albo Claude. Widać je w Kalendarzu, dzwonku, na Starcie i w iCloud. `user_id` puste = dla obu. Zapis w tle zgłasza zdarzenie `mmates:zmiana`, na które dzwonek i strony dociągają dane.
+
 **Kończące się umowy** (`endingContracts()` w `server/billing.js`): od 60 dni przed końcem do 30 dni po. Start, Klienci, dzwonek i Claude.
 
 **Dzwonek** (`server/routes/notifications.js`): zaległe, dziś, jutro, umowy, rachunki, karty do zrobienia. Liczba = zaległe i dzisiejsze.
@@ -95,7 +97,7 @@ Front: `public/js/assistant.js`, serwer: `server/routes/assistant.js` i `server/
 
 - **Konto:** loguje samo Claude Code (`claude auth login` w katalogu osoby). Okienko pokazuje jego link, a wklejony kod podaje mu na wejście (`login.js`). Kodu nie zapisujemy, tokenu apka nie widzi, trzyma go Claude Code w `data/assistant/u<ID>/config`. To samo z terminala: `docker exec -it callcenter npm run -s claude-login`. Każdy loguje się na własne konto, bo jednej subskrypcji nie wolno dzielić.
 - **Rozmowa:** jedna wspólna, w tabeli `assistant_messages`. Każda wiadomość to osobne uruchomienie CLI z konta tego, kto pisze. Po ok. 40 wiadomościach starsza część zamienia się w streszczenie (`assistant_chat`), 12 ostatnich zostaje w całości.
-- **Co może:** tylko 12 narzędzi z `tools.js`. Czyta dane apki, zapisuje wyłącznie pomysły. Nie ma dostępu do plików, terminala ani internetu.
+- **Co może:** tylko narzędzia z `tools.js`. Czyta wszystkie dane apki, zapisuje pomysły, przypomnienia oraz termin, status, osobę i notatkę przy firmie. Nie rusza pieniędzy, umów ani dopięcia i usuwa wyłącznie przypomnienia. Nie ma dostępu do plików, terminala ani internetu.
 - **Charakter i zagadywanie:** `prompt.js` (jaki jest) i `today.js` (`hint()` to dymek raz dziennie, liczony bez Claude; `dayBrief()` to stan dnia w instrukcji).
 - **Prywatność:** `redact.js` wycina PESEL, numer dowodu, konta i adres, zanim cokolwiek trafi do Claude.
 - **Instalacja:** CLI jest w `Dockerfile` w przypiętej wersji. Lokalnie bierze `claude` z PATH albo `CLAUDE_BIN`.

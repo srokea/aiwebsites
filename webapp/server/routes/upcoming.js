@@ -2,6 +2,7 @@ const express = require("express");
 const db = require("../db");
 const { getCallerNames } = require("../callers");
 const { endingContracts } = require("../billing");
+const reminders = require("../reminders");
 
 const router = express.Router();
 
@@ -111,6 +112,9 @@ router.get("/", (req, res) => {
     closing: closing.items,
     closingTotal: closing.total,
     contracts: endingContracts(), // wspolne dla obu osob
+    reminders: reminders
+      .list({ userId: caller ? db.prepare("SELECT id FROM users WHERE display_name = ?").get(caller).id : null })
+      .map((r) => ({ id: r.id, title: r.title, when_at: r.when_at, who: r.who, company: r.company || "", href: reminders.link(r) })),
   });
 });
 

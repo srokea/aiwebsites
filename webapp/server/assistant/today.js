@@ -3,6 +3,7 @@
 const db = require("../db");
 const { localDate, localDateTime } = require("../time");
 const { billingTodo, endingContracts } = require("../billing");
+const reminders = require("../reminders");
 
 // statusy, przy ktorych stary termin nie jest juz do zrobienia
 const CLOSED = "('nie', 'strona', 'zamkniete', 'dopiete')";
@@ -32,6 +33,8 @@ function todayData(name, today = localDate()) {
     )
     .all({ today, name })
     .filter((r) => DATE.test(r.termin));
+  const person = name === null ? null : db.prepare("SELECT id FROM users WHERE display_name = ?").get(name);
+  const notes = reminders.list({ userId: person ? person.id : null, to: today });
   const isToday = (r) => r.termin.slice(0, 10) === today;
   return {
     today,
@@ -40,6 +43,8 @@ function todayData(name, today = localDate()) {
     overdueMeets: meets.filter((r) => r.termin.slice(0, 10) < today),
     todayMeets: meets.filter(isToday),
     tomorrowMeets: meets.filter((r) => r.termin.slice(0, 10) > today),
+    todayReminders: notes.filter((r) => r.when_at.slice(0, 10) === today),
+    overdueReminders: notes.filter((r) => r.when_at.slice(0, 10) < today),
     // rachunki sa wspolne dla obu osob
     bills: billingTodo(today),
   };
@@ -59,6 +64,8 @@ function restOfDay(d) {
   const add = (n, one, few, many) => n && parts.push(`${n} ${plural(n, one, few, many)}`);
   add(d.overdueCalls.length, "zaległy telefon", "zaległe telefony", "zaległych telefonów");
   add(d.todayCalls.length, "telefon na dziś", "telefony na dziś", "telefonów na dziś");
+  add(d.overdueReminders.length, "zaległe przypomnienie", "zaległe przypomnienia", "zaległych przypomnień");
+  add(d.todayReminders.length, "przypomnienie na dziś", "przypomnienia na dziś", "przypomnień na dziś");
   // "sprawdz, czy oplacony" przed terminem to samo czekanie - nie liczymy
   add(d.bills.filter((b) => b.type !== "unpaid").length, "rachunek do ogarnięcia", "rachunki do ogarnięcia", "rachunków do ogarnięcia");
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} i ${parts[parts.length - 1]}` : parts[0] || "";
@@ -114,6 +121,7 @@ function dayBrief(name) {
   return [
     d.todayMeets.length && `Spotkania dziś: ${list(d.todayMeets)}`,
     d.tomorrowMeets.length && `Spotkania jutro: ${list(d.tomorrowMeets)}`,
+    d.todayReminders.length && `Przypomnienia na dziś: ${d.todayReminders.slice(0, 5).map((r) => r.title).join(", ")}`,
     d.overdueMeets.length && `Spotkania bez zapisanego wyniku: ${list(d.overdueMeets)}`,
     ...endingContracts().slice(0, 5).map((c) => `Umowa z firmą ${c.name} ${c.label}`),
     restOfDay(d) && `Do zrobienia: ${restOfDay(d)}`,

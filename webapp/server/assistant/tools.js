@@ -1,5 +1,6 @@
-// Jedyne narzedzia asystenta (serwer MCP "mmates"). Prawie wszystko tylko czyta; zapisac mozna
-// wylacznie pomysl (tabela ideas). Kolumny zawsze po nazwie - zadnego SELECT *.
+// Jedyne narzedzia asystenta (serwer MCP "mmates"). Czyta cala apke, a zapisuje: przypomnienia,
+// termin/status/notatke firmy i pomysl. Nie rusza pieniedzy, umow i niczego nie kasuje poza
+// przypomnieniami. Kolumny zawsze po nazwie - zadnego SELECT *.
 
 const fs = require("fs");
 const path = require("path");
@@ -12,6 +13,9 @@ const { summary, pendingDuesList } = require("../finance");
 const { moneyByApp } = require("../apps");
 const { taxLimits, clientsOverview, endingContracts } = require("../billing");
 const { todayData } = require("./today");
+const reminders = require("../reminders");
+const calendarSync = require("../calendarSync");
+const { findFirms } = require("../search");
 
 const APP_ROOT = path.join(__dirname, "..", "..");
 const COPY_ROOT = path.join(APP_ROOT, "repo");
@@ -29,6 +33,46 @@ const fail = (message) => {
 const docsList = () => require("../routes/baza").DOCS;
 const docPath = (d) => d.file || path.join(REPO_ROOT, d.src);
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const day = (value, fallback) => {
+  if (value === undefined || value === "") return fallback;
+  if (!DAY.test(String(value)) || !reminders.isWhen(String(value))) fail("Data musi być w formacie RRRR-MM-DD.");
+  return String(value);
+};
+const weekday = (when) => new Date(`${when.slice(0, 10)}T12:00:00`).toLocaleDateString("pl-PL", { weekday: "long" });
+const reminderRow = (r) => ({
+  id: r.id,
+  co: r.title,
+  kiedy: r.when_at,
+  dzien_tygodnia: weekday(r.when_at),
+  dla: r.who || "obu osób",
+  ...(r.duration_min ? { trwa_minut: r.duration_min } : {}),
+  ...(r.note ? { opis: cut(r.note, 600) } : {}),
+  ...(r.company ? { firma: r.company, telefon: r.phone } : {}),
+  ...(r.done_at ? { zrobione: true } : {}),
+  link: reminders.link(r),
+});
+
+// Zapis ma od razu trafic do iCloud, a Claude ma powiedziec prawde, czy trafil i do kogo
+async function icloud(flush) {
+  let timer;
+  const late = new Promise((resolve) => (timer = setTimeout(resolve, 15000)));
+  const done = await Promise.race([flush.catch(() => null), late]);
+  clearTimeout(timer);
+  if (!done) return "iCloud jeszcze nie odpowiedział, apka spróbuje sama w ciągu 10 minut";
+  if (!done.connected) return "nikt nie ma połączonego kalendarza iCloud (można to zrobić w Kalendarzu)";
+  if (done.actions.some((a) => a.action === "error")) return "nie udało się teraz zapisać w iCloud, apka spróbuje sama w ciągu 10 minut";
+  const names = done.inCalendars.map((x) => x.name);
+  return names.length ? `jest w kalendarzu iCloud: ${names.join(", ")}` : "nie ma tego w iCloud: ta osoba nie połączyła swojego kalendarza (można to zrobić w Kalendarzu)";
+}
+// "ja" albo nic = pytajacy, "obaj" = oboje, imie = ta osoba
+function whoFor(value, user) {
+  const v = String(value || "").trim().toLowerCase();
+  if (!v || v === "ja") return user.display_name;
+  if (["obaj", "oboje", "my"].includes(v)) return "";
+  return getCallerNames().find((n) => n.toLowerCase() === v) || fail(`Nie ma takiej osoby. Są: ${getCallerNames().join(", ")}.`);
+}
+
 const obj = (properties = {}, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 const text = (description) => ({ type: "string", description });
 const int = (description) => ({ type: "integer", description });
@@ -37,7 +81,7 @@ const TOOLS = [
   {
     name: "dzisiaj",
     label: "Sprawdzam kalendarz",
-    description: "Zaległe i dzisiejsze telefony, spotkania dziś i jutro, kończące się umowy, rachunki do zrobienia i liczba dzisiejszych telefonów.",
+    description: "Zaległe i dzisiejsze telefony i przypomnienia, spotkania dziś i jutro, kończące się umowy, rachunki do zrobienia i liczba dzisiejszych telefonów.",
     inputSchema: obj({ wszystkich: { type: "boolean", description: "true = wszystkich osób, nie tylko pytającej" } }),
     run(args, user) {
       const d = todayData(args.wszystkich ? null : user.display_name);
@@ -51,6 +95,8 @@ const TOOLS = [
         czyje: args.wszystkich ? "wszystkich" : user.display_name,
         zalegle_telefony: capped(d.overdueCalls, 20, row),
         telefony_dzis: capped(d.todayCalls, 20, row),
+        przypomnienia_zalegle: capped(d.overdueReminders, 20, reminderRow),
+        przypomnienia_dzis: capped(d.todayReminders, 20, reminderRow),
         spotkania_dzis: capped(d.todayMeets, 20, row),
         spotkania_jutro: capped(d.tomorrowMeets, 20, row),
         spotkania_minione_bez_wyniku: capped(d.overdueMeets, 10, row),
@@ -63,28 +109,66 @@ const TOOLS = [
   {
     name: "szukaj_firmy",
     label: "Szukam firmy",
-    description: "Szuka firmy (leada) po nazwie, mieście albo numerze telefonu. Najwyżej 15 wyników.",
-    inputSchema: obj({ tekst: text("Nazwa, miasto albo numer") }, ["tekst"]),
+    description: "Szuka po nazwie, właścicielu, mieście albo numerze telefonu w leadach, klientach i firmach z mapy. id leada przydaje się w szczegoly_firmy i zmien_firme.",
+    inputSchema: obj({ tekst: text("Nazwa, osoba, miasto albo numer") }, ["tekst"]),
     run(args) {
       const q = String(args.tekst || "").trim().slice(0, 100);
       if (q.length < 2) fail("Podaj co najmniej 2 znaki.");
+      const kinds = { lead: "lead", client: "klient", pin: "firma z mapy" };
+      return capped(findFirms(q), 20, (r) => ({
+        rodzaj: kinds[r.kind],
+        ...(r.niche_slug || r.lead_id ? { id_firmy: r.niche_slug ? r.id : r.lead_id } : {}), // niche_slug maja tylko wiersze z leadow
+        ...(r.client_id ? { id_klienta: r.client_id } : {}),
+        firma: r.company_name,
+        miasto: r.city,
+        telefon: r.phone,
+        kto: r.caller,
+        nisza: r.niche_name,
+        status: r.status?.label,
+        oddzwonic: r.callback_when,
+        spotkanie: r.google_term,
+        ostatnia_notatka: cut(r.note, 300),
+        link: r.href,
+      }));
+    },
+  },
+  {
+    name: "lista_firm",
+    label: "Przeglądam leady",
+    description: "Lista leadów z Cold Call według filtrów, od najwyższej oceny. Najwyżej 50 naraz, 'razem' mówi, ile ich jest.",
+    inputSchema: obj({
+      nisza: text("Część nazwy niszy"),
+      miasto: text("Część nazwy miasta"),
+      status: { type: "string", enum: INTERESTED_OPTIONS.map((o) => o.label), description: "Status rozmowy" },
+      kto: text("Imię osoby, która dzwoni"),
+      ocena: { type: "string", enum: ["0", "1", "2", "3", "4", "5", "6"], description: "4 = najlepszy lead bez strony, 5 = ma Booksy, 6 = ma już stronę" },
+      do_obdzwonienia: { type: "boolean", description: "true = tylko te, do których jeszcze trzeba zadzwonić" },
+      pomin: int("Ile pierwszych pominąć (kolejna strona wyników)"),
+    }),
+    run(args) {
+      const status = args.status ? INTERESTED_OPTIONS.find((o) => o.label === args.status)?.value || fail("Nie ma takiego statusu.") : "";
+      const p = { nisza: `%${args.nisza || ""}%`, miasto: `%${args.miasto || ""}%`, status, kto: args.kto || "", ocena: args.ocena || "", todo: args.do_obdzwonienia ? 1 : 0 };
+      const where = `plain(n.name) LIKE plain(@nisza) AND plain(l.city) LIKE plain(@miasto) AND (@status = '' OR l.interested = @status)
+        AND (@kto = '' OR l.caller = @kto) AND (@ocena = '' OR l.quality = @ocena)
+        AND (@todo = 0 OR (l.called_at IS NULL AND ${STATS_ELIGIBLE_SQL.replace(/quality/g, "l.quality")}))`;
+      const from = "FROM leads l JOIN niches n ON n.id = l.niche_id";
       const rows = db
         .prepare(
-          `SELECT l.id, l.company_name AS firma, l.city AS miasto, l.phone AS telefon, l.interested, l.caller AS kto,
-                  n.name AS nisza, n.slug
-           FROM leads l JOIN niches n ON n.id = l.niche_id
-           WHERE lower(l.company_name) LIKE @like OR lower(l.city) LIKE @like
-              OR (@digits <> '' AND digits_only(l.phone) LIKE '%' || @digits || '%')
-           ORDER BY l.company_name COLLATE NOCASE LIMIT 15`
+          `SELECT l.id AS id_firmy, l.company_name AS firma, l.city AS miasto, l.phone AS telefon, l.quality AS ocena, l.interested, l.caller AS kto,
+                  l.callback_when AS oddzwonic, l.google_term AS spotkanie, n.name AS nisza
+           ${from} WHERE ${where} ORDER BY l.quality DESC, l.id LIMIT 50 OFFSET @offset`
         )
-        .all({ like: `%${q.toLowerCase()}%`, digits: q.replace(/\D/g, "") });
-      return { wyniki: rows.map(({ slug, interested, ...r }) => ({ ...r, status: statusLabel(interested), link: leadLink({ slug, id: r.id }) })) };
+        .all({ ...p, offset: Math.max(0, Math.trunc(Number(args.pomin)) || 0) });
+      return {
+        razem: db.prepare(`SELECT COUNT(*) c ${from} WHERE ${where}`).get(p).c,
+        lista: rows.map(({ interested, ...r }) => ({ ...r, status: statusLabel(interested), link: `/script.html?leadId=${r.id_firmy}` })),
+      };
     },
   },
   {
     name: "szczegoly_firmy",
     label: "Czytam notatki o firmie",
-    description: "Dane jednej firmy: kontakt, status, terminy, notatki i link. id z szukaj_firmy.",
+    description: "Dane jednego leada: kontakt, status, terminy, notatki i link. id to id_firmy z szukaj_firmy albo lista_firm.",
     inputSchema: obj({ id: int("Numer firmy") }, ["id"]),
     run(args) {
       const l = db
@@ -209,6 +293,193 @@ const TOOLS = [
           link: `/klient.html?id=${c.id}`,
         })),
         link: "/klienci.html",
+      };
+    },
+  },
+  {
+    name: "szczegoly_klienta",
+    label: "Czytam kartę klienta",
+    description: "Karta jednego klienta: kontakt, notatki, umowy i rachunki. id to id_klienta z szukaj_firmy albo numer z linku /klient.html?id=.",
+    inputSchema: obj({ id: int("Numer klienta") }, ["id"]),
+    run(args) {
+      const c = db.prepare("SELECT id, name, legal_name, owner_name, phone, email, city, address, nip, niche, notes FROM clients WHERE id = ?").get(Number(args.id) || 0);
+      if (!c) fail("Nie ma takiego klienta.");
+      const contracts = db
+        .prepare(
+          `SELECT id, number AS numer, status, signed_on AS podpisana, starts_on AS od, ends_on AS do, onetime_grosze / 100.0 AS wdrozenie,
+                  monthly_grosze / 100.0 AS miesiecznie, sites AS strony, notes AS notatki FROM contracts WHERE client_id = ? ORDER BY id DESC`
+        )
+        .all(c.id);
+      const bills = db.prepare(
+        `SELECT number AS numer, issued_on AS wystawiony, period AS okres, total_grosze / 100.0 AS kwota, due_on AS termin, status, paid_on AS oplacony
+         FROM bills WHERE contract_id = ? ORDER BY id DESC LIMIT 24`
+      );
+      return {
+        nazwa: c.name, pelna_nazwa: c.legal_name, wlasciciel: c.owner_name, telefon: c.phone, mail: c.email, miasto: c.city, adres_firmy: c.address, nip: c.nip,
+        branza: c.niche, notatki: cut(c.notes, 2000),
+        umowy: contracts.map(({ id, notatki, ...u }) => ({ ...u, notatki: cut(notatki, 1000), rachunki: bills.all(id) })),
+        link: `/klient.html?id=${c.id}`,
+      };
+    },
+  },
+  {
+    name: "wpisy_w_kasie",
+    label: "Przeglądam wpisy w Kasie",
+    description: "Pojedyncze wpłaty i wydatki w złotych (wydatek ma minus) z wybranego okresu, najnowsze pierwsze.",
+    inputSchema: obj({ od: text("RRRR-MM-DD"), do: text("RRRR-MM-DD"), tekst: text("Szukaj w opisie") }),
+    run(args) {
+      const rows = db
+        .prepare(
+          `SELECT occurred_on AS data, description AS opis, amount_grosze / 100.0 AS kwota, category AS kategoria, created_by AS dodal
+           FROM transactions WHERE occurred_on >= @from AND occurred_on <= @to AND plain(description) LIKE plain(@text) ORDER BY occurred_on DESC, id DESC`
+        )
+        .all({ from: day(args.od, "0000-00-00"), to: day(args.do, "9999-12-31"), text: `%${args.tekst || ""}%` });
+      const sum = (f) => Math.round(rows.filter(f).reduce((n, r) => n + r.kwota * 100, 0)) / 100;
+      return { wplywy: sum((r) => r.kwota > 0), wydatki: sum((r) => r.kwota < 0), ...capped(rows, 100), link: "/kasa.html" };
+    },
+  },
+  {
+    name: "kalendarz",
+    label: "Sprawdzam kalendarz",
+    description: "Wszystko w kalendarzu między dwoma dniami: spotkania Meet, telefony do oddzwonienia i przypomnienia.",
+    inputSchema: obj({ od: text("RRRR-MM-DD, domyślnie dziś"), do: text("RRRR-MM-DD, domyślnie 14 dni od początku"), wszystkich: { type: "boolean", description: "true = obu osób, nie tylko pytającej" } }),
+    run(args, user) {
+      const from = day(args.od, localDate());
+      const after = new Date(`${from}T12:00:00`);
+      after.setDate(after.getDate() + 14);
+      const to = day(args.do, localDate(after));
+      const name = args.wszystkich ? null : user.display_name;
+      const leads = (field) =>
+        db
+          .prepare(
+            `SELECT l.id AS id_firmy, l.company_name AS firma, l.city AS miasto, l.phone AS telefon, l.caller AS kto, l.${field} AS kiedy, l.interested
+             FROM leads l WHERE substr(l.${field}, 1, 10) BETWEEN @from AND @to AND (@name IS NULL OR l.caller = @name OR l.caller = '') ORDER BY l.${field}`
+          )
+          .all({ from, to, name })
+          .filter((r) => reminders.isWhen(r.kiedy));
+      const row = ({ interested, ...r }) => ({ ...r, dzien_tygodnia: weekday(r.kiedy), status: statusLabel(interested), link: `/script.html?leadId=${r.id_firmy}` });
+      return {
+        od: from,
+        do: to,
+        spotkania: capped(leads("google_term"), 40, row),
+        telefony: capped(leads("callback_when"), 40, row),
+        przypomnienia: capped(reminders.list({ userId: args.wszystkich ? null : user.id, from, to, done: true }), 40, reminderRow),
+        link: "/kalendarz.html",
+      };
+    },
+  },
+  {
+    name: "dodaj_przypomnienie",
+    label: "Zapisuję w kalendarzu",
+    description:
+      "Zapisuje przypomnienie albo wydarzenie. Pojawi się w dzwonku i w Kalendarzu apki oraz w kalendarzu iCloud tej osoby. Dla telefonu do znanej firmy podaj id_firmy, wtedy numer będzie pod ręką.",
+    inputSchema: obj(
+      {
+        tytul: text("Krótko, co zrobić, np. 'Zadzwoń do pani Ani z salonu Iskra'"),
+        kiedy: text("RRRR-MM-DD (cały dzień) albo RRRR-MM-DDTGG:MM czasu polskiego"),
+        dla: text("Imię osoby albo 'obaj'. Puste = osoba, która teraz pisze"),
+        id_firmy: int("id_firmy z szukaj_firmy, jeśli dotyczy leada"),
+        opis: text("Szczegóły, jeśli są"),
+        trwa_minut: int("Tylko dla wydarzeń z godziną, które trwają, np. spotkanie 60. Zwykłe przypomnienie: pomiń"),
+      },
+      ["tytul", "kiedy"]
+    ),
+    async run(args, user) {
+      const r = reminders.add(
+        { title: args.tytul, when_at: args.kiedy, who: whoFor(args.dla, user), lead_id: args.id_firmy || null, note: args.opis || "", duration_min: args.trwa_minut || 0 },
+        user
+      );
+      return { zapisane: true, ...reminderRow(r), icloud: await icloud(calendarSync.flushForReminder(r.id)) };
+    },
+  },
+  {
+    name: "zmien_przypomnienie",
+    label: "Poprawiam przypomnienie",
+    description: "Zmienia, odhacza albo usuwa przypomnienie. id z narzędzi dzisiaj lub kalendarz. Podaj tylko to, co się zmienia.",
+    inputSchema: obj(
+      {
+        id: int("Numer przypomnienia"),
+        tytul: text("Nowa treść"),
+        kiedy: text("RRRR-MM-DD albo RRRR-MM-DDTGG:MM"),
+        dla: text("Imię osoby albo 'obaj'"),
+        opis: text("Nowe szczegóły"),
+        zrobione: { type: "boolean", description: "true = odhacz, false = przywróć" },
+        usun: { type: "boolean", description: "true = usuń całkiem" },
+      },
+      ["id"]
+    ),
+    async run(args, user) {
+      const id = Number(args.id) || 0;
+      if (args.usun) {
+        const r = reminders.remove(id);
+        await icloud(calendarSync.flushForReminder(id));
+        return { usuniete: true, ...reminderRow(r) };
+      }
+      const body = {};
+      if (args.tytul !== undefined) body.title = args.tytul;
+      if (args.kiedy !== undefined) body.when_at = args.kiedy;
+      if (args.opis !== undefined) body.note = args.opis;
+      if (args.dla !== undefined) body.who = whoFor(args.dla, user);
+      if (args.zrobione !== undefined) body.done = args.zrobione;
+      const r = reminders.update(id, body);
+      const where = await icloud(calendarSync.flushForReminder(id));
+      return { zapisane: true, ...reminderRow(r), ...(r.done_at ? {} : { icloud: where }) };
+    },
+  },
+  {
+    name: "zmien_firme",
+    label: "Zapisuję przy firmie",
+    description:
+      "Zapisuje przy leadzie z Cold Call: termin Google Meet, dzień oddzwonienia, status, kto dzwoni albo notatkę. Podaj tylko to, o co proszono. Pusty tekst przy terminie go czyści. Meet trafia do iCloud osoby, która dzwoni.",
+    inputSchema: obj(
+      {
+        id: int("id_firmy z szukaj_firmy"),
+        spotkanie: text("Termin Google Meet: RRRR-MM-DDTGG:MM. Status sam zmieni się na Google Meet"),
+        oddzwonic: text("RRRR-MM-DD albo RRRR-MM-DDTGG:MM"),
+        status: { type: "string", enum: INTERESTED_OPTIONS.filter((o) => o.value !== "dopiete").map((o) => o.label), description: "Nowy status" },
+        kto: text("Imię osoby, która dzwoni"),
+        notatka: text("Notatka do dopisania (stare zostają)"),
+      },
+      ["id"]
+    ),
+    async run(args, user) {
+      const { updateLead } = require("../routes/leads");
+      const lead = db.prepare("SELECT id, company_name, interested, caller, google_term, callback_when FROM leads WHERE id = ?").get(Number(args.id) || 0);
+      if (!lead) fail("Nie ma takiej firmy.");
+      const body = {};
+      const term = (value, needsHour) => {
+        const v = String(value).trim();
+        if (v && (!reminders.isWhen(v) || (needsHour && v.length === 10))) fail(needsHour ? "Spotkanie musi mieć dzień i godzinę: RRRR-MM-DDTGG:MM." : "Podaj prawdziwą datę: RRRR-MM-DD.");
+        if (v && v.slice(0, 10) < localDate()) fail("Ten dzień już minął.");
+        return v;
+      };
+      if (args.spotkanie !== undefined) body.google_term = term(args.spotkanie, true);
+      if (args.oddzwonic !== undefined) body.callback_when = term(args.oddzwonic, false);
+      if (args.kto !== undefined) body.caller = whoFor(args.kto, user) || fail("Podaj jedną osobę.");
+      if (args.status !== undefined) {
+        body.interested = INTERESTED_OPTIONS.find((o) => o.label === args.status)?.value || fail("Nie ma takiego statusu.");
+        if (body.interested === "dopiete") fail("Dopięcie klienta zapisz w apce, bo od razu zakłada się jego kartę.");
+      } else if (body.google_term && !["closing", "dopiete"].includes(lead.interested)) body.interested = "google_meet";
+      else if (body.callback_when && ["nieruszone", "brak_wlasciciela"].includes(lead.interested)) body.interested = "oddzwon_my";
+      const note = String(args.notatka || "").trim().slice(0, 5000);
+      if (!Object.keys(body).length && !note) fail("Napisz, co zmienić.");
+      // bez "Kto dzwoni" termin nie mialby wlasciciela w dzwonku i Kalendarzu
+      if ((body.google_term || body.callback_when) && !lead.caller && !body.caller) body.caller = user.display_name;
+      if (Object.keys(body).length) {
+        const { error } = updateLead(lead.id, body, user);
+        if (error) fail(error);
+      }
+      if (note) db.prepare("INSERT INTO lead_notes (lead_id, content) VALUES (?, ?)").run(lead.id, note);
+      const after = db.prepare("SELECT interested, caller, google_term, callback_when FROM leads WHERE id = ?").get(lead.id);
+      const show = (l) => ({ status: statusLabel(l.interested), kto: l.caller, spotkanie: l.google_term, oddzwonic: l.callback_when });
+      return {
+        zapisane: true,
+        firma: lead.company_name,
+        bylo: show(lead),
+        jest: show(after),
+        ...(note ? { dopisana_notatka: note } : {}),
+        ...("google_term" in body ? { icloud: after.google_term ? await icloud(calendarSync.flushForLead(lead.id)) : (await icloud(calendarSync.flushForLead(lead.id)), "usunięte z kalendarza") } : {}),
+        link: `/script.html?leadId=${lead.id}`,
       };
     },
   },

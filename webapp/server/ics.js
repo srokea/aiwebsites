@@ -89,7 +89,10 @@ function prettyPhone(raw) {
   return String(raw).trim();
 }
 
+// start/end bez godziny = wydarzenie na caly dzien (end = nastepny dzien), z dzwonkiem o 9:00
 function render({ uid, summary, description, start, end, alarmMin, url }) {
+  const allDay = start.length === 10;
+  const at = (name, term) => (allDay ? `${name};VALUE=DATE:${term.replace(/-/g, "")}` : `${name};TZID=${TZID}:${icsLocal(term)}`);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -99,8 +102,8 @@ function render({ uid, summary, description, start, end, alarmMin, url }) {
     "BEGIN:VEVENT",
     `UID:${uid}`,
     `DTSTAMP:${icsUtcNow()}`,
-    `DTSTART;TZID=${TZID}:${icsLocal(start)}`,
-    `DTEND;TZID=${TZID}:${icsLocal(end)}`,
+    at("DTSTART", start),
+    at("DTEND", end),
     `SUMMARY:${escapeText(summary)}`,
   ];
   if (description) lines.push(`DESCRIPTION:${escapeText(description)}`);
@@ -110,7 +113,7 @@ function render({ uid, summary, description, start, end, alarmMin, url }) {
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
       `DESCRIPTION:${escapeText(summary)}`,
-      alarmMin === 0 ? "TRIGGER:PT0M" : `TRIGGER:-PT${alarmMin}M`,
+      allDay ? "TRIGGER:PT9H" : alarmMin === 0 ? "TRIGGER:PT0M" : `TRIGGER:-PT${alarmMin}M`,
       "END:VALARM"
     );
   }
@@ -155,6 +158,31 @@ function buildMeetEvent(lead, { userId, ownerName, durationMin, alarmMin, appUrl
   return { uid, fileName, ics: render({ uid, ...fields }), hash: hashOf(fields) };
 }
 
+// r = wiersz z reminders.js. Przypomnienie dzwoni o swojej godzinie, wydarzenie (duration_min > 0)
+// tyle wczesniej, ile ktos ustawil dla Meetow.
+function buildReminderEvent(r, { userId, alarmMin, appUrl }) {
+  const uid = `mmates-przypomnienie-${r.id}-u${userId}@mmates`;
+  const url = appUrl && r.lead_id && r.company ? `${appUrl.replace(/\/+$/, "")}/script.html?leadId=${r.lead_id}` : "";
+  const description = [
+    r.note,
+    r.company && `Firma: ${r.company}${r.city ? `, ${r.city}` : ""}`,
+    r.phone && `Telefon: ${prettyPhone(r.phone)}`,
+    url && `W apce: ${url}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const allDay = r.when_at.length === 10;
+  const fields = {
+    summary: r.title,
+    description,
+    start: r.when_at,
+    end: allDay ? addMinutes(`${r.when_at}T00:00`, 1440).slice(0, 10) : addMinutes(r.when_at, r.duration_min || 15),
+    alarmMin: allDay || !r.duration_min ? 0 : alarmMin,
+    url,
+  };
+  return { uid, fileName: `mmates-przypomnienie-${r.id}-u${userId}.ics`, ics: render({ uid, ...fields }), hash: hashOf(fields) };
+}
+
 // wydarzenie "sprawdz, czy dziala" z okna parowania - 15 min, za ok. 10 minut od teraz
 function buildTestEvent({ userId, startTerm }) {
   const uid = `coldcall-test-u${userId}@mmates`;
@@ -169,4 +197,4 @@ function buildTestEvent({ userId, startTerm }) {
   return { uid, fileName: `coldcall-test-u${userId}.ics`, ics: render({ uid, ...fields }) };
 }
 
-module.exports = { buildMeetEvent, buildTestEvent, addMinutes, fold, escapeText, prettyPhone, TZID };
+module.exports = { buildMeetEvent, buildReminderEvent, buildTestEvent, addMinutes, fold, escapeText, prettyPhone, TZID };

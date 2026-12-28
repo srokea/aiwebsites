@@ -701,6 +701,8 @@ function rememberQueue(e) {
 }
 for (const type of ["click", "auxclick", "contextmenu"]) document.getElementById("leads-tbody").addEventListener(type, rememberQueue);
 
+document.addEventListener("mmates:zmiana", () => loadLeads().catch(() => {})); // Claude mogl cos zmienic przy firmie
+
 // rozmowa otwiera sie w osobnej karcie - po powrocie tabela ma juz miec wyniki z tamtej karty
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState !== "visible" || !scriptOpened) return;

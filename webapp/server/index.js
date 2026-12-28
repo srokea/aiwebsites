@@ -96,6 +96,7 @@ app.use("/api/finance", require("./routes/finance"));
 app.use("/api/calendar", require("./routes/calendar"));
 app.use("/api/calendar-sync", require("./routes/calendarSync"));
 app.use("/api/notifications", require("./routes/notifications"));
+app.use("/api/reminders", require("./routes/reminders"));
 app.use("/api/map", require("./routes/map"));
 app.use("/api/nfc", require("./routes/nfc"));
 app.use("/api/baza", require("./routes/baza"));

@@ -524,6 +524,52 @@ async function clicks(open, base, env) {
     await q.close();
     if (!name || !slug) throw new Error(`pusty formularz po wejściu z ${href}`);
   });
+  await step("przypomnienie: dodane w Kalendarzu i przez Claude jest w dzwonku i na Starcie, a „Zrobione” je zdejmuje", async () => {
+    const p = await open("/kalendarz.html");
+    await p.click(".cal-day--today");
+    await p.waitForSelector("#cal-add");
+    await p.type('#cal-add [name="title"]', "Oddać klucze do studia");
+    await p.click('#cal-add button[type="submit"]');
+    await p.waitForSelector(".cal-reminder", { timeout: 8000 });
+    // Claude zapisuje na dzis, otwarty Kalendarz pokazuje to bez odswiezania
+    const today = await p.evaluate(() => todayIso);
+    await p.click(".claude-open");
+    await p.waitForSelector(".claude-form textarea", { visible: true, timeout: 8000 });
+    await p.type(".claude-form textarea", "TEST_PRZYPOMNIJ " + today);
+    await p.keyboard.press("Enter");
+    await p.waitForFunction(() => document.querySelectorAll(".cal-reminder").length === 2, { timeout: 12000 });
+    const picture = (page, name) => process.argv.includes("--zrzuty") && page.screenshot({ path: join(shots, `przypomnienie-${name}.png`) });
+    await picture(p, "claude");
+    if (p.errs.length) throw new Error(p.errs.join());
+    await p.close();
+
+    const q = await open("/kalendarz.html?dzien=" + today, 390, 844);
+    await q.waitForSelector(".cal-reminder");
+    await q.$eval(".cal-day-detail, #cal-add", (e) => e.scrollIntoView());
+    await sleep(500);
+    await picture(q, "telefon");
+    await q.evaluate(() => scrollTo(0, 0));
+    await q.click("#notif-bell");
+    await q.waitForSelector(".notif-done");
+    await q.$eval(".notif-done", (e) => e.scrollIntoView({ block: "center" }));
+    await sleep(400);
+    await picture(q, "dzwonek");
+    const before = (await q.$$(".notif-done")).length;
+    await q.click(".notif-done");
+    await q.waitForSelector(".notif-row.is-done");
+    await q.waitForFunction(() => document.querySelectorAll(".cal-reminder.is-done").length === 1, { timeout: 5000 });
+    await q.close();
+
+    const s = await open("/");
+    await s.waitForSelector(".widget-icon--reminder");
+    const start = await s.$$eval(".widget-icon--reminder", (e) => e[0].closest(".widget, section").textContent);
+    await s.$eval(".widget-icon--reminder", (e) => e.scrollIntoView({ block: "center" }));
+    await sleep(400);
+    await picture(s, "start");
+    if (s.errs.length) throw new Error(s.errs.join());
+    await s.close();
+    if (before !== 2 || !/klucze|Zmyślonego/.test(start)) throw new Error(`w dzwonku ${before}, na Starcie: ${start.slice(0, 120)}`);
+  });
   await step("kalendarz: klik w dzień pokazuje szczegóły", async () => {
     const p = await open("/kalendarz.html");
     await p.click(".cal-day--today");

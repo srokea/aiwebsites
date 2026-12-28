@@ -281,6 +281,7 @@ input, select, textarea, button { caret-color: var(--accent); }
 .widget-icon--back { background: #c9761c; }
 .widget-icon--idle { background: #6b7489; }
 .widget-icon--walk { background: #12937a; }
+.widget-icon--reminder { background: #7a55d6; }
 .widget-icon--contract { background: #c4572e; }
 .widget-icon--venue { background: #b97a17; }
 .widget-head small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
@@ -345,6 +346,7 @@ input, select, textarea, button { caret-color: var(--accent); }
 .upcoming-item.r-due { background: rgba(224, 96, 80, 0.12); border-color: rgba(224, 96, 80, 0.3); }
 .upcoming-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .upcoming-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+[data-widget="reminder"] .upcoming-name { max-width: none; white-space: normal; overflow-wrap: anywhere; }
 .upcoming-niche { font-size: 11px; color: var(--muted-soft); }
 .upcoming-when { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
 .upcoming-date { font-size: 11px; color: var(--muted); white-space: nowrap; }
@@ -2846,12 +2848,15 @@ table.leads tr:hover .lead-delete-btn { opacity: 1; }
 .cal-day--busy:hover { background: rgba(76,150,255,0.24); }
 .cal-day--meet { background: rgba(255,110,90,0.17); }
 .cal-day--meet:hover { background: rgba(255,110,90,0.27); }
+.cal-day--reminder { background: rgba(183,148,255,0.16); }
+.cal-day--reminder:hover { background: rgba(183,148,255,0.26); }
 .cal-day--past { opacity: 0.72; }
 .cal-day--today .cal-daynum { background: #4c96ff; color: #fff; font-weight: 700; }
 .cal-day--selected { border-color: #fff; opacity: 1; }
 .cal-dots { position: absolute; left: 0; right: 0; bottom: 9px; display: flex; align-items: center; justify-content: center; gap: 4px; height: 7px; }
 .cal-dots i { width: 7px; height: 7px; border-radius: 50%; background: #6c96ff; }
 .cal-dots i.meet { background: #ff7a66; }
+.cal-dots i.reminder, .cal-summary-nums i.reminder { background: #b794ff; }
 .cal-dots small { font-size: 10.5px; font-weight: 700; color: var(--muted); }
 .cal-sync-slot { display: flex; }
 .wrap--wide { max-width: 1320px; }
@@ -2900,6 +2905,20 @@ table.leads tr:hover .lead-delete-btn { opacity: 1; }
 .cal-detail-kind { font-size: 11.5px; font-weight: 700; }
 .cal-detail-kind.meet { color: var(--red); }
 .cal-detail-kind.callback { color: var(--blue); }
+.cal-detail-kind.reminder { color: #c3a6ff; }
+.cal-reminder .cal-detail-company { white-space: normal; overflow-wrap: anywhere; }
+.cal-reminder .cal-detail-company small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.cal-reminder .cal-detail-company a { color: #9cc4ff; }
+.cal-reminder.is-done .cal-detail-company { color: var(--muted); text-decoration: line-through; }
+.cal-reminder-actions { grid-column: 1 / -1; order: 5; display: flex; gap: 8px; }
+.cal-reminder-actions .btn { padding: 6px 12px; font-size: 12.5px; }
+.cal-add { display: grid; gap: 10px; margin-bottom: 10px; padding: 12px; border: 1px dashed var(--glass-edge-strong); border-radius: var(--r-card); font-size: 13px; }
+.cal-add input[type="text"], .cal-add input[type="time"] { padding: 9px 12px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255,255,255,0.05); color: var(--text); color-scheme: dark; font: inherit; font-size: 16px; }
+.cal-add input[type="text"] { width: 100%; box-sizing: border-box; }
+.cal-add input[type="time"] { padding: 6px 10px; }
+.cal-add > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--muted); }
+.cal-add label { display: inline-flex; align-items: center; gap: 6px; }
+.cal-add .btn { margin-left: auto; }
 .cal-detail-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .cal-detail-company { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-detail-niche { color: var(--muted-soft); font-size: 12px; }
@@ -2960,9 +2979,16 @@ table.leads tr:hover .lead-delete-btn { opacity: 1; }
 .notif-item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; transition: background .15s; }
 .notif-item:hover { background: rgba(255,255,255,0.08); }
 .notif-item:active { background: rgba(255,255,255,0.12); }
-.notif-item.is-more { display: none; }
-.notif-day.is-open .notif-item.is-more { display: flex; }
+.notif-row { display: flex; align-items: center; }
+.notif-row .notif-item { flex: 1; min-width: 0; }
+.notif-row.is-more { display: none; }
+.notif-day.is-open .notif-row.is-more { display: flex; }
+.notif-done { flex: none; width: 36px; height: 36px; margin-right: 6px; border: 1px solid var(--border); border-radius: 50%; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; transition: background .15s, color .15s; }
+.notif-done:hover { background: rgba(92,184,92,0.25); color: #fff; }
+.notif-row.is-done { opacity: 0.45; }
+.notif-row.is-done .notif-item-company { text-decoration: line-through; }
 .notif-item-kind { min-width: 66px; text-align: center; }
+.notif-item-kind.reminder { background: rgba(183,148,255,0.2); color: #d3bfff; }
 .notif-item-kind.nfc { background: rgba(46,201,160,0.18); color: #8ce8cc; }
 .notif-item-body { display: flex; flex-direction: column; min-width: 0; }
 .notif-item-company { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

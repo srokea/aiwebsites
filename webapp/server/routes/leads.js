@@ -222,66 +222,75 @@ router.put("/:id/attempts/count", (req, res) => {
 });
 
 router.patch("/:id", (req, res) => {
-  const lead = db.prepare("SELECT * FROM leads WHERE id = ?").get(req.params.id);
-  if (!lead) return res.status(404).json({ error: "Nie znaleziono leada" });
+  const { error, status, lead } = updateLead(req.params.id, req.body, req.user);
+  if (error) return res.status(status).json({ error });
+  res.json(lead);
+});
+
+// Jedno miejsce, w ktorym zmienia sie lead: uzywa go PATCH i Claude (assistant/tools.js).
+// -> { lead } albo { error, status }
+function updateLead(id, body, user) {
+  const bad = (error, status = 400) => ({ error, status });
+  const lead = db.prepare("SELECT * FROM leads WHERE id = ?").get(id);
+  if (!lead) return bad("Nie znaleziono leada", 404);
 
   const updates = {};
 
   for (const field of TEXT_FIELDS) {
-    if (field in req.body) updates[field] = req.body[field] == null ? "" : String(req.body[field]);
+    if (field in body) updates[field] = body[field] == null ? "" : String(body[field]);
   }
   for (const field of BOOL_FIELDS) {
-    if (field in req.body) updates[field] = req.body[field] ? 1 : 0;
+    if (field in body) updates[field] = body[field] ? 1 : 0;
   }
   // "czas do decyzji" z panelu na scheme rozmowy (script.js) - system'owa wartosc, nie ma
   // pola do jej recznego wpisania w UI; null = reset stopera (patrz resetPanelTimer)
-  if ("decision_seconds" in req.body) {
-    const raw = req.body.decision_seconds;
+  if ("decision_seconds" in body) {
+    const raw = body.decision_seconds;
     if (raw === null) {
       updates.decision_seconds = null;
     } else {
       const seconds = Number(raw);
       if (!Number.isInteger(seconds) || seconds < 0) {
-        return res.status(400).json({ error: "Nieprawidlowa wartosc decision_seconds" });
+        return bad("Nieprawidlowa wartosc decision_seconds");
       }
       updates.decision_seconds = seconds;
     }
   }
   for (const field of TIME_FIELDS) {
-    if (!(field in req.body)) continue;
-    const value = req.body[field] == null ? "" : String(req.body[field]);
+    if (!(field in body)) continue;
+    const value = body[field] == null ? "" : String(body[field]);
     if (value !== "" && !TIME_FORMAT.test(value)) {
-      return res.status(400).json({ error: `Nieprawidlowa godzina ${field}: "${value}"` });
+      return bad(`Nieprawidlowa godzina ${field}: "${value}"`);
     }
     updates[field] = value;
   }
 
   // etap budowy strony (#14) - klikany w kolku przy pozycji w "Najblizsze Google Meety"
-  if ("site_progress" in req.body) {
-    const stage = Number(req.body.site_progress);
+  if ("site_progress" in body) {
+    const stage = Number(body.site_progress);
     if (!SITE_PROGRESS_OPTIONS.some((o) => o.value === stage)) {
-      return res.status(400).json({ error: `Nieprawidlowy etap strony: "${req.body.site_progress}"` });
+      return bad(`Nieprawidlowy etap strony: "${body.site_progress}"`);
     }
     updates.site_progress = stage;
   }
 
   const enumFields = { ...ENUM_FIELDS_STATIC, caller: getCallerNames() };
   for (const [field, allowed] of Object.entries(enumFields)) {
-    if (!(field in req.body)) continue;
-    const value = req.body[field] == null ? "" : String(req.body[field]);
+    if (!(field in body)) continue;
+    const value = body[field] == null ? "" : String(body[field]);
     // "interested" nie ma sensownego stanu pustego - kazdy lead ma jakis status
     const emptyAllowed = field !== "interested";
     if (value === "" ? !emptyAllowed : !allowed.includes(value)) {
-      return res.status(400).json({ error: `Nieprawidlowa wartosc ${field}: "${value}"` });
+      return bad(`Nieprawidlowa wartosc ${field}: "${value}"`);
     }
     updates[field] = value;
   }
 
-  if (!Object.keys(updates).length) return res.status(400).json({ error: "Brak pol do aktualizacji" });
+  if (!Object.keys(updates).length) return bad("Brak pol do aktualizacji");
 
   // kto umowil Meeta - wlasciciel wydarzenia w kalendarzu iCloud, dopoki lead nie ma "Kto dzwonil"
   if ("google_term" in updates && updates.google_term !== lead.google_term) {
-    updates.google_term_by = updates.google_term ? req.user?.display_name || "" : "";
+    updates.google_term_by = updates.google_term ? user?.display_name || "" : "";
   }
 
   const calledAt = computeCalledAt({ ...lead, ...updates }, lead.called_at);
@@ -293,7 +302,7 @@ router.patch("/:id", (req, res) => {
 
   db.prepare(
     `UPDATE leads SET ${setClauses}, called_at = @called_at, dopiete_at = @dopiete_at, updated_at = datetime('now') WHERE id = @id`
-  ).run({ ...updates, called_at: calledAt, dopiete_at: dopieteAt, id: req.params.id });
+  ).run({ ...updates, called_at: calledAt, dopiete_at: dopieteAt, id });
 
   // "Odebral?" ustawione Tak/Nie = wynik rozmowy do statystyki "najlepsza pora". Dopisujemy go do
   // swiezej proby bez wyniku (ostatnie 15 min), a gdy jej nie ma - zapisujemy nowa probe "teraz".
@@ -311,15 +320,15 @@ router.patch("/:id", (req, res) => {
       db.prepare("INSERT INTO lead_call_attempts (lead_id, happened_at, created_by, outcome) VALUES (?, ?, ?, ?)").run(
         lead.id,
         localDateTime(),
-        req.user?.display_name || "",
+        user?.display_name || "",
         outcome
       );
     }
   }
 
-  const updated = db.prepare("SELECT * FROM leads WHERE id = ?").get(req.params.id);
-  res.json({ ...updated, notes_list: notesForLead(updated.id) });
-});
+  const updated = db.prepare("SELECT * FROM leads WHERE id = ?").get(id);
+  return { lead: { ...updated, notes_list: notesForLead(updated.id) } };
+}
 
 // DELETE /api/leads/:id - usuwa leada razem z jego notatkami (ON DELETE CASCADE).
 // Nieodwracalne, wiec front pyta o potwierdzenie nazwa firmy (patrz niche.js).
@@ -330,3 +339,4 @@ router.delete("/:id", (req, res) => {
 });
 
 module.exports = router;
+module.exports.updateLead = updateLead;

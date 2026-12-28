@@ -4,6 +4,7 @@ const { getCallerNames } = require("../callers");
 const { localDate } = require("../time");
 const { billingTodo, endingContracts, getContractor } = require("../billing");
 const { nfcOverview } = require("./nfc");
+const reminders = require("../reminders");
 
 const router = express.Router();
 
@@ -79,6 +80,16 @@ router.get("/", (req, res) => {
     }
   }
 
+  // Wlasne przypomnienia: wisza, dopoki ktos ich nie odhaczy
+  const person = caller ? db.prepare("SELECT id FROM users WHERE display_name = ?").get(caller) : null;
+  for (const r of reminders.list({ userId: person ? person.id : null, to: tomorrow })) {
+    const day = r.when_at.slice(0, 10);
+    const time = r.when_at.slice(11);
+    const item = { kind: "reminder", id: r.id, time, date: day, company: r.title, label: time ? `o ${time}` : "", niche_name: r.company || "", href: reminders.link(r) };
+    if (byDay[day]) byDay[day].push(item);
+    else overdue.push(item);
+  }
+
   // Przypominajki z rachunkami (modul Klienci: wystaw / wyslij / czy oplacony) - wisza,
   // dopoki sprawa nie jest zalatwiona; jedna pozycja na klienta. Rachunki wystawia zleceniobiorca, wiec widzi je osoba,
   // ktorej imie zgadza sie z danymi na rachunkach (a gdy sie nie da dopasowac - wszyscy).
@@ -121,9 +132,11 @@ router.get("/", (req, res) => {
     href: `/klient.html?id=${c.client_id}`,
   }));
 
-  const byTime = (a, b) => (a.time || "99:99").localeCompare(b.time || "99:99");
+  // wlasne przypomnienia przed zwyklymi telefonami, zeby nie zginely pod "Pokaz wszystkie"
+  const own = (a, b) => (b.kind === "reminder") - (a.kind === "reminder");
+  const byTime = (a, b) => (a.time || "99:99").localeCompare(b.time || "99:99") || own(a, b);
   const groups = [
-    { key: "zalegle", label: "Zaległe", items: overdue.sort((a, b) => b.date.localeCompare(a.date)) },
+    { key: "zalegle", label: "Zaległe", items: overdue.sort((a, b) => own(a, b) || b.date.localeCompare(a.date)) },
     { key: "dzis", label: "Dziś", items: byDay[today].sort(byTime) },
     { key: "jutro", label: "Jutro", items: byDay[tomorrow].sort(byTime) },
     { key: "umowy", label: "Kończą się umowy", items: contracts },

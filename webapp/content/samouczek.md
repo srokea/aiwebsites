@@ -8,7 +8,7 @@ Jedno zdanie na start: **Start** pokazuje, co jest do zrobienia dzisiaj, **Aplik
 |---|---|
 | **Start** | Najbliższy termin i Kasa w skrócie, a pod spodem wszystko, co czeka, osobno dla Cold Calla i kart NFC. Zawsze zaczyna od Twoich spraw; wyłącz „Tylko moje”, żeby zobaczyć też drugą osobę. W lewym dolnym rogu widać, ile telefonów zostało na dziś |
 | **Aplikacje** | Cold Call, Karty NFC, Restauracje, panele klientów i nasze narzędzia |
-| **Kalendarz** | Wszystkie Meety i oddzwonienia miesiąc po miesiącu |
+| **Kalendarz** | Meety, oddzwonienia i Wasze przypomnienia miesiąc po miesiącu |
 | **Klienci** | Kto jest naszym klientem, jego dane i umowa |
 | **Kasa** | Wszystkie pieniądze: rachunki, wpłaty, koszty i limit podatkowy |
 | **Statystyki** | Jak idzie dzwonienie i karty, kamienie milowe |
@@ -86,7 +86,12 @@ Pomarańczowy przycisk w prawym dolnym rogu to rozmowa z Claude, który widzi da
 
 - **Pierwszy raz:** otwórz okienko, kliknij „Otwórz stronę Claude”, zaloguj się i wklej kod, który tam dostaniesz. Każdy loguje się na własne konto.
 - **Wspólny czat:** widzicie tę samą rozmowę, przy wiadomości drugiej osoby jest jej imię. Starsza część sama skraca się do kilku punktów, znajdziesz je pod zakładką w górnym rzędzie okienka.
-- **Czego nie zrobi:** nie zmieni statusów ani Kasy i nic nie wyśle do klienta. Może tylko dopisać pomysł do Bazy.
+- **Zapisze za Ciebie:** „Przypomnij mi 4 stycznia zadzwonić do drukarni”, „Umów Meeta z barberem Iskra na piątek na 14”, „Dopisz przy tej firmie, że wolą rano”. Bez podanej osoby zapisuje dla tego, kto pisze. Możesz dodać „dla nas obu”.
+- **Czego nie zrobi:** nie ruszy Kasy, umów ani dopięcia klienta, nie usunie firmy i nic nie wyśle do klienta. Nie widzi też PESEL-u, dowodu, konta ani adresu domowego.
+
+## Przypomnienia
+
+Dodaje je Claude albo Ty: **Kalendarz**, kliknij dzień, wpisz, o czym pamiętać, i ewentualnie godzinę. Przypomnienie jest potem w Kalendarzu, w dzwonku, na Starcie i w iPhonie, jeśli masz połączony iCloud (Kalendarz → „Połącz z iCloud”, każdy łączy swój). Z godziną iPhone zadzwoni o tej godzinie, bez godziny o 9:00. Gdy załatwione, kliknij ✓ w dzwonku albo „Zrobione” w Kalendarzu.
 
 ## Czym są te wszystkie narzędzia
 
@@ -106,7 +111,7 @@ Kliknij swoje imię u góry: zmienisz zdjęcie, kolor i tło apki. Tło zapisuje
 
 ## Dzwonek
 
-Pokazuje po kolei: zaległe, na dziś, na jutro i rachunki. Czerwona liczba to sprawy na dziś i zaległe. Znika dopiero, gdy coś załatwisz.
+Pokazuje po kolei: zaległe, na dziś, na jutro i rachunki. Są tam Meety, telefony i Wasze przypomnienia. Czerwona liczba to sprawy na dziś i zaległe. Znika dopiero, gdy coś załatwisz.
 
 ## Pomysły
 

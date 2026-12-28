@@ -275,6 +275,53 @@ test("sync: parowanie, nowy Meet, przesuniecie, wyczyszczenie, skasowanie leada"
   }
 });
 
+test("sync: przypomnienia trafiaja do iCloud osoby, ktorej dotycza, a odhaczone i usuniete znikaja", async () => {
+  const reminders = require("./reminders");
+  const mock = await startMockICloud();
+  try {
+    const { calendars } = await sync.connect(sylwester, { username: USER, password: PASS, serverUrl: mock.url });
+    await sync.chooseCalendar(sylwester, { url: calendars.find((c) => c.name === "Dom").url });
+    const me = { id: sylwester, display_name: "Sylwester" };
+    const day = futureDay(7);
+    const compact = day.replace(/-/g, "");
+    const path = (r) => `/1234/calendars/home/mmates-przypomnienie-${r.id}-u${sylwester}.ics`;
+    const names = async (r) => (await sync.flushForReminder(r.id)).inCalendars.map((x) => x.name);
+
+    // caly dzien: data bez godziny, alarm o 9:00
+    const mine = reminders.add({ title: "Zadzwoń do drukarni", when_at: day }, me);
+    assert.deepEqual(await names(mine), ["Sylwester"]);
+    assert.match(mock.resources.get(path(mine)), new RegExp(`DTSTART;VALUE=DATE:${compact}`));
+    assert.match(mock.resources.get(path(mine)), /TRIGGER[^\r\n]*:PT9H/);
+
+    // z godzina: przeniesienie zostaje przy tym samym adresie
+    reminders.update(mine.id, { when_at: `${day}T10:30` });
+    await names(mine);
+    assert.equal(mock.resources.size, 1);
+    assert.match(mock.resources.get(path(mine)), new RegExp(`DTSTART;TZID=Europe/Warsaw:${compact}T103000`));
+
+    // cudze nie trafia do mnie, wspolne tak
+    const his = reminders.add({ title: "Tylko Nikodem", when_at: day, who: "Nikodem" }, me);
+    const both = reminders.add({ title: "Razem", when_at: day, who: "" }, me);
+    assert.deepEqual(await names(his), []);
+    assert.deepEqual(await names(both), ["Sylwester"]);
+    assert.equal(mock.resources.size, 2);
+
+    reminders.update(mine.id, { done: true });
+    await names(mine);
+    assert.ok(!mock.resources.has(path(mine)));
+    reminders.remove(both.id);
+    reminders.remove(his.id);
+    await sync.syncAll();
+    assert.equal(mock.resources.size, 0);
+
+    assert.throws(() => reminders.add({ title: " ", when_at: day }, me), /Wpisz/);
+    assert.throws(() => reminders.add({ title: "x", when_at: `${day}T25:00` }, me), /datę/);
+    await sync.disconnect(sylwester);
+  } finally {
+    await mock.close();
+  }
+});
+
 test("sync: nowy kalendarz (MKCALENDAR), test, zmiana kalendarza, haslo uniewaznione, rozlaczenie", async () => {
   const mock = await startMockICloud();
   try {

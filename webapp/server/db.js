@@ -394,6 +394,32 @@ CREATE TABLE IF NOT EXISTS calendar_events (
   PRIMARY KEY (user_id, lead_id)
 );
 
+-- Przypomnienia i wlasne wpisy w kalendarzu (server/reminders.js); user_id NULL = dla obu osob
+CREATE TABLE IF NOT EXISTS reminders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  when_at TEXT NOT NULL,
+  duration_min INTEGER NOT NULL DEFAULT 0,
+  lead_id INTEGER REFERENCES leads(id) ON DELETE SET NULL,
+  done_at TEXT,
+  created_by TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- to samo co calendar_events, tylko dla przypomnien
+CREATE TABLE IF NOT EXISTS calendar_reminders (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reminder_id INTEGER NOT NULL,
+  calendar_url TEXT NOT NULL,
+  href TEXT NOT NULL,
+  term TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  etag TEXT NOT NULL DEFAULT '',
+  synced_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, reminder_id)
+);
+
 -- Asystent (Claude Code w appce, patrz server/assistant/): jedna wspolna rozmowa. user_id = kto
 -- napisal, a przy odpowiedzi: komu Claude odpowiadal. Kont tu nie ma, loguje sie samo Claude Code.
 CREATE TABLE IF NOT EXISTS assistant_messages (

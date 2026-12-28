@@ -1,5 +1,5 @@
 // #7 - widok kalendarza. Dzien, w ktorym cos jest, ma kolorowe tlo (czerwone = Google Meet,
-// niebieskie = samo oddzwonienie) i kropki na dole, po jednej na pozycje. Po prawej wybrany dzien,
+// niebieskie = oddzwonienie, fioletowe = same przypomnienia) i kropki na dole, po jednej na pozycje. Po prawej wybrany dzien,
 // po lewej najwazniejsze z calego miesiaca. Dane: GET /api/calendar?month=YYYY-MM (wszystkie nisze).
 
 const WEEKDAYS = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
@@ -18,6 +18,12 @@ const dayIso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const todayIso = dayIso(now.getFullYear(), now.getMonth(), now.getDate());
 const LATE = "zalegle"; // zamiast dnia: lista wszystkich zaleglych
 state.selected = todayIso; // wchodzac do kalendarza od razu widac, co jest dzisiaj
+const wantedDay = new URLSearchParams(location.search).get("dzien"); // link z dzwonka i od Claude
+if (/^\d{4}-\d{2}-\d{2}$/.test(wantedDay || "")) {
+  state.selected = wantedDay;
+  state.year = Number(wantedDay.slice(0, 4));
+  state.month = Number(wantedDay.slice(5, 7)) - 1;
+}
 
 function fmtDatePl(iso) {
   const d = new Date(`${iso}T00:00:00`);
@@ -33,10 +39,11 @@ async function load() {
   try {
     const { items } = await api.get(`/api/calendar?month=${month}${state.mine && currentUser ? `&caller=${encodeURIComponent(currentUser.display_name)}` : ""}`);
     for (const it of items) {
-      if (!byDate.has(it.date)) byDate.set(it.date, { meets: 0, callbacks: 0, items: [] });
+      if (!byDate.has(it.date)) byDate.set(it.date, { meets: 0, callbacks: 0, reminders: 0, items: [] });
       const bucket = byDate.get(it.date);
       bucket.items.push(it);
       if (it.kind === "meet") bucket.meets++;
+      else if (it.kind === "reminder") bucket.reminders++;
       else bucket.callbacks++;
     }
   } catch (err) {
@@ -64,6 +71,7 @@ function renderGrid() {
       "cal-day",
       info ? "cal-day--busy" : "",
       info && info.meets ? "cal-day--meet" : "",
+      info && !info.meets && !info.callbacks ? "cal-day--reminder" : "",
       iso < todayIso ? "cal-day--past" : "",
       iso === todayIso ? "cal-day--today" : "",
       iso === state.selected ? "cal-day--selected" : "",
@@ -74,11 +82,12 @@ function renderGrid() {
     let dots = "";
     const label = [];
     if (info) {
-      const kinds = [...Array(info.meets).fill("meet"), ...Array(info.callbacks).fill("")];
+      const kinds = [...Array(info.meets).fill("meet"), ...Array(info.callbacks).fill(""), ...Array(info.reminders).fill("reminder")];
       const shown = kinds.length > 6 ? 5 : 6;
       dots = `<span class="cal-dots">${kinds.slice(0, shown).map((k) => `<i class="${k}"></i>`).join("")}${kinds.length > shown ? `<small>+${kinds.length - shown}</small>` : ""}</span>`;
       if (info.meets) label.push(`spotkania: ${info.meets}`);
       if (info.callbacks) label.push(`oddzwonienia: ${info.callbacks}`);
+      if (info.reminders) label.push(`przypomnienia: ${info.reminders}`);
     }
     cells.push(
       `<button type="button" class="${cls}" data-day="${iso}"${label.length ? ` title="${label.join(", ")}"` : ""}><span class="cal-daynum">${d}</span>${dots}</button>`
@@ -91,7 +100,8 @@ function renderGrid() {
 function renderMonthSummary() {
   const all = [...byDate.values()].flatMap((d) => d.items);
   const meets = all.filter((i) => i.kind === "meet");
-  const callbacks = all.filter((i) => i.kind !== "meet");
+  const callbacks = all.filter((i) => i.kind === "callback");
+  const own = all.filter((i) => i.kind === "reminder");
   late = callbacks.filter((i) => i.date < todayIso && !i.closed);
   const next = meets.filter((i) => i.date >= todayIso).slice(0, 5);
   const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("pl-PL", { weekday: "short" });
@@ -100,6 +110,7 @@ function renderMonthSummary() {
     <div class="cal-summary-nums">
       <div><b>${meets.length}</b><span><i class="meet"></i>spotkania</span></div>
       <div><b>${callbacks.length}</b><span><i></i>oddzwonienia</span></div>
+      ${own.length ? `<div><b>${own.length}</b><span><i class="reminder"></i>przypomnienia</span></div>` : ""}
     </div>
     ${late.length ? `<button type="button" class="cal-summary-late" data-go="${LATE}" aria-pressed="${state.selected === LATE}">Zaległe telefony: ${late.length}<span>Pokaż</span></button>` : ""}
     ${
@@ -126,13 +137,16 @@ function renderDetail(iso) {
   document.querySelector(".cal-summary-late")?.setAttribute("aria-pressed", String(all));
   const info = all ? { items: late } : byDate.get(iso);
   const head = `<div class="cal-detail-head">${all ? `Zaległe telefony: ${late.length}` : fmtDatePl(iso)}</div>`;
+  const form = all || iso < todayIso ? "" : addForm();
   if (!info || !info.items.length) {
-    detailEl.innerHTML = head + `<div class="empty-state">Nic zaplanowanego.</div>`;
+    detailEl.innerHTML = head + form + `<div class="empty-state">Nic zaplanowanego.</div>`;
     return;
   }
   const rows = info.items
-    .map(
-      (it) => `
+    .map((it) =>
+      it.kind === "reminder"
+        ? reminderRow(it)
+        : `
       <a class="cal-detail-row" href="/script.html?leadId=${it.lead_id}">
         <span class="cal-detail-kind ${it.kind}">${it.kind === "meet" ? "Meet" : "Oddzwoń"}</span>
         <span class="cal-detail-time">${escapeHtml(all ? shortDate(it.date) : it.time)}</span>
@@ -141,8 +155,63 @@ function renderDetail(iso) {
       </a>`
     )
     .join("");
-  detailEl.innerHTML = head + rows;
+  detailEl.innerHTML = head + form + rows;
 }
+
+// ---------- wlasne przypomnienia ----------
+const reminderRow = (it) => `
+  <div class="cal-detail-row cal-reminder${it.closed ? " is-done" : ""}">
+    <span class="cal-detail-kind reminder">${it.closed ? "Zrobione" : "Pamiętaj"}</span>
+    <span class="cal-detail-time">${escapeHtml(it.time)}</span>
+    <span class="cal-detail-company">${it.lead_id ? `<a href="/script.html?leadId=${it.lead_id}">${escapeHtml(it.company)}</a>` : escapeHtml(it.company)}${it.note ? `<small>${escapeHtml(it.note)}</small>` : ""}</span>
+    <span class="cal-detail-niche">${[it.niche_name, it.caller].filter(Boolean).map(escapeHtml).join(" · ")}</span>
+    <span class="cal-reminder-actions">
+      <button type="button" class="btn" data-reminder-done="${it.id}" data-value="${it.closed ? "" : "1"}">${it.closed ? "Przywróć" : "Zrobione"}</button>
+      <button type="button" class="btn" data-reminder-delete="${it.id}">Usuń</button>
+    </span>
+  </div>`;
+
+const addForm = () => `
+  <form class="cal-add" id="cal-add">
+    <input type="text" name="title" maxlength="200" required placeholder="Nowe przypomnienie, np. zadzwoń do drukarni" aria-label="O czym przypomnieć">
+    <div>
+      <label>Godzina <input type="time" name="time"></label>
+      <label><input type="checkbox" name="both"> dla nas obu</label>
+      <button type="submit" class="btn primary">Dodaj</button>
+    </div>
+  </form>`;
+
+// zapis przypomnienia, potem swiezy kalendarz i dzwonek
+async function changeReminder(btn, request, msg) {
+  btn.disabled = true;
+  try {
+    const r = await request();
+    await load();
+    refreshNotifCount();
+    calSyncToast(typeof msg === "function" ? msg(r) : msg);
+  } catch (err) {
+    btn.disabled = false;
+    alert(err.message);
+  }
+}
+detailEl.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const body = { title: f.title.value, when_at: state.selected + (f.time.value ? `T${f.time.value}` : ""), ...(f.both.checked ? { who: "" } : {}) };
+  changeReminder(e.submitter || e.target.querySelector("button"), () => api.post("/api/reminders", body), (r) => (r.icloud.length ? "Zapisane, jest też w iCloud" : "Zapisane"));
+});
+detailEl.addEventListener("click", (e) => {
+  const done = e.target.closest("[data-reminder-done]");
+  if (done) {
+    const on = Boolean(done.dataset.value);
+    return changeReminder(done, () => api.patch(`/api/reminders/${done.dataset.reminderDone}`, { done: on }), on ? "Odhaczone" : "Przywrócone");
+  }
+  const del = e.target.closest("[data-reminder-delete]");
+  if (del && confirm("Usunąć to przypomnienie?")) changeReminder(del, () => api.del(`/api/reminders/${del.dataset.reminderDelete}`), "Usunięte");
+});
+document.addEventListener("mmates:zmiana", () => {
+  if (!detailEl.querySelector('#cal-add [name="title"]')?.value) load(); // nie kasujemy tego, co ktos wlasnie pisze
+});
 
 gridEl.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-day]");

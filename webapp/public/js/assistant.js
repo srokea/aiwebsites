@@ -287,6 +287,7 @@
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = "";
       let ended = false;
+      let usedTools = false;
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -298,7 +299,10 @@
           if (e.type === "delta") {
             full += e.text;
             status = "";
-          } else if (e.type === "tool") status = `${e.label}…`;
+          } else if (e.type === "tool") {
+            usedTools = true;
+            status = `${e.label}…`;
+          }
           else if (e.type === "done") {
             ended = true;
             full = e.message.text;
@@ -311,6 +315,8 @@
           if (e.type !== "ping") draw();
         }
       }
+      // Claude mogl cos zapisac: dzwonek i strona pod spodem maja to od razu pokazac
+      if (usedTools) document.dispatchEvent(new Event("mmates:zmiana"));
       if (!ended) failed("Połączenie się urwało. Odpowiedź może jeszcze dojść, otwórz czat za chwilę.");
     } catch {
       failed("Brak połączenia z apką. Spróbuj jeszcze raz.");

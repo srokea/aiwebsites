@@ -207,6 +207,11 @@ const plainItem = (href, name, sub, right) => `
       ${right ? `<div class="upcoming-when"><span class="upcoming-date">${escapeHtml(right)}</span></div>` : ""}
     </a>`;
 
+const reminderItem = (r) => {
+  const days = Math.round((Date.parse(r.when_at.slice(0, 10)) - Date.parse(isoDay(new Date()))) / 86400000);
+  return plainItem(r.href, r.title, [r.company, r.who || "dla obu"].filter(Boolean).join(" · "), [dayLabel(days), r.when_at.slice(11)].filter(Boolean).join(", "));
+};
+
 // Cold Call: ile telefonow zostalo do dziennego celu, w rogu ekranu (w weekend nie ma planu)
 function renderGoal(view) {
   const el = byId("goal-float");
@@ -220,7 +225,7 @@ function renderGoal(view) {
 }
 
 // Panel powitania: po lewej najblizszy termin, po prawej ile jest na dzis (z wlaczonym "Tylko moje" - Twoje)
-function renderDay({ meets, callbacks, sms }) {
+function renderDay({ meets, callbacks, sms, reminders }) {
   const today = isoDay(new Date());
   const day = (i) => i.when_at.slice(0, 10);
   const now = Date.now();
@@ -241,6 +246,7 @@ function renderDay({ meets, callbacks, sms }) {
     count(meets.filter((i) => day(i) === today).length, "Meet", "Meety", "Meetów"),
     count(callbacks.filter((i) => day(i) === today).length, "telefon", "telefony", "telefonów"),
     count(sms.length, "SMS", "SMS-y", "SMS-ów"),
+    count(reminders.filter((i) => day(i) <= today).length, "przypomnienie", "przypomnienia", "przypomnień"),
   ].filter(Boolean);
   const late = callbacks.filter((i) => day(i) < today).length;
   byId("day-today").innerHTML = `<span>Na dziś</span><strong>${todo.join(", ") || "Nic nie goni"}</strong><span>${late ? `${count(late, "zaległy telefon", "zaległe telefony", "zaległych telefonów")}` : "Bez zaległości"}</span>`;
@@ -257,10 +263,10 @@ async function loadUpcoming() {
     showOnlyMine && currentUser
       ? `/api/upcoming?caller=${encodeURIComponent(currentUser.display_name)}`
       : "/api/upcoming";
-  const { meets, meetsTotal, callbacks, callbacksTotal, sms, smsTotal, closing, closingTotal, contracts } = await api.get(url);
+  const { meets, meetsTotal, callbacks, callbacksTotal, sms, smsTotal, closing, closingTotal, contracts, reminders } = await api.get(url);
   const panel = byId("upcoming-panel");
   renderGoal(view);
-  renderDay({ meets, callbacks, sms });
+  renderDay({ meets, callbacks, sms, reminders });
 
   meets.forEach((i) => (i._list = "meet"));
   callbacks.forEach((i) => (i._list = "cb"));
@@ -293,7 +299,7 @@ async function loadUpcoming() {
   const section = (app, widgets) => {
     quiet = [];
     const html = widgets();
-    const { label, icon } = app === "klienci" ? { label: "Klienci", icon: WIDGET_ICONS.contract } : APP_VIEWS.find((a) => a.value === app);
+    const { label, icon } = app === "klienci" ? { label: "Klienci", icon: WIDGET_ICONS.contract } : app === "pamietaj" ? { label: "Pamiętaj", icon: WIDGET_ICONS.reminder } : APP_VIEWS.find((a) => a.value === app);
     return `
     <section class="upcoming-app" data-app-part="${app}">
       ${view === "all" ? `<h2 class="upcoming-app-head">${navSvg(icon)}${label}</h2>` : ""}
@@ -304,7 +310,8 @@ async function loadUpcoming() {
   const on = (app) => view === "all" || view === app;
   const venues = lastVenues.filter((r) => r.status === "rozmowa" || r.status === "przygotowanie");
   panel.innerHTML =
-    // umowy sa wspolne dla wszystkich aplikacji i obu osob, wiec tylko w "Wszystko"
+    // przypomnienia nie naleza do zadnej aplikacji, a umowy sa wspolne dla wszystkich, wiec tylko w "Wszystko"
+    (view !== "all" || !reminders.length ? "" : section("pamietaj", () => widget("reminder", "Przypomnienia", reminders.map(reminderItem), reminders.length))) +
     (view !== "all" || !contracts.length
       ? ""
       : section("klienci", () =>
@@ -335,6 +342,7 @@ const WIDGET_ICONS = {
   meet: '<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>',
   call: APP_VIEWS[0].icon,
   sms: '<path d="M21 12a8 8 0 0 1-8 8H4l1.8-3.2A8 8 0 1 1 21 12z"/>',
+  reminder: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
   closing: '<path d="M5 21V4M5 4h13l-3 4.5L18 13H5"/>',
   card: APP_VIEWS[1].icon,
   idle: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -903,6 +911,9 @@ window.addEventListener("pageshow", (e) => {
   if (mine) showOnlyMine = mine.checked = true; // takze po "wstecz" i gdy przegladarka pamieta stary stan
   if (e.persisted && meta) loadAll().catch(() => {});
 });
+
+// Claude cos zapisal albo ktos odhaczyl przypomnienie w dzwonku
+document.addEventListener("mmates:zmiana", () => lastStats && loadUpcoming().catch(() => {}));
 
 // przelacznik nad "Najblizsze": Wszystko / Cold Call / Karty NFC
 document.addEventListener("appchange", () => {
