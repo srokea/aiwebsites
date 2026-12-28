@@ -89,11 +89,37 @@
   document.getElementById('time').textContent = document.getElementById('time-mac').textContent = t;
   // iPhone i Mac nie mają stałego paska przewijania, a w Windows zabierałby szerokość.
   function noBar(f) { try { var d = f.contentDocument, s = d.createElement('style'); s.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}'; d.head.appendChild(s); } catch (e) {} }
+  // Strzałki: ← → przewijają telefon (góra / dół), ↑ ↓ MacBooka. Przytrzymanie przewija płynnie dalej.
+  var frames = document.querySelectorAll('iframe'), held = {}, speed = [0, 0], last = 0, running = false;
+  var KEYS = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, -1], ArrowDown: [1, 1] };
+  function step(now) {
+    var dt = Math.max(0, Math.min(.05, (now - last) / 1000)), moving = false; last = now;
+    [0, 1].forEach(function (i) {
+      var dir = 0;
+      for (var k in held) if (KEYS[k][0] === i) dir += KEYS[k][1];
+      speed[i] += (dir * (i ? 1500 : 1100) - speed[i]) * Math.min(1, dt * 10);
+      if (!dir && Math.abs(speed[i]) < 40) { speed[i] = 0; return; }
+      moving = true;
+      try { frames[i].contentWindow.scrollBy({ top: speed[i] * dt, behavior: 'instant' }); } catch (e) {}
+    });
+    running = moving;
+    if (moving) requestAnimationFrame(step);
+  }
+  function down(e) {
+    if (!KEYS[e.key] || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || innerWidth < 900) return;
+    // W polach formularza i w otwartym oknie (np. zdjęcie z galerii) strzałki działają po swojemu.
+    if (e.target.closest && e.target.closest('input,select,textarea,[contenteditable],dialog[open]')) return;
+    e.preventDefault(); held[e.key] = true;
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+  }
+  function up(e) { delete held[e.key]; }
+  function keys(win) { win.addEventListener('keydown', down); win.addEventListener('keyup', up); win.addEventListener('blur', function () { held = {}; }); }
+  keys(window);
   // ?panel pokazuje panel obsługi, bez tego stronę dla gości.
   var panel = new URLSearchParams(location.search).has('panel');
   document.querySelectorAll('.switch a')[panel ? 1 : 0].setAttribute('aria-current', 'page');
   if (panel) document.querySelectorAll('[data-url]').forEach(function (u) { u.textContent = 'alticcio.pages.dev/panel'; });
-  document.querySelectorAll('iframe').forEach(function (f) { f.addEventListener('load', function () { noBar(f); }); f.src = panel ? '../panel/' : '../'; });
+  document.querySelectorAll('iframe').forEach(function (f) { f.addEventListener('load', function () { noBar(f); try { keys(f.contentWindow); } catch (e) {} }); f.src = panel ? '../panel/' : '../'; });
 </script>
 </body>
 </html>
