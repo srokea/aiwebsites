@@ -358,7 +358,7 @@ function fillProfileFormForEditingUser() {
 
   // haslo: dla samego siebie trzeba podac biezace, admin resetujacy komus innemu - nie
   const isSelf = editingUserId === currentUser.id;
-  document.getElementById("profile-password-toggle").textContent = isSelf ? "Zmień hasło" : `Zresetuj hasło — ${target.display_name}`;
+  document.getElementById("profile-password-toggle").textContent = isSelf ? "Zmień hasło" : `Zresetuj hasło: ${target.display_name}`;
   document.getElementById("profile-password-current-wrap").style.display = isSelf ? "" : "none";
   collapsePasswordSection();
 }

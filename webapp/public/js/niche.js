@@ -123,7 +123,7 @@ async function init() {
     document.getElementById("niche-title").textContent = "Nie udało się wczytać niszy";
     document.getElementById("niche-sub").textContent = err.message;
     document.getElementById("leads-tbody").innerHTML =
-      `<tr><td colspan="14"><div class="empty-state">${escapeHtml(err.message)} — <a href="/coldcall.html" style="color:var(--blue)">wróć do listy nisz</a></div></td></tr>`;
+      `<tr><td colspan="14"><div class="empty-state">${escapeHtml(err.message)}. <a href="/coldcall.html" style="color:var(--blue)">wróć do listy nisz</a></div></td></tr>`;
   }
 }
 
@@ -135,7 +135,7 @@ async function loadNicheHeader() {
   const titleEl = document.getElementById("niche-title");
   titleEl.textContent = niche.name;
   titleEl.style.color = niche.color || "";
-  document.title = `${niche.name} — Cold Calls`;
+  document.title = `${niche.name} | Cold Calls`;
   // liczniki wzgledem "eligible" - leadow bez wlasnej strony (por. STATS_ELIGIBLE_SQL na serwerze)
   document.getElementById("niche-sub").textContent = `${niche.called}/${niche.eligible} zadzwonionych · ${niche.todo} do zrobienia`;
 
@@ -536,7 +536,7 @@ function renderLeads() {
   const tbody = document.getElementById("leads-tbody");
   const visible = getVisibleLeads();
   if (!visible.length) {
-    const msg = todoFilter ? "Nic do zrobienia — wszystko obdzwonione. 🎉" : "Brak leadow spelniajacych kryteria.";
+    const msg = todoFilter ? "Nic do zrobienia, wszystko obdzwonione. 🎉" : "Brak leadow spelniajacych kryteria.";
     const span = 3 + (activeCols.size || 12); // # + Firma + akcje + widoczne kolumny
     tbody.innerHTML = `<tr><td colspan="${span}"><div class="empty-state">${msg}</div></td></tr>`;
     updateScrollHint();
@@ -772,7 +772,7 @@ function notesCellHtml(lead) {
 // data kazdego polaczenia), reczna edycja liczby i przyciskiem "Dodaj polaczenie".
 function attemptsCellHtml(lead) {
   const n = lead.attempts_count || 0;
-  return `<button type="button" class="attempts-cell ${n ? "has" : ""}" data-attempts-open title="Próby dzwonienia — kliknij, żeby zobaczyć i edytować historię">${n}</button>`;
+  return `<button type="button" class="attempts-cell ${n ? "has" : ""}" data-attempts-open title="Próby dzwonienia: kliknij, żeby zobaczyć i edytować historię">${n}</button>`;
 }
 
 function rowHtml(lead, index) {
@@ -786,7 +786,7 @@ function rowHtml(lead, index) {
       <td class="company-cell">
         <div class="company-cell-inner">
           <span class="presence-badge" style="display:none;"></span>
-          <a class="company-link" href="${escapeHtml(companyGoogleSearchHref(lead))}" target="_blank" rel="noopener" title="${escapeHtml(lead.company_name)} — szukaj w Google">${escapeHtml(lead.company_name)}</a>
+          <a class="company-link" href="${escapeHtml(companyGoogleSearchHref(lead))}" target="_blank" rel="noopener" title="${escapeHtml(lead.company_name)}, szukaj w Google">${escapeHtml(lead.company_name)}</a>
           ${
             statusView && lead.niche_slug
               ? `<a class="lead-niche-tag" href="/niche.html?slug=${encodeURIComponent(lead.niche_slug)}&lead=${lead.id}" style="color:${lead.niche_color || "var(--muted)"}" title="Otwórz w niszy">${escapeHtml(lead.niche_name)}</a>`
@@ -1217,14 +1217,14 @@ function renderNotesModal() {
   if (!lead) return;
   const notes = lead.notes_list || [];
 
-  document.getElementById("notes-modal-title").textContent = `📌 Notatki — ${lead.company_name}`;
+  document.getElementById("notes-modal-title").textContent = `📌 Notatki: ${lead.company_name}`;
   document.getElementById("notes-modal-sub").textContent = notes.length
     ? `${notes.length} ${notes.length === 1 ? "notatka" : notes.length < 5 ? "notatki" : "notatek"} · najnowsza u góry`
     : "";
 
   document.getElementById("corkboard").innerHTML = notes.length
     ? notes.map(notePaperHtml).join("")
-    : `<div class="corkboard-empty">Pusta tablica — przypnij pierwszą notatkę poniżej.</div>`;
+    : `<div class="corkboard-empty">Pusta tablica. Przypnij pierwszą notatkę poniżej.</div>`;
 
   if (editingNoteId != null) {
     const textarea = document.querySelector(".note-edit-input");
@@ -1434,7 +1434,7 @@ function filterSetsHtml() {
       <div class="tags-popover" data-filter-sets>
         <div class="csel-trigger">⭐ ${filterSets.length ? `Zapisane (${filterSets.length})` : "Brak zapisanych"}</div>
         <div class="tags-menu filter-sets-menu">
-          ${rows || `<div class="filter-set-empty">Ustaw filtry, których używasz najczęściej, i zapisz je pod nazwą — wrócisz do nich jednym kliknięciem.</div>`}
+          ${rows || `<div class="filter-set-empty">Ustaw filtry, których używasz najczęściej, i zapisz je pod nazwą, a wrócisz do nich jednym kliknięciem.</div>`}
           <div class="filter-set-new">
             <input type="text" id="filter-set-new-name" placeholder="Nazwa zestawu" maxlength="40">
             <button type="button" class="btn primary" id="filter-set-save">Zapisz obecne</button>

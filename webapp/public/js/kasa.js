@@ -104,7 +104,7 @@ function renderSplit(pp) {
     )
     .join("");
   const note = pp.unassignedOnetime
-    ? `<div class="split-note">+ ${zl(pp.unassignedOnetime)} z wdrożeń bez przypisanej osoby (lead bez „Kto dzwonił”) — nie wchodzi do żadnego udziału.</div>`
+    ? `<div class="split-note">+ ${zl(pp.unassignedOnetime)} z wdrożeń bez przypisanej osoby (lead bez „Kto dzwonił”), nie wchodzi do żadnego udziału.</div>`
     : "";
   splitGridEl.innerHTML = cards + note;
 }
@@ -124,7 +124,7 @@ function renderTax(t) {
     t.level === "warn"
       ? `Zbliżacie się do limitu. Powyżej ${limitTxt} klient musi pobierać zaliczkę na PIT (12%), a klauzula o zwolnieniu na rachunku przestaje być prawdziwa.`
       : t.level === "over"
-        ? "Limit przekroczony — od kolejnego rachunku bez klauzuli o zwolnieniu z PIT. Skonsultuj z księgową."
+        ? "Limit przekroczony. Od kolejnego rachunku bez klauzuli o zwolnieniu z PIT. Skonsultuj z księgową."
         : "";
   const until = t.exemption.ok
     ? `Zwolnienie działa do: <strong>${escapeHtml(fmtDate(t.exemptUntil))}</strong>`

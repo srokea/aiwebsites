@@ -99,12 +99,12 @@ function signatureFromCanvas(src) {
 function setSignature(dataUrl) {
   const errEl = document.getElementById("contractor-error");
   if (!dataUrl) {
-    errEl.textContent = "Nie widać podpisu — spróbuj jeszcze raz (na zdjęciu: ciemny długopis, biała kartka, bez cienia).";
+    errEl.textContent = "Nie widać podpisu, spróbuj jeszcze raz (na zdjęciu: ciemny długopis, biała kartka, bez cienia).";
     errEl.style.display = "block";
     return false;
   }
   if (dataUrl.length > SIG_MAX_LEN) {
-    errEl.textContent = "Podpis wyszedł za duży — zrób zdjęcie bliżej, samej linijki z podpisem.";
+    errEl.textContent = "Podpis wyszedł za duży, zrób zdjęcie bliżej, samej linijki z podpisem.";
     errEl.style.display = "block";
     return false;
   }

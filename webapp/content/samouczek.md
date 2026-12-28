@@ -91,7 +91,7 @@ Pomarańczowy przycisk w prawym dolnym rogu to rozmowa z Claude, który widzi da
 
 ## Przypomnienia
 
-„Pamiętaj” jest na to, czego nie da się zapisać przy firmie. Telefon do firmy z apki to „Oddzwoń”, a spotkanie to Google Meet. Dodaje je Claude albo Ty: **Kalendarz**, kliknij dzień, wpisz, o czym pamiętać, i ewentualnie godzinę. Przypomnienie jest potem w Kalendarzu, w dzwonku, na Starcie i w iPhonie, jeśli masz połączony iCloud (Kalendarz → „Połącz z iCloud”, każdy łączy swój). Z godziną iPhone zadzwoni o tej godzinie, bez godziny o 9:00. Gdy załatwione, kliknij ✓ w dzwonku albo „Zrobione” w Kalendarzu.
+„Pamiętaj” jest na to, czego nie da się zapisać przy firmie. Telefon do firmy z apki to „Oddzwoń”, a spotkanie to Google Meet. Dodaje je Claude albo Ty: **Kalendarz**, kliknij dzień, wpisz, o czym pamiętać, i ewentualnie wybierz godzinę oraz „Dla mnie” albo „Dla nas obu”. Przypomnienie jest potem w Kalendarzu, w dzwonku, na Starcie i w iPhonie, jeśli masz połączony iCloud (Kalendarz → „Połącz z iCloud”, każdy łączy swój). Z godziną iPhone zadzwoni o tej godzinie, bez godziny o 9:00. Gdy załatwione, kliknij ✓ w dzwonku albo kółko przy przypomnieniu w Kalendarzu.
 
 ## Czym są te wszystkie narzędzia
 

@@ -238,7 +238,7 @@
       .map((o) => `<option value="${o.value}" ${o.value === p.status ? "selected" : ""}>${escapeHtml(o.label)}</option>`)
       .join("");
     const callerOpts =
-      `<option value="">— nikt —</option>` +
+      `<option value="">nikt</option>` +
       callers
         .map((c) => `<option value="${escapeHtml(c)}" ${c === p.caller ? "selected" : ""}>${escapeHtml(c)}</option>`)
         .join("");
@@ -329,7 +329,7 @@
       .map((o) => `<option value="${o.value}" ${o.value === l.status ? "selected" : ""}>${escapeHtml(o.label)}</option>`)
       .join("");
     const callerOpts =
-      `<option value="">— nikt —</option>` +
+      `<option value="">nikt</option>` +
       callers
         .map((c) => `<option value="${escapeHtml(c)}" ${c === l.caller ? "selected" : ""}>${escapeHtml(c)}</option>`)
         .join("");

@@ -15,7 +15,7 @@ function financePipelineHtml(f) {
   if (!f.pipelineCount) return "";
   const word = f.pipelineCount === 1 ? "Meet" : f.pipelineCount < 5 ? "Meety" : "Meetów";
   const bonus = f.pipelineCount * (f.monthlyRate || 100);
-  return `<div class="finance-potential">🚀 W grze: <b>${f.pipelineCount}</b> ${word} — domknij wszystkie i abonament rośnie o <b>+${money(bonus)}</b>/mies.</div>`;
+  return `<div class="finance-potential">🚀 W grze: <b>${f.pipelineCount}</b> ${word}. Domknij wszystkie i abonament rośnie o <b>+${money(bonus)}</b>/mies.</div>`;
 }
 
 function renderFinancePanel(f) {
@@ -65,7 +65,7 @@ function siteProgressHtml(item) {
   const circumference = 2 * Math.PI * 7;
   return `
     <button type="button" class="site-progress" data-progress-lead="${item.id}" data-progress-stage="${stage.value}"
-            title="Strona: ${escapeHtml(stage.label)} — kliknij, żeby zmienić">
+            title="Strona: ${escapeHtml(stage.label)}, kliknij, żeby zmienić">
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
         <circle cx="10" cy="10" r="7" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3"></circle>
         <circle cx="10" cy="10" r="7" fill="none" stroke="${stage.color}" stroke-width="3" stroke-linecap="round"
@@ -383,7 +383,7 @@ byId("upcoming-mine-toggle")?.addEventListener("change", async (e) => {
 function applySiteProgressStage(btn, stage) {
   const circumference = 2 * Math.PI * 7;
   btn.dataset.progressStage = stage.value;
-  btn.title = `Strona: ${stage.label} — kliknij, żeby zmienić`;
+  btn.title = `Strona: ${stage.label} , kliknij, żeby zmienić`;
   const ring = btn.querySelector("svg circle:last-child");
   ring.setAttribute("stroke", stage.color);
   ring.setAttribute("stroke-dashoffset", circumference * (1 - stage.pct / 100));
@@ -511,7 +511,7 @@ async function loadStats() {
   const donutRow = document.getElementById("donut-row");
   const total = stats.interestedBreakdown.reduce((s, o) => s + o.count, 0);
   if (!total) {
-    donutRow.innerHTML = `<div class="empty-state">Brak danych do statystyk zbiorczych — dodaj pierwszą niszę.</div>`;
+    donutRow.innerHTML = `<div class="empty-state">Brak danych do statystyk zbiorczych. Dodaj pierwszą niszę.</div>`;
     return;
   }
 
@@ -535,7 +535,7 @@ async function loadStats() {
 
   // #5 - klik w status = tabela leadow z tym statusem ze wszystkich nisz (niche.html?status=)
   const legendItem = (color, label, value, status) => `
-    <a class="legend-item clickable" href="/niche.html?status=${encodeURIComponent(status)}" title="Pokaż: ${escapeHtml(label)} — wszystkie nisze">
+    <a class="legend-item clickable" href="/niche.html?status=${encodeURIComponent(status)}" title="Pokaż: ${escapeHtml(label)} (wszystkie nisze)">
       <span class="legend-dot" style="background:${color}"></span>
       <span class="lbl">${escapeHtml(label)}</span>
       <span class="val">${value}</span>
@@ -672,7 +672,7 @@ function renderTeamStatus(users) {
   const avatars = users
     .map(
       (u) =>
-        `<span class="team-avatar clickable ${u.online ? "online" : "offline"}" data-caller="${escapeHtml(u.display_name)}" title="${escapeHtml(u.display_name)} — ${u.online ? "online" : "offline"} · kliknij po statystyki">${avatarGlyphHtml(u, 30)}</span>`
+        `<span class="team-avatar clickable ${u.online ? "online" : "offline"}" data-caller="${escapeHtml(u.display_name)}" title="${escapeHtml(u.display_name)}, ${u.online ? "online" : "offline"} · kliknij po statystyki">${avatarGlyphHtml(u, 30)}</span>`
     )
     .join("");
   el.innerHTML = `<span class="team-status-avatars">${avatars}</span><span class="team-status-count">${onlineCount}/${users.length}</span>`;
@@ -811,7 +811,7 @@ const nicheFileInput = byId("niche-file");
 
 function resetNicheFile() {
   nicheFileInput.value = "";
-  document.getElementById("niche-file-name").textContent = "Bez pliku — nisza powstanie pusta";
+  document.getElementById("niche-file-name").textContent = "Bez pliku nisza powstanie pusta";
   document.getElementById("niche-file-btn").textContent = "Wybierz plik CSV…";
   document.getElementById("niche-file-clear").hidden = true;
 }

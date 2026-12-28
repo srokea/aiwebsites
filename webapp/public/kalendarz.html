@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kalendarz — MMates</title>
+<title>Kalendarz | MMates</title>
 <link rel="icon" href="/img/ikona.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/ikona-180.png">
 <meta name="theme-color" content="#050608">
@@ -30,27 +30,30 @@
     </div>
   </div>
 
-  <div class="cal-bar">
-    <button type="button" class="term-nav" id="cal-prev" title="Poprzedni miesiąc">‹</button>
-    <span class="cal-month" id="cal-month"></span>
-    <button type="button" class="term-nav" id="cal-next" title="Następny miesiąc">›</button>
-    <button type="button" class="btn cal-today-btn" id="cal-today">Dziś</button>
-    <label class="mine-switch">
-      <input type="checkbox" id="cal-mine">
-      <span class="mine-switch-track"><span class="mine-switch-thumb"></span></span>
-      <span class="mine-switch-label">Tylko moje</span>
-    </label>
-    <div class="cal-legend">
-      <span class="cal-legend-item"><span class="cal-legend-swatch meet"></span>Google Meet</span>
-      <span class="cal-legend-item"><span class="cal-legend-swatch callback"></span>Oddzwonienie</span>
-      <span class="cal-legend-item"><span class="cal-legend-swatch reminder"></span>Przypomnienie</span>
+  <div class="cal-layout">
+    <div class="cal-tools">
+      <button type="button" class="btn cal-today-btn" id="cal-today">Dziś</button>
+      <label class="mine-switch">
+        <input type="checkbox" id="cal-mine">
+        <span class="mine-switch-track"><span class="mine-switch-thumb"></span></span>
+        <span class="mine-switch-label">Tylko moje</span>
+      </label>
+    </div>
+    <div class="cal-head">
+      <button type="button" class="term-nav" id="cal-prev" title="Poprzedni miesiąc" aria-label="Poprzedni miesiąc"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 class="cal-month" id="cal-month" aria-live="polite"></h2>
+      <button type="button" class="term-nav" id="cal-next" title="Następny miesiąc" aria-label="Następny miesiąc"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="cal-sync-slot" data-calsync-slot="bar"></div>
-  </div>
-
-  <div class="cal-layout">
-    <div class="cal-grid" id="cal-grid"></div>
-    <div class="cal-day-detail" id="cal-day-detail" aria-live="polite"></div>
+    <div class="cal-main">
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-legend">
+        <span class="cal-legend-item"><span class="cal-legend-swatch meet"></span>Google Meet</span>
+        <span class="cal-legend-item"><span class="cal-legend-swatch callback"></span>Oddzwonienie</span>
+        <span class="cal-legend-item"><span class="cal-legend-swatch reminder"></span>Przypomnienie</span>
+      </div>
+    </div>
+    <section class="cal-day-detail" id="cal-day-detail" aria-live="polite"></section>
     <aside class="cal-summary" id="cal-summary"></aside>
   </div>
 </div>

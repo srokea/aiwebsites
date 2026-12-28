@@ -24,14 +24,14 @@ function siteText(s, ownerId) {
     s.name && s.domain ? `${escapeHtml(s.name)} <span class="cl-muted">(${escapeHtml(s.domain)})</span>` : escapeHtml(s.domain || s.name);
   // strona innego klienta w tej umowie - odnosnik do jego karty (na jego wlasnej karcie: "ten klient")
   if (!s.client_id || s.client_id === ownerId) return text;
-  if (s.client_id === clientId) return `${text} <span class="cl-muted">— ten klient</span>`;
+  if (s.client_id === clientId) return `${text} <span class="cl-muted">(ten klient)</span>`;
   const other = (card.clientOptions || []).find((c) => c.id === s.client_id);
   return `${text} <span class="cl-muted">→</span> <a class="cl-link" href="/klient.html?id=${s.client_id}">${escapeHtml(other ? other.name : "klient")}</a>`;
 }
 
 function renderHeader() {
   const c = card.client;
-  document.title = `${c.name || c.legal_name} — Klienci`;
+  document.title = `${c.name || c.legal_name} | Klienci`;
   document.getElementById("cl-title").textContent = c.name || c.legal_name || "Klient";
   const bits = [c.city, c.niche].filter(Boolean).map(escapeHtml);
   if (card.lead) bits.push(`lead: <a class="cl-link" href="/niche.html?id=${card.lead.niche_id}">${escapeHtml(card.lead.niche_name)}</a>`);
@@ -40,7 +40,7 @@ function renderHeader() {
 
 function renderContracts() {
   if (!card.contracts.length) {
-    contractsEl.innerHTML = `<div class="cl-empty">Brak umowy — dodaj pierwszą, żeby wystawiać rachunki.</div>`;
+    contractsEl.innerHTML = `<div class="cl-empty">Brak umowy. Dodaj pierwszą, żeby wystawiać rachunki.</div>`;
     return;
   }
   const billed = new Set(card.bills.map((b) => b.contract_id));
@@ -77,7 +77,7 @@ function renderContracts() {
         </div>
         ${
           k.covered_by
-            ? `<div class="cl-cover-note">Strona tego klienta jest w umowie <b>${escapeHtml(k.covered_by.name)}</b> — tam są rachunki i opłaty (Kasa nie liczy jej tutaj osobno).
+            ? `<div class="cl-cover-note">Strona tego klienta jest w umowie <b>${escapeHtml(k.covered_by.name)}</b>, tam są rachunki i opłaty (Kasa nie liczy jej tutaj osobno).
                <a class="cl-link" href="/klient.html?id=${k.covered_by.client_id}">Otwórz kartę ${escapeHtml(k.covered_by.name)} →</a></div>`
             : ""
         }
@@ -361,7 +361,7 @@ function nextUnbilledMonth(k) {
 function openBillModal(k, preset = {}) {
   billContract = k;
   billItems = null;
-  document.getElementById("bill-modal-title").textContent = `Wystaw rachunek — umowa ${k.number}`;
+  document.getElementById("bill-modal-title").textContent = `Wystaw rachunek, umowa ${k.number}`;
   // wykonanie jest raz na umowe - osobno albo w rachunku laczonym (wykonanie + abonament)
   const workBill = card.bills.find((b) => b.contract_id === k.id && (b.kind === "wykonanie" || b.kind === "wykonanie_abonament"));
   const buyoutBill = card.bills.find((b) => b.contract_id === k.id && b.kind === "wykup");
@@ -374,9 +374,9 @@ function openBillModal(k, preset = {}) {
     const done = withWork ? workBill : o.value === "wykup" ? buyoutBill : null;
     const notApplicable = withWork && k.kind === "abonament";
     const note = done
-      ? ` <span class="cl-muted">— wykonanie już jest (nr ${escapeHtml(done.number)})</span>`
+      ? ` <span class="cl-muted">(wykonanie już jest, nr ${escapeHtml(done.number)})</span>`
       : notApplicable
-        ? ` <span class="cl-muted">— umowa tylko abonament</span>`
+        ? ` <span class="cl-muted">(umowa tylko abonament)</span>`
         : "";
     return `<label class="cl-kind${done || notApplicable ? " is-disabled" : ""}"><input type="radio" name="bill-kind" value="${o.value}"${done || notApplicable ? " disabled" : ""}> ${escapeHtml(KIND_TEXT[o.value] || o.label)}${note}</label>`;
   });
@@ -508,7 +508,7 @@ let paidBillId = null;
 
 function openPaidModal(b) {
   paidBillId = b.id;
-  document.getElementById("paid-title").textContent = `Rachunek ${b.number} — opłacony`;
+  document.getElementById("paid-title").textContent = `Rachunek ${b.number} opłacony`;
   document.getElementById("paid-date").value = clToday();
   showError(document.getElementById("paid-error"), "");
   paidModal.classList.remove("hidden");

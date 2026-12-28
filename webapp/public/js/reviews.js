@@ -162,7 +162,7 @@ function previewHtml(r) {
       ${deviceHtml(r, "m", crop)}
       ${deviceHtml(r, "d", crop)}
     </div>
-    ${r.bg_image_url ? `<div class="rv-bg-hint">Przeciągnij zdjęcie na podglądzie, żeby je wykadrować — osobno dla telefonu i komputera.</div>` : ""}`;
+    ${r.bg_image_url ? `<div class="rv-bg-hint">Przeciągnij zdjęcie na podglądzie, żeby je wykadrować, osobno dla telefonu i komputera.</div>` : ""}`;
 }
 
 // zdjecie w tle: wgranie z pliku albo wklejenie ze schowka (Cmd/Ctrl+V w otwartej karcie) +
@@ -206,7 +206,7 @@ function reviewCardHtml(r) {
     ${
       r.google_review_url
         ? `<a class="review-google" href="${escapeHtml(r.google_review_url)}" target="_blank" rel="noopener">↗ Opinia Google</a>`
-        : `<span class="review-google review-google--missing">⚠ Brak linku do opinii — CTA nie zadziała</span>`
+        : `<span class="review-google review-google--missing">⚠ Brak linku do opinii, CTA nie zadziała</span>`
     }
     <div class="review-stats">
       <span class="review-bg-thumb" title="Tło karty">${bgLayerHtml(r, 0.25)}</span>
@@ -238,7 +238,7 @@ function editFormHtml(r) {
     <input type="url" class="rv-edit-google" placeholder="Link do opinii Google" value="${escapeHtml(r.google_review_url)}">
     <input type="text" class="rv-edit-emoji" placeholder="Emoji" maxlength="4" value="${escapeHtml(r.logo_emoji)}">
     <input type="url" class="rv-edit-logo" placeholder="Logo URL" value="${escapeHtml(r.logo_url)}">
-    <label class="rv-check"><input type="checkbox" class="rv-edit-nologo" ${r.show_logo === 0 ? "checked" : ""}> Bez logo — sam tekst</label>
+    <label class="rv-check"><input type="checkbox" class="rv-edit-nologo" ${r.show_logo === 0 ? "checked" : ""}> Bez logo, sam tekst</label>
     <div class="review-logo-upload">
       <label class="review-file-btn">
         📎 Wgraj logo z pliku
@@ -278,7 +278,7 @@ let editingSlug = null;
 
 function render() {
   if (!cards.length) {
-    gridEl.innerHTML = `<div class="empty-state">Brak kart — dodaj pierwszą powyżej.</div>`;
+    gridEl.innerHTML = `<div class="empty-state">Brak kart. Dodaj pierwszą powyżej.</div>`;
     return;
   }
   gridEl.innerHTML = cards

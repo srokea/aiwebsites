@@ -214,7 +214,7 @@ function renderCalSyncModal() {
     box.innerHTML = `
       ${calSyncHead(
         again ? "Połącz ponownie" : "Kalendarz iCloud",
-        again ? "Wklej nowe hasło do aplikacji — reszta ustawień zostaje." : "Każdy Meet, któremu ustawisz termin, sam pojawi się w Twoim kalendarzu na iPhonie. Zmiana terminu przesuwa wydarzenie, wyczyszczenie — usuwa je."
+        again ? "Wklej nowe hasło do aplikacji, reszta ustawień zostaje." : "Każdy Meet, któremu ustawisz termin, sam pojawi się w Twoim kalendarzu na iPhonie. Zmiana terminu przesuwa wydarzenie, a wyczyszczenie usuwa je."
       )}
       <ol class="calsync-steps">
         <li>Otwórz <a href="https://account.apple.com" target="_blank" rel="noopener">account.apple.com</a> i zaloguj się.</li>
@@ -245,7 +245,7 @@ function renderCalSyncModal() {
       `<label class="calsync-cal">
         <input type="radio" name="calsync-cal" value="__new" ${anySelected ? "" : "checked"}>
         <span class="calsync-cal-dot is-new">+</span>
-        <span class="calsync-cal-text"><b>Nowy kalendarz „${CALSYNC_NEW_NAME}”</b><small>Polecane — łatwo go ukryć albo usunąć jednym ruchem</small></span>
+        <span class="calsync-cal-text"><b>Nowy kalendarz „${CALSYNC_NEW_NAME}”</b><small>Polecane, łatwo go ukryć albo usunąć jednym ruchem</small></span>
       </label>`,
       ...list.map(
         (c) => `
@@ -296,7 +296,7 @@ function renderCalSyncModal() {
       <button type="button" class="seg-btn ${acc.scope === "mine" ? "active" : ""}" data-calsync-scope="mine" role="radio" aria-checked="${acc.scope === "mine"}">Tylko moje</button>
       <button type="button" class="seg-btn ${acc.scope === "all" ? "active" : ""}" data-calsync-scope="all" role="radio" aria-checked="${acc.scope === "all"}">Całego zespołu</button>
     </div>
-    <div class="hint">„Moje” = Meety, gdzie jesteś w „Kto dzwonił”, a gdy nikt nie jest wpisany — umówione z Twojego konta.</div>
+    <div class="hint">„Moje” = Meety, gdzie jesteś w „Kto dzwonił”, a gdy nikt nie jest wpisany, umówione z Twojego konta.</div>
     <div class="calsync-two">
       <div><label for="calsync-duration">Długość spotkania</label><select id="calsync-duration" ${busy}>${options(CALSYNC_DURATIONS.map((m) => ({ value: m, label: `${m} min` })), acc.durationMin)}</select></div>
       <div><label for="calsync-alarm">Przypomnienie</label><select id="calsync-alarm" ${busy}>${options(CALSYNC_ALARMS, acc.alarmMin)}</select></div>
@@ -446,7 +446,7 @@ function onCalSyncClick(e) {
     return calSyncRun(async () => {
       const { account, start } = await api.post("/api/calendar-sync/test", {});
       calSyncSetAccount(account);
-      calSyncUi.note = `Wysłano wydarzenie „Test: Cold Call Tracker” na dziś, ${start.slice(11, 16)}. Sprawdź iPhone'a — powinno pojawić się w ciągu kilkunastu sekund.`;
+      calSyncUi.note = `Wysłano wydarzenie „Test: Cold Call Tracker” na dziś, ${start.slice(11, 16)}. Sprawdź iPhone'a, powinno pojawić się w ciągu kilkunastu sekund.`;
     });
   }
   if (e.target.closest("[data-calsync-test-remove]")) {

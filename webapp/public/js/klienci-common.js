@@ -61,7 +61,7 @@ function buildClientModal() {
             <option value="coldcall">Cold Call</option>
           </select>
         </div>
-        <div class="hint">Firmę jak na fakturach, NIP i adres siedziby uzupełnisz w karcie klienta — bez nich nie wystawisz rachunku.</div>
+        <div class="hint">Firmę jak na fakturach, NIP i adres siedziby uzupełnisz w karcie klienta, bez nich nie wystawisz rachunku.</div>
         <div class="error" id="co-error" style="display:none;"></div>
         <div class="actions">
           <button type="button" class="btn" id="co-cancel">Nie teraz</button>
@@ -123,7 +123,7 @@ function openClientModal({ lead = null, nicheName = "", onSaved = null } = {}) {
   clientModalState = { leadId: lead ? lead.id : null, onSaved };
   const el = clientModalEl;
   el.querySelector("#co-title").textContent = lead ? "Dodać do klientów?" : "Nowy klient";
-  el.querySelector("#co-sub").textContent = lead ? `Dopięte: ${lead.company_name}. Dane przepisane z leada — popraw, jeśli trzeba.` : "";
+  el.querySelector("#co-sub").textContent = lead ? `Dopięte: ${lead.company_name}. Dane przepisane z leada, popraw, jeśli trzeba.` : "";
   el.querySelector("#co-cancel").textContent = lead ? "Nie teraz" : "Anuluj";
   el.querySelector("#co-name").value = lead ? lead.company_name || "" : "";
   el.querySelector("#co-phone").value = lead ? lead.phone || "" : "";
@@ -171,7 +171,7 @@ function buildBillMailModal() {
         <input type="text" id="bm-subject">
         <label for="bm-text">Treść</label>
         <textarea id="bm-text" rows="11"></textarea>
-        <div class="bm-attach">📎 <a id="bm-file" href="#" target="_blank">rachunek.pdf</a> <span>— w załączniku, z podpisem</span></div>
+        <div class="bm-attach">📎 <a id="bm-file" href="#" target="_blank">rachunek.pdf</a> <span>(w załączniku, z podpisem)</span></div>
         <div class="hint" id="bm-hint"></div>
         <div class="error" id="bm-error" style="display:none;"></div>
         <div class="actions">
@@ -236,7 +236,7 @@ async function openBillMail(billId, onSent) {
   file.href = `/api/clients/bills/${billId}/pdf`;
   el.querySelector("#bm-hint").textContent = d.configured
     ? `Wyślemy z ${d.from}. Kopia zostanie w Wysłanych w tej skrzynce, a rachunek oznaczy się jako wysłany.`
-    : "Wysyłka maili nie jest jeszcze ustawiona na serwerze (brak skrzynki w .env) — na razie pobierz PDF i wyślij go ręcznie.";
+    : "Wysyłka maili nie jest jeszcze ustawiona na serwerze (brak skrzynki w .env). Na razie pobierz PDF i wyślij go ręcznie.";
   el.querySelector("#bm-send").disabled = !d.configured;
   el.querySelector("#bm-error").style.display = "none";
   el.classList.remove("hidden");

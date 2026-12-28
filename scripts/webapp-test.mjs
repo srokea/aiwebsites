@@ -529,8 +529,20 @@ async function clicks(open, base, env) {
     await p.click(".cal-day--today");
     await p.waitForSelector("#cal-add");
     await p.type('#cal-add [name="title"]', "Oddać klucze do studia");
+    const picture = (page, name) => process.argv.includes("--zrzuty") && page.screenshot({ path: join(shots, `przypomnienie-${name}.png`) });
+    // godzina: klikniecie w siatke albo wpisanie z klawiatury; "dla nas obu" zamiast domyslnego "dla mnie"
+    await p.click('#cal-add [name="time"]');
+    await p.click('#cal-add [data-h="14"]');
+    await p.click('#cal-add [data-m="30"]');
+    const clicked = await p.$eval('#cal-add [name="time"]', (e) => e.value);
+    await p.click('#cal-add [name="time"]', { clickCount: 3 });
+    await p.type('#cal-add [name="time"]', "930");
+    await p.click('#cal-add [name="who"][value="both"]');
+    await picture(p, "formularz");
     await p.click('#cal-add button[type="submit"]');
     await p.waitForSelector(".cal-reminder", { timeout: 8000 });
+    const saved = await p.$eval(".cal-reminder", (e) => e.textContent.replace(/\s+/g, " "));
+    if (clicked !== "14:30" || !saved.includes("09:30") || !saved.includes("dla nas obu")) throw new Error(`godzina z siatki: ${clicked}, zapisane: ${saved}`);
     // Claude zapisuje na dzis, otwarty Kalendarz pokazuje to bez odswiezania
     const today = await p.evaluate(() => todayIso);
     await p.click(".claude-open");
@@ -538,7 +550,6 @@ async function clicks(open, base, env) {
     await p.type(".claude-form textarea", "TEST_PRZYPOMNIJ " + today);
     await p.keyboard.press("Enter");
     await p.waitForFunction(() => document.querySelectorAll(".cal-reminder").length === 2, { timeout: 12000 });
-    const picture = (page, name) => process.argv.includes("--zrzuty") && page.screenshot({ path: join(shots, `przypomnienie-${name}.png`) });
     await picture(p, "claude");
     if (p.errs.length) throw new Error(p.errs.join());
     await p.close();

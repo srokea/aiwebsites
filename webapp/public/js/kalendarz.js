@@ -132,55 +132,106 @@ document.getElementById("cal-summary").addEventListener("click", (e) => {
   if (top < 0 || top > innerHeight - 160) detailEl.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
+const ICON = {
+  clock: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.5 11v5M13.5 11v5"/></svg>',
+};
+const KIND = { meet: "Google Meet", callback: "Oddzwoń", reminder: "Przypomnienie" };
+
 function renderDetail(iso) {
   const all = iso === LATE;
   document.querySelector(".cal-summary-late")?.setAttribute("aria-pressed", String(all));
-  const info = all ? { items: late } : byDate.get(iso);
-  const head = `<div class="cal-detail-head">${all ? `Zaległe telefony: ${late.length}` : fmtDatePl(iso)}</div>`;
-  const form = all || iso < todayIso ? "" : addForm();
-  if (!info || !info.items.length) {
-    detailEl.innerHTML = head + form + `<div class="empty-state">Nic zaplanowanego.</div>`;
-    return;
-  }
-  const rows = info.items
-    .map((it) =>
-      it.kind === "reminder"
-        ? reminderRow(it)
-        : `
-      <a class="cal-detail-row" href="/script.html?leadId=${it.lead_id}">
-        <span class="cal-detail-kind ${it.kind}">${it.kind === "meet" ? "Meet" : "Oddzwoń"}</span>
-        <span class="cal-detail-time">${escapeHtml(all ? shortDate(it.date) : it.time)}</span>
-        <span class="cal-detail-company">${escapeHtml(it.company)}${it.note ? `<small>${escapeHtml(it.note)}</small>` : ""}</span>
-        <span class="cal-detail-niche">${escapeHtml(it.niche_name)}${it.caller ? " · " + escapeHtml(it.caller) : ""}</span>
-      </a>`
-    )
-    .join("");
-  detailEl.innerHTML = head + form + rows;
+  const items = all ? late : byDate.get(iso)?.items || [];
+  const [weekday, day] = all ? ["", ""] : fmtDatePl(iso).split(", ");
+  const head = all
+    ? `<div class="cal-detail-head"><h3>Zaległe telefony</h3><span>${late.length}</span></div>`
+    : `<div class="cal-detail-head"><h3>${day}</h3><span>${iso === todayIso ? "dziś, " : ""}${weekday}</span></div>`;
+  const list = items.length
+    ? `<div class="cal-detail-list">${items.map((it) => detailRow(it, all)).join("")}</div>`
+    : `<p class="cal-detail-empty">Nic zaplanowanego.</p>`;
+  detailEl.innerHTML = head + (all || iso < todayIso ? "" : addForm()) + list;
+}
+
+// jeden uklad dla wszystkiego: znacznik, tresc, godzina. Przypomnienie ma zamiast kropki kolko do odhaczenia.
+function detailRow(it, withDate) {
+  const own = it.kind === "reminder";
+  const who = own && it.caller === "dla obu" ? "dla nas obu" : it.caller;
+  const meta = [it.niche_name, who].filter(Boolean).map((t) => ` · ${escapeHtml(t)}`).join("");
+  const body = `
+    <span class="cal-detail-text">
+      <span class="cal-detail-company">${own && it.lead_id ? `<a href="/script.html?leadId=${it.lead_id}">${escapeHtml(it.company)}</a>` : escapeHtml(it.company)}</span>
+      ${it.note ? `<span class="cal-detail-note">${escapeHtml(it.note)}</span>` : ""}
+      <span class="cal-detail-meta"><b class="${it.kind}">${own && it.closed ? "Zrobione" : KIND[it.kind]}</b>${meta}</span>
+    </span>
+    <span class="cal-detail-time">${escapeHtml(withDate ? shortDate(it.date) : it.time)}</span>`;
+  if (!own) return `<a class="cal-detail-row" href="/script.html?leadId=${it.lead_id}"><i class="cal-detail-dot ${it.kind}"></i>${body}</a>`;
+  return `
+    <div class="cal-detail-row cal-reminder${it.closed ? " is-done" : ""}">
+      <button type="button" class="cal-check" data-reminder-done="${it.id}" data-value="${it.closed ? "" : "1"}" aria-pressed="${it.closed}" aria-label="Zrobione: ${escapeHtml(it.company)}" title="${it.closed ? "Przywróć" : "Zrobione"}">${ICON.check}</button>
+      ${body}
+      <button type="button" class="cal-trash" data-reminder-delete="${it.id}" aria-label="Usuń: ${escapeHtml(it.company)}" title="Usuń">${ICON.trash}</button>
+    </div>`;
 }
 
 // ---------- wlasne przypomnienia ----------
-const reminderRow = (it) => `
-  <div class="cal-detail-row cal-reminder${it.closed ? " is-done" : ""}">
-    <span class="cal-detail-kind reminder">${it.closed ? "Zrobione" : "Pamiętaj"}</span>
-    <span class="cal-detail-time">${escapeHtml(it.time)}</span>
-    <span class="cal-detail-company">${it.lead_id ? `<a href="/script.html?leadId=${it.lead_id}">${escapeHtml(it.company)}</a>` : escapeHtml(it.company)}${it.note ? `<small>${escapeHtml(it.note)}</small>` : ""}</span>
-    <span class="cal-detail-niche">${[it.niche_name, it.caller].filter(Boolean).map(escapeHtml).join(" · ")}</span>
-    <span class="cal-reminder-actions">
-      <button type="button" class="btn" data-reminder-done="${it.id}" data-value="${it.closed ? "" : "1"}">${it.closed ? "Przywróć" : "Zrobione"}</button>
-      <button type="button" class="btn" data-reminder-delete="${it.id}">Usuń</button>
-    </span>
-  </div>`;
-
+// Godzina i "dla kogo" pokazuja sie dopiero, gdy ktos zaczyna pisac. Godzine mozna wpisac (9, 930, 9:30) albo kliknac.
+const HOURS = Array.from({ length: 15 }, (_, i) => pad(i + 7)); // 07-21, inne da sie wpisac
 const addForm = () => `
-  <form class="cal-add" id="cal-add">
-    <input type="text" name="title" maxlength="200" required placeholder="Nowe przypomnienie, np. zadzwoń do drukarni" aria-label="O czym przypomnieć">
-    <div>
-      <label>Godzina <input type="time" name="time"></label>
-      <label><input type="checkbox" name="both"> dla nas obu</label>
-      <button type="submit" class="btn primary">Dodaj</button>
+  <form class="cal-add" id="cal-add" autocomplete="off">
+    <input type="text" name="title" maxlength="200" required placeholder="Nowe przypomnienie" aria-label="O czym przypomnieć">
+    <div class="cal-add-more">
+      <div class="cal-seg" role="radiogroup" aria-label="Dla kogo">
+        <label><input type="radio" name="who" value="me" checked><span>Dla mnie</span></label>
+        <label><input type="radio" name="who" value="both"><span>Dla nas obu</span></label>
+      </div>
+      <div class="cal-add-row">
+        <label class="cal-time">${ICON.clock}<input type="text" name="time" inputmode="numeric" maxlength="5" placeholder="Cały dzień" aria-label="Godzina, puste to cały dzień"></label>
+        <button type="submit" class="btn primary">Dodaj</button>
+      </div>
+      <div class="cal-hours" hidden>
+        <div>${HOURS.map((h) => `<button type="button" class="term-hour" data-h="${h}">${Number(h)}</button>`).join("")}</div>
+        <div class="cal-minutes">${["00", "15", "30", "45"].map((m) => `<button type="button" class="term-hour" data-m="${m}">:${m}</button>`).join("")}</div>
+        <button type="button" class="cal-allday" data-allday>Cały dzień, bez godziny</button>
+      </div>
     </div>
   </form>`;
 
+// "9" -> "09:00", "930" -> "09:30", "" -> "", bzdura -> null
+function parseTime(text) {
+  const t = text.trim();
+  if (!t) return "";
+  const m = /^(\d{1,2})(?:[:., ]?(\d{2}))?$/.exec(t);
+  return m && Number(m[1]) < 24 && Number(m[2] || 0) < 60 ? `${pad(Number(m[1]))}:${m[2] || "00"}` : null;
+}
+function showTime(form, value) {
+  const field = form.elements.time;
+  if (value !== undefined) field.value = value;
+  const time = parseTime(field.value);
+  field.setCustomValidity(time === null ? "Wpisz godzinę, np. 9:30" : "");
+  const [h, m] = (time || "").split(":");
+  form.querySelectorAll("[data-h]").forEach((b) => b.classList.toggle("selected", b.dataset.h === h));
+  form.querySelectorAll("[data-m]").forEach((b) => b.classList.toggle("selected", b.dataset.m === m));
+}
+detailEl.addEventListener("focusin", (e) => {
+  const form = e.target.closest("#cal-add");
+  if (!form) return;
+  form.classList.add("is-open");
+  if (e.target.name === "time") form.querySelector(".cal-hours").hidden = false;
+  else if (e.target.name === "title") form.querySelector(".cal-hours").hidden = true;
+});
+detailEl.addEventListener("input", (e) => e.target.name === "time" && showTime(e.target.form));
+detailEl.addEventListener("change", (e) => e.target.name === "time" && showTime(e.target.form, parseTime(e.target.value) ?? e.target.value));
+document.addEventListener("pointerdown", (e) => {
+  const form = document.getElementById("cal-add");
+  if (!form || form.contains(e.target)) return;
+  form.querySelector(".cal-hours").hidden = true;
+  if (!form.elements.title.value) form.classList.remove("is-open");
+});
+detailEl.addEventListener("keydown", (e) => {
+  const hours = e.key === "Escape" && detailEl.querySelector(".cal-hours");
+  if (hours) hours.hidden = true;
+});
 // zapis przypomnienia, potem swiezy kalendarz i dzwonek
 async function changeReminder(btn, request, msg) {
   btn.disabled = true;
@@ -197,10 +248,20 @@ async function changeReminder(btn, request, msg) {
 detailEl.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target.elements;
-  const body = { title: f.title.value, when_at: state.selected + (f.time.value ? `T${f.time.value}` : ""), ...(f.both.checked ? { who: "" } : {}) };
+  const time = parseTime(f.time.value);
+  const body = { title: f.title.value, when_at: state.selected + (time ? `T${time}` : ""), ...(f.who.value === "both" ? { who: "" } : {}) };
   changeReminder(e.submitter || e.target.querySelector("button"), () => api.post("/api/reminders", body), (r) => (r.icloud.length ? "Zapisane, jest też w iCloud" : "Zapisane"));
 });
 detailEl.addEventListener("click", (e) => {
+  const pick = e.target.closest("[data-h], [data-m], [data-allday]");
+  if (pick) {
+    const form = pick.form;
+    const [h, m] = (parseTime(form.elements.time.value) || ":").split(":");
+    if ("allday" in pick.dataset) showTime(form, "");
+    else showTime(form, `${pick.dataset.h || h || "09"}:${pick.dataset.m || m || "00"}`);
+    if (!pick.dataset.h) form.querySelector(".cal-hours").hidden = true; // minuty albo caly dzien = wybrane
+    return;
+  }
   const done = e.target.closest("[data-reminder-done]");
   if (done) {
     const on = Boolean(done.dataset.value);

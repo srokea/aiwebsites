@@ -80,7 +80,7 @@ function openBlockEditor(block) {
   const index = Number(block.dataset.src);
   const source = sourceBlocks[index];
   if (!source || source.raw === null) {
-    alert("Ten fragment ma dynamiczną treść (kod) — trzeba go zmienić bezpośrednio w pliku.");
+    alert("Ten fragment ma dynamiczną treść (kod), trzeba go zmienić bezpośrednio w pliku.");
     return;
   }
 
@@ -393,7 +393,7 @@ async function render() {
   document.getElementById("back-link").href = status ? `/niche.html?status=${encodeURIComponent(status)}` : `/niche.html?slug=${encodeURIComponent(niche.slug)}`;
   document.getElementById("back-link").title = status ? "Powrót do listy" : `Powrót do ${niche.name}`;
 
-  document.title = `${lead.company_name} — schemat rozmowy`;
+  document.title = `${lead.company_name} | schemat rozmowy`;
 
   const activeTags = meta.platformTags.filter((t) => lead[`tag_${t}`]);
   const links = profileLinks(lead);
