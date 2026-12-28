@@ -5,17 +5,18 @@
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 
-# Panel obsługi: poza wyszukiwarkami, bez osadzania w ramkach, bez cache.
+# Panel obsługi: poza wyszukiwarkami, bez osadzania na obcych stronach, bez cache.
+# TYMCZASOWO 'self' zamiast 'none': podglad/ pokazuje panel w ramce telefonu i komputera. Po usunięciu podglad/ wróć do 'none'.
 # (X-Frame-Options z reguły /* łączyłby się z drugim nagłówkiem w „SAMEORIGIN, DENY” —
 #  dlatego zakaz ramek dla panelu idzie przez CSP, które przeglądarki stawiają wyżej.)
 /panel
   X-Robots-Tag: noindex, nofollow
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: frame-ancestors 'self'
   Cache-Control: no-store
 
 /panel/*
   X-Robots-Tag: noindex, nofollow
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: frame-ancestors 'self'
   Cache-Control: no-store
 
 # Service worker panelu: przeglądarka ma go sprawdzać przy każdym uruchomieniu, bez trzymania w cache.

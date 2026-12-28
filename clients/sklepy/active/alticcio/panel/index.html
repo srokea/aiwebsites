@@ -411,12 +411,13 @@
 <main id="panel">
   <noscript><p class="pn-center">Panel wymaga włączonego JavaScriptu.</p></noscript>
 </main>
-<!-- TYMCZASOWE: podgląd strony w ramce iPhone'a (podglad/). Tylko na komputerze. -->
+<!-- TYMCZASOWE: podgląd strony i panelu na telefonie i komputerze (podglad/). Tylko na komputerze i nie w samym podglądzie. -->
 <style>
   .pn-preview { display: none; }
-  @media (min-width: 1024px) { .pn-preview { display: inline-flex; align-items: center; justify-content: center; position: fixed; right: 24px; bottom: 24px; z-index: 20; text-decoration: none; color: var(--ink); background: var(--cream); } }
+  @media (min-width: 1024px) { .pn-preview { display: flex; gap: 10px; position: fixed; right: 24px; bottom: 24px; z-index: 20; } .pn-preview a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--ink); background: var(--cream); } }
 </style>
-<a class="pn-btn pn-preview" href="../podglad/">Zobacz stronę na telefonie i komputerze</a>
+<div class="pn-preview"><a class="pn-btn" href="../podglad/">Podgląd strony</a><a class="pn-btn" href="../podglad/?panel">Podgląd panelu</a></div>
+<script>if (window.top !== window) document.querySelector('.pn-preview').remove();</script>
 
 <script type="module">
   import { mountPanel } from '../js/rsaas/panel.js';
