@@ -239,6 +239,8 @@ Limity Free przy kilkunastu restauracjach są daleko: baza 500 MB (rezerwacja �
 
 **Blokady na stałe** (np. co roku 24–26.12): dodaje je obsługa w panelu → „Blokady”. Godziny otwarcia: właściciel w „Ustawieniach”.
 
+**Zmiana sekretu w Pages** (np. `CRON_SECRET`) działa dopiero po nowym wdrożeniu. Commit poza watch paths zostaje w statusie „Idle” i niczego nie buduje: użyj *Retry deployment* albo zmień coś w `rsaas/`. `CRON_SECRET` musi być ten sam w Pages, w Workerze `rsaas-cron` i w GitHubie (`RSAAS_CRON_SECRET`).
+
 **Zmiana wspólnego kodu** (`rsaas/client`, `rsaas/server`): `node --test rsaas/tests/*.test.mjs`, potem push — Pages przebudowuje wszystkie strony z `rsaas/*` w watch paths. Zmiana SQL: nowa migracja `0004_…sql`, testy na projekcie, dopiero potem push kodu, który z niej korzysta.
 
 ## Praca lokalna
