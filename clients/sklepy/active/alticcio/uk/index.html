@@ -3,17 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Alticcio — італійська кухня і вайн-бар, ринкова зала Hala Targowa, Гданськ</title>
+<title>Alticcio - італійська кухня і вайн-бар, ринкова зала Hala Targowa, Гданськ</title>
+<!-- Ten sam układ co index.html (polska). Zmiany w układzie, menu lub cenach wprowadzaj we wszystkich czterech językach. -->
 <meta name="description" content="A new kind of Italian. Паста, яку ми робимо на місці, піца, аперитив і велика винна карта. Plac Dominikański 1, ринкова зала Hala Targowa в Гданську. Бронювання: 531 122 360.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 
 <meta property="og:type" content="restaurant">
-<meta property="og:title" content="Alticcio — A new kind of Italian, Gdańsk">
+<meta property="og:title" content="Alticcio - A new kind of Italian, Gdańsk">
 <meta property="og:description" content="Паста на місці, піца, аперитив і винна карта. Ринкова зала Hala Targowa, Plac Dominikański 1, Gdańsk.">
 <!-- TODO przy deployu: pełne adresy absolutne w og:image i og:url (https://domena/...).
      og:image czeka na zdjęcie od klienta — na razie logo. -->
-<meta property="og:image" content="../logo/alticcio.svg">
+<meta property="og:image" content="https://alticcio.pages.dev/img/v2/hero.jpg"><!-- TODO: zmienić domenę po jej podpięciu -->
 <meta property="og:locale" content="uk_UA">
 <meta property="og:locale:alternate" content="pl_PL">
 <meta property="og:locale:alternate" content="en_GB">
@@ -41,7 +42,9 @@
   },
   "telephone": "+48531122360",
   "acceptsReservations": true,
-  "priceRange": "10–862 PLN",
+  "hasMenu": "https://alticcio.pages.dev/uk/#karta",
+  "image": "https://alticcio.pages.dev/img/v2/hero.jpg",
+  "priceRange": "10-862 PLN",
   "sameAs": [
     "https://www.facebook.com/profile.php?id=61575473254882",
     "https://www.instagram.com/alticciogdansk/"
@@ -54,8 +57,8 @@
   },
   "openingHoursSpecification": [
     { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday"], "opens": "12:00", "closes": "23:00" },
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "12:00", "closes": "00:00" },
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "12:00", "closes": "22:00" }
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "12:00", "closes": "23:00" },
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "12:00", "closes": "21:00" }
   ]
 }
 </script>
@@ -83,11 +86,10 @@
           /* Two-Typeface Rule: PT Serif do tekstu i haseł, Archivo Narrow do etykiet/cen.
              Dokładnie tak działa drukowana karta klienta — serif w opisach,
              wąski grotesk wersalikami w nazwach pozycji. Logo jest wektorem, nie fontem. */
-          serif: ['"PT Serif"', 'Georgia', 'serif'],
+          serif: ['"Archivo Narrow"', 'system-ui', 'sans-serif'],  /* 11.12.2026: tekst też w Archivo Narrow (decyzja użytkownika); klucz 'serif' zostaje, żeby nie ruszać klas */
           ui:    ['"Archivo Narrow"', 'system-ui', 'sans-serif'],
-          /* Hasła (taglines). Znaki spoza wersji próbnej Nuances (polskie diakrytyki, apostrof)
-             spadają na PT Serif — patrz komentarz przy @font-face. */
-          tagline: ['"Nuances Condensed"', '"PT Serif"', 'Georgia', 'serif'],
+          /* Hasła (taglines): Celatic Editorial. Brak ą ę ń ś ź ż — te znaki spadają na PT Serif. */
+          tagline: ['"Celatic Editorial"', '"PT Serif"', 'Georgia', 'serif'],
         },
         maxWidth: { content: '46rem', wide: '72rem' },
       }
@@ -115,6 +117,7 @@
   @font-face { font-family:'PT Serif'; font-style:italic; font-weight:400; font-display:swap;
     src:url('../fonts/ptserif-italic-400-latin-ext.woff2') format('woff2');
     unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  /* Cyrylica: Archivo Narrow jej nie ma, w jej miejsce PT Sans Narrow (OFL). */
   @font-face { font-family:'Archivo Narrow'; font-style:normal; font-weight:400 500; font-display:swap;
     src:url('../fonts/archivonarrow-normal-400-700-latin.woff2') format('woff2');
     unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
@@ -127,14 +130,6 @@
   @font-face { font-family:'Archivo Narrow'; font-style:normal; font-weight:600 700; font-display:swap;
     src:url('../fonts/archivonarrow-normal-400-700-latin-ext.woff2') format('woff2');
     unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-  /* Hasła: krój licencji próbnej (blazetype.eu) — zestaw znaków tylko A–Z a–z 0–9 i podstawowa
-     interpunkcja, BRAK polskich znaków diakrytycznych i apostrofu. Znaki spoza zestawu spadają
-     na PT Serif (kolejny font w font-tagline) — świadomie zaakceptowane ryzyko wizualne do czasu
-     zakupu pełnej licencji WWW z kompletem znaków. */
-  @font-face { font-family:'Nuances Condensed'; font-style:normal; font-weight:400; font-display:swap;
-    src:url('../fonts/nuancescondensed-regular-400.woff2') format('woff2'); }
-
-  /* Cyrylica: PT Serif cyrillic; Archivo Narrow nie ma cyrylicy — w jej miejsce PT Sans Narrow (OFL). */
   @font-face { font-family:'PT Serif'; font-style:normal; font-weight:400; font-display:swap;
     src:url('../fonts/ptserif-normal-400-cyrillic.woff2') format('woff2');
     unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
@@ -150,6 +145,16 @@
   @font-face { font-family:'Archivo Narrow'; font-style:normal; font-weight:600 700; font-display:swap;
     src:url('../fonts/ptsansnarrow-normal-700-cyrillic.woff2') format('woff2');
     unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+  /* Hasła: krój licencji próbnej (blazetype.eu) — zestaw znaków tylko A–Z a–z 0–9 i podstawowa
+     interpunkcja, BRAK polskich znaków diakrytycznych i apostrofu. Znaki spoza zestawu spadają
+     na PT Serif (kolejny font w font-tagline) — świadomie zaakceptowane ryzyko wizualne do czasu
+     zakupu pełnej licencji WWW z kompletem znaków. */
+  @font-face { font-family:'Nuances Condensed'; font-style:normal; font-weight:400; font-display:swap;
+    src:url('../fonts/nuancescondensed-regular-400.woff2') format('woff2'); }
+  /* Celatic Editorial (Rahagita Studio, 2024) — wybór użytkownika 11.12.2026. Licencję komercyjną
+     sprawdzić przed publikacją. Zestaw znaków bez ą ę ń ś ź ż (mają ł i ó) → spadają na PT Serif. */
+  @font-face { font-family:'Celatic Editorial'; font-style:normal; font-weight:400; font-display:swap;
+    src:url('../fonts/celaticeditorial-regular-400.woff2') format('woff2'); }
 
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -254,8 +259,116 @@
   .photo-slot img { width:100%; height:100%; object-fit:cover; display:block; }
 
   .map { filter:grayscale(.7) contrast(1.05); }
+  /* ——— Hero: panel rezerwacji w czerwonym prostokącie (układ 1:1 jak hero__book w Empire) ——— */
+  .book { display:flex; flex-direction:column; gap:clamp(28px,4vw,7rem); padding:clamp(22px,2.6vw,5rem); background:#C41E1E; color:#F5EFE3; }
+  .book-mono { font-family:'Archivo Narrow',system-ui,sans-serif; font-size:.86rem; line-height:1.45; letter-spacing:.14em; text-transform:uppercase; }
+  .book-eyebrow { font-weight:700; }
+  .book .dash { display:inline-block; width:1.6em; height:1px; margin:0 .5em; vertical-align:middle; background:currentColor; opacity:.5; }
+  .book-cta { display:block; border:2px solid #F5EFE3; padding:clamp(18px,2.2vw,4rem); transition:background-color .3s ease, color .3s ease; }
+  .book-cta:hover, .book-cta:focus-visible, .book-tel:hover, .book-tel:focus-visible { background:#F5EFE3; color:#C41E1E; }
+  .book-cta-w { display:block; font-family:'Archivo Narrow',system-ui,sans-serif; font-weight:700; font-size:clamp(34px,3.6vw,7rem); line-height:.98; letter-spacing:-.01em; text-transform:lowercase; }
+  .book-sub { padding-top:12px; opacity:.8; }
+  .book-alt { margin-top:auto; border-top:1px solid rgba(245,239,227,.35); padding-top:clamp(16px,2vw,24px); padding-bottom:41px; } /* 41px = miejsce po usuniętym linku do Map, żeby tekst został na swojej wysokości */
+  .book-label { opacity:.8; padding-bottom:10px; }
+  .book-tel { display:block; border:2px solid #F5EFE3; padding:12px 20px; font-family:'Archivo Narrow',system-ui,sans-serif; font-weight:700; font-size:clamp(28px,2.6vw,5.5rem); line-height:1; letter-spacing:-.01em; text-transform:lowercase; transition:background-color .3s ease, color .3s ease; }
+  .book-addr { padding-top:14px; opacity:.8; }
+  .book-map { display:inline-block; margin-top:10px; padding:6px 0 5px; font-weight:700; background-image:linear-gradient(currentColor,currentColor); background-size:100% 1px; background-position:0 calc(100% - 4px); background-repeat:no-repeat; transition:opacity .25s ease; }
+  .book-map:hover { opacity:.6; }
+  @media (prefers-reduced-motion: reduce) { .book-cta, .book-tel, .book-map { transition:none; } }
+  /* ——— Przełącznik języka: tylko flaga bieżącego, po kliknięciu lista z nazwami ——— */
+  .lang { position:relative; }
+  .lang summary { list-style:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px; border-radius:999px; cursor:pointer; color:#5F5349; transition:background-color .15s; }
+  .lang summary::-webkit-details-marker { display:none; }
+  .lang summary:hover { background:#EDE4D3; }
+  .lang summary img, .lang-item img { display:block; width:24px; height:16px; object-fit:cover; border-radius:2px; box-shadow:0 0 0 1px rgba(20,17,15,.18); }
+  .lang-chev { transition:transform .2s ease; }
+  .lang[open] .lang-chev { transform:rotate(180deg); }
+  .lang-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:50; min-width:200px; padding:8px; background:#F5EFE3; border:1px solid #DDD1BD; border-radius:12px; box-shadow:0 12px 32px rgba(20,17,15,.14); }
+  .lang-head { padding:6px 10px 8px; font-family:'Archivo Narrow',system-ui,sans-serif; font-size:.74rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:#C41E1E; }
+  .lang-item { display:flex; align-items:center; gap:12px; min-height:44px; padding:0 10px; border-radius:8px; font-family:'Archivo Narrow',system-ui,sans-serif; font-size:.95rem; font-weight:600; letter-spacing:.04em; color:#14110F; }
+  .lang-item:hover { background:#EDE4D3; }
+  .lang-item[aria-current="page"] { color:#C41E1E; }
+  .lang-item[aria-current="page"]::after { content:"✓"; margin-left:auto; }
+  @media (prefers-reduced-motion: reduce) { .lang-chev { transition:none; } }
+  /* ——— Header: krawędź dopiero po przewinięciu ——— */
+  .rev-view{padding-bottom:20px}
+  .rev-track{display:grid}
+  .rev-slide{grid-area:1/1;position:relative;background:#C41E1E;color:#F5EFE3;border-radius:30px;padding:2.2rem 2.6rem;opacity:0;visibility:hidden;transform:translateY(28px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1),visibility 0s .6s}
+  .rev-slide.up{transform:translateY(-28px)}
+  .rev-slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease .15s,transform .7s cubic-bezier(.2,.7,.2,1) .15s,visibility 0s}
+  .rev-slide::after{content:"";position:absolute;left:48px;bottom:-18px;border:10px solid transparent;border-top:12px solid #C41E1E;border-left:14px solid #C41E1E}
+  .rev-btn{width:36px;height:36px;border:1px solid #14110F;border-radius:999px;font-size:.95rem;transition:background-color .2s,color .2s}
+  .rev-btn:hover{background:#14110F;color:#F5EFE3}
+  @media (prefers-reduced-motion:reduce){.rev-slide,.rev-slide.on{transition:none;transform:none}}
+  .menu-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
+  .menu-h{font-family:"Archivo Narrow",system-ui,sans-serif;font-weight:700;text-transform:uppercase;color:#C41E1E;font-size:clamp(2.2rem,6vw,3.4rem);line-height:1;letter-spacing:.01em}
+  .menu-orn{height:72px;width:auto;flex-shrink:0}
+  @media (min-width:640px){.menu-orn{height:96px}}
+  .menu-all{display:inline-flex;flex-direction:column;align-items:center;gap:.4rem;font-family:"Archivo Narrow",system-ui,sans-serif;font-size:.86rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:#C41E1E;padding:.5rem 1rem}
+  .menu-all svg{width:44px;height:44px;padding:10px;border:1px solid #C41E1E;border-radius:999px;transition:transform .35s ease,background-color .2s,color .2s}
+  .menu-all:hover svg{background:#C41E1E;color:#F5EFE3}
+  .menu-all[aria-expanded="true"] svg{transform:rotate(180deg)}
+  #karta.all [role="tabpanel"]{margin-top:4.5rem}
+  /* ikony z Pobranych jako maska (data URI, żeby działało też z file://) — kolor z currentColor, hover na czerwono */
+  .ico{display:block;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;transition:background-color .2s}
+  a:hover>.ico{background:#C41E1E}
+  .ico-ig{--i:url(data:image/webp;base64,UklGRuQFAABXRUJQVlA4TNgFAAAvX8AXEApIkuSGbfr/z44BkASVOylFyAIA0HSqM4S7bNu2bdu2bbv+bNsYn1E927ax5VrWkeBIkiJJFgvHVz1QkNkvOLMhyEiwCm2G4ZFbAn+0fZcRQaAx0DTlIPlpH2yO/fPJoQndA6841+2Cm/K5/uJdh1+ej+DWHHn418AI8QHcHh8OzAIyCOAjgvBN4+4b+JB87yTZDm7NEao3Hlpy3UJDvnO9QXU0GLID2TOgVDq7FTR4SXQJQ2ChgJa8H4TwlQSPVg7bmUqoMaW3insSSAAb8klw71Z5h6Q7KXjKFzOwKR/fW3AifYBb8Tfsq8IJbMyn6hZ/gVuJtO83eTkDm/NWV0C6AIt4E2+pAttzvc3XgPhlgp0lXpI7D8j1Mv/jghN8PuWHktJ5RG7+zQ9fJA+M7HE6O5FSaA5BVXxWP3tgjLwAj8+J6q2f/Py9f7EuNQxCdeIznh9xN/IMx05M0dPbjc8PDs/AmBc4B8ZCehnw2fkJ43wxKcABf+HzRhZggEPDbuQ+5p2IWs0c0goziPtpJaVxjtwbiW+YP/HT5C5UnCSRAlmTxTZEpdolsAsDEZ9GIfdAoUSWiS/CwVa1JX/y5GXTB5PiKNWIWC6mIxoB8S9CgSLoZ1rtgCX0NPvgDBzFlivi8VQ7HYTMg/TsIkR+EmRkP5Kygq4xu7NLvAwcxdCspe952pSSZmlGgtMqSXceIQ3o4Hw85VHMp778+CesuNC0kgpWEaESnsZxcZ/kVD++fPmS9BuSRQrICKNGKrRF3kBmt5AK7IGr8ZT+mQvEm0ib4chD2DkYtQwfJnSraDaGO1ZUjnNgPYwMw0eWoKZg0AdWnHihUzgzCsQIk6TJRT5KvYmwMTcdQ1mK4JHTDDL3u+rLt4Fe5nCnCnGx7pebHAZTg7YQIS+RXz0fZmhNPLHCfah2uyT34GAv80vA3LNGQKfTPDAXITsQ9Pkm7s8vpxKLK1eyg4abvISA+fC1nVij3I82euLu2klCuMM0OlNQ7YzfyG8KwFpU5/macTe6aSp1wn95L+p6+jAL3UxzNdzV0EeP0Kn0wuFjZJs6sB4d+R/pxdZppA9oQNF6WtEwtlKbViNmQEfMppmLbCcYN9I+GNJCMBjDrxN+fyNdQAsyNiM1nWg6iIT3wOBRZKYT9zRdMwN6Yiz9QdhGQtN7iUITtZHXcI3ERVaJNVGSjhnYG0lKCyLhJooiX3E2EplWdJJNlEfeY20kMO36aDbRHHmBuRHrtMvl0sSFNHSoRmRtRfJ74PAl0gM0wpqmbZQeDB1FslrnVZPpLxLr/JNOmLWpz5piW6op6RDpJ+5WFG3nY0oD3k4j00AraFfTYVbYOkiuNvFuXvfF5y0nvmVS8hkeVzM8Pt2mpYcqaiK/fd8lI2+pJa7B5XauVeJvh8PzXG3hu/QvmruJpA37Xu65EmhbxEIZzlT+dBuyAbSBogKrGjKJmlvFqYfxlnMHXs9vjqsMp/5Xqf6DmYxN5yZ6aDcHXQel4Y/4uAMW0Q+7Yu1cydEGWMS6WSFkMeTnm5FyT8EqzmNdOlcunou5WAbrA6pHxtQpUaRcswu+OK6Hg4xn7Vy8eq5n7vtdjx4si+f65boEeZdX2ZQBA5Rm6hLrdRU4JVaXuMkEOAMTdZVcF5K0MrWZtD/NF8mQM01SrgvluhY8sBImZmzP9ZDkE1gZKnyua0Eh9dTlqCpx3+agwOKnKd64Zsc5qMshQQFyuuqKGMjxVWPGA6998tV7LyzokcV83GCbXrbkdNdFYeFw4MS2PL5RXXRPXXfVqK47qEs/w6guPaqrP8Kwrj7sCzzAsC8w7Gv4QfUZrh9FX2Pcl/GW7BO8t+jLzPSVvKS8H+Vb9ZWm+mK+7e+LfVVf7D/19c6R7expfcl33LpV+bS+6juxEVDqpO4LI0jp7gtLQUCra8xKp0Ys/Ul9bemP78s//r6Cx98X8fT7Op5+X0rXfTVykXfcV/PKpQkNNIZQ/31B08X3Aw==);width:18px;height:18px}
+  .ico-fb{--i:url(data:image/webp;base64,UklGRioBAABXRUJQVlA4TB4BAAAvMMAXEHDctpEkMf+8Z+3yby8gAs5t26ae/ZmxXdlOfoBtVrba9HaqtLZtm6U623ZyzwTAKQ0+8g3bd+8bQ/79+vTs2pEdq4bVK5Z1QMRPk1NUreGJtY3aLZbGUb8k2h0ak+sPjUnD0Bh3X2iMpgO0pgatsfE5pxat0fM4JxXNGZ6j4rLk260TR88JV6zhQ6tIFjQokj8n4lDRLjc4VVBwxQRu1RfkwbHBzAfjK9OZfcIrc5kZmNO/p+d9ZTbTXaARWs4M00jJwG3oJ/PlNpUGaF34HMZ1zhujOScU5mzizOmFOdV7cvYEzfnnOOeZ/pwD0jmrOHM6YU45AHgJ/WV+vbwuGQAYhFYzowxeJ4XcbKYbrs1lev6VmfWfYroL);width:10px;height:19px}
+  /* ——— Telefon (poniżej 768px): mniejszy navbar, hero w kolejności nazwa → rezerwacja → hasło, pasek opinii w jednej linii ——— */
+  @media (max-width:767px){
+    /* Navbar na telefonie: logo, flaga, telefon i „trzy kreski”; sekcje w rozwijanym menu pod paskiem. */
+    .site-header>div{gap:8px !important;padding:10px 20px !important}
+    .hdr-logo{height:18px !important}
+    .site-header nav[aria-label="Розділи сторінки"]{display:none !important}
+    .site-header.menu-open nav[aria-label="Розділи сторінки"]{display:flex !important;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0 !important;padding:8px 20px 20px !important;background:#F5EFE3;border-bottom:1px solid #DDD1BD;box-shadow:0 14px 28px rgba(20,17,15,.12)}
+    .site-header.menu-open .navlink{justify-content:flex-start;min-height:52px !important;padding:0 4px !important;border-radius:0;border-bottom:1px solid #DDD1BD;font-size:1.05rem !important;letter-spacing:.1em !important;color:#14110F}
+    .site-header details.lang{display:none !important}
+    .site-header.menu-open .menu-langs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:16px}
+    .menu-langs a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid #DDD1BD;border-radius:999px;font-family:'Archivo Narrow',system-ui,sans-serif;font-size:.95rem;font-weight:600;color:#14110F}
+    .menu-langs a[aria-current="page"]{border-color:#C41E1E;color:#C41E1E}
+    .menu-langs img{width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(20,17,15,.18)}
+    .site-header.menu-open .navlink.active{background:none;color:#C41E1E}
+    .site-header>div>div.shrink-0{margin-left:auto}
+    .site-header a:has(>.ico){display:none !important}
+    .hdr-burger{display:inline-flex !important}
+    .rev-strip{padding-top:16px !important;padding-bottom:16px !important}
+    .rev-strip>div{grid-template-columns:1fr 1fr !important;row-gap:0 !important}
+    .rev-strip a{gap:8px !important}
+    .rev-strip a:first-child{padding-right:10px !important;border-right:1px solid rgba(245,239,227,.3) !important}
+    .rev-strip a:last-child{padding-left:12px !important}
+    .rev-strip a:first-child>span:first-child{font-size:1.6rem !important}
+    .rev-strip svg[width="16"]{width:11px !important;height:11px !important}
+    .rev-strip svg[width="40"]{width:24px !important;height:24px !important;flex-shrink:0 !important}
+    .rev-strip .text-\[\.86rem\]{font-size:.6rem !important;letter-spacing:.06em !important;margin-top:3px !important;white-space:nowrap !important}
+    .rev-strip .text-\[1\.1rem\]{font-size:.72rem !important;white-space:nowrap !important}
+  }
+  .menu-langs{display:none}
+  .hdr-burger svg path{transition:transform .25s ease,opacity .2s ease;transform-origin:12px 12px}
+  .menu-open .hdr-burger .b1{transform:translateY(5px) rotate(45deg)}
+  .menu-open .hdr-burger .b2{opacity:0}
+  .menu-open .hdr-burger .b3{transform:translateY(-5px) rotate(-45deg)}
+  @media (prefers-reduced-motion:reduce){.hdr-burger svg path{transition:none}}
+  /* Duże ekrany (szersze niż MacBook 1512px): cała strona skaluje się proporcjonalnie,
+     żeby hero wyglądało jak na laptopie zamiast drobnego tekstu w morzu pustki. */
+  @media (min-width:1513px){
+    html{ font-size:calc(100vw / 94.5); }
+    /* elementy navbaru z wymiarami w px — też w rem, żeby rosły razem z resztą */
+    .hdr-logo{ height:1.07rem !important; }
+    .site-header .ico-ig{ width:1.13rem; height:1.13rem; }
+    .site-header .ico-fb{ width:.63rem; height:1.2rem; }
+    .lang summary img{ width:1.5rem; height:1rem; }
+    .lang-chev{ width:.9rem; height:.9rem; }
+    .hdr-tel svg{ width:.95rem; height:.95rem; }
+    .site-header a.min-w-\[44px\], .site-header a.min-h-\[44px\], .lang summary{ min-width:2.75rem; min-height:2.75rem; }
+    .hdr-tel{ min-height:2.75rem !important; }
+  }
+  .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
+  .site-header.scrolled { border-bottom-color:#DDD1BD; }
+  @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
 </style>
 <link rel="stylesheet" href="../css/booking.css">
+<link rel="stylesheet" href="../css/v2.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 
 <body class="bg-cream font-serif text-ink">
@@ -273,166 +386,119 @@
 <a href="#karta" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-red focus:px-5 focus:py-3 focus:text-cream">Перейти до меню</a>
 
 <!-- ============================== HEADER ============================== -->
-<header class="sticky top-0 z-40 border-b border-border bg-cream/95 backdrop-blur">
+<header class="site-header sticky top-0 z-40 bg-cream/95 backdrop-blur">
   <!-- Pełna szerokość, bez max-w: logo ma siedzieć przy samej lewej krawędzi (flush-left).
        Odstępy px-5/sm:px-8 takie same jak w hero — logo w headerze stoi w jednej pionowej
        linii z wordmarkiem i treścią sekcji poniżej. -->
   <div class="flex items-center gap-3 px-5 py-3 sm:gap-5 sm:px-10 lg:px-12">
 
     <a href="#top" aria-label="Alticcio, початок сторінки" class="inline-flex min-h-[44px] shrink-0 items-center text-red">
-      <svg class="h-[15px] w-auto sm:h-[17px]" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
+      <svg class="hdr-logo h-[15px] w-auto sm:h-[17px]" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
     </a>
 
-    <nav aria-label="Розділи сторінки"
+    <nav id="sekcje-menu" aria-label="Розділи сторінки"
          class="scrollbar-none flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto sm:justify-center sm:gap-1.5">
-      <a href="#o-nas"      data-nav="o-nas"      class="navlink">Про нас</a>
       <a href="#karta"      data-nav="karta"      class="navlink">Меню</a>
       <a href="#rezerwacja" data-nav="rezerwacja" class="navlink">Бронювання</a>
+      <a href="#o-nas"      data-nav="o-nas"      class="navlink">Про нас</a>
       <a href="#faq"        data-nav="faq"        class="navlink">FAQ</a>
       <a href="#kontakt"    data-nav="kontakt"    class="navlink">Контакти</a>
+      <!-- Język w menu „trzy kreski” (tylko telefon) -->
+      <div class="menu-langs" aria-label="Мова сторінки" role="group">
+        <a href="/" lang="pl" hreflang="pl"><img src="../img/flags/pl.webp" width="24" height="16" alt=""><span>Polski</span></a>
+        <a href="/en/" lang="en" hreflang="en"><img src="../img/flags/en.webp" width="24" height="16" alt=""><span>English</span></a>
+        <a href="/de/" lang="de" hreflang="de"><img src="../img/flags/de.webp" width="24" height="16" alt=""><span>Deutsch</span></a>
+        <a href="/uk/" lang="uk" hreflang="uk" aria-current="page"><img src="../img/flags/uk.webp" width="24" height="16" alt=""><span>Українська</span></a>
+      </div>
     </nav>
 
     <div class="flex shrink-0 items-center gap-1.5">
-      <nav aria-label="Мова сторінки" class="flex items-center">
-        <a href="/" lang="pl" hreflang="pl" class="langlink" aria-label="Polski" title="Polski"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#fff" d="M0 0h30v10H0z"/><path fill="#DC143C" d="M0 10h30v10H0z"/></svg></a>
-        <a href="/en/" lang="en" hreflang="en" class="langlink" aria-label="English" title="English"><svg viewBox="0 0 60 30" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30M60 0L0 30"/><path stroke="#C8102E" stroke-width="2" d="M0 0l60 30M60 0L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></a>
-        <a href="/de/" lang="de" hreflang="de" class="langlink" aria-label="Deutsch" title="Deutsch"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#000" d="M0 0h30v6.67H0z"/><path fill="#D00" d="M0 6.67h30v6.66H0z"/><path fill="#FFCE00" d="M0 13.33h30V20H0z"/></svg></a>
-        <a href="/uk/" lang="uk" hreflang="uk" aria-current="page" class="langlink" aria-label="Українська" title="Українська"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#0057B7" d="M0 0h30v10H0z"/><path fill="#FFD700" d="M0 10h30v10H0z"/></svg></a>
-      </nav>
+      <details class="lang">
+        <summary aria-label="Мова сторінки: Українська. Змінити мову" title="Мова"><img src="../img/flags/uk.webp" width="24" height="16" alt=""><svg class="lang-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+        <nav class="lang-menu" aria-label="Мова сторінки">
+          <p class="lang-head">Мова</p>
+          <a href="/" lang="pl" hreflang="pl" class="lang-item"><img src="../img/flags/pl.webp" width="24" height="16" alt=""><span>Polski</span></a>
+          <a href="/en/" lang="en" hreflang="en" class="lang-item"><img src="../img/flags/en.webp" width="24" height="16" alt=""><span>English</span></a>
+          <a href="/de/" lang="de" hreflang="de" class="lang-item"><img src="../img/flags/de.webp" width="24" height="16" alt=""><span>Deutsch</span></a>
+          <a href="/uk/" lang="uk" hreflang="uk" aria-current="page" class="lang-item"><img src="../img/flags/uk.webp" width="24" height="16" alt=""><span>Українська</span></a>
+        </nav>
+      </details>
       <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" aria-label="Instagram Alticcio"
-         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:bg-ink hover:text-cream">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.25.07 1.62.07 4.81s0 3.56-.07 4.81c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38 3.7 3.7 0 0 1-1.38.9c-.42.16-1.06.36-2.23.41-1.25.06-1.62.07-4.85.07s-3.6 0-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.21 15.56 2.2 15.19 2.2 12s0-3.56.07-4.81c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.44 2.21 8.8 2.2 12 2.2m0 1.98c-3.14 0-3.51.01-4.75.07-1.15.05-1.77.24-2.18.4-.55.21-.94.47-1.35.88-.41.41-.67.8-.88 1.35-.16.41-.35 1.03-.4 2.18-.06 1.24-.07 1.61-.07 4.75s.01 3.51.07 4.75c.05 1.15.24 1.77.4 2.18.21.55.47.94.88 1.35.41.41.8.67 1.35.88.41.16 1.03.35 2.18.4 1.24.06 1.61.07 4.75.07s3.51-.01 4.75-.07c1.15-.05 1.77-.24 2.18-.4.55-.21.94-.47 1.35-.88.41-.41.67-.8.88-1.35.16-.41.35-1.03.4-2.18.06-1.24.07-1.61.07-4.75s-.01-3.51-.07-4.75c-.05-1.15-.24-1.77-.4-2.18a3.6 3.6 0 0 0-.88-1.35 3.6 3.6 0 0 0-1.35-.88c-.41-.16-1.03-.35-2.18-.4-1.24-.06-1.61-.07-4.75-.07m0 3.37a5.45 5.45 0 1 1 0 10.9 5.45 5.45 0 0 1 0-10.9m0 8.99a3.54 3.54 0 1 0 0-7.08 3.54 3.54 0 0 0 0 7.08m6.94-9.21a1.27 1.27 0 1 1-2.55 0 1.27 1.27 0 0 1 2.55 0"/></svg>
+         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:text-red">
+        <span class="ico ico-ig" aria-hidden="true"></span>
       </a>
       <a href="https://www.facebook.com/profile.php?id=61575473254882" target="_blank" rel="noopener" aria-label="Facebook Alticcio"
-         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:bg-ink hover:text-cream">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12"/></svg>
+         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:text-red">
+        <span class="ico ico-fb" aria-hidden="true"></span>
       </a>
       <a href="tel:+48531122360" aria-label="Зателефонувати: 531 122 360"
-         class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-red px-3 font-ui text-[.86rem] font-bold tracking-[.06em] text-cream transition-colors hover:bg-reddeep sm:px-5">
+         class="hdr-tel inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-red px-3 font-ui text-[.86rem] font-bold tracking-[.06em] text-cream transition-colors hover:bg-reddeep sm:px-5">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
         <span class="hidden sm:inline">531 122 360</span>
       </a>
+      <button type="button" class="hdr-burger hidden h-11 w-11 items-center justify-center rounded-full text-ink" aria-label="Меню" aria-expanded="false" aria-controls="sekcje-menu">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="b1" d="M4 7h16"/><path class="b2" d="M4 12h16"/><path class="b3" d="M4 17h16"/></svg>
+      </button>
     </div>
   </div>
 </header>
 
 <main id="top">
 
-<!-- ============================== HERO ==============================
-     Układ dzielony: treść po lewej (60%), pusta czerwona płaszczyzna po prawej (40%).
-     min-h zamiast sztywnej wysokości — przy małych ekranach w poziomie treść ma się
-     wylać w dół, a nie zostać przycięta. 100svh, bo 100vh na mobile chowa się
-     pod paskiem adresu przeglądarki. -->
-<section class="grid grid-cols-1 border-b border-border md:h-screen md:grid-cols-[62fr_38fr]">
-
-  <!-- Rytm jak w Empire: blok identyfikacji przy górnej krawędzi, blok sprzedażowy przy dolnej,
-       pustka rozpycha je między sobą (justify-between). -->
-  <div class="flex flex-col justify-between px-5 py-11 sm:px-10 sm:py-12 lg:px-12">
-
-    <div>
-      <p class="eyebrow text-red">Ринкова зала Hala Targowa &middot; Plac Dominikański 1 &middot; Gdańsk</p>
-
-      <!-- Blok identyfikacji węższy niż kolumna (na desktopie 70% szerokości), przycięty od prawej.
-           Na telefonie zostaje pełna szerokość, żeby wordmark nie zrobił się mikroskopijny. -->
-      <div class="md:w-[70%]">
-        <h1 class="mt-6">
-          <span class="sr-only">Alticcio</span>
-          <svg class="block w-full text-red" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
-        </h1>
-
-        <!-- Litery rozstawione przez justify-between, nie stałym letter-spacingiem: napis sam
-             dociąga się dokładnie do szerokości wordmarku przy każdej szerokości kolumny.
-             Wersja dla czytników ekranu osobno, żeby nie czytały słowa litera po literze. -->
-        <p class="mt-4">
-          <span class="sr-only">Ресторан</span>
-          <span class="flex justify-between font-ui text-[.95rem] font-bold uppercase text-ink sm:text-[1.05rem]" aria-hidden="true"
-            ><span>Р</span><span>Е</span><span>С</span><span>Т</span><span>О</span><span>Р</span><span>А</span><span>Н</span></span>
-        </p>
-      </div>
+<!-- ============================== HERO (v2) ==============================
+     Układ dzielony, nie zdjęcie full-bleed: czerwony wordmark i hasło potrzebują spokojnego
+     kremowego tła (na zdjęciu czerwień ginie, a overlay zabija kolor jedzenia). Zdjęcie
+     dostaje własną, dużą połowę i pracuje na pełnym kolorze. Na telefonie kolejność:
+     logo → hasło → zdjęcie → przycisk rezerwacji, wszystko w pierwszym ekranie. -->
+<section class="v2-hero" aria-labelledby="hero-h">
+  <!-- Film z Instagrama klienta: jedna pętla, bez ścieżki dźwiękowej. Przy „ogranicz ruch" zostaje sam kadr. -->
+  <video class="v2-hero-video" src="../img/v2/hero.mp4" poster="../img/v2/hero-kadr.webp" width="716" height="838"
+         autoplay muted loop playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+  <script>
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) (function (v) { v.removeAttribute('autoplay'); v.pause(); })(document.querySelector('.v2-hero-video'));
+  </script>
+  <div class="v2-hero-txt">
+    <p class="eyebrow">Hala Targowa &middot; рівень +1 &middot; Гданськ</p>
+    <h1 id="hero-h" class="v2-hero-logo">
+      <span class="sr-only">Alticcio, ресторан</span>
+      <svg class="block w-full" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
+      <span class="flex justify-between font-ui text-[.95rem] font-bold uppercase sm:text-[1.05rem] mt-3" aria-hidden="true"
+        ><span>Р</span><span>Е</span><span>С</span><span>Т</span><span>О</span><span>Р</span><span>А</span><span>Н</span></span>
+    </h1>
+    <p class="v2-claim font-tagline">A new kind of Italian.</p>
+    <p class="v2-lead">
+      Пасту ми робимо тут, на місці. А ще піца, аперитив у будь-яку пору і винна карта, яка не закінчується на просекко.
+    </p>
+    <div class="v2-ctas">
+      <a class="btn btn-primary" href="#rezerwacja">Забронювати столик</a>
+      <a class="btn btn-secondary" href="#karta">Подивитися меню</a>
     </div>
-
-    <div class="mt-14">
-      <p class="font-tagline text-[clamp(1.6rem,5.2vw,2.9rem)] leading-[1.2]">
-        A new kind of Italian.
-      </p>
-
-      <p class="mt-6 max-w-content text-[1.08rem] leading-[1.8] text-muted">
-        Пасту ми робимо тут, на місці. А ще піца, аперитив у будь-яку пору
-        і винна карта, яка не закінчується на просекко.
-      </p>
-
-      <div class="mt-9 flex flex-wrap items-center gap-3">
-        <a href="#rezerwacja"
-           class="inline-flex min-h-[48px] items-center rounded-full bg-red px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-cream transition-colors hover:bg-reddeep">
-          Забронювати столик
-        </a>
-        <a href="#karta"
-           class="inline-flex min-h-[48px] items-center rounded-full border border-ink px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-ink transition-colors hover:bg-ink hover:text-cream">
-          Подивитися меню
-        </a>
-      </div>
-
-      <p class="mt-9 font-ui text-[.86rem] tracking-[.06em] text-muted">
-        <span id="open-state" class="font-bold text-ink">Сьогодні відкрито 12:00 – 23:00</span>
-      </p>
-    </div>
-
-  </div>
-
-  <!-- Czysta płaszczyzna koloru marki. Zaczyna się niżej niż lewa kolumna (odsłonięty pas kremu
-       pod navbarem), na mobile jest pełnej szerokości paskiem pod treścią. -->
-  <div class="min-h-[200px] bg-red md:min-h-0 md:mt-28" aria-hidden="true"></div>
-
-</section>
-
-<!-- ——— Pasmo hasła: slajd przejściowy z Instagrama marki ——— -->
-<section class="on-red bg-red px-5 py-16 text-cream sm:py-24">
-  <p class="mx-auto max-w-wide font-tagline text-[clamp(2rem,7vw,4.4rem)] leading-[1.1]">
-    The night starts here.
-  </p>
-</section>
-
-<!-- ============================== O NAS ============================== -->
-<!-- PLACEHOLDER: klient dośle własny tekst „o nas".
-     Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
-     pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
-     Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
-<section id="o-nas" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
-  <div class="mx-auto max-w-wide">
-    <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-20">
-
-      <div>
-        <p class="eyebrow text-red">Про нас</p>
-        <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
-          Італійська кухня<br>в самому серці ринкової зали&nbsp;Hala&nbsp;Targowa
-        </h2>
-      </div>
-
-      <div class="space-y-5 text-[1.08rem] leading-[1.85]">
-        <p>
-          Alticcio працює в ринковій залі Hala Targowa в Гданську, під тим самим дахом, де
-          вже багато років купують їжу. Пасту ми робимо тут, щодня.
-        </p>
-        <p>
-          Поруч є піца, меню аперитивів і вина з Італії, Іспанії, Австралії,
-          Нової Зеландії, Чилі, Молдови та Шампані: від келиха за 19 зл
-          до пляшки, яку відкривають з особливої нагоди.
-        </p>
-        <p class="font-tagline text-[1.35rem] leading-[1.5] text-red">
-          Це не тратторія з клейонкою в клітинку.
-        </p>
-      </div>
-
-    </div>
+    <p class="v2-open font-ui"><span class="v2-dot" aria-hidden="true"></span><span id="open-state">Сьогодні відкрито 12:00 - 23:00</span></p>
   </div>
 </section>
 
-<!-- ——— Przerywnik fotograficzny 1 (pełna szerokość) ——— -->
-<!-- ZDJĘCIE OD KLIENTA: wklej <img src="photos/NAZWA.jpg" alt="…" loading="lazy" width="…" height="…">
-     do środka .photo-slot — ramka placeholdera zniknie sama. -->
-<figure class="photo-slot h-[240px] w-full sm:h-[420px]">
-  <figcaption class="eyebrow">Місце для фото &middot; паста / піца &middot; на всю ширину</figcaption>
-</figure>
+<!-- ——— Pasek opinii pod hero (Google + Facebook) ——— -->
+<section class="rev-strip on-red bg-red px-5 py-7 text-cream sm:px-8" aria-label="Відгуки гостей">
+  <div class="mx-auto grid max-w-wide grid-cols-1 gap-y-5 sm:grid-cols-2 sm:divide-x sm:divide-cream/30">
+    <a href="https://www.google.com/maps/search/?api=1&amp;query=Alticcio%20Plac%20Dominika%C5%84ski%201%20Gda%C5%84sk" target="_blank" rel="noopener"
+       class="group flex items-center gap-5 sm:pr-8">
+      <span class="font-ui text-[2.6rem] font-bold leading-none">4,8</span>
+      <span>
+        <span class="flex gap-0.5" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></span>
+        <span class="mt-1.5 block font-ui text-[.86rem] uppercase tracking-[.12em]"><span><span data-opinie="liczba">105</span> відгуків</span> у Google <span class="inline-block transition-transform group-hover:translate-x-1">&rarr;</span></span>
+      </span>
+    </a>
+    <!-- TODO: ocena i liczba poleceń z Facebooka – brak w briefie, uzupełnić od klienta (nie zgadywać). -->
+    <a href="https://www.facebook.com/profile.php?id=61575473254882&amp;sk=reviews" target="_blank" rel="noopener"
+       class="group flex items-center gap-5 sm:pl-8">
+      <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>
+      <span>
+        <span class="block font-ui text-[1.1rem] font-bold">Нас рекомендують у Facebook</span>
+        <span class="mt-1.5 block font-ui text-[.86rem] uppercase tracking-[.12em]">Подивитися відгуки <span class="inline-block transition-transform group-hover:translate-x-1">&rarr;</span></span>
+      </span>
+    </a>
+  </div>
+</section>
 
 <!-- ============================== KARTA ============================== -->
 <section id="karta" class="border-y border-border px-5 py-20 sm:px-8 sm:py-28">
@@ -442,24 +508,125 @@
   <div class="mx-auto max-w-[56rem]">
 
     <p class="eyebrow text-red">Меню</p>
-    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Вина, аперитив та решта</h2>
+    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Їжа, вино та аперитив</h2>
     <p class="mt-4 max-w-content text-[1.08rem] leading-[1.8] text-muted">
-      Ціни в злотих. Меню оновлюємо разом із сезоном. Про наявність
-      конкретної пляшки найкраще запитати на місці.
+      Ціни в злотих (PLN). Меню оновлюємо разом із сезоном. Про наявність конкретної пляшки найкраще запитати на місці.
     </p>
 
     <!-- Zakładki kategorii: karta jest bardzo długa, jedna lista byłaby nieczytelna na telefonie. -->
     <div role="tablist" aria-label="Категорії меню"
-         class="scrollbar-none -mx-5 mt-10 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
-      <button type="button" role="tab" id="tab-wina"      aria-controls="panel-wina"      aria-selected="true"  class="tab">Вина</button>
+         class="tabs-scroll scrollbar-none -mx-5 mt-10 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+      <button type="button" role="tab" id="tab-pizza" aria-controls="panel-pizza" aria-selected="true" class="tab">Піца</button>
+      <button type="button" role="tab" id="tab-pasta" aria-controls="panel-pasta" aria-selected="false" class="tab" tabindex="-1">Pasta fresca</button>
+      <button type="button" role="tab" id="tab-przystawki" aria-controls="panel-przystawki" aria-selected="false" class="tab" tabindex="-1">Закуски та супи</button>
+      <button type="button" role="tab" id="tab-glowne" aria-controls="panel-glowne" aria-selected="false" class="tab" tabindex="-1">Основні страви та десерти</button>
+      <button type="button" role="tab" id="tab-koktajle" aria-controls="panel-koktajle" aria-selected="false" class="tab" tabindex="-1">Коктейлі</button>
+      <button type="button" role="tab" id="tab-wina"      aria-controls="panel-wina"      aria-selected="false" class="tab" tabindex="-1">Вина</button>
       <button type="button" role="tab" id="tab-aperitivo" aria-controls="panel-aperitivo" aria-selected="false" class="tab" tabindex="-1">Aperitivo</button>
       <button type="button" role="tab" id="tab-napoje"    aria-controls="panel-napoje"    aria-selected="false" class="tab" tabindex="-1">Пиво та напої</button>
       <button type="button" role="tab" id="tab-kawy"      aria-controls="panel-kawy"      aria-selected="false" class="tab" tabindex="-1">Кава та чай</button>
       <button type="button" role="tab" id="tab-mocne"     aria-controls="panel-mocne"     aria-selected="false" class="tab" tabindex="-1">Міцні напої</button>
     </div>
 
+    <!-- ——— JEDZENIE + KOKTAJLE: przepisane z oficjalnej karty (zrodla/menu-oficjalne/, 11.12.2026) ——— -->
+    <div role="tabpanel" id="panel-pizza" aria-labelledby="tab-pizza" class="mt-12">
+      <div class="menu-head"><h3 class="menu-h">Піца</h3><img src="../img/menu/pizza.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Margherita</p><p class="item-meta mt-1">томатний соус / моцарела Fior di latte / листя свіжого базиліку</p></div><span class="price shrink-0">35 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Cotto</p><p class="item-meta mt-1">томатний соус / моцарела Fior di latte / Prosciutto Cotto</p></div><span class="price shrink-0">40 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salame Napoli</p><p class="item-meta mt-1">томатний соус / моцарела Fior di latte / Salame Napoli - м’яка салямі</p></div><span class="price shrink-0">43 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Diavola Salami Picante</p><p class="item-meta mt-1">томатний соус / моцарела Fior di latte / Spianata Romana Piccante - гостра салямі / червона цибуля / пепперончино - гострий перчик</p></div><span class="price shrink-0">46 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Burrata Vege</p><p class="item-meta mt-1">томатний соус / бурата / моцарела Fior di latte / помідори чері / лігурійські оливки / песто з базиліку / фісташки / бальзамічний крем</p></div><span class="price shrink-0">56 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Crudo</p><p class="item-meta mt-1">томатний соус / Prosciutto Crudo / Grana Padano DOP / рукола</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gamberi</p><p class="item-meta mt-1">томатний соус / моцарела Fior di latte / креветки / часник / петрушка / помідори чері</p></div><span class="price shrink-0">65 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Горгонзола з грушею <span class="badge">радимо</span></p><p class="item-meta mt-1">Gorgonzola DOP Certosa - сир із пліснявою / моцарела Fior di latte / волоські горіхи / мед</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">’Nduja з Калабрії</p><p class="item-meta mt-1">томатний соус / ’Nduja - гостра ковбаса / моцарела Fior di latte / Spianata Romana Piccante - гостра салямі / маскарпоне</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Бурата з ’Nduja</p><p class="item-meta mt-1">томатний соус / моцарела Fior di latte / ’Nduja / Scamorza Affumicata - італійський копчений сир / Prosciutto Cotto / бурата / листя свіжого базиліку</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tonno</p><p class="item-meta mt-1">томатний соус / моцарела Fior di latte / Tonno all’olio d’oliva - тунець в оливковій олії / червона цибуля / лігурійські оливки</p></div><span class="price shrink-0">51 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salami Piccante з кремом із чорного трюфеля</p><p class="item-meta mt-1">томатний соус / моцарела Fior di latte / крем із чорного трюфеля / Spianata Romana Piccante - італійська гостра салямі / маскарпоне</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Quattro Formaggi</p><p class="item-meta mt-1">вершковий соус із Grana Padano DOP / моцарела Fior di latte / Scamorza Affumicata - копчений сир / Gorgonzola DOP Certosa - сир із пліснявою / пластівці пармезану</p></div><span class="price shrink-0">51 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alticcio зі свіжим трюфелем <span class="badge">радимо</span></p><p class="item-meta mt-1">моцарела Fior di latte / крем із білого трюфеля / карпачо з цукіні / свіжий трюфель / листя свіжого базиліку / біла трюфельна олія</p></div><span class="price shrink-0">84 <small>PLN</small></span></li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="panel-pasta" aria-labelledby="tab-pasta" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Pasta fresca</h3><img src="../img/menu/spaghetti.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Pomodoro</p><p class="item-meta mt-1">томатний соус / часник / базилік / оливкова олія extra vergine / Grana Padano DOP / помідори чері</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Carbonara</p><p class="item-meta mt-1">яєчні жовтки / панчета - італійський витриманий бекон / Grana Padano DOP / Pecorino Romano DOP / чорний перець</p></div><span class="price shrink-0">46 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Cacio e Pepe</p><p class="item-meta mt-1">Pecorino Romano DOP / чорний перець</p></div><span class="price shrink-0">42 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliatelle Bolognese</p><p class="item-meta mt-1">тушкована яловичина / овочі / вино / панчета - італійський бекон / Grana Padano DOP</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Тальятеле з яловичою вирізкою та грибами</p><p class="item-meta mt-1">яловича вирізка / гриби / часник / петрушка / помідори чері / рукола / Grana Padano DOP</p></div><span class="price shrink-0">82 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Тальоліні зі свіжим трюфелем <span class="badge">радимо</span></p><p class="item-meta mt-1">свіжий трюфель / крем із білого трюфеля / біле вино / вершкове масло / трюфельна олія / Grana Padano DOP</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Спагеті з морепродуктами</p><p class="item-meta mt-1">креветки / мідії / кальмари / часник / петрушка / біле вино / вершково-томатний соус</p></div><span class="price shrink-0">85 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Спагеті з креветками</p><p class="item-meta mt-1">креветки / часник / петрушка / біле вино / оливкова олія / помідори чері</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Різото з буратою</p><p class="item-meta mt-1">пюре з горошку / шпинат / спаржа / стручкова квасоля / цукровий горошок / Grana Padano DOP / помідори конфі</p></div><span class="price shrink-0">66 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Ньокі з білими грибами</p><p class="item-meta mt-1">білі гриби / вершкове масло / шавлія / Grana Padano DOP / трав’яна олія</p></div><span class="price shrink-0">63 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Вареники Rotondi</p><p class="item-meta mt-1">особуко - довго тушкована теляча гомілка / вершкове масло / шавлія / Pecorino Romano DOP</p></div><span class="price shrink-0">68 <small>PLN</small></span></li>
+      </ul>
+      <ul class="mt-6 space-y-1 font-ui text-[.8rem] uppercase tracking-[.08em] text-red"><li>Pasta fresca - уся наша паста свіжа</li><li>Паста з твердих сортів пшениці - спагеті на прохання гостя, якщо він не може або не хоче їсти pasta fresca</li><li>Безглютенова паста - для гостей, яким не можна їсти звичайну пасту</li></ul>
+    </div>
+    <div role="tabpanel" id="panel-przystawki" aria-labelledby="tab-przystawki" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Закуски</h3><img src="../img/menu/szaszlyk.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Карпачо з яловичої вирізки</p><p class="item-meta mt-1">свіжий трюфель / рукола / оливкова олія Terra di Bari / Grana Padano DOP</p></div><span class="price shrink-0">62 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Креветки на вершковому маслі</p><p class="item-meta mt-1">15 шт. креветок / чилі / лимон / часник / біле вино / петрушка / хрустка грінка</p></div><span class="price shrink-0">59 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Тартар із яловичини з пудрою з білих грибів</p><p class="item-meta mt-1">яловичина / підкопчений жовток / цибуля / білий гриб / французька гірчиця / картопляні чипси / хліб на житній заквасці / пряжене масло</p></div><span class="price shrink-0">56 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Карпачо з фіордової форелі</p><p class="item-meta mt-1">крем з авокадо й васабі / хрусткий рис / маринований огірок / шніт-цибуля / медово-гірчична заправка / яблучні чипси</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Добірка італійських сирів</p><p class="item-meta mt-1">Scamorza Affumicata - копчений сир / Gorgonzola DOP Certosa - сир із пліснявою / Grana Padano DOP / Pecorino Romano DOP / конфітюр / фокача / лігурійські оливки</p></div><span class="price shrink-0">68 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Хліб власної випічки</p><p class="item-meta mt-1">хліб на заквасці з пряженим маслом або наша фокача з розмарином і морською сіллю</p></div><span class="price shrink-0">15/25 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Супи</h3><img src="../img/menu/ryba.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Тосканський рибний суп із морепродуктами / Cacciucco alla livornese</p><p class="item-meta mt-1">риба / кальмари / мідії / креветки / часник / пепперончино / петрушка / біле вино / грінки</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="panel-glowne" aria-labelledby="tab-glowne" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Салати</h3><img src="../img/menu/salata.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Салат із креветками</p><p class="item-meta mt-1">креветки / помідори чері / рукола / салат фризе / огірок / маринована цибуля / заправка вінегрет</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Салат із горгонзолою та волоськими горіхами</p><p class="item-meta mt-1">горгонзола / волоські горіхи / груша / помідори чері / огірок / заправка вінегрет</p></div><span class="price shrink-0">42 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Основні страви</h3></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Палтус у лимонному соусі</p><p class="item-meta mt-1">запечена картопля / вершкове масло / шавлія / фенхель / цукровий горошок / цукіні</p></div><span class="price shrink-0">92 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Свиняча корейка в хрусткій скоринці / Cotoletta di maiale</p><p class="item-meta mt-1">картопляне пюре / мікс салатів / огірок / помідор / крем-фреш / свіжі трави</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Скибочки яловичої вирізки на грилі / Tagliata di manzo</p><p class="item-meta mt-1">білі гриби на вершковому маслі / рукола / Grana Padano DOP / розмарин / часник / запечена картопля / помідори чері</p></div><span class="price shrink-0">159 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Баклажани, запечені з моцарелою / Parmigiana</p><p class="item-meta mt-1">Parmigiana di melanzane - запечені баклажани / соус з італійських помідорів / моцарела / Grana Padano DOP / базилік</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Десерти</h3></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Тірамісу</p><p class="item-meta mt-1">лікер амарето / маскарпоне / шоколадне тюїль / какао / вишні</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Тарт Татен</p><p class="item-meta mt-1">пісочне тісто / груші / ванільне морозиво</p></div><span class="price shrink-0">38 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Десерт дня</p><p class="item-meta mt-1">Запитайте в офіціанта, що ми сьогодні для вас приготували!</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="panel-koktajle" aria-labelledby="tab-koktajle" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Spritz</h3><img src="../img/menu/spritz.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Aperol Spritz</p><p class="item-meta mt-1">Aperol / Lamia prosecco / содова</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Campari Spritz</p><p class="item-meta mt-1">Campari / Lamia prosecco / содова</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sarti Spritz</p><p class="item-meta mt-1">Sarti / Lamia prosecco / содова</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Авторські</h3><img src="../img/menu/martini.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sole</p><p class="item-meta mt-1">Buffalo Trace / Arancello Silvio Carta / Aperol / Giffard Madagascar Vanilla / кардамон / тамаринд</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alba</p><p class="item-meta mt-1">Planteray 3* Rum / Giffard William Pear / Bergamotto Silvio Carta / лісовий горіх / білий чай</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Rubino</p><p class="item-meta mt-1">Żubrówka Black / Giffard Wild Rose / гранат / ваніль</p></div><span class="price shrink-0">43 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Negroni</h3><img src="../img/menu/negroni.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Hojicha & Cacao Negroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Amaro Montenegro / ходжіча / какао</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Figroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Dolin Rouge / інжир / чебрець</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sakura Negroni</p><p class="item-meta mt-1">Whitley Neill / Sarti / Sakura Vermouth Mancino</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Моктейлі</h3><img src="../img/menu/coupe.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Crodino Spritz</p><p class="item-meta mt-1">Crodino / Lamia prosecco 0% / содова</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Italian Buck Zero Proof</p><p class="item-meta mt-1">Amaro Lucano 0% / Three Cents Ginger Beer</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
+      </ul>
+    </div>
     <!-- ——— WINA ——— -->
-    <div role="tabpanel" id="panel-wina" aria-labelledby="tab-wina" class="mt-12">
+    <div role="tabpanel" id="panel-wina" aria-labelledby="tab-wina" class="mt-12" hidden>
 
       <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Білі</h3>
       <div class="mt-4 flex items-end justify-end gap-3 border-b border-border pb-2">
@@ -485,19 +652,19 @@
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Nocturne Viorica Crudo</p><p class="item-meta">Молдова &middot; Viorica</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">&ndash;</span><span class="price w-[4.2rem] text-right">161</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">-</span><span class="price w-[4.2rem] text-right">161</span>
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Crudo Catarratto Zibibbo</p><p class="item-meta">Італія (Сицилія) &middot; Catarratto / Zibibbo</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">&ndash;</span><span class="price w-[4.2rem] text-right">190</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">-</span><span class="price w-[4.2rem] text-right">190</span>
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Penfolds Autumn Riesling</p><p class="item-meta">Австралія &middot; Riesling</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">&ndash;</span><span class="price w-[4.2rem] text-right">313</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">-</span><span class="price w-[4.2rem] text-right">313</span>
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Jean Leon Chardonnay</p><p class="item-meta">Іспанія &middot; Chardonnay</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">&ndash;</span><span class="price w-[4.2rem] text-right">231</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">-</span><span class="price w-[4.2rem] text-right">231</span>
         </li>
       </ul>
 
@@ -529,11 +696,11 @@
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Jean Leon Merlot</p><p class="item-meta">Іспанія &middot; Merlot</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">&ndash;</span><span class="price w-[4.2rem] text-right">237</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">-</span><span class="price w-[4.2rem] text-right">237</span>
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Penfolds Shiraz</p><p class="item-meta">Австралія &middot; Shiraz</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">&ndash;</span><span class="price w-[4.2rem] text-right">236</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">-</span><span class="price w-[4.2rem] text-right">236</span>
         </li>
       </ul>
 
@@ -553,7 +720,7 @@
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Palmer La Reserve</p><p class="item-meta">Франція (Шампань) &middot; Chardonnay, Pinot Noir, Pinot Meunier</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">&ndash;</span><span class="price w-[4.2rem] text-right">862</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="недоступно по келихах">-</span><span class="price w-[4.2rem] text-right">862</span>
         </li>
       </ul>
     </div>
@@ -678,8 +845,7 @@
     <div role="tabpanel" id="panel-kawy" aria-labelledby="tab-kawy" class="mt-12" hidden>
       <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Кава</h3>
       <p class="mt-2 max-w-content text-[1.08rem] leading-[1.75] text-muted">
-        Нашу каву ми готуємо із зерен з обсмажувальні COFFEELAB: їх ретельно добирають
-        і обсмажують з італійською увагою до деталей.
+        Нашу каву ми готуємо із зерен з обсмажувальні COFFEELAB: їх ретельно добирають і обсмажують з італійською увагою до деталей.
       </p>
       <ul class="mt-6 space-y-3">
         <li class="flex items-baseline gap-2"><span class="item-name">Espresso</span><span class="leader"></span><span class="price">10 <small>PLN</small></span></li>
@@ -717,7 +883,7 @@
             <li class="flex items-baseline gap-2"><span class="item-name">Żubrówka Black</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Żubrówka Bison Grass</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Belvedere</span><span class="leader"></span><span class="price">35 <small>PLN</small></span></li>
-            <li class="flex items-baseline gap-2"><span class="item-name">Beluga Noble Vodka</span><span class="leader"></span><span class="price">27 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Altamura Vodka</span><span class="leader"></span><span class="price">32 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Titos Vodka</span><span class="leader"></span><span class="price">27 <small>PLN</small></span></li>
           </ul>
         </div>
@@ -787,7 +953,7 @@
             <li class="flex items-baseline gap-2"><span class="item-name">Metaxa 12</span><span class="leader"></span><span class="price">31 <small>PLN</small></span></li>
             <!-- Pisownia „Metaca" przeniesiona 1:1 z karty klienta (photos/) — prawdopodobna literówka
                  po stronie klienta (powinno być „Metaxa Grande Fine"). Do potwierdzenia u klienta. -->
-            <li class="flex items-baseline gap-2"><span class="item-name">Metaca Grande Fine</span><span class="leader"></span><span class="price">37 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Metaxa Grande Fine</span><span class="leader"></span><span class="price">37 <small>PLN</small></span></li>
           </ul>
         </div>
 
@@ -797,6 +963,7 @@
             <li class="flex items-baseline gap-2"><span class="item-name">Campari</span><span class="leader"></span><span class="price">19 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Sarti</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Disaronno Amaretto</span><span class="leader"></span><span class="price">18 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Aperol</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
           </ul>
         </div>
 
@@ -812,108 +979,26 @@
       </div>
     </div>
 
+    <!-- Cała karta naraz: dla tych, którzy wolą przewijać niż klikać zakładki -->
+    <div class="mt-14 flex justify-center">
+      <button type="button" class="menu-all" aria-expanded="false" aria-controls="karta">
+        <span class="menu-all-t">Показати все меню</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+
   </div>
 </section>
 
-<!-- ——— Pasmo hasła ——— -->
-<section class="on-red bg-red px-5 py-16 text-cream sm:py-24">
-  <p class="mx-auto max-w-wide font-tagline text-[clamp(2rem,7vw,4.4rem)] leading-[1.1]">
-    wine o'clock
-  </p>
-</section>
-
-<!-- ——— Przerywnik fotograficzny 2 (przesunięty, nie pełna szerokość) ——— -->
-<div class="px-5 py-20 sm:px-8 sm:py-24">
-  <div class="mx-auto max-w-wide">
-    <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16">
-      <!-- ZDJĘCIE OD KLIENTA: wklej <img …> do środka .photo-slot -->
-      <figure class="photo-slot h-[260px] sm:h-[400px]">
-        <figcaption class="eyebrow">Місце для фото &middot; келих / бар</figcaption>
-      </figure>
-      <p class="font-tagline text-[clamp(1.5rem,3.6vw,2.2rem)] leading-[1.35] text-red">
-        Келих від 19&nbsp;зл. Пляшка, коли вечір на неї заслуговує.
-      </p>
-    </div>
-  </div>
-</div>
-
-<!-- ============================== FAQ ============================== -->
-<section id="faq" class="faq border-y border-border px-5 py-20 sm:px-8 sm:py-28">
-  <div class="mx-auto max-w-wide">
-    <p class="eyebrow text-red">FAQ</p>
-    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Короткі відповіді</h2>
-
-    <div class="mt-10 border-t border-border">
-
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Яку кухню ви пропонуєте?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          Італійську. Пасту ми робимо тут, на місці, а ще є піца, меню аперитивів
-          і вина з понад десятка регіонів. Актуальне меню ви знайдете
-          <a href="#karta" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">вище на цій сторінці</a>.
-        </p>
-      </details>
-
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Чи можна забронювати столик?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          Так, <a href="#rezerwacja" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">онлайн на цій сторінці</a>:
-          ви обираєте день, кількість гостей і годину, і столик одразу ваш. Підтвердження приходить
-          на пошту, з посиланнями для зміни чи скасування бронювання та файлом для календаря, а за день до візиту ми вам нагадуємо.
-          Більшу компанію або весь зал лише для себе замовляйте через
-          <a href="#rezerwacja" data-inquiry="group" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">форму запиту</a>
-          або телефоном: <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
-        </p>
-      </details>
-
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Де саме ви знаходитеся?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          У ринковій залі Hala Targowa в Гданську, Plac Dominikański 1. Мапа і як дістатися —
-          <a href="#kontakt" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">внизу сторінки</a>.
-        </p>
-      </details>
-
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Чи є у вас щось безалкогольне?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          Чимало. Ігристе Lamia 0.0% (також по келихах), Peroni 0%, Crodino Spritz,
-          свіжовичавлений апельсиновий сік, тонік 3 Cents, чаї Harney &amp; Sons
-          і кава із зерен COFFEELAB.
-        </p>
-      </details>
-
-      <!-- PLACEHOLDER: klient nie podał w briefie, jakie eventy organizuje.
-           Odpowiedź poniżej jest celowo ogólna i odsyła do kontaktu — do podmiany,
-           gdy klient prześle konkrety (rodzaje imprez, pojemność sali, menu grupowe). -->
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Які події ви організовуєте?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          Про дати, місткість і меню для заходів найкраще запитати напряму:
-          через <a href="#rezerwacja" data-inquiry="exclusive" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">форму запиту</a> або за номером
-          <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
-          Актуальні події ми показуємо в
-          <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">Instagram</a>.
-        </p>
-      </details>
-
-    </div>
-  </div>
+<!-- ============================== GALERIA (v2) ==============================
+     Pasek zdjęć między kartą a rezerwacją: przerwa w tekście, apetyt przed kliknięciem „rezerwuj”. -->
+<section class="v2-gal" aria-label="Фото Alticcio">
+  <figure class="ph"><img src="../img/v2/pizza.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Піца з моцарелою Fior di latte, щойно з печі" onerror="this.remove()"><figcaption aria-hidden="true"><b>pizza.jpg</b>Піца зблизька, згори або під кутом</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/pasta.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Свіжі тальоліні з трюфелем на тарілці" onerror="this.remove()"><figcaption aria-hidden="true"><b>pasta.jpg</b>Паста, зроблена на місці, напр. тальоліні з трюфелем</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/aperitivo.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Шприц і закуски до аперитиву на барі" onerror="this.remove()"><figcaption aria-hidden="true"><b>aperitivo.jpg</b>Шприц + закуски на барі</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/wino.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Келихи та пляшки з винної карти Alticcio" onerror="this.remove()"><figcaption aria-hidden="true"><b>wino.jpg</b>Вино: келихи, пляшки, полиця з винами</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/wnetrze.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Зал Alticcio у ринковій залі Hala Targowa в Гданську" onerror="this.remove()"><figcaption aria-hidden="true"><b>wnetrze.jpg</b>Зал у червоному оксамиті, вид на ринок</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/bar.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Бар Alticcio з неоном" onerror="this.remove()"><figcaption aria-hidden="true"><b>bar.jpg</b>Бар увечері, неон ALTICCIO</figcaption></figure>
 </section>
 
 <!-- ============================== REZERWACJA ============================== -->
@@ -924,7 +1009,7 @@
   <div class="mx-auto max-w-wide">
     <p class="eyebrow text-[#EF6A5F]">Бронювання</p>
     <h2 class="mt-5 max-w-content font-serif text-[clamp(2rem,5.4vw,3.4rem)] font-bold leading-[1.15]">
-      Забронюйте столик
+      Забронювати столик
     </h2>
     <p class="mt-4 max-w-content text-[1.08rem] leading-[1.8] text-[#A89B89]">
       Оберіть день, кількість гостей і годину. Вільний час ми блокуємо одразу, не чекаючи підтвердження.
@@ -946,11 +1031,44 @@
   </div>
 </section>
 
+<!-- ============================== O NAS ============================== -->
+<!-- PLACEHOLDER: klient dośle własny tekst „o nas".
+     Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
+     pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
+     Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
+<section id="o-nas" class="grid bg-surface lg:grid-cols-2">
+  <!-- Zdjęcie: Instagram Alticcio (zrodla/zdjecia/wnetrze-1.jpg), szef kuchni przy stoliku, sala w Hali Targowej -->
+  <div class="relative h-[70vh] min-h-[420px] lg:h-auto lg:min-h-[92vh]">
+    <img src="../img/onas/wnetrze-1.webp" srcset="../img/onas/wnetrze-1-800.webp 800w, ../img/onas/wnetrze-1.webp 1204w" sizes="(min-width:1024px) 50vw, 100vw"
+         width="1204" height="1600" loading="lazy" decoding="async"
+         alt="Шеф-кухар Alticcio в червоному фартусі розмовляє з гостями за столиком, над ними неон ALTICCIO у ринковій залі Hala Targowa"
+         class="absolute inset-0 h-full w-full object-cover object-[50%_6%]">
+  </div>
+  <div class="flex flex-col justify-center px-5 py-20 sm:px-10 lg:px-16 xl:px-24">
+    <p class="eyebrow text-red">Про нас</p>
+    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
+      Італійська кухня<br>в самому серці ринкової зали Hala&nbsp;Targowa
+    </h2>
+    <div class="mt-10 max-w-content space-y-5 text-[1.08rem] leading-[1.85]">
+        <p>
+          Alticcio працює в ринковій залі Hala Targowa в Гданську, під тим самим дахом, де вже багато років купують їжу. Пасту ми робимо тут, щодня.
+        </p>
+        <p>
+          Поруч є піца, меню аперитивів і вина з Італії, Іспанії, Австралії, Нової Зеландії, Чилі, Молдови та Шампані: від келиха за 19 зл до пляшки, яку відкривають з особливої нагоди.
+        </p>
+        <p class="v2-quote font-tagline text-red">
+          Це не тратторія з клейонкою в клітинку.
+        </p>
+      </div>
+  </div>
+</section>
+
 <!-- ============================== OPINIE ============================== -->
-<section id="opinie" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
+<section id="opinie" class="on-red bg-red px-5 py-20 text-cream sm:px-8 sm:py-[84px]">
   <div class="mx-auto max-w-wide">
     <p class="eyebrow text-red">Відгуки</p>
-
+   <div class="grid grid-cols-1 gap-12 md:grid-cols-[2fr_3fr] md:items-center">
+   <div>
     <div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
       <p class="font-ui text-[clamp(4rem,15vw,8rem)] font-bold leading-[.85] text-red">4,8</p>
       <div class="pb-2">
@@ -967,13 +1085,6 @@
       </div>
     </div>
 
-    <!-- PLACEHOLDER: treści pojedynczych opinii klient dośle później.
-         Szablon karty do skopiowania (odkomentuj i powiel):
-         <blockquote class="border-l-2 border-red pl-5">
-           <p class="font-serif text-[1.08rem] italic leading-[1.8]">„TREŚĆ OPINII"</p>
-           <footer class="mt-3 font-ui text-[.86rem] uppercase tracking-[.12em] text-muted">IMIĘ &middot; Google</footer>
-         </blockquote>
-    -->
 
     <!-- TODO: podmienić na bezpośredni link do wizytówki Google (place_id od klienta).
          Poniżej celowo NIEzgadywane place_id, tylko zwykłe wyszukiwanie w Mapach. -->
@@ -984,26 +1095,116 @@
         Подивитися відгуки в Google
       </a>
     </p>
+   </div>
+    <!-- Opinie z Google (5★), skrócone fragmenty, pobrane z wizytówki 11.12.2026. Imię + inicjał. -->
+    <div class="rev" aria-roledescription="карусель" aria-label="Відгуки гостей із Google">
+      <div class="rev-view"><div class="rev-track" aria-live="polite">
+        <blockquote class="rev-slide on">
+          <p class="font-serif text-[1.15rem] leading-[1.7]">«Чудове місце з атмосферою, супер обслуговування, їжа смачна й гарно подана. Величезна повага кухарям. Видно, що ресторан дбає про кожну деталь.»</p>
+          <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Martyna K. &middot; Google &middot; ★★★★★ &middot; переклад з польської</footer>
+        </blockquote>
+        <blockquote class="rev-slide">
+          <p class="font-serif text-[1.15rem] leading-[1.7]">«Тальоліні з трюфелем - без сумніву найкращий момент вечора, паста дуже смачна. Тірамісу на завершення - класика, приготована з повагою. Інтер’єр у червоному оксамиті робить своє, персонал справляється попри натовп.»</p>
+          <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Przemek M. &middot; Google &middot; ★★★★★ &middot; переклад з польської</footer>
+        </blockquote>
+        <blockquote class="rev-slide">
+          <p class="font-serif text-[1.15rem] leading-[1.7]">«Піцу Gorgonzola e Pere однозначно варто рекомендувати. Гаряча, злегка хрустка, з чудовим томатним соусом. Garibaldi Spritz прекрасно увінчує трапезу в чудовому інтер’єрі.»</p>
+          <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Piotr T. &middot; Google &middot; ★★★★★ &middot; переклад з польської</footer>
+        </blockquote>
+        <blockquote class="rev-slide">
+          <p class="font-serif text-[1.15rem] leading-[1.7]">«Вдалося організувати сюрприз на день народження. Завдяки залученню працівників ресторану все пройшло ідеально. Їжа дуже смачна, десерти вишукані, а вся атмосфера просто вибухова.»</p>
+          <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Monika W. &middot; Google &middot; ★★★★★ &middot; переклад з польської</footer>
+        </blockquote>
+      </div></div>
+      <div class="mt-6 flex items-center justify-center gap-3">
+        <button type="button" class="rev-btn" data-dir="-1" aria-label="Попередній відгук">&larr;</button>
+        <button type="button" class="rev-btn" data-dir="1" aria-label="Наступний відгук">&rarr;</button>
+      </div>
+    </div>
+   </div>
+
+    <!-- PLACEHOLDER: treści pojedynczych opinii klient dośle później.
+         Szablon karty do skopiowania (odkomentuj i powiel):
+         <blockquote class="border-l-2 border-red pl-5">
+           <p class="font-serif text-[1.08rem] italic leading-[1.8]">„TREŚĆ OPINII"</p>
+           <footer class="mt-3 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">IMIĘ &middot; Google</footer>
+         </blockquote>
+    -->
+
+
   </div>
 </section>
 
-<!-- ——— Przerywnik fotograficzny 3 (wąski, pionowy, przy tekście) ——— -->
-<div class="px-5 py-20 sm:px-8 sm:py-24">
+<!-- ============================== FAQ ============================== -->
+<section id="faq" class="faq border-y border-border px-5 py-20 sm:px-8 sm:py-28">
   <div class="mx-auto max-w-wide">
-    <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
-      <!-- ZDJĘCIE OD KLIENTA (pionowe): wklej <img …> do środka .photo-slot -->
-      <figure class="photo-slot h-[380px] sm:h-[520px]">
-        <figcaption class="eyebrow">Місце для фото &middot; вертикальне &middot; команда / інтер’єр</figcaption>
-      </figure>
-      <div>
-        <p class="eyebrow text-red">Ринкова зала Hala Targowa</p>
-        <p class="mt-5 font-serif text-[clamp(1.5rem,3.6vw,2.2rem)] leading-[1.35]">
-          Plac Dominikański 1. Заходите до ринкової зали Hala&nbsp;Targowa й&nbsp;ідете за&nbsp;запахом.
+    <p class="eyebrow text-red">FAQ</p>
+    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Короткі відповіді</h2>
+
+    <div class="mt-10 border-t border-border">
+
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Яку кухню ви пропонуєте?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          Італійську. Пасту ми робимо тут, на місці, а ще є піца, меню аперитивів і вина з понад десятка регіонів. Актуальне меню ви знайдете
+          <a href="#karta" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">вище на цій сторінці</a>.
         </p>
-      </div>
+      </details>
+
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Чи можна забронювати столик?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          Так, <a href="#rezerwacja" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">онлайн на цій сторінці</a>: ви обираєте день, кількість гостей і годину, і столик одразу ваш. Підтвердження приходить на пошту, з посиланнями для зміни чи скасування бронювання та файлом для календаря, а за день до візиту ми вам нагадуємо. Більшу компанію або весь зал лише для себе замовляйте через
+          <a href="#rezerwacja" data-inquiry="group" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">форму запиту</a>
+          або телефоном: <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
+        </p>
+      </details>
+
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Де саме ви знаходитеся?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          У ринковій залі Hala Targowa в Гданську, Plac Dominikański 1. Мапа і як дістатися -
+          <a href="#kontakt" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">внизу сторінки</a>.
+        </p>
+      </details>
+
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Чи є у вас щось безалкогольне?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          Чимало. Ігристе Lamia 0.0% (також по келихах), Peroni 0%, Crodino Spritz, свіжовичавлений апельсиновий сік, тонік 3 Cents, чаї Harney &amp; Sons і кава із зерен COFFEELAB.
+        </p>
+      </details>
+
+      <!-- PLACEHOLDER: klient nie podał w briefie, jakie eventy organizuje.
+           Odpowiedź poniżej jest celowo ogólna i odsyła do kontaktu — do podmiany,
+           gdy klient prześle konkrety (rodzaje imprez, pojemność sali, menu grupowe). -->
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Які події ви організовуєте?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          Про дати, місткість і меню для заходів найкраще запитати напряму: через <a href="#rezerwacja" data-inquiry="exclusive" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">форму запиту</a> або за номером
+          <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>. Актуальні події ми показуємо в
+          <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">Instagram</a>.
+        </p>
+      </details>
+
     </div>
   </div>
-</div>
+</section>
 
 <!-- ============================== KONTAKT ============================== -->
 <section id="kontakt" class="border-t border-border pt-20 sm:pt-28">
@@ -1018,13 +1219,13 @@
         <table class="mt-5 w-full border-collapse text-[1.08rem]">
           <caption class="sr-only">Години роботи Alticcio</caption>
           <tbody>
-            <tr data-day="0"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Понеділок</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="1"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Вівторок</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="2"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Середа</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="3"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Четвер</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="4"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">П’ятниця</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 00:00</td></tr>
-            <tr data-day="5"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Субота</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 00:00</td></tr>
-            <tr data-day="6"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Неділя</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 22:00</td></tr>
+            <tr data-day="0"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Понеділок</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="1"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Вівторок</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="2"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Середа</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="3"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Четвер</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="4"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">П’ятниця</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="5"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Субота</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="6"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Неділя</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 21:00</td></tr>
           </tbody>
         </table>
       </div>
@@ -1083,8 +1284,9 @@
   <div class="mx-auto max-w-wide">
     <svg class="h-[22px] w-auto text-cream sm:h-[26px]" viewBox="0 0 4380.6 1000" role="img" aria-label="Alticcio"><use href="#wordmark"/></svg>
 
-    <div class="mt-10 grid gap-8 text-[1rem] leading-[1.8] sm:grid-cols-3">
-      <p>        Ринкова зала Hala Targowa<br>
+    <div class="mt-10 grid gap-8 text-[1rem] leading-[1.8] sm:grid-cols-3 v2-foot">
+      <p>
+        Ринкова зала Hala Targowa<br>
         Plac Dominikański 1<br>
         80-844 Gdańsk
       </p>
@@ -1094,7 +1296,9 @@
         <a href="https://www.facebook.com/profile.php?id=61575473254882" target="_blank" rel="noopener" class="inline-block py-1 hover:text-red">Facebook</a>
       </p>
       <p>
-        <a href="privacy.html" class="inline-block py-1 hover:text-red">Політика конфіденційності</a>
+        Пн-сб 12-23<br>Нд 12-21<br>
+        <a href="privacy.html" class="mt-3 inline-block py-1 text-cream/80 hover:text-red">Політика конфіденційності</a>
+        &middot; <a href="../panel/" class="inline-block py-1 text-cream/80 hover:text-red">Панель</a>
       </p>
     </div>
 
@@ -1132,7 +1336,7 @@
 /* ——— Godziny: podświetlenie dzisiejszego wiersza + stan „otwarte / zamknięte" ——— */
 (function () {
   /* poniedziałek = 0; minuty od północy, 1440 = północ */
-  var HOURS = [[720,1380],[720,1380],[720,1380],[720,1380],[720,1440],[720,1440],[720,1320]];
+  var HOURS = [[720,1380],[720,1380],[720,1380],[720,1380],[720,1380],[720,1380],[720,1260]];
   var now = new Date();
   var idx = (now.getDay() + 6) % 7;
 
@@ -1159,7 +1363,7 @@
     var mins = now.getHours() * 60 + now.getMinutes();
     var isOpen = mins >= h[0] && mins < h[1];
     el.textContent = (isOpen ? 'Відкрито зараз \u00b7 сьогодні до ' + fmt(h[1])
-                             : 'Закрито \u00b7 сьогодні ' + fmt(h[0]) + ' – ' + fmt(h[1]));
+                             : 'Зачинено \u00b7 сьогодні ' + fmt(h[0]) + ' - ' + fmt(h[1]));
   };
   renderState();
   document.addEventListener('rsaas:hours', function (e) { HOURS = e.detail; renderState(); });
@@ -1169,6 +1373,28 @@
 (function () {
   var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
   if (!tabs.length) return;
+
+  var karta = document.getElementById('karta'), allBtn = karta && karta.querySelector('.menu-all');
+  function panelOf(t) { return document.getElementById(t.getAttribute('aria-controls')); }
+  function collapse() {
+    if (!karta.classList.contains('all')) return;
+    karta.classList.remove('all'); allBtn.setAttribute('aria-expanded','false');
+    allBtn.querySelector('.menu-all-t').textContent = 'Показати все меню';
+  }
+  if (allBtn) allBtn.addEventListener('click', function () {
+    if (karta.classList.contains('all')) {
+      /* Zostaje otwarta kategoria ze środka ekranu, w tym samym miejscu: strona nie skacze na górę karty. */
+      var mid = window.innerHeight / 2, tab = tabs[0];
+      tabs.forEach(function (t) { if (panelOf(t).getBoundingClientRect().top <= mid) tab = t; });
+      var before = panelOf(tab).getBoundingClientRect().top;
+      collapse(); select(tab);
+      window.scrollBy({ top: panelOf(tab).getBoundingClientRect().top - before, behavior: 'instant' });
+    } else {
+      karta.classList.add('all'); allBtn.setAttribute('aria-expanded','true');
+      allBtn.querySelector('.menu-all-t').textContent = 'Згорнути меню';
+      tabs.forEach(function (t) { var p = document.getElementById(t.getAttribute('aria-controls')); if (p) p.hidden = false; });
+    }
+  });
 
   function select(tab, focus) {
     tabs.forEach(function (t) {
@@ -1182,7 +1408,7 @@
   }
 
   tabs.forEach(function (tab, i) {
-    tab.addEventListener('click', function () { select(tab); });
+    tab.addEventListener('click', function () { collapse(); select(tab); });
     tab.addEventListener('keydown', function (e) {
       var next = null;
       if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
@@ -1220,7 +1446,7 @@ async function loadBooking() {
     booking = mountBooking(bookingRoot, createBookingApi({ lang: 'uk' }), { lang: 'uk', privacyUrl: 'privacy.html' });
   } catch (err) {
     // np. zablokowany CDN z biblioteką Supabase — gość nie może zostać z pustą sekcją
-    console.error('Booking: could not load the modules', err);
+    console.error('Бронювання: не вдалося завантажити модулі', err);
     bookingRoot.innerHTML = '<div class="bk-card"><div class="bk-message"><p>Календар бронювання не завантажився. '
       + 'Зателефонуйте, і ми забронюємо столик по телефону: <a href="tel:+48531122360">531&nbsp;122&nbsp;360</a>.</p></div></div>';
   }
@@ -1241,5 +1467,37 @@ if ('IntersectionObserver' in window) {
 </script>
 
 <script src="https://opinie-licznik.project6osss.workers.dev/o.js" data-klient="alticcio" defer></script>
+<script>
+  /* Krawędź headera: niewidoczna na samej górze, pojawia się po przewinięciu. */
+  (function(){ var h=document.querySelector('.site-header'); if(!h) return;
+    function u(){ h.classList.toggle('scrolled', window.scrollY>4); }
+    u(); window.addEventListener('scroll', u, {passive:true}); })();
+  (function(){ var d=document.querySelector('details.lang'); if(!d) return;
+    document.addEventListener('click', function(e){ if(d.open && !d.contains(e.target)) d.open=false; });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape' && d.open){ d.open=false; d.querySelector('summary').focus(); } }); })();
+</script>
+<script>
+(function(){var r=document.querySelector('.rev');if(!r)return;var t=r.querySelector('.rev-track'),n=t.children.length,i=0;
+r.querySelectorAll('.rev-btn').forEach(function(b){b.addEventListener('click',function(){var j=i;i=(i+(+b.dataset.dir)+n)%n;var d=+b.dataset.dir,o=t.children[j],e=t.children[i];e.style.transition='none';e.classList.toggle('up',d<0);e.offsetWidth;e.style.transition='';o.classList.toggle('up',d>0);o.classList.remove('on');e.classList.add('on');});});})();
+</script>
+<script>
+/* Menu „trzy kreski” na telefonie: otwiera/zamyka listę sekcji, zamyka się po kliknięciu sekcji, Esc albo poza menu. */
+(function(){
+  var hd=document.querySelector('.site-header'), b=hd&&hd.querySelector('.hdr-burger'); if(!b) return;
+  function set(o){ hd.classList.toggle('menu-open',o); b.setAttribute('aria-expanded',String(o)); b.setAttribute('aria-label',o?'Закрити меню':'Меню'); }
+  b.addEventListener('click',function(e){ e.stopPropagation(); set(!hd.classList.contains('menu-open')); });
+  hd.querySelectorAll('#sekcje-menu a').forEach(function(a){ a.addEventListener('click',function(){ set(false); }); });
+  document.addEventListener('click',function(e){ if(!hd.contains(e.target)) set(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && hd.classList.contains('menu-open')){ set(false); b.focus(); } });
+  matchMedia('(min-width:768px)').addEventListener('change',function(m){ if(m.matches) set(false); });
+})();
+</script>
+
+<!-- Pasek akcji na telefonie: zawsze pod kciukiem -->
+<nav class="mbar" aria-label="Швидкі дії">
+  <a href="tel:+48531122360" class="mbar-tel"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>Дзвінок</a>
+  <a href="#rezerwacja" class="mbar-rez">Бронювати</a>
+</nav>
+<script src="../js/v2.js" defer></script>
 </body>
 </html>

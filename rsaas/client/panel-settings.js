@@ -61,7 +61,7 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
 
   body.replaceChildren(
     h('h1', { class: 'pn-section-title', text: 'Ustawienia restauracji' }),
-    h('p', { class: 'pn-hint', text: 'Widzi i zmienia je tylko właściciel. Zmiany działają od razu u gości. Baza nie pozwoli zapisać zmiany, która unieważniłaby rezerwację na przyszłość — pokaże, które rezerwacje trzeba najpierw przenieść albo anulować.' }),
+    h('p', { class: 'pn-hint', text: 'Widzi i zmienia je tylko właściciel. Zmiany działają od razu u gości. Baza nie pozwoli zapisać zmiany, która unieważniłaby rezerwację na przyszłość - pokaże, które rezerwacje trzeba najpierw przenieść albo anulować.' }),
     loadStatus, onlineBox, hoursBox, tablesBox, rulesBox,
   );
 
@@ -161,9 +161,9 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
       h('div', { class: 'pn-hours' }, refs.map(({ row, closed, opens, closes }) => h('div', { class: 'pn-hours-row' }, [
         h('span', { class: 'pn-hours-day', text: row.name }),
         h('label', { class: 'pn-check' }, [closed, h('span', { text: 'Zamknięte' })]),
-        h('div', { class: 'pn-hours-times' }, [opens, h('span', { 'aria-hidden': 'true', text: '–' }), closes]),
+        h('div', { class: 'pn-hours-times' }, [opens, h('span', { 'aria-hidden': 'true', text: '-' }), closes]),
       ]))),
-      h('p', { class: 'pn-hint', text: 'Zamykasz o północy? Wpisz 00:00. Godziny widzi też gość w kalendarzu rezerwacji. Tabela godzin na samej stronie to osobny tekst — zmień ją u nas.' }),
+      h('p', { class: 'pn-hint', text: 'Zamykasz o północy? Wpisz 00:00. Godziny widzi też gość w kalendarzu rezerwacji. Tabela godzin na samej stronie to osobny tekst - zmień ją u nas.' }),
       result,
       h('div', { class: 'pn-actions' }, [save.button, live]),
     ]);
@@ -209,7 +209,7 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
             type: 'button', class: t.active ? 'pn-btn pn-btn-danger' : 'pn-btn', text: t.active ? 'Wyłącz' : 'Włącz',
             'aria-label': `${t.active ? 'Wyłącz' : 'Włącz'} stolik ${t.label}`,
             onclick: async (e) => {
-              if (t.active && !window.confirm(`Wyłączyć stolik ${t.label}?\n\nNie będzie brany pod uwagę przy nowych rezerwacjach. Stolika nie da się usunąć, bo mógł mieć rezerwacje — wyłączony można włączyć z powrotem.`)) return;
+              if (t.active && !window.confirm(`Wyłączyć stolik ${t.label}?\n\nNie będzie brany pod uwagę przy nowych rezerwacjach. Stolika nie da się usunąć, bo mógł mieć rezerwacje - wyłączony można włączyć z powrotem.`)) return;
               const res = await call(() => api.updateTable(t.id, { active: !t.active }), tableResult, e.currentTarget);
               if (res) apply(res, ['tables']);
             },
@@ -283,7 +283,7 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
     renderAdd(false);
 
     tablesBox.replaceChildren(...section('pn-set-tables', 'Stoliki',
-      'Stolika nie da się usunąć (mógł mieć rezerwacje) — wyłączony nie przyjmuje nowych rezerwacji. Największy włączony stolik musi pomieścić „maksymalną grupę online”.',
+      'Stolika nie da się usunąć (mógł mieć rezerwacje) - wyłączony nie przyjmuje nowych rezerwacji. Największy włączony stolik musi pomieścić „maksymalną grupę online”.',
       [tableResult, list, addBox]));
   }
 

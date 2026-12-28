@@ -188,7 +188,7 @@ test('treść maila: dane rezerwacji, link, termin odwołania, escapowanie HTML'
     cancelMinBefore: 120,
   });
   assert.equal(subject, 'Stolik w Alticcio: pt., 25 września, 19:00');
-  for (const part of ['piątek, 25 września 2026', '19:00–21:00 · 2 osoby', cancelUrl, 'do 2 godz. przed wizytą', '531 122 360']) {
+  for (const part of ['piątek, 25 września 2026', '19:00-21:00 · 2 osoby', cancelUrl, 'do 2 godz. przed wizytą', '531 122 360']) {
     assert.ok(text.includes(part), `tekst zawiera: ${part}`);
   }
   assert.ok(html.includes(`href="${cancelUrl}"`));

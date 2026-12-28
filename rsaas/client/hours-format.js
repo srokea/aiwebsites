@@ -30,7 +30,7 @@ export function weekFromHours(hours) {
 
 /** Tekst komórki tabeli: "12:00 – 23:00" albo słowo „zamknięte” w języku strony. */
 export function rangeText(entry, lang = 'pl') {
-  return entry ? `${clock(entry[0])} – ${clock(entry[1])}` : (CLOSED_WORD[lang] ?? CLOSED_WORD.pl);
+  return entry ? `${clock(entry[0])} - ${clock(entry[1])}` : (CLOSED_WORD[lang] ?? CLOSED_WORD.pl);
 }
 
 /** openingHoursSpecification: dni o tych samych godzinach razem, w kolejności tygodnia. Zamknięte dni pomijamy. */

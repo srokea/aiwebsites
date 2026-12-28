@@ -89,7 +89,7 @@ export function confirmationEmail({ reservation: r, restaurant, brand = {}, canc
   const place = ADDRESS ? `${NAME}, ${ADDRESS}` : NAME;
   const b = { ...DEFAULT_BRAND, ...brand };
   const when = formatLongDate(r.date, lang);
-  const hours = `${r.time}–${r.end_time}`;
+  const hours = `${r.time}-${r.end_time}`;
   const people = formatPeople(r.party_size, lang);
   const rule = cancelRule(cancelMinBefore, lang);
   const changeUrl = changeUrlFrom(cancelUrl);
@@ -269,12 +269,12 @@ export function digestEmail({ digest: d, brand = {}, panelUrl }) {
       SOURCE_PL[r.source],
       r.no_shows > 0 ? `nie przyszedł ${r.no_shows}×` : null,
     ].filter(Boolean).join(', ');
-    return { main: `${r.time}–${r.end_time} · ${formatPeople(r.party_size)} · ${r.guest_name}`, extra, phone: r.guest_phone, comment: r.comment };
+    return { main: `${r.time}-${r.end_time} · ${formatPeople(r.party_size)} · ${r.guest_name}`, extra, phone: r.guest_phone, comment: r.comment };
   };
 
   const text = [
     `${formatLongDate(d.date)}`, summary, '',
-    ...(d.closures?.length ? [...d.closures.map((c) => `BLOKADA ${c.from_date === d.date ? c.from_time : '…'}–${c.to_date === d.date ? c.to_time : '…'}${c.reason ? `: ${c.reason}` : ''}`), ''] : []),
+    ...(d.closures?.length ? [...d.closures.map((c) => `BLOKADA ${c.from_date === d.date ? c.from_time : '…'}-${c.to_date === d.date ? c.to_time : '…'}${c.reason ? `: ${c.reason}` : ''}`), ''] : []),
     ...list.flatMap((r) => {
       const l = line(r);
       return [l.main, `  ${[l.extra, l.phone].filter(Boolean).join(' · ')}`, ...(l.comment ? [`  „${l.comment}”`] : [])];
@@ -286,7 +286,7 @@ export function digestEmail({ digest: d, brand = {}, panelUrl }) {
   const inner = `
         <h1 style="margin:0 0 4px;font-size:22px;line-height:1.25;font-weight:normal;">${e(formatLongDate(d.date))}</h1>
         <p style="margin:0 0 16px;font-size:16px;color:#5F5349;">${e(summary)}</p>
-        ${(d.closures ?? []).map((c) => `<p style="margin:0 0 12px;padding:10px 12px;border-radius:6px;background:#FBE3DF;font-size:15px;">Blokada ${e(c.from_date === d.date ? c.from_time : '…')}–${e(c.to_date === d.date ? c.to_time : '…')}${c.reason ? `: ${e(c.reason)}` : ''}</p>`).join('')}
+        ${(d.closures ?? []).map((c) => `<p style="margin:0 0 12px;padding:10px 12px;border-radius:6px;background:#FBE3DF;font-size:15px;">Blokada ${e(c.from_date === d.date ? c.from_time : '…')}-${e(c.to_date === d.date ? c.to_time : '…')}${c.reason ? `: ${e(c.reason)}` : ''}</p>`).join('')}
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.45;">
           ${list.map((r) => {
             const l = line(r);

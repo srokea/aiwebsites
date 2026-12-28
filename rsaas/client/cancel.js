@@ -38,7 +38,7 @@ export function mountCancel(root, api, token, { startWithChange = new URLSearchP
 
   const details = (r) => h('div', { class: 'od-details' }, [
     h('p', { class: 'od-when', text: formatLongDate(r.date, lang) }),
-    h('p', { class: 'od-hours', text: `${r.time}–${r.end_time} · ${formatPeople(r.party_size, lang)}` }),
+    h('p', { class: 'od-hours', text: `${r.time}-${r.end_time} · ${formatPeople(r.party_size, lang)}` }),
     h('p', { class: 'od-muted', text: t('odNameOn', r.guest_name) }),
   ]);
 

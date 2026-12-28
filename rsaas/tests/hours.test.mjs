@@ -29,7 +29,7 @@ test('weekFromHours: puste i niepoprawne dane = null (strona zostaje przy HTML-u
 });
 
 test('rangeText: zakres albo słowo „zamknięte” wg języka', () => {
-  assert.equal(rangeText([720, 1440]), '12:00 – 00:00');
+  assert.equal(rangeText([720, 1440]), '12:00 - 00:00');
   assert.equal(rangeText(null, 'pl'), 'Zamknięte');
   assert.equal(rangeText(null, 'en'), 'Closed');
   assert.equal(rangeText(null, 'de'), 'Geschlossen');

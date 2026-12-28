@@ -656,7 +656,7 @@ export function mountBooking(root, api, { lang: rawLang, privacyUrl = 'privacy.h
       root.replaceChildren(h('div', { class: 'bk-card' }, h('div', { class: 'bk-done' }, [
         h('p', { class: 'bk-label', text: t('doneLabel') }),
         heading,
-        h('p', { class: 'bk-done-when', text: `${formatLongDate(r.date, lang)} · ${r.time}–${r.end_time} · ${formatPeople(r.party_size, lang)}` }),
+        h('p', { class: 'bk-done-when', text: `${formatLongDate(r.date, lang)} · ${r.time}-${r.end_time} · ${formatPeople(r.party_size, lang)}` }),
         h('p', { text: t('doneWhere', restaurant.name, restaurant.address) }),
         h('p', { text: emailNote(emailStatus, address) }),
         h('p', {}, [t('doneChange'), phoneLink(), '.']),

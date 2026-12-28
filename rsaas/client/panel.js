@@ -506,7 +506,7 @@ export function mountPanel(root, api) {
           ? 'Stolik będzie zajęty od teraz na wybrany czas, więc online nikt go w tym czasie nie zarezerwuje.'
           : 'Bez limitów dla gości online (wyprzedzenie, godziny, blokady). Podwójnej rezerwacji stolika system i tak nie przepuści.' }),
         formStatus,
-        h('div', { class: 'pn-actions' }, [submit, h('button', { type: 'button', class: 'pn-link', text: 'Zamknij', onclick: () => toggleForm(adding) })]),
+        h('div', { class: 'pn-actions' }, [submit, h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj', onclick: () => toggleForm(adding) })]),
       ]);
 
       form.addEventListener('submit', async (e) => {
@@ -557,7 +557,7 @@ export function mountPanel(root, api) {
           const mail = await api.sendConfirmation(res.cancel_token);
           mailNote = mail?.ok && mail.email === 'sent' ? ' Potwierdzenie poszło mailem.' : ' Mail z potwierdzeniem nie wyszedł.';
         }
-        actionStatus.textContent = `Zapisano: ${r.guest_name}, ${formatShortDate(r.date)} ${r.time}–${r.end_time}, ${formatPeople(r.party_size)}.${mailNote}`;
+        actionStatus.textContent = `Zapisano: ${r.guest_name}, ${formatShortDate(r.date)} ${r.time}-${r.end_time}, ${formatPeople(r.party_size)}.${mailNote}`;
         adding = null;
         renderForm();
         if (r.date !== date) go(r.date); else load();
@@ -615,7 +615,7 @@ export function mountPanel(root, api) {
     function renderClosures() {
       closureBox.replaceChildren(...(closures ?? []).map((c) => h('p', { class: 'pn-closure' }, [
         h('strong', { text: 'Blokada: ' }),
-        `${c.from_date === date ? c.from_time : 'od wcześniej'}–${c.to_date === date ? c.to_time : c.to_date > date ? 'do końca dnia' : c.to_time}`,
+        `${c.from_date === date ? c.from_time : 'od wcześniej'}-${c.to_date === date ? c.to_time : c.to_date > date ? 'do końca dnia' : c.to_time}`,
         c.reason ? ` · ${c.reason}` : '',
         ' · online nie da się w tym czasie zarezerwować. ',
         h('button', { type: 'button', class: 'pn-link', text: 'Zarządzaj blokadami', onclick: () => open('blokady') }),
@@ -710,7 +710,7 @@ export function mountPanel(root, api) {
 
       return h('li', { class: `pn-row${isCancelled || isNoShow ? ' is-cancelled' : ''}${fresh.has(r.id) ? ' is-new' : ''}${late ? ' is-late' : ''}` }, [
         h('div', { class: 'pn-when' }, [
-          h('span', { class: 'pn-time', text: `${r.start_time}–${r.end_time}` }),
+          h('span', { class: 'pn-time', text: `${r.start_time}-${r.end_time}` }),
           h('span', { class: 'pn-meta', text: `${formatPeople(r.party_size)} · stolik ${r.table_label}${r.table_seats ? ` (${r.table_seats}-os.)` : ''}` }),
           ...badges,
         ]),
@@ -729,7 +729,7 @@ export function mountPanel(root, api) {
     }
 
     async function cancel(r, button) {
-      const ok = window.confirm(`Anulować rezerwację?\n\n${r.guest_name}, ${r.start_time}–${r.end_time}, ${formatPeople(r.party_size)}\n\nGodzina od razu wróci do puli dla gości.`);
+      const ok = window.confirm(`Anulować rezerwację?\n\n${r.guest_name}, ${r.start_time}-${r.end_time}, ${formatPeople(r.party_size)}\n\nGodzina od razu wróci do puli dla gości.`);
       if (!ok) return;
       button.disabled = true;
       try {
@@ -779,7 +779,7 @@ export function mountPanel(root, api) {
         const res = await api.undoNoShow(r.id);
         actionStatus.textContent = res?.ok
           ? `Cofnięto: ${r.guest_name} jednak przyszedł.`
-          : res?.error === 'table_taken' ? 'Stolik zajął już ktoś inny — posadź gościa przez „+ Gość z ulicy”.' : 'Nie udało się.';
+          : res?.error === 'table_taken' ? 'Stolik zajął już ktoś inny - posadź gościa przez „+ Gość z ulicy”.' : 'Nie udało się.';
       } catch (err) {
         console.error('Panel: undo no-show', err);
         actionStatus.textContent = 'Nie udało się. Spróbuj ponownie.';
@@ -800,7 +800,7 @@ export function mountPanel(root, api) {
     const list = h('ol', { class: 'pn-list', 'aria-label': 'Zapytania' });
     body.replaceChildren(
       h('h1', { class: 'pn-section-title', text: 'Zapytania o grupy i lokal na wyłączność' }),
-      h('p', { class: 'pn-hint', text: 'To nie są rezerwacje. Gość czeka na odpowiedź — odpisz z poczty albo zadzwoń, a potem oznacz jako obsłużone. Jeśli się umówicie, dodaj rezerwację telefoniczną albo blokadę.' }),
+      h('p', { class: 'pn-hint', text: 'To nie są rezerwacje. Gość czeka na odpowiedź - odpisz z poczty albo zadzwoń, a potem oznacz jako obsłużone. Jeśli się umówicie, dodaj rezerwację telefoniczną albo blokadę.' }),
       status,
       list,
     );
@@ -1016,7 +1016,7 @@ export function mountPanel(root, api) {
         const guests = rows.reduce((n, c) => n + c.guests, 0);
         const noShows = rows.reduce((n, c) => n + c.no_shows, 0);
         const cancelled = rows.reduce((n, c) => n + c.cancelled, 0);
-        const range = `${formatShortDate(from)} – ${formatShortDate(to)}`;
+        const range = `${formatShortDate(from)} - ${formatShortDate(to)}`;
         summary.textContent = total
           ? `${range}: ${formatReservations(total)} · ${formatPeople(guests)}${noShows ? ` · nie przyszło: ${noShows} (${Math.round((noShows / total) * 100)}%)` : ''}${cancelled ? ` · odwołane: ${cancelled}` : ''}`
           : `${range}: brak rezerwacji.`;
@@ -1057,7 +1057,7 @@ export function mountPanel(root, api) {
 
     body.replaceChildren(
       h('h1', { class: 'pn-section-title', text: 'Blokady dni i godzin' }),
-      h('p', { class: 'pn-hint', text: 'Święta, remont, zamknięta impreza albo nagła awaria. W zablokowanym czasie gość nie zarezerwuje online. Rezerwacje, które już są, zostają — po zapisaniu zobaczysz ich listę z telefonami.' }),
+      h('p', { class: 'pn-hint', text: 'Święta, remont, zamknięta impreza albo nagła awaria. W zablokowanym czasie gość nie zarezerwuje online. Rezerwacje, które już są, zostają - po zapisaniu zobaczysz ich listę z telefonami.' }),
       formBox, result, status, list,
     );
 
@@ -1118,11 +1118,11 @@ export function mountPanel(root, api) {
       const sameDay = c.from_date === c.to_date || (c.to_time === '00:00' && addDays(c.from_date, 1) === c.to_date);
       if (c.from_time === '00:00' && c.to_time === '00:00') {
         const last = addDays(c.to_date, -1);
-        return last === c.from_date ? formatLongDate(c.from_date) : `${formatShortDate(c.from_date)} – ${formatShortDate(last)}`;
+        return last === c.from_date ? formatLongDate(c.from_date) : `${formatShortDate(c.from_date)} - ${formatShortDate(last)}`;
       }
       return sameDay
-        ? `${formatShortDate(c.from_date)}, ${c.from_time}–${c.to_time === '00:00' ? '24:00' : c.to_time}`
-        : `${formatShortDate(c.from_date)} ${c.from_time} – ${formatShortDate(c.to_date)} ${c.to_time}`;
+        ? `${formatShortDate(c.from_date)}, ${c.from_time}-${c.to_time === '00:00' ? '24:00' : c.to_time}`
+        : `${formatShortDate(c.from_date)} ${c.from_time} - ${formatShortDate(c.to_date)} ${c.to_time}`;
     }
 
     function showResult(res) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel rezerwacji — Alticcio</title>
+<title>Panel rezerwacji - Alticcio</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -276,6 +276,8 @@
   select.pn-input { appearance: auto; }
   .pn-textarea { min-height: 72px; padding: 10px 14px; line-height: 1.5; resize: vertical; }
   .pn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .pn-form .pn-actions .pn-btn { min-height: 52px; }
+  @media (max-width: 639px) { .pn-form .pn-actions .pn-btn { flex: 1 1 auto; } }
   .pn-segment { display: flex; flex-wrap: wrap; gap: 8px; }
   .pn-segment .pn-btn[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
 

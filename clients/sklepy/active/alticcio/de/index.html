@@ -3,17 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Alticcio — italienische Küche und Weinbar, Markthalle (Hala Targowa) Gdańsk</title>
+<title>Alticcio - italienische Küche und Weinbar, Markthalle (Hala Targowa) Gdańsk</title>
+<!-- Ten sam układ co index.html (polska). Zmiany w układzie, menu lub cenach wprowadzaj we wszystkich czterech językach. -->
 <meta name="description" content="A new kind of Italian. Pasta aus eigener Herstellung, Pizza, Aperitivo und eine große Weinkarte. Plac Dominikański 1, Markthalle (Hala Targowa) in Gdańsk. Reservierung: 531 122 360.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 
 <meta property="og:type" content="restaurant">
-<meta property="og:title" content="Alticcio — A new kind of Italian, Gdańsk">
+<meta property="og:title" content="Alticcio - A new kind of Italian, Gdańsk">
 <meta property="og:description" content="Pasta aus eigener Herstellung, Pizza, Aperitivo und Weinkarte. Markthalle (Hala Targowa), Plac Dominikański 1, Gdańsk.">
 <!-- TODO przy deployu: pełne adresy absolutne w og:image i og:url (https://domena/...).
      og:image czeka na zdjęcie od klienta — na razie logo. -->
-<meta property="og:image" content="../logo/alticcio.svg">
+<meta property="og:image" content="https://alticcio.pages.dev/img/v2/hero.jpg"><!-- TODO: zmienić domenę po jej podpięciu -->
 <meta property="og:locale" content="de_DE">
 <meta property="og:locale:alternate" content="pl_PL">
 <meta property="og:locale:alternate" content="en_GB">
@@ -41,7 +42,9 @@
   },
   "telephone": "+48531122360",
   "acceptsReservations": true,
-  "priceRange": "10–862 zł",
+  "hasMenu": "https://alticcio.pages.dev/de/#karta",
+  "image": "https://alticcio.pages.dev/img/v2/hero.jpg",
+  "priceRange": "10-862 zł",
   "sameAs": [
     "https://www.facebook.com/profile.php?id=61575473254882",
     "https://www.instagram.com/alticciogdansk/"
@@ -54,8 +57,8 @@
   },
   "openingHoursSpecification": [
     { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday"], "opens": "12:00", "closes": "23:00" },
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "12:00", "closes": "00:00" },
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "12:00", "closes": "22:00" }
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "12:00", "closes": "23:00" },
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "12:00", "closes": "21:00" }
   ]
 }
 </script>
@@ -83,11 +86,10 @@
           /* Two-Typeface Rule: PT Serif do tekstu i haseł, Archivo Narrow do etykiet/cen.
              Dokładnie tak działa drukowana karta klienta — serif w opisach,
              wąski grotesk wersalikami w nazwach pozycji. Logo jest wektorem, nie fontem. */
-          serif: ['"PT Serif"', 'Georgia', 'serif'],
+          serif: ['"Archivo Narrow"', 'system-ui', 'sans-serif'],  /* 11.12.2026: tekst też w Archivo Narrow (decyzja użytkownika); klucz 'serif' zostaje, żeby nie ruszać klas */
           ui:    ['"Archivo Narrow"', 'system-ui', 'sans-serif'],
-          /* Hasła (taglines). Znaki spoza wersji próbnej Nuances (polskie diakrytyki, apostrof)
-             spadają na PT Serif — patrz komentarz przy @font-face. */
-          tagline: ['"Nuances Condensed"', '"PT Serif"', 'Georgia', 'serif'],
+          /* Hasła (taglines): Celatic Editorial. Brak ą ę ń ś ź ż — te znaki spadają na PT Serif. */
+          tagline: ['"Celatic Editorial"', '"PT Serif"', 'Georgia', 'serif'],
         },
         maxWidth: { content: '46rem', wide: '72rem' },
       }
@@ -127,6 +129,10 @@
      zakupu pełnej licencji WWW z kompletem znaków. */
   @font-face { font-family:'Nuances Condensed'; font-style:normal; font-weight:400; font-display:swap;
     src:url('../fonts/nuancescondensed-regular-400.woff2') format('woff2'); }
+  /* Celatic Editorial (Rahagita Studio, 2024) — wybór użytkownika 11.12.2026. Licencję komercyjną
+     sprawdzić przed publikacją. Zestaw znaków bez ą ę ń ś ź ż (mają ł i ó) → spadają na PT Serif. */
+  @font-face { font-family:'Celatic Editorial'; font-style:normal; font-weight:400; font-display:swap;
+    src:url('../fonts/celaticeditorial-regular-400.woff2') format('woff2'); }
 
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -231,8 +237,116 @@
   .photo-slot img { width:100%; height:100%; object-fit:cover; display:block; }
 
   .map { filter:grayscale(.7) contrast(1.05); }
+  /* ——— Hero: panel rezerwacji w czerwonym prostokącie (układ 1:1 jak hero__book w Empire) ——— */
+  .book { display:flex; flex-direction:column; gap:clamp(28px,4vw,7rem); padding:clamp(22px,2.6vw,5rem); background:#C41E1E; color:#F5EFE3; }
+  .book-mono { font-family:'Archivo Narrow',system-ui,sans-serif; font-size:.86rem; line-height:1.45; letter-spacing:.14em; text-transform:uppercase; }
+  .book-eyebrow { font-weight:700; }
+  .book .dash { display:inline-block; width:1.6em; height:1px; margin:0 .5em; vertical-align:middle; background:currentColor; opacity:.5; }
+  .book-cta { display:block; border:2px solid #F5EFE3; padding:clamp(18px,2.2vw,4rem); transition:background-color .3s ease, color .3s ease; }
+  .book-cta:hover, .book-cta:focus-visible, .book-tel:hover, .book-tel:focus-visible { background:#F5EFE3; color:#C41E1E; }
+  .book-cta-w { display:block; font-family:'Archivo Narrow',system-ui,sans-serif; font-weight:700; font-size:clamp(34px,3.6vw,7rem); line-height:.98; letter-spacing:-.01em; text-transform:lowercase; }
+  .book-sub { padding-top:12px; opacity:.8; }
+  .book-alt { margin-top:auto; border-top:1px solid rgba(245,239,227,.35); padding-top:clamp(16px,2vw,24px); padding-bottom:41px; } /* 41px = miejsce po usuniętym linku do Map, żeby tekst został na swojej wysokości */
+  .book-label { opacity:.8; padding-bottom:10px; }
+  .book-tel { display:block; border:2px solid #F5EFE3; padding:12px 20px; font-family:'Archivo Narrow',system-ui,sans-serif; font-weight:700; font-size:clamp(28px,2.6vw,5.5rem); line-height:1; letter-spacing:-.01em; text-transform:lowercase; transition:background-color .3s ease, color .3s ease; }
+  .book-addr { padding-top:14px; opacity:.8; }
+  .book-map { display:inline-block; margin-top:10px; padding:6px 0 5px; font-weight:700; background-image:linear-gradient(currentColor,currentColor); background-size:100% 1px; background-position:0 calc(100% - 4px); background-repeat:no-repeat; transition:opacity .25s ease; }
+  .book-map:hover { opacity:.6; }
+  @media (prefers-reduced-motion: reduce) { .book-cta, .book-tel, .book-map { transition:none; } }
+  /* ——— Przełącznik języka: tylko flaga bieżącego, po kliknięciu lista z nazwami ——— */
+  .lang { position:relative; }
+  .lang summary { list-style:none; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 8px; border-radius:999px; cursor:pointer; color:#5F5349; transition:background-color .15s; }
+  .lang summary::-webkit-details-marker { display:none; }
+  .lang summary:hover { background:#EDE4D3; }
+  .lang summary img, .lang-item img { display:block; width:24px; height:16px; object-fit:cover; border-radius:2px; box-shadow:0 0 0 1px rgba(20,17,15,.18); }
+  .lang-chev { transition:transform .2s ease; }
+  .lang[open] .lang-chev { transform:rotate(180deg); }
+  .lang-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:50; min-width:200px; padding:8px; background:#F5EFE3; border:1px solid #DDD1BD; border-radius:12px; box-shadow:0 12px 32px rgba(20,17,15,.14); }
+  .lang-head { padding:6px 10px 8px; font-family:'Archivo Narrow',system-ui,sans-serif; font-size:.74rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:#C41E1E; }
+  .lang-item { display:flex; align-items:center; gap:12px; min-height:44px; padding:0 10px; border-radius:8px; font-family:'Archivo Narrow',system-ui,sans-serif; font-size:.95rem; font-weight:600; letter-spacing:.04em; color:#14110F; }
+  .lang-item:hover { background:#EDE4D3; }
+  .lang-item[aria-current="page"] { color:#C41E1E; }
+  .lang-item[aria-current="page"]::after { content:"✓"; margin-left:auto; }
+  @media (prefers-reduced-motion: reduce) { .lang-chev { transition:none; } }
+  /* ——— Header: krawędź dopiero po przewinięciu ——— */
+  .rev-view{padding-bottom:20px}
+  .rev-track{display:grid}
+  .rev-slide{grid-area:1/1;position:relative;background:#C41E1E;color:#F5EFE3;border-radius:30px;padding:2.2rem 2.6rem;opacity:0;visibility:hidden;transform:translateY(28px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1),visibility 0s .6s}
+  .rev-slide.up{transform:translateY(-28px)}
+  .rev-slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .6s ease .15s,transform .7s cubic-bezier(.2,.7,.2,1) .15s,visibility 0s}
+  .rev-slide::after{content:"";position:absolute;left:48px;bottom:-18px;border:10px solid transparent;border-top:12px solid #C41E1E;border-left:14px solid #C41E1E}
+  .rev-btn{width:36px;height:36px;border:1px solid #14110F;border-radius:999px;font-size:.95rem;transition:background-color .2s,color .2s}
+  .rev-btn:hover{background:#14110F;color:#F5EFE3}
+  @media (prefers-reduced-motion:reduce){.rev-slide,.rev-slide.on{transition:none;transform:none}}
+  .menu-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
+  .menu-h{font-family:"Archivo Narrow",system-ui,sans-serif;font-weight:700;text-transform:uppercase;color:#C41E1E;font-size:clamp(2.2rem,6vw,3.4rem);line-height:1;letter-spacing:.01em}
+  .menu-orn{height:72px;width:auto;flex-shrink:0}
+  @media (min-width:640px){.menu-orn{height:96px}}
+  .menu-all{display:inline-flex;flex-direction:column;align-items:center;gap:.4rem;font-family:"Archivo Narrow",system-ui,sans-serif;font-size:.86rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:#C41E1E;padding:.5rem 1rem}
+  .menu-all svg{width:44px;height:44px;padding:10px;border:1px solid #C41E1E;border-radius:999px;transition:transform .35s ease,background-color .2s,color .2s}
+  .menu-all:hover svg{background:#C41E1E;color:#F5EFE3}
+  .menu-all[aria-expanded="true"] svg{transform:rotate(180deg)}
+  #karta.all [role="tabpanel"]{margin-top:4.5rem}
+  /* ikony z Pobranych jako maska (data URI, żeby działało też z file://) — kolor z currentColor, hover na czerwono */
+  .ico{display:block;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;transition:background-color .2s}
+  a:hover>.ico{background:#C41E1E}
+  .ico-ig{--i:url(data:image/webp;base64,UklGRuQFAABXRUJQVlA4TNgFAAAvX8AXEApIkuSGbfr/z44BkASVOylFyAIA0HSqM4S7bNu2bdu2bbv+bNsYn1E927ax5VrWkeBIkiJJFgvHVz1QkNkvOLMhyEiwCm2G4ZFbAn+0fZcRQaAx0DTlIPlpH2yO/fPJoQndA6841+2Cm/K5/uJdh1+ej+DWHHn418AI8QHcHh8OzAIyCOAjgvBN4+4b+JB87yTZDm7NEao3Hlpy3UJDvnO9QXU0GLID2TOgVDq7FTR4SXQJQ2ChgJa8H4TwlQSPVg7bmUqoMaW3insSSAAb8klw71Z5h6Q7KXjKFzOwKR/fW3AifYBb8Tfsq8IJbMyn6hZ/gVuJtO83eTkDm/NWV0C6AIt4E2+pAttzvc3XgPhlgp0lXpI7D8j1Mv/jghN8PuWHktJ5RG7+zQ9fJA+M7HE6O5FSaA5BVXxWP3tgjLwAj8+J6q2f/Py9f7EuNQxCdeIznh9xN/IMx05M0dPbjc8PDs/AmBc4B8ZCehnw2fkJ43wxKcABf+HzRhZggEPDbuQ+5p2IWs0c0goziPtpJaVxjtwbiW+YP/HT5C5UnCSRAlmTxTZEpdolsAsDEZ9GIfdAoUSWiS/CwVa1JX/y5GXTB5PiKNWIWC6mIxoB8S9CgSLoZ1rtgCX0NPvgDBzFlivi8VQ7HYTMg/TsIkR+EmRkP5Kygq4xu7NLvAwcxdCspe952pSSZmlGgtMqSXceIQ3o4Hw85VHMp778+CesuNC0kgpWEaESnsZxcZ/kVD++fPmS9BuSRQrICKNGKrRF3kBmt5AK7IGr8ZT+mQvEm0ib4chD2DkYtQwfJnSraDaGO1ZUjnNgPYwMw0eWoKZg0AdWnHihUzgzCsQIk6TJRT5KvYmwMTcdQ1mK4JHTDDL3u+rLt4Fe5nCnCnGx7pebHAZTg7YQIS+RXz0fZmhNPLHCfah2uyT34GAv80vA3LNGQKfTPDAXITsQ9Pkm7s8vpxKLK1eyg4abvISA+fC1nVij3I82euLu2klCuMM0OlNQ7YzfyG8KwFpU5/macTe6aSp1wn95L+p6+jAL3UxzNdzV0EeP0Kn0wuFjZJs6sB4d+R/pxdZppA9oQNF6WtEwtlKbViNmQEfMppmLbCcYN9I+GNJCMBjDrxN+fyNdQAsyNiM1nWg6iIT3wOBRZKYT9zRdMwN6Yiz9QdhGQtN7iUITtZHXcI3ERVaJNVGSjhnYG0lKCyLhJooiX3E2EplWdJJNlEfeY20kMO36aDbRHHmBuRHrtMvl0sSFNHSoRmRtRfJ74PAl0gM0wpqmbZQeDB1FslrnVZPpLxLr/JNOmLWpz5piW6op6RDpJ+5WFG3nY0oD3k4j00AraFfTYVbYOkiuNvFuXvfF5y0nvmVS8hkeVzM8Pt2mpYcqaiK/fd8lI2+pJa7B5XauVeJvh8PzXG3hu/QvmruJpA37Xu65EmhbxEIZzlT+dBuyAbSBogKrGjKJmlvFqYfxlnMHXs9vjqsMp/5Xqf6DmYxN5yZ6aDcHXQel4Y/4uAMW0Q+7Yu1cydEGWMS6WSFkMeTnm5FyT8EqzmNdOlcunou5WAbrA6pHxtQpUaRcswu+OK6Hg4xn7Vy8eq5n7vtdjx4si+f65boEeZdX2ZQBA5Rm6hLrdRU4JVaXuMkEOAMTdZVcF5K0MrWZtD/NF8mQM01SrgvluhY8sBImZmzP9ZDkE1gZKnyua0Eh9dTlqCpx3+agwOKnKd64Zsc5qMshQQFyuuqKGMjxVWPGA6998tV7LyzokcV83GCbXrbkdNdFYeFw4MS2PL5RXXRPXXfVqK47qEs/w6guPaqrP8Kwrj7sCzzAsC8w7Gv4QfUZrh9FX2Pcl/GW7BO8t+jLzPSVvKS8H+Vb9ZWm+mK+7e+LfVVf7D/19c6R7expfcl33LpV+bS+6juxEVDqpO4LI0jp7gtLQUCra8xKp0Ys/Ul9bemP78s//r6Cx98X8fT7Op5+X0rXfTVykXfcV/PKpQkNNIZQ/31B08X3Aw==);width:18px;height:18px}
+  .ico-fb{--i:url(data:image/webp;base64,UklGRioBAABXRUJQVlA4TB4BAAAvMMAXEHDctpEkMf+8Z+3yby8gAs5t26ae/ZmxXdlOfoBtVrba9HaqtLZtm6U623ZyzwTAKQ0+8g3bd+8bQ/79+vTs2pEdq4bVK5Z1QMRPk1NUreGJtY3aLZbGUb8k2h0ak+sPjUnD0Bh3X2iMpgO0pgatsfE5pxat0fM4JxXNGZ6j4rLk260TR88JV6zhQ6tIFjQokj8n4lDRLjc4VVBwxQRu1RfkwbHBzAfjK9OZfcIrc5kZmNO/p+d9ZTbTXaARWs4M00jJwG3oJ/PlNpUGaF34HMZ1zhujOScU5mzizOmFOdV7cvYEzfnnOOeZ/pwD0jmrOHM6YU45AHgJ/WV+vbwuGQAYhFYzowxeJ4XcbKYbrs1lev6VmfWfYroL);width:10px;height:19px}
+  /* ——— Telefon (poniżej 768px): mniejszy navbar, hero w kolejności nazwa → rezerwacja → hasło, pasek opinii w jednej linii ——— */
+  @media (max-width:767px){
+    /* Navbar na telefonie: logo, flaga, telefon i „trzy kreski”; sekcje w rozwijanym menu pod paskiem. */
+    .site-header>div{gap:8px !important;padding:10px 20px !important}
+    .hdr-logo{height:18px !important}
+    .site-header nav[aria-label="Seitenbereiche"]{display:none !important}
+    .site-header.menu-open nav[aria-label="Seitenbereiche"]{display:flex !important;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0 !important;padding:8px 20px 20px !important;background:#F5EFE3;border-bottom:1px solid #DDD1BD;box-shadow:0 14px 28px rgba(20,17,15,.12)}
+    .site-header.menu-open .navlink{justify-content:flex-start;min-height:52px !important;padding:0 4px !important;border-radius:0;border-bottom:1px solid #DDD1BD;font-size:1.05rem !important;letter-spacing:.1em !important;color:#14110F}
+    .site-header details.lang{display:none !important}
+    .site-header.menu-open .menu-langs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:16px}
+    .menu-langs a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid #DDD1BD;border-radius:999px;font-family:'Archivo Narrow',system-ui,sans-serif;font-size:.95rem;font-weight:600;color:#14110F}
+    .menu-langs a[aria-current="page"]{border-color:#C41E1E;color:#C41E1E}
+    .menu-langs img{width:22px;height:15px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(20,17,15,.18)}
+    .site-header.menu-open .navlink.active{background:none;color:#C41E1E}
+    .site-header>div>div.shrink-0{margin-left:auto}
+    .site-header a:has(>.ico){display:none !important}
+    .hdr-burger{display:inline-flex !important}
+    .rev-strip{padding-top:16px !important;padding-bottom:16px !important}
+    .rev-strip>div{grid-template-columns:1fr 1fr !important;row-gap:0 !important}
+    .rev-strip a{gap:8px !important}
+    .rev-strip a:first-child{padding-right:10px !important;border-right:1px solid rgba(245,239,227,.3) !important}
+    .rev-strip a:last-child{padding-left:12px !important}
+    .rev-strip a:first-child>span:first-child{font-size:1.6rem !important}
+    .rev-strip svg[width="16"]{width:11px !important;height:11px !important}
+    .rev-strip svg[width="40"]{width:24px !important;height:24px !important;flex-shrink:0 !important}
+    .rev-strip .text-\[\.86rem\]{font-size:.6rem !important;letter-spacing:.06em !important;margin-top:3px !important;white-space:nowrap !important}
+    .rev-strip .text-\[1\.1rem\]{font-size:.72rem !important;white-space:nowrap !important}
+  }
+  .menu-langs{display:none}
+  .hdr-burger svg path{transition:transform .25s ease,opacity .2s ease;transform-origin:12px 12px}
+  .menu-open .hdr-burger .b1{transform:translateY(5px) rotate(45deg)}
+  .menu-open .hdr-burger .b2{opacity:0}
+  .menu-open .hdr-burger .b3{transform:translateY(-5px) rotate(-45deg)}
+  @media (prefers-reduced-motion:reduce){.hdr-burger svg path{transition:none}}
+  /* Duże ekrany (szersze niż MacBook 1512px): cała strona skaluje się proporcjonalnie,
+     żeby hero wyglądało jak na laptopie zamiast drobnego tekstu w morzu pustki. */
+  @media (min-width:1513px){
+    html{ font-size:calc(100vw / 94.5); }
+    /* elementy navbaru z wymiarami w px — też w rem, żeby rosły razem z resztą */
+    .hdr-logo{ height:1.07rem !important; }
+    .site-header .ico-ig{ width:1.13rem; height:1.13rem; }
+    .site-header .ico-fb{ width:.63rem; height:1.2rem; }
+    .lang summary img{ width:1.5rem; height:1rem; }
+    .lang-chev{ width:.9rem; height:.9rem; }
+    .hdr-tel svg{ width:.95rem; height:.95rem; }
+    .site-header a.min-w-\[44px\], .site-header a.min-h-\[44px\], .lang summary{ min-width:2.75rem; min-height:2.75rem; }
+    .hdr-tel{ min-height:2.75rem !important; }
+  }
+  .site-header { border-bottom:1px solid transparent; transition:border-color .2s ease; }
+  .site-header.scrolled { border-bottom-color:#DDD1BD; }
+  @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
 </style>
 <link rel="stylesheet" href="../css/booking.css">
+<link rel="stylesheet" href="../css/v2.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 
 <body class="bg-cream font-serif text-ink">
@@ -250,166 +364,119 @@
 <a href="#karta" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-red focus:px-5 focus:py-3 focus:text-cream">Zur Karte springen</a>
 
 <!-- ============================== HEADER ============================== -->
-<header class="sticky top-0 z-40 border-b border-border bg-cream/95 backdrop-blur">
+<header class="site-header sticky top-0 z-40 bg-cream/95 backdrop-blur">
   <!-- Pełna szerokość, bez max-w: logo ma siedzieć przy samej lewej krawędzi (flush-left).
        Odstępy px-5/sm:px-8 takie same jak w hero — logo w headerze stoi w jednej pionowej
        linii z wordmarkiem i treścią sekcji poniżej. -->
   <div class="flex items-center gap-3 px-5 py-3 sm:gap-5 sm:px-10 lg:px-12">
 
     <a href="#top" aria-label="Alticcio, Seitenanfang" class="inline-flex min-h-[44px] shrink-0 items-center text-red">
-      <svg class="h-[15px] w-auto sm:h-[17px]" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
+      <svg class="hdr-logo h-[15px] w-auto sm:h-[17px]" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
     </a>
 
-    <nav aria-label="Seitenbereiche"
+    <nav id="sekcje-menu" aria-label="Seitenbereiche"
          class="scrollbar-none flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto sm:justify-center sm:gap-1.5">
-      <a href="#o-nas"      data-nav="o-nas"      class="navlink">Über uns</a>
       <a href="#karta"      data-nav="karta"      class="navlink">Karte</a>
       <a href="#rezerwacja" data-nav="rezerwacja" class="navlink">Reservieren</a>
+      <a href="#o-nas"      data-nav="o-nas"      class="navlink">Über uns</a>
       <a href="#faq"        data-nav="faq"        class="navlink">FAQ</a>
       <a href="#kontakt"    data-nav="kontakt"    class="navlink">Kontakt</a>
+      <!-- Język w menu „trzy kreski” (tylko telefon) -->
+      <div class="menu-langs" aria-label="Sprache der Seite" role="group">
+        <a href="/" lang="pl" hreflang="pl"><img src="../img/flags/pl.webp" width="24" height="16" alt=""><span>Polski</span></a>
+        <a href="/en/" lang="en" hreflang="en"><img src="../img/flags/en.webp" width="24" height="16" alt=""><span>English</span></a>
+        <a href="/de/" lang="de" hreflang="de" aria-current="page"><img src="../img/flags/de.webp" width="24" height="16" alt=""><span>Deutsch</span></a>
+        <a href="/uk/" lang="uk" hreflang="uk"><img src="../img/flags/uk.webp" width="24" height="16" alt=""><span>Українська</span></a>
+      </div>
     </nav>
 
     <div class="flex shrink-0 items-center gap-1.5">
-      <nav aria-label="Sprache" class="flex items-center">
-        <a href="/" lang="pl" hreflang="pl" class="langlink" aria-label="Polski" title="Polski"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#fff" d="M0 0h30v10H0z"/><path fill="#DC143C" d="M0 10h30v10H0z"/></svg></a>
-        <a href="/en/" lang="en" hreflang="en" class="langlink" aria-label="English" title="English"><svg viewBox="0 0 60 30" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="M0 0l60 30M60 0L0 30"/><path stroke="#C8102E" stroke-width="2" d="M0 0l60 30M60 0L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></svg></a>
-        <a href="/de/" lang="de" hreflang="de" aria-current="page" class="langlink" aria-label="Deutsch" title="Deutsch"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#000" d="M0 0h30v6.67H0z"/><path fill="#D00" d="M0 6.67h30v6.66H0z"/><path fill="#FFCE00" d="M0 13.33h30V20H0z"/></svg></a>
-        <a href="/uk/" lang="uk" hreflang="uk" class="langlink" aria-label="Українська" title="Українська"><svg viewBox="0 0 30 20" width="21" height="14" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><path fill="#0057B7" d="M0 0h30v10H0z"/><path fill="#FFD700" d="M0 10h30v10H0z"/></svg></a>
-      </nav>
+      <details class="lang">
+        <summary aria-label="Sprache der Seite: Deutsch. Sprache ändern" title="Sprache"><img src="../img/flags/de.webp" width="24" height="16" alt=""><svg class="lang-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+        <nav class="lang-menu" aria-label="Sprache der Seite">
+          <p class="lang-head">Sprache</p>
+          <a href="/" lang="pl" hreflang="pl" class="lang-item"><img src="../img/flags/pl.webp" width="24" height="16" alt=""><span>Polski</span></a>
+          <a href="/en/" lang="en" hreflang="en" class="lang-item"><img src="../img/flags/en.webp" width="24" height="16" alt=""><span>English</span></a>
+          <a href="/de/" lang="de" hreflang="de" aria-current="page" class="lang-item"><img src="../img/flags/de.webp" width="24" height="16" alt=""><span>Deutsch</span></a>
+          <a href="/uk/" lang="uk" hreflang="uk" class="lang-item"><img src="../img/flags/uk.webp" width="24" height="16" alt=""><span>Українська</span></a>
+        </nav>
+      </details>
       <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" aria-label="Instagram Alticcio"
-         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:bg-ink hover:text-cream">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.25.07 1.62.07 4.81s0 3.56-.07 4.81c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38 3.7 3.7 0 0 1-1.38.9c-.42.16-1.06.36-2.23.41-1.25.06-1.62.07-4.85.07s-3.6 0-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.21 15.56 2.2 15.19 2.2 12s0-3.56.07-4.81c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.44 2.21 8.8 2.2 12 2.2m0 1.98c-3.14 0-3.51.01-4.75.07-1.15.05-1.77.24-2.18.4-.55.21-.94.47-1.35.88-.41.41-.67.8-.88 1.35-.16.41-.35 1.03-.4 2.18-.06 1.24-.07 1.61-.07 4.75s.01 3.51.07 4.75c.05 1.15.24 1.77.4 2.18.21.55.47.94.88 1.35.41.41.8.67 1.35.88.41.16 1.03.35 2.18.4 1.24.06 1.61.07 4.75.07s3.51-.01 4.75-.07c1.15-.05 1.77-.24 2.18-.4.55-.21.94-.47 1.35-.88.41-.41.67-.8.88-1.35.16-.41.35-1.03.4-2.18.06-1.24.07-1.61.07-4.75s-.01-3.51-.07-4.75c-.05-1.15-.24-1.77-.4-2.18a3.6 3.6 0 0 0-.88-1.35 3.6 3.6 0 0 0-1.35-.88c-.41-.16-1.03-.35-2.18-.4-1.24-.06-1.61-.07-4.75-.07m0 3.37a5.45 5.45 0 1 1 0 10.9 5.45 5.45 0 0 1 0-10.9m0 8.99a3.54 3.54 0 1 0 0-7.08 3.54 3.54 0 0 0 0 7.08m6.94-9.21a1.27 1.27 0 1 1-2.55 0 1.27 1.27 0 0 1 2.55 0"/></svg>
+         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:text-red">
+        <span class="ico ico-ig" aria-hidden="true"></span>
       </a>
       <a href="https://www.facebook.com/profile.php?id=61575473254882" target="_blank" rel="noopener" aria-label="Facebook Alticcio"
-         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:bg-ink hover:text-cream">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12"/></svg>
+         class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-ink transition-colors hover:text-red">
+        <span class="ico ico-fb" aria-hidden="true"></span>
       </a>
       <a href="tel:+48531122360" aria-label="Anrufen: 531 122 360"
-         class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-red px-3 font-ui text-[.86rem] font-bold tracking-[.06em] text-cream transition-colors hover:bg-reddeep sm:px-5">
+         class="hdr-tel inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-red px-3 font-ui text-[.86rem] font-bold tracking-[.06em] text-cream transition-colors hover:bg-reddeep sm:px-5">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
         <span class="hidden sm:inline">531 122 360</span>
       </a>
+      <button type="button" class="hdr-burger hidden h-11 w-11 items-center justify-center rounded-full text-ink" aria-label="Menü" aria-expanded="false" aria-controls="sekcje-menu">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="b1" d="M4 7h16"/><path class="b2" d="M4 12h16"/><path class="b3" d="M4 17h16"/></svg>
+      </button>
     </div>
   </div>
 </header>
 
 <main id="top">
 
-<!-- ============================== HERO ==============================
-     Układ dzielony: treść po lewej (60%), pusta czerwona płaszczyzna po prawej (40%).
-     min-h zamiast sztywnej wysokości — przy małych ekranach w poziomie treść ma się
-     wylać w dół, a nie zostać przycięta. 100svh, bo 100vh na mobile chowa się
-     pod paskiem adresu przeglądarki. -->
-<section class="grid grid-cols-1 border-b border-border md:h-screen md:grid-cols-[62fr_38fr]">
-
-  <!-- Rytm jak w Empire: blok identyfikacji przy górnej krawędzi, blok sprzedażowy przy dolnej,
-       pustka rozpycha je między sobą (justify-between). -->
-  <div class="flex flex-col justify-between px-5 py-11 sm:px-10 sm:py-12 lg:px-12">
-
-    <div>
-      <p class="eyebrow text-red">Markthalle (Hala Targowa) &middot; Plac Dominikański 1 &middot; Gdańsk</p>
-
-      <!-- Blok identyfikacji węższy niż kolumna (na desktopie 70% szerokości), przycięty od prawej.
-           Na telefonie zostaje pełna szerokość, żeby wordmark nie zrobił się mikroskopijny. -->
-      <div class="md:w-[70%]">
-        <h1 class="mt-6">
-          <span class="sr-only">Alticcio</span>
-          <svg class="block w-full text-red" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
-        </h1>
-
-        <!-- Litery rozstawione przez justify-between, nie stałym letter-spacingiem: napis sam
-             dociąga się dokładnie do szerokości wordmarku przy każdej szerokości kolumny.
-             Wersja dla czytników ekranu osobno, żeby nie czytały słowa litera po literze. -->
-        <p class="mt-4">
-          <span class="sr-only">Restaurant</span>
-          <span class="flex justify-between font-ui text-[.95rem] font-bold uppercase text-ink sm:text-[1.05rem]" aria-hidden="true"
-            ><span>R</span><span>E</span><span>S</span><span>T</span><span>A</span><span>U</span><span>R</span><span>A</span><span>N</span><span>T</span></span>
-        </p>
-      </div>
+<!-- ============================== HERO (v2) ==============================
+     Układ dzielony, nie zdjęcie full-bleed: czerwony wordmark i hasło potrzebują spokojnego
+     kremowego tła (na zdjęciu czerwień ginie, a overlay zabija kolor jedzenia). Zdjęcie
+     dostaje własną, dużą połowę i pracuje na pełnym kolorze. Na telefonie kolejność:
+     logo → hasło → zdjęcie → przycisk rezerwacji, wszystko w pierwszym ekranie. -->
+<section class="v2-hero" aria-labelledby="hero-h">
+  <!-- Film z Instagrama klienta: jedna pętla, bez ścieżki dźwiękowej. Przy „ogranicz ruch" zostaje sam kadr. -->
+  <video class="v2-hero-video" src="../img/v2/hero.mp4" poster="../img/v2/hero-kadr.webp" width="716" height="838"
+         autoplay muted loop playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+  <script>
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) (function (v) { v.removeAttribute('autoplay'); v.pause(); })(document.querySelector('.v2-hero-video'));
+  </script>
+  <div class="v2-hero-txt">
+    <p class="eyebrow">Markthalle Hala Targowa &middot; Ebene +1 &middot; Gdańsk</p>
+    <h1 id="hero-h" class="v2-hero-logo">
+      <span class="sr-only">Alticcio, Restaurant</span>
+      <svg class="block w-full" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
+      <span class="flex justify-between font-ui text-[.95rem] font-bold uppercase sm:text-[1.05rem] mt-3" aria-hidden="true"
+        ><span>R</span><span>E</span><span>S</span><span>T</span><span>A</span><span>U</span><span>R</span><span>A</span><span>N</span><span>T</span></span>
+    </h1>
+    <p class="v2-claim font-tagline">A new kind of Italian.</p>
+    <p class="v2-lead">
+      Die Pasta machen wir bei uns vor Ort. Dazu Pizza, Aperitivo zu jeder Tageszeit und eine Weinkarte, die nicht beim Prosecco aufhört.
+    </p>
+    <div class="v2-ctas">
+      <a class="btn btn-primary" href="#rezerwacja">Tisch reservieren</a>
+      <a class="btn btn-secondary" href="#karta">Karte ansehen</a>
     </div>
-
-    <div class="mt-14">
-      <p class="font-tagline text-[clamp(1.6rem,5.2vw,2.9rem)] leading-[1.2]">
-        A new kind of Italian.
-      </p>
-
-      <p class="mt-6 max-w-content text-[1.08rem] leading-[1.8] text-muted">
-        Die Pasta machen wir bei uns vor Ort. Dazu Pizza, Aperitivo zu jeder Tageszeit
-        und eine Weinkarte, die nicht beim Prosecco aufhört.
-      </p>
-
-      <div class="mt-9 flex flex-wrap items-center gap-3">
-        <a href="#rezerwacja"
-           class="inline-flex min-h-[48px] items-center rounded-full bg-red px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-cream transition-colors hover:bg-reddeep">
-          Tisch reservieren
-        </a>
-        <a href="#karta"
-           class="inline-flex min-h-[48px] items-center rounded-full border border-ink px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-ink transition-colors hover:bg-ink hover:text-cream">
-          Karte ansehen
-        </a>
-      </div>
-
-      <p class="mt-9 font-ui text-[.86rem] tracking-[.06em] text-muted">
-        <span id="open-state" class="font-bold text-ink">Heute geöffnet 12:00 – 23:00</span>
-      </p>
-    </div>
-
-  </div>
-
-  <!-- Czysta płaszczyzna koloru marki. Zaczyna się niżej niż lewa kolumna (odsłonięty pas kremu
-       pod navbarem), na mobile jest pełnej szerokości paskiem pod treścią. -->
-  <div class="min-h-[200px] bg-red md:min-h-0 md:mt-28" aria-hidden="true"></div>
-
-</section>
-
-<!-- ——— Pasmo hasła: slajd przejściowy z Instagrama marki ——— -->
-<section class="on-red bg-red px-5 py-16 text-cream sm:py-24">
-  <p class="mx-auto max-w-wide font-tagline text-[clamp(2rem,7vw,4.4rem)] leading-[1.1]">
-    The night starts here.
-  </p>
-</section>
-
-<!-- ============================== O NAS ============================== -->
-<!-- PLACEHOLDER: klient dośle własny tekst „o nas".
-     Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
-     pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
-     Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
-<section id="o-nas" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
-  <div class="mx-auto max-w-wide">
-    <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-20">
-
-      <div>
-        <p class="eyebrow text-red">Über uns</p>
-        <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
-          Italienische Küche<br>mitten in der&nbsp;Markthalle
-        </h2>
-      </div>
-
-      <div class="space-y-5 text-[1.08rem] leading-[1.85]">
-        <p>
-          Alticcio liegt in der Markthalle (Hala Targowa) in Gdańsk, unter demselben Dach,
-          unter dem hier seit Jahren Lebensmittel eingekauft werden. Die Pasta entsteht bei uns vor Ort, jeden Tag.
-        </p>
-        <p>
-          Daneben Pizza, eine Aperitivo-Karte und Weine aus Italien, Spanien, Australien,
-          Neuseeland, Chile, Moldau und der Champagne: vom Glas für 19 zł
-          bis zur Flasche, die man zu einem besonderen Anlass öffnet.
-        </p>
-        <p class="font-tagline text-[1.35rem] leading-[1.5] text-red">
-          Das ist keine Trattoria mit karierter Wachstischdecke.
-        </p>
-      </div>
-
-    </div>
+    <p class="v2-open font-ui"><span class="v2-dot" aria-hidden="true"></span><span id="open-state">Heute geöffnet 12:00 - 23:00</span></p>
   </div>
 </section>
 
-<!-- ——— Przerywnik fotograficzny 1 (pełna szerokość) ——— -->
-<!-- ZDJĘCIE OD KLIENTA: wklej <img src="photos/NAZWA.jpg" alt="…" loading="lazy" width="…" height="…">
-     do środka .photo-slot — ramka placeholdera zniknie sama. -->
-<figure class="photo-slot h-[240px] w-full sm:h-[420px]">
-  <figcaption class="eyebrow">Platz für ein Foto &middot; Pasta / Pizza &middot; volle Breite</figcaption>
-</figure>
+<!-- ——— Pasek opinii pod hero (Google + Facebook) ——— -->
+<section class="rev-strip on-red bg-red px-5 py-7 text-cream sm:px-8" aria-label="Gästebewertungen">
+  <div class="mx-auto grid max-w-wide grid-cols-1 gap-y-5 sm:grid-cols-2 sm:divide-x sm:divide-cream/30">
+    <a href="https://www.google.com/maps/search/?api=1&amp;query=Alticcio%20Plac%20Dominika%C5%84ski%201%20Gda%C5%84sk" target="_blank" rel="noopener"
+       class="group flex items-center gap-5 sm:pr-8">
+      <span class="font-ui text-[2.6rem] font-bold leading-none">4,8</span>
+      <span>
+        <span class="flex gap-0.5" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></span>
+        <span class="mt-1.5 block font-ui text-[.86rem] uppercase tracking-[.12em]"><span><span data-opinie="liczba">105</span> Bewertungen</span> bei Google <span class="inline-block transition-transform group-hover:translate-x-1">&rarr;</span></span>
+      </span>
+    </a>
+    <!-- TODO: ocena i liczba poleceń z Facebooka – brak w briefie, uzupełnić od klienta (nie zgadywać). -->
+    <a href="https://www.facebook.com/profile.php?id=61575473254882&amp;sk=reviews" target="_blank" rel="noopener"
+       class="group flex items-center gap-5 sm:pl-8">
+      <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>
+      <span>
+        <span class="block font-ui text-[1.1rem] font-bold">Empfohlen</span>
+        <span class="mt-1.5 block font-ui text-[.86rem] uppercase tracking-[.12em]">Auf Facebook <span class="inline-block transition-transform group-hover:translate-x-1">&rarr;</span></span>
+      </span>
+    </a>
+  </div>
+</section>
 
 <!-- ============================== KARTA ============================== -->
 <section id="karta" class="border-y border-border px-5 py-20 sm:px-8 sm:py-28">
@@ -419,24 +486,125 @@
   <div class="mx-auto max-w-[56rem]">
 
     <p class="eyebrow text-red">Karte</p>
-    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Wein, Aperitivo und der Rest</h2>
+    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Essen, Wein und Aperitivo</h2>
     <p class="mt-4 max-w-content text-[1.08rem] leading-[1.8] text-muted">
-      Preise in Złoty. Wir aktualisieren die Karte mit der Saison. Ob eine
-      bestimmte Flasche da ist, fragen Sie am besten vor Ort.
+      Preise in Złoty (PLN). Wir aktualisieren die Karte mit der Saison. Ob eine bestimmte Flasche da ist, fragen Sie am besten vor Ort.
     </p>
 
     <!-- Zakładki kategorii: karta jest bardzo długa, jedna lista byłaby nieczytelna na telefonie. -->
     <div role="tablist" aria-label="Kategorien der Karte"
-         class="scrollbar-none -mx-5 mt-10 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
-      <button type="button" role="tab" id="tab-wina"      aria-controls="panel-wina"      aria-selected="true"  class="tab">Wein</button>
+         class="tabs-scroll scrollbar-none -mx-5 mt-10 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+      <button type="button" role="tab" id="tab-pizza" aria-controls="panel-pizza" aria-selected="true" class="tab">Pizza</button>
+      <button type="button" role="tab" id="tab-pasta" aria-controls="panel-pasta" aria-selected="false" class="tab" tabindex="-1">Pasta fresca</button>
+      <button type="button" role="tab" id="tab-przystawki" aria-controls="panel-przystawki" aria-selected="false" class="tab" tabindex="-1">Vorspeisen und Suppen</button>
+      <button type="button" role="tab" id="tab-glowne" aria-controls="panel-glowne" aria-selected="false" class="tab" tabindex="-1">Hauptgerichte und Desserts</button>
+      <button type="button" role="tab" id="tab-koktajle" aria-controls="panel-koktajle" aria-selected="false" class="tab" tabindex="-1">Cocktails</button>
+      <button type="button" role="tab" id="tab-wina"      aria-controls="panel-wina"      aria-selected="false" class="tab" tabindex="-1">Wein</button>
       <button type="button" role="tab" id="tab-aperitivo" aria-controls="panel-aperitivo" aria-selected="false" class="tab" tabindex="-1">Aperitivo</button>
       <button type="button" role="tab" id="tab-napoje"    aria-controls="panel-napoje"    aria-selected="false" class="tab" tabindex="-1">Bier und Getränke</button>
       <button type="button" role="tab" id="tab-kawy"      aria-controls="panel-kawy"      aria-selected="false" class="tab" tabindex="-1">Kaffee und Tee</button>
       <button type="button" role="tab" id="tab-mocne"     aria-controls="panel-mocne"     aria-selected="false" class="tab" tabindex="-1">Spirituosen</button>
     </div>
 
+    <!-- ——— JEDZENIE + KOKTAJLE: przepisane z oficjalnej karty (zrodla/menu-oficjalne/, 11.12.2026) ——— -->
+    <div role="tabpanel" id="panel-pizza" aria-labelledby="tab-pizza" class="mt-12">
+      <div class="menu-head"><h3 class="menu-h">Pizza</h3><img src="../img/menu/pizza.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Margherita</p><p class="item-meta mt-1">Tomatensauce / Mozzarella Fior di latte / frische Basilikumblätter</p></div><span class="price shrink-0">35 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Cotto</p><p class="item-meta mt-1">Tomatensauce / Mozzarella Fior di latte / Prosciutto Cotto</p></div><span class="price shrink-0">40 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salame Napoli</p><p class="item-meta mt-1">Tomatensauce / Mozzarella Fior di latte / Salame Napoli - milde Salami</p></div><span class="price shrink-0">43 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Diavola Salami Picante</p><p class="item-meta mt-1">Tomatensauce / Mozzarella Fior di latte / Spianata Romana Piccante - pikante Salami / rote Zwiebel / Peperoncino - scharfe Chilischote</p></div><span class="price shrink-0">46 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Burrata Vege</p><p class="item-meta mt-1">Tomatensauce / Burrata / Mozzarella Fior di latte / Kirschtomaten / ligurische Oliven / Basilikumpesto / Pistazien / Balsamicocreme</p></div><span class="price shrink-0">56 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Crudo</p><p class="item-meta mt-1">Tomatensauce / Prosciutto Crudo / Grana Padano DOP / Rucola</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gamberi</p><p class="item-meta mt-1">Tomatensauce / Mozzarella Fior di latte / Garnelen / Knoblauch / Petersilie / Kirschtomaten</p></div><span class="price shrink-0">65 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gorgonzola mit Birne <span class="badge">Empfehlung</span></p><p class="item-meta mt-1">Gorgonzola DOP Certosa - Blauschimmelkäse / Mozzarella Fior di latte / Walnüsse / Honig</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">’Nduja aus Kalabrien</p><p class="item-meta mt-1">Tomatensauce / ’Nduja - scharfe Wurst / Mozzarella Fior di latte / Spianata Romana Piccante - pikante Salami / Mascarpone</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Burrata mit ’Nduja</p><p class="item-meta mt-1">Tomatensauce / Mozzarella Fior di latte / ’Nduja / Scamorza Affumicata - italienischer Räucherkäse / Prosciutto Cotto / Burrata / frische Basilikumblätter</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tonno</p><p class="item-meta mt-1">Tomatensauce / Mozzarella Fior di latte / Tonno all’olio d’oliva - Thunfisch in Olivenöl / rote Zwiebel / ligurische Oliven</p></div><span class="price shrink-0">51 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salami Piccante mit schwarzer Trüffelcreme</p><p class="item-meta mt-1">Tomatensauce / Mozzarella Fior di latte / schwarze Trüffelcreme / Spianata Romana Piccante - italienische pikante Salami / Mascarpone</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Quattro Formaggi</p><p class="item-meta mt-1">cremige Sauce aus Grana Padano DOP / Mozzarella Fior di latte / Scamorza Affumicata - Räucherkäse / Gorgonzola DOP Certosa - Blauschimmelkäse / Parmesanspäne</p></div><span class="price shrink-0">51 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alticcio mit frischem Trüffel <span class="badge">Empfehlung</span></p><p class="item-meta mt-1">Mozzarella Fior di latte / weiße Trüffelcreme / Zucchini-Carpaccio / frischer Trüffel / frische Basilikumblätter / weißes Trüffelöl</p></div><span class="price shrink-0">84 <small>PLN</small></span></li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="panel-pasta" aria-labelledby="tab-pasta" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Pasta fresca</h3><img src="../img/menu/spaghetti.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Pomodoro</p><p class="item-meta mt-1">Tomatensauce / Knoblauch / Basilikum / natives Olivenöl extra / Grana Padano DOP / Kirschtomaten</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Carbonara</p><p class="item-meta mt-1">Eigelb / Pancetta - gereifter italienischer Bauchspeck / Grana Padano DOP / Pecorino Romano DOP / schwarzer Pfeffer</p></div><span class="price shrink-0">46 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Cacio e Pepe</p><p class="item-meta mt-1">Pecorino Romano DOP / schwarzer Pfeffer</p></div><span class="price shrink-0">42 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliatelle Bolognese</p><p class="item-meta mt-1">geschmortes Rindfleisch / Gemüse / Wein / Pancetta - italienischer Bauchspeck / Grana Padano DOP</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliatelle mit Rinderfilet und Pilzen</p><p class="item-meta mt-1">Rinderfilet / Pilze / Knoblauch / Petersilie / Kirschtomaten / Rucola / Grana Padano DOP</p></div><span class="price shrink-0">82 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliolini mit frischem Trüffel <span class="badge">Empfehlung</span></p><p class="item-meta mt-1">frischer Trüffel / weiße Trüffelcreme / Weißwein / Butter / Trüffelöl / Grana Padano DOP</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti mit Meeresfrüchten</p><p class="item-meta mt-1">Garnelen / Miesmuscheln / Kalmar / Knoblauch / Petersilie / Weißwein / cremige Tomatensauce</p></div><span class="price shrink-0">85 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti mit Garnelen</p><p class="item-meta mt-1">Garnelen / Knoblauch / Petersilie / Weißwein / Olivenöl / Kirschtomaten</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Risotto mit Burrata</p><p class="item-meta mt-1">Erbsenpüree / Spinat / Spargel / grüne Bohnen / Zuckerschoten / Grana Padano DOP / konfierte Kirschtomaten</p></div><span class="price shrink-0">66 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gnocchi mit Steinpilzen</p><p class="item-meta mt-1">Steinpilze / Butter / Salbei / Grana Padano DOP / Kräuteröl</p></div><span class="price shrink-0">63 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gefüllte Rotondi</p><p class="item-meta mt-1">Ossobuco - lange geschmorte Kalbshaxe / Butter / Salbei / Pecorino Romano DOP</p></div><span class="price shrink-0">68 <small>PLN</small></span></li>
+      </ul>
+      <ul class="mt-6 space-y-1 font-ui text-[.8rem] uppercase tracking-[.08em] text-red"><li>Pasta fresca - alle unsere Nudeln sind frisch</li><li>Pasta aus Hartweizen - Spaghetti auf Anfrage, für Gäste, die keine Pasta fresca essen können oder möchten</li><li>Glutenfreie Pasta - für Gäste, die keine normale Pasta essen können</li></ul>
+    </div>
+    <div role="tabpanel" id="panel-przystawki" aria-labelledby="tab-przystawki" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Vorspeisen</h3><img src="../img/menu/szaszlyk.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Carpaccio vom Rinderfilet</p><p class="item-meta mt-1">frischer Trüffel / Rucola / Olivenöl Terra di Bari / Grana Padano DOP</p></div><span class="price shrink-0">62 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Garnelen in Butter</p><p class="item-meta mt-1">15 Garnelen / Chili / Zitrone / Knoblauch / Weißwein / Petersilie / knuspriger Toast</p></div><span class="price shrink-0">59 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Rindertatar mit Steinpilzpulver</p><p class="item-meta mt-1">Rindfleisch / leicht geräuchertes Eigelb / Zwiebel / Steinpilz / französischer Senf / Kartoffelchips / Roggensauerteigbrot / braune Butter</p></div><span class="price shrink-0">56 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Carpaccio von der Fjordforelle</p><p class="item-meta mt-1">Avocado-Wasabi-Creme / knuspriger Reis / eingelegte Gurke / Schnittlauch / Honig-Senf-Dressing / Apfelchips</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Auswahl italienischer Käse</p><p class="item-meta mt-1">Scamorza Affumicata - Räucherkäse / Gorgonzola DOP Certosa - Blauschimmelkäse / Grana Padano DOP / Pecorino Romano DOP / Konfitüre / Focaccia / ligurische Oliven</p></div><span class="price shrink-0">68 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Hausgebackenes Brot</p><p class="item-meta mt-1">Sauerteigbrot mit brauner Butter oder unsere Focaccia mit Rosmarin und Meersalz</p></div><span class="price shrink-0">15/25 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Suppen</h3><img src="../img/menu/ryba.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Toskanische Fischsuppe mit Meeresfrüchten / Cacciucco alla livornese</p><p class="item-meta mt-1">Fisch / Kalmar / Miesmuscheln / Garnelen / Knoblauch / Peperoncino / Petersilie / Weißwein / geröstetes Brot</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="panel-glowne" aria-labelledby="tab-glowne" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Salate</h3><img src="../img/menu/salata.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salat mit Garnelen</p><p class="item-meta mt-1">Garnelen / Kirschtomaten / Rucola / Frisée / Gurke / eingelegte Zwiebel / Vinaigrette</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salat mit Gorgonzola und Walnüssen</p><p class="item-meta mt-1">Gorgonzola / Walnüsse / Birne / Kirschtomaten / Gurke / Vinaigrette</p></div><span class="price shrink-0">42 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Hauptgerichte</h3></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Heilbutt in Zitronensauce</p><p class="item-meta mt-1">Ofenkartoffeln / Butter / Salbei / Fenchel / Zuckerschoten / Zucchini</p></div><span class="price shrink-0">92 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Schweinerücken in knuspriger Kruste / Cotoletta di maiale</p><p class="item-meta mt-1">Kartoffelpüree / gemischter Salat / Gurke / Tomate / Crème fraîche / frische Kräuter</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gegrilltes Rinderfilet in Scheiben / Tagliata di manzo</p><p class="item-meta mt-1">Steinpilze in Butter / Rucola / Grana Padano DOP / Rosmarin / Knoblauch / Ofenkartoffeln / Kirschtomaten</p></div><span class="price shrink-0">159 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Auberginen mit Mozzarella überbacken / Parmigiana</p><p class="item-meta mt-1">Parmigiana di melanzane - überbackene Auberginen / Sauce aus italienischen Tomaten / Mozzarella / Grana Padano DOP / Basilikum</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Desserts</h3></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tiramisu</p><p class="item-meta mt-1">Amaretto-Likör / Mascarpone / Schokoladen-Tuile / Kakao / Kirschen</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tarte Tatin</p><p class="item-meta mt-1">Mürbeteig / Birnen / Vanilleeis</p></div><span class="price shrink-0">38 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Dessert des Tages</p><p class="item-meta mt-1">Fragen Sie den Service, was wir heute für Sie vorbereitet haben!</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+      </ul>
+    </div>
+    <div role="tabpanel" id="panel-koktajle" aria-labelledby="tab-koktajle" class="mt-12" hidden>
+      <div class="menu-head"><h3 class="menu-h">Spritz</h3><img src="../img/menu/spritz.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Aperol Spritz</p><p class="item-meta mt-1">Aperol / Lamia prosecco / Soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Campari Spritz</p><p class="item-meta mt-1">Campari / Lamia prosecco / Soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sarti Spritz</p><p class="item-meta mt-1">Sarti / Lamia prosecco / Soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Signature-Cocktails</h3><img src="../img/menu/martini.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sole</p><p class="item-meta mt-1">Buffalo Trace / Arancello Silvio Carta / Aperol / Giffard Madagascar Vanilla / Kardamom / Tamarinde</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alba</p><p class="item-meta mt-1">Planteray 3* Rum / Giffard William Pear / Bergamotto Silvio Carta / Haselnuss / weißer Tee</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Rubino</p><p class="item-meta mt-1">Żubrówka Black / Giffard Wild Rose / Granatapfel / Vanille</p></div><span class="price shrink-0">43 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Negroni</h3><img src="../img/menu/negroni.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Hojicha & Cacao Negroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Amaro Montenegro / Hojicha / Kakao</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Figroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Dolin Rouge / Feige / Thymian</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sakura Negroni</p><p class="item-meta mt-1">Whitley Neill / Sarti / Sakura Vermouth Mancino</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+      </ul>
+      <div class="menu-head mt-16"><h3 class="menu-h">Mocktails</h3><img src="../img/menu/coupe.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mt-6 divide-y divide-border border-t border-border">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Crodino Spritz</p><p class="item-meta mt-1">Crodino / Lamia prosecco 0% / Soda</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Italian Buck Zero Proof</p><p class="item-meta mt-1">Amaro Lucano 0% / Three Cents Ginger Beer</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
+      </ul>
+    </div>
     <!-- ——— WINA ——— -->
-    <div role="tabpanel" id="panel-wina" aria-labelledby="tab-wina" class="mt-12">
+    <div role="tabpanel" id="panel-wina" aria-labelledby="tab-wina" class="mt-12" hidden>
 
       <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Weiß</h3>
       <div class="mt-4 flex items-end justify-end gap-3 border-b border-border pb-2">
@@ -462,19 +630,19 @@
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Nocturne Viorica Crudo</p><p class="item-meta">Moldau &middot; Viorica</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">&ndash;</span><span class="price w-[4.2rem] text-right">161</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">-</span><span class="price w-[4.2rem] text-right">161</span>
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Crudo Catarratto Zibibbo</p><p class="item-meta">Italien (Sizilien) &middot; Catarratto / Zibibbo</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">&ndash;</span><span class="price w-[4.2rem] text-right">190</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">-</span><span class="price w-[4.2rem] text-right">190</span>
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Penfolds Autumn Riesling</p><p class="item-meta">Australien &middot; Riesling</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">&ndash;</span><span class="price w-[4.2rem] text-right">313</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">-</span><span class="price w-[4.2rem] text-right">313</span>
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Jean Leon Chardonnay</p><p class="item-meta">Spanien &middot; Chardonnay</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">&ndash;</span><span class="price w-[4.2rem] text-right">231</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">-</span><span class="price w-[4.2rem] text-right">231</span>
         </li>
       </ul>
 
@@ -506,11 +674,11 @@
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Jean Leon Merlot</p><p class="item-meta">Spanien &middot; Merlot</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">&ndash;</span><span class="price w-[4.2rem] text-right">237</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">-</span><span class="price w-[4.2rem] text-right">237</span>
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Penfolds Shiraz</p><p class="item-meta">Australien &middot; Shiraz</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">&ndash;</span><span class="price w-[4.2rem] text-right">236</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">-</span><span class="price w-[4.2rem] text-right">236</span>
         </li>
       </ul>
 
@@ -530,7 +698,7 @@
         </li>
         <li class="flex items-start gap-3 py-4">
           <div class="min-w-0 flex-1"><p class="item-name">Palmer La Reserve</p><p class="item-meta">Frankreich (Champagne) &middot; Chardonnay, Pinot Noir, Pinot Meunier</p></div>
-          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">&ndash;</span><span class="price w-[4.2rem] text-right">862</span>
+          <span class="price w-[4.2rem] text-right text-muted" aria-label="nicht im Glas erhältlich">-</span><span class="price w-[4.2rem] text-right">862</span>
         </li>
       </ul>
     </div>
@@ -584,7 +752,7 @@
           <div class="min-w-0 flex-1">
             <p class="item-name">Aperol Spritz</p>
             <p class="item-meta font-tagline">bittersüß, strahlend, prickelnd</p>
-            <p class="item-meta mt-1">Aperol / Lamia prosecco / soda</p>
+            <p class="item-meta mt-1">Aperol / Lamia prosecco / Soda</p>
           </div>
           <span class="price shrink-0">36 <small>PLN</small></span>
         </li>
@@ -655,8 +823,7 @@
     <div role="tabpanel" id="panel-kawy" aria-labelledby="tab-kawy" class="mt-12" hidden>
       <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Kaffee</h3>
       <p class="mt-2 max-w-content text-[1.08rem] leading-[1.75] text-muted">
-        Unser Kaffee stammt von Bohnen der Rösterei COFFEELAB, sorgfältig ausgewählt
-        und mit italienischer Liebe zum Detail geröstet.
+        Unser Kaffee stammt von Bohnen der Rösterei COFFEELAB, sorgfältig ausgewählt und mit italienischer Liebe zum Detail geröstet.
       </p>
       <ul class="mt-6 space-y-3">
         <li class="flex items-baseline gap-2"><span class="item-name">Espresso</span><span class="leader"></span><span class="price">10 <small>PLN</small></span></li>
@@ -694,7 +861,7 @@
             <li class="flex items-baseline gap-2"><span class="item-name">Żubrówka Black</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Żubrówka Bison Grass</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Belvedere</span><span class="leader"></span><span class="price">35 <small>PLN</small></span></li>
-            <li class="flex items-baseline gap-2"><span class="item-name">Beluga Noble Vodka</span><span class="leader"></span><span class="price">27 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Altamura Vodka</span><span class="leader"></span><span class="price">32 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Titos Vodka</span><span class="leader"></span><span class="price">27 <small>PLN</small></span></li>
           </ul>
         </div>
@@ -764,7 +931,7 @@
             <li class="flex items-baseline gap-2"><span class="item-name">Metaxa 12</span><span class="leader"></span><span class="price">31 <small>PLN</small></span></li>
             <!-- Pisownia „Metaca" przeniesiona 1:1 z karty klienta (photos/) — prawdopodobna literówka
                  po stronie klienta (powinno być „Metaxa Grande Fine"). Do potwierdzenia u klienta. -->
-            <li class="flex items-baseline gap-2"><span class="item-name">Metaca Grande Fine</span><span class="leader"></span><span class="price">37 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Metaxa Grande Fine</span><span class="leader"></span><span class="price">37 <small>PLN</small></span></li>
           </ul>
         </div>
 
@@ -774,6 +941,7 @@
             <li class="flex items-baseline gap-2"><span class="item-name">Campari</span><span class="leader"></span><span class="price">19 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Sarti</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Disaronno Amaretto</span><span class="leader"></span><span class="price">18 <small>PLN</small></span></li>
+            <li class="flex items-baseline gap-2"><span class="item-name">Aperol</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
           </ul>
         </div>
 
@@ -789,108 +957,26 @@
       </div>
     </div>
 
+    <!-- Cała karta naraz: dla tych, którzy wolą przewijać niż klikać zakładki -->
+    <div class="mt-14 flex justify-center">
+      <button type="button" class="menu-all" aria-expanded="false" aria-controls="karta">
+        <span class="menu-all-t">Ganze Karte anzeigen</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+
   </div>
 </section>
 
-<!-- ——— Pasmo hasła ——— -->
-<section class="on-red bg-red px-5 py-16 text-cream sm:py-24">
-  <p class="mx-auto max-w-wide font-tagline text-[clamp(2rem,7vw,4.4rem)] leading-[1.1]">
-    wine o'clock
-  </p>
-</section>
-
-<!-- ——— Przerywnik fotograficzny 2 (przesunięty, nie pełna szerokość) ——— -->
-<div class="px-5 py-20 sm:px-8 sm:py-24">
-  <div class="mx-auto max-w-wide">
-    <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-16">
-      <!-- ZDJĘCIE OD KLIENTA: wklej <img …> do środka .photo-slot -->
-      <figure class="photo-slot h-[260px] sm:h-[400px]">
-        <figcaption class="eyebrow">Platz für ein Foto &middot; Glas / Bar</figcaption>
-      </figure>
-      <p class="font-tagline text-[clamp(1.5rem,3.6vw,2.2rem)] leading-[1.35] text-red">
-        Das Glas ab 19&nbsp;zł. Die Flasche, wenn der Abend es verdient.
-      </p>
-    </div>
-  </div>
-</div>
-
-<!-- ============================== FAQ ============================== -->
-<section id="faq" class="faq border-y border-border px-5 py-20 sm:px-8 sm:py-28">
-  <div class="mx-auto max-w-wide">
-    <p class="eyebrow text-red">FAQ</p>
-    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Kurze Antworten</h2>
-
-    <div class="mt-10 border-t border-border">
-
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Welche Küche bieten Sie an?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          Italienische. Die Pasta machen wir bei uns vor Ort, dazu gibt es Pizza, eine Aperitivo-Karte
-          und Weine aus gut einem Dutzend Regionen. Die aktuelle Karte finden Sie
-          <a href="#karta" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">weiter oben auf der Seite</a>.
-        </p>
-      </details>
-
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Kann man einen Tisch reservieren?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          Ja, <a href="#rezerwacja" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">online auf dieser Seite</a>:
-          Sie wählen Tag, Personenzahl und Uhrzeit, und der Tisch gehört sofort Ihnen. Die Bestätigung kommt
-          per E-Mail, mit Links zum Ändern und Stornieren des Termins sowie einer Kalenderdatei, und am Tag davor erinnern wir Sie an Ihren Besuch.
-          Eine größere Gruppe oder das ganze Lokal für sich allein melden Sie über das
-          <a href="#rezerwacja" data-inquiry="group" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">Anfrageformular</a>
-          oder telefonisch: <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
-        </p>
-      </details>
-
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Wo genau finde ich Sie?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          In der Markthalle (Hala Targowa) in Gdańsk, Plac Dominikański 1. Karte und Anfahrt finden Sie
-          <a href="#kontakt" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">unten auf der Seite</a>.
-        </p>
-      </details>
-
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Haben Sie etwas ohne Alkohol?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          Einiges. Den Schaumwein Lamia 0.0% (auch im Glas), Peroni 0%, Crodino Spritz,
-          frisch gepressten Orangensaft, 3 Cents Tonic, Tee von Harney &amp; Sons
-          und Kaffee aus COFFEELAB-Bohnen.
-        </p>
-      </details>
-
-      <!-- PLACEHOLDER: klient nie podał w briefie, jakie eventy organizuje.
-           Odpowiedź poniżej jest celowo ogólna i odsyła do kontaktu — do podmiany,
-           gdy klient prześle konkrety (rodzaje imprez, pojemność sali, menu grupowe). -->
-      <details class="border-b border-border">
-        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
-          Welche Veranstaltungen richten Sie aus?
-          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
-        </summary>
-        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
-          Nach Terminen, Platz und Menü für Veranstaltungen fragen Sie am besten direkt:
-          über das <a href="#rezerwacja" data-inquiry="exclusive" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">Anfrageformular</a> oder unter der Nummer
-          <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
-          Aktuelle Veranstaltungen zeigen wir auf
-          <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">Instagram</a>.
-        </p>
-      </details>
-
-    </div>
-  </div>
+<!-- ============================== GALERIA (v2) ==============================
+     Pasek zdjęć między kartą a rezerwacją: przerwa w tekście, apetyt przed kliknięciem „rezerwuj”. -->
+<section class="v2-gal" aria-label="Fotos von Alticcio">
+  <figure class="ph"><img src="../img/v2/pizza.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Pizza mit Mozzarella Fior di latte, frisch aus dem Ofen" onerror="this.remove()"><figcaption aria-hidden="true"><b>pizza.jpg</b>Pizza aus der Nähe, von oben oder schräg</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/pasta.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Frische Tagliolini mit Trüffel auf einem Teller" onerror="this.remove()"><figcaption aria-hidden="true"><b>pasta.jpg</b>Hausgemachte Pasta, z. B. Tagliolini mit Trüffel</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/aperitivo.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Spritz und Aperitivo-Häppchen an der Bar" onerror="this.remove()"><figcaption aria-hidden="true"><b>aperitivo.jpg</b>Spritz + Häppchen an der Bar</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/wino.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Weingläser und Flaschen von der Weinkarte des Alticcio" onerror="this.remove()"><figcaption aria-hidden="true"><b>wino.jpg</b>Wein: Gläser, Flaschen, Weinregal</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/wnetrze.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Der Gastraum des Alticcio in der Markthalle Hala Targowa in Gdańsk" onerror="this.remove()"><figcaption aria-hidden="true"><b>wnetrze.jpg</b>Gastraum in rotem Samt, Blick in die Halle</figcaption></figure>
+  <figure class="ph"><img src="../img/v2/bar.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Die Bar des Alticcio mit Neonschrift" onerror="this.remove()"><figcaption aria-hidden="true"><b>bar.jpg</b>Die Bar am Abend, Neonschrift ALTICCIO</figcaption></figure>
 </section>
 
 <!-- ============================== REZERWACJA ============================== -->
@@ -899,7 +985,7 @@
      Ciemne tło zamiast czerwonego pasma, bo karta ze wzoru (UI.png) jest ciemna. -->
 <section id="rezerwacja" class="bg-ink px-5 py-20 text-cream sm:px-8 sm:py-28">
   <div class="mx-auto max-w-wide">
-    <p class="eyebrow text-[#EF6A5F]">Reservierung</p>
+    <p class="eyebrow text-[#EF6A5F]">Reservieren</p>
     <h2 class="mt-5 max-w-content font-serif text-[clamp(2rem,5.4vw,3.4rem)] font-bold leading-[1.15]">
       Tisch reservieren
     </h2>
@@ -923,11 +1009,44 @@
   </div>
 </section>
 
+<!-- ============================== O NAS ============================== -->
+<!-- PLACEHOLDER: klient dośle własny tekst „o nas".
+     Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
+     pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
+     Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
+<section id="o-nas" class="grid bg-surface lg:grid-cols-2">
+  <!-- Zdjęcie: Instagram Alticcio (zrodla/zdjecia/wnetrze-1.jpg), szef kuchni przy stoliku, sala w Hali Targowej -->
+  <div class="relative h-[70vh] min-h-[420px] lg:h-auto lg:min-h-[92vh]">
+    <img src="../img/onas/wnetrze-1.webp" srcset="../img/onas/wnetrze-1-800.webp 800w, ../img/onas/wnetrze-1.webp 1204w" sizes="(min-width:1024px) 50vw, 100vw"
+         width="1204" height="1600" loading="lazy" decoding="async"
+         alt="Der Küchenchef des Alticcio in roter Schürze spricht mit Gästen am Tisch, darüber die Neonschrift ALTICCIO in der Markthalle Hala Targowa"
+         class="absolute inset-0 h-full w-full object-cover object-[50%_6%]">
+  </div>
+  <div class="flex flex-col justify-center px-5 py-20 sm:px-10 lg:px-16 xl:px-24">
+    <p class="eyebrow text-red">Über uns</p>
+    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
+      Italienische Küche<br>mitten in der&nbsp;Markthalle
+    </h2>
+    <div class="mt-10 max-w-content space-y-5 text-[1.08rem] leading-[1.85]">
+        <p>
+          Alticcio liegt in der Markthalle (Hala Targowa) in Gdańsk, unter demselben Dach, unter dem hier seit Jahren Lebensmittel eingekauft werden. Die Pasta entsteht bei uns vor Ort, jeden Tag.
+        </p>
+        <p>
+          Daneben Pizza, eine Aperitivo-Karte und Weine aus Italien, Spanien, Australien, Neuseeland, Chile, Moldau und der Champagne: vom Glas für 19 zł bis zur Flasche, die man zu einem besonderen Anlass öffnet.
+        </p>
+        <p class="v2-quote font-tagline text-red">
+          Das ist keine Trattoria mit karierter Wachstischdecke.
+        </p>
+      </div>
+  </div>
+</section>
+
 <!-- ============================== OPINIE ============================== -->
-<section id="opinie" class="border-b border-border px-5 py-20 sm:px-8 sm:py-28">
+<section id="opinie" class="on-red bg-red px-5 py-20 text-cream sm:px-8 sm:py-[84px]">
   <div class="mx-auto max-w-wide">
     <p class="eyebrow text-red">Bewertungen</p>
-
+   <div class="grid grid-cols-1 gap-12 md:grid-cols-[2fr_3fr] md:items-center">
+   <div>
     <div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-5">
       <p class="font-ui text-[clamp(4rem,15vw,8rem)] font-bold leading-[.85] text-red">4,8</p>
       <div class="pb-2">
@@ -944,13 +1063,6 @@
       </div>
     </div>
 
-    <!-- PLACEHOLDER: treści pojedynczych opinii klient dośle później.
-         Szablon karty do skopiowania (odkomentuj i powiel):
-         <blockquote class="border-l-2 border-red pl-5">
-           <p class="font-serif text-[1.08rem] italic leading-[1.8]">„TREŚĆ OPINII"</p>
-           <footer class="mt-3 font-ui text-[.86rem] uppercase tracking-[.12em] text-muted">IMIĘ &middot; Google</footer>
-         </blockquote>
-    -->
 
     <!-- TODO: podmienić na bezpośredni link do wizytówki Google (place_id od klienta).
          Poniżej celowo NIEzgadywane place_id, tylko zwykłe wyszukiwanie w Mapach. -->
@@ -958,29 +1070,119 @@
       <a href="https://www.google.com/maps/search/?api=1&amp;query=Alticcio%20Plac%20Dominika%C5%84ski%201%20Gda%C5%84sk"
          target="_blank" rel="noopener"
          class="inline-flex min-h-[48px] items-center rounded-full border border-ink px-7 font-ui text-[1rem] font-bold uppercase tracking-[.12em] text-ink transition-colors hover:bg-ink hover:text-cream">
-        Bewertungen bei Google ansehen
+        Bewertungen ansehen
       </a>
     </p>
+   </div>
+    <!-- Opinie z Google (5★), skrócone fragmenty, pobrane z wizytówki 11.12.2026. Imię + inicjał. -->
+    <div class="rev" aria-roledescription="Karussell" aria-label="Gästebewertungen von Google">
+      <div class="rev-view"><div class="rev-track" aria-live="polite">
+        <blockquote class="rev-slide on">
+          <p class="font-serif text-[1.15rem] leading-[1.7]">„Ein wunderbarer Ort mit Atmosphäre, super Service, das Essen köstlich und schön angerichtet. Großes Lob an die Köche. Man sieht, dass dem Restaurant jedes Detail wichtig ist.“</p>
+          <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Martyna K. &middot; Google &middot; ★★★★★ &middot; aus dem Polnischen</footer>
+        </blockquote>
+        <blockquote class="rev-slide">
+          <p class="font-serif text-[1.15rem] leading-[1.7]">„Die Tagliolini mit Trüffel waren ohne Zweifel der beste Moment des Abends, köstliche Pasta. Zum Schluss Tiramisu, ein Klassiker, mit Respekt zubereitet. Das Interieur in rotem Samt tut das Seine, der Service hatte trotz des Andrangs alles im Griff.“</p>
+          <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Przemek M. &middot; Google &middot; ★★★★★ &middot; aus dem Polnischen</footer>
+        </blockquote>
+        <blockquote class="rev-slide">
+          <p class="font-serif text-[1.15rem] leading-[1.7]">„Die Pizza Gorgonzola e Pere ist auf jeden Fall zu empfehlen. Heiß, leicht knusprig, mit hervorragender Tomatensauce. Ein Garibaldi Spritz krönt das Essen in diesem wunderbaren Interieur aufs Schönste.“</p>
+          <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Piotr T. &middot; Google &middot; ★★★★★ &middot; aus dem Polnischen</footer>
+        </blockquote>
+        <blockquote class="rev-slide">
+          <p class="font-serif text-[1.15rem] leading-[1.7]">„Wir konnten eine Geburtstagsüberraschung organisieren. Dank des Einsatzes der Mitarbeiter ist sie perfekt gelungen. Das Essen köstlich, die Desserts hervorragend und die ganze Stimmung großartig.“</p>
+          <footer class="mt-5 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">Monika W. &middot; Google &middot; ★★★★★ &middot; aus dem Polnischen</footer>
+        </blockquote>
+      </div></div>
+      <div class="mt-6 flex items-center justify-center gap-3">
+        <button type="button" class="rev-btn" data-dir="-1" aria-label="Vorherige Bewertung">&larr;</button>
+        <button type="button" class="rev-btn" data-dir="1" aria-label="Nächste Bewertung">&rarr;</button>
+      </div>
+    </div>
+   </div>
+
+    <!-- PLACEHOLDER: treści pojedynczych opinii klient dośle później.
+         Szablon karty do skopiowania (odkomentuj i powiel):
+         <blockquote class="border-l-2 border-red pl-5">
+           <p class="font-serif text-[1.08rem] italic leading-[1.8]">„TREŚĆ OPINII"</p>
+           <footer class="mt-3 font-ui text-[.86rem] uppercase tracking-[.12em] text-cream/80">IMIĘ &middot; Google</footer>
+         </blockquote>
+    -->
+
+
   </div>
 </section>
 
-<!-- ——— Przerywnik fotograficzny 3 (wąski, pionowy, przy tekście) ——— -->
-<div class="px-5 py-20 sm:px-8 sm:py-24">
+<!-- ============================== FAQ ============================== -->
+<section id="faq" class="faq border-y border-border px-5 py-20 sm:px-8 sm:py-28">
   <div class="mx-auto max-w-wide">
-    <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
-      <!-- ZDJĘCIE OD KLIENTA (pionowe): wklej <img …> do środka .photo-slot -->
-      <figure class="photo-slot h-[380px] sm:h-[520px]">
-        <figcaption class="eyebrow">Platz für ein Foto &middot; Hochformat &middot; Team / Innenraum</figcaption>
-      </figure>
-      <div>
-        <p class="eyebrow text-red">Markthalle (Hala Targowa)</p>
-        <p class="mt-5 font-serif text-[clamp(1.5rem,3.6vw,2.2rem)] leading-[1.35]">
-          Plac Dominikański 1. Sie betreten die Markthalle und gehen dem&nbsp;Duft nach.
+    <p class="eyebrow text-red">FAQ</p>
+    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Kurze Antworten</h2>
+
+    <div class="mt-10 border-t border-border">
+
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Welche Küche bieten Sie an?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          Italienische. Die Pasta machen wir bei uns vor Ort, dazu gibt es Pizza, eine Aperitivo-Karte und Weine aus gut einem Dutzend Regionen. Die aktuelle Karte finden Sie
+          <a href="#karta" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">weiter oben auf der Seite</a>.
         </p>
-      </div>
+      </details>
+
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Kann man einen Tisch reservieren?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          Ja, <a href="#rezerwacja" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">online auf dieser Seite</a>: Sie wählen Tag, Personenzahl und Uhrzeit, und der Tisch gehört sofort Ihnen. Die Bestätigung kommt per E-Mail, mit Links zum Ändern und Stornieren des Termins sowie einer Kalenderdatei, und am Tag davor erinnern wir Sie an Ihren Besuch. Eine größere Gruppe oder das ganze Lokal für sich allein melden Sie über das
+          <a href="#rezerwacja" data-inquiry="group" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">Anfrageformular</a>
+          oder telefonisch: <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>.
+        </p>
+      </details>
+
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Wo genau finde ich Sie?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          In der Markthalle (Hala Targowa) in Gdańsk, Plac Dominikański 1. Karte und Anfahrt finden Sie
+          <a href="#kontakt" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">unten auf der Seite</a>.
+        </p>
+      </details>
+
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Haben Sie etwas ohne Alkohol?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          Einiges. Den Schaumwein Lamia 0.0% (auch im Glas), Peroni 0%, Crodino Spritz, frisch gepressten Orangensaft, 3 Cents Tonic, Tee von Harney &amp; Sons und Kaffee aus COFFEELAB-Bohnen.
+        </p>
+      </details>
+
+      <!-- PLACEHOLDER: klient nie podał w briefie, jakie eventy organizuje.
+           Odpowiedź poniżej jest celowo ogólna i odsyła do kontaktu — do podmiany,
+           gdy klient prześle konkrety (rodzaje imprez, pojemność sali, menu grupowe). -->
+      <details class="border-b border-border">
+        <summary class="flex min-h-[64px] items-center justify-between gap-5 py-5 font-serif text-[1.08rem] font-bold sm:text-[1.35rem]">
+          Welche Veranstaltungen richten Sie aus?
+          <svg class="chev shrink-0 text-red" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </summary>
+        <p class="max-w-content pb-6 pr-10 text-[1.08rem] leading-[1.8] text-muted">
+          Nach Terminen, Platz und Menü für Veranstaltungen fragen Sie am besten direkt: über das <a href="#rezerwacja" data-inquiry="exclusive" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">Anfrageformular</a> oder unter der Nummer
+          <a href="tel:+48531122360" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">531&nbsp;122&nbsp;360</a>. Aktuelle Veranstaltungen zeigen wir auf
+          <a href="https://www.instagram.com/alticciogdansk/" target="_blank" rel="noopener" class="text-red underline decoration-border underline-offset-4 hover:decoration-red">Instagram</a>.
+        </p>
+      </details>
+
     </div>
   </div>
-</div>
+</section>
 
 <!-- ============================== KONTAKT ============================== -->
 <section id="kontakt" class="border-t border-border pt-20 sm:pt-28">
@@ -995,13 +1197,13 @@
         <table class="mt-5 w-full border-collapse text-[1.08rem]">
           <caption class="sr-only">Öffnungszeiten Alticcio</caption>
           <tbody>
-            <tr data-day="0"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Montag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="1"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Dienstag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="2"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Mittwoch</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="3"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Donnerstag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="4"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Freitag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 00:00</td></tr>
-            <tr data-day="5"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Samstag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 00:00</td></tr>
-            <tr data-day="6"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Sonntag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 22:00</td></tr>
+            <tr data-day="0"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Montag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="1"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Dienstag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="2"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Mittwoch</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="3"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Donnerstag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="4"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Freitag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="5"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Samstag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 23:00</td></tr>
+            <tr data-day="6"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Sonntag</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 - 21:00</td></tr>
           </tbody>
         </table>
       </div>
@@ -1060,7 +1262,7 @@
   <div class="mx-auto max-w-wide">
     <svg class="h-[22px] w-auto text-cream sm:h-[26px]" viewBox="0 0 4380.6 1000" role="img" aria-label="Alticcio"><use href="#wordmark"/></svg>
 
-    <div class="mt-10 grid gap-8 text-[1rem] leading-[1.8] sm:grid-cols-3">
+    <div class="mt-10 grid gap-8 text-[1rem] leading-[1.8] sm:grid-cols-3 v2-foot">
       <p>
         Markthalle (Hala Targowa)<br>
         Plac Dominikański 1<br>
@@ -1072,7 +1274,9 @@
         <a href="https://www.facebook.com/profile.php?id=61575473254882" target="_blank" rel="noopener" class="inline-block py-1 hover:text-red">Facebook</a>
       </p>
       <p>
-        <a href="privacy.html" class="inline-block py-1 hover:text-red">Datenschutzerklärung</a>
+        Mo-Sa 12-23<br>So 12-21<br>
+        <a href="privacy.html" class="mt-3 inline-block py-1 text-cream/80 hover:text-red">Datenschutzerklärung</a>
+        &middot; <a href="../panel/" class="inline-block py-1 text-cream/80 hover:text-red">Personalbereich</a>
       </p>
     </div>
 
@@ -1110,7 +1314,7 @@
 /* ——— Godziny: podświetlenie dzisiejszego wiersza + stan „otwarte / zamknięte" ——— */
 (function () {
   /* poniedziałek = 0; minuty od północy, 1440 = północ */
-  var HOURS = [[720,1380],[720,1380],[720,1380],[720,1380],[720,1440],[720,1440],[720,1320]];
+  var HOURS = [[720,1380],[720,1380],[720,1380],[720,1380],[720,1380],[720,1380],[720,1260]];
   var now = new Date();
   var idx = (now.getDay() + 6) % 7;
 
@@ -1137,7 +1341,7 @@
     var mins = now.getHours() * 60 + now.getMinutes();
     var isOpen = mins >= h[0] && mins < h[1];
     el.textContent = (isOpen ? 'Jetzt geöffnet \u00b7 heute bis ' + fmt(h[1])
-                             : 'Geschlossen \u00b7 heute ' + fmt(h[0]) + ' – ' + fmt(h[1]));
+                             : 'Geschlossen \u00b7 heute ' + fmt(h[0]) + ' - ' + fmt(h[1]));
   };
   renderState();
   document.addEventListener('rsaas:hours', function (e) { HOURS = e.detail; renderState(); });
@@ -1147,6 +1351,28 @@
 (function () {
   var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
   if (!tabs.length) return;
+
+  var karta = document.getElementById('karta'), allBtn = karta && karta.querySelector('.menu-all');
+  function panelOf(t) { return document.getElementById(t.getAttribute('aria-controls')); }
+  function collapse() {
+    if (!karta.classList.contains('all')) return;
+    karta.classList.remove('all'); allBtn.setAttribute('aria-expanded','false');
+    allBtn.querySelector('.menu-all-t').textContent = 'Ganze Karte anzeigen';
+  }
+  if (allBtn) allBtn.addEventListener('click', function () {
+    if (karta.classList.contains('all')) {
+      /* Zostaje otwarta kategoria ze środka ekranu, w tym samym miejscu: strona nie skacze na górę karty. */
+      var mid = window.innerHeight / 2, tab = tabs[0];
+      tabs.forEach(function (t) { if (panelOf(t).getBoundingClientRect().top <= mid) tab = t; });
+      var before = panelOf(tab).getBoundingClientRect().top;
+      collapse(); select(tab);
+      window.scrollBy({ top: panelOf(tab).getBoundingClientRect().top - before, behavior: 'instant' });
+    } else {
+      karta.classList.add('all'); allBtn.setAttribute('aria-expanded','true');
+      allBtn.querySelector('.menu-all-t').textContent = 'Karte einklappen';
+      tabs.forEach(function (t) { var p = document.getElementById(t.getAttribute('aria-controls')); if (p) p.hidden = false; });
+    }
+  });
 
   function select(tab, focus) {
     tabs.forEach(function (t) {
@@ -1160,7 +1386,7 @@
   }
 
   tabs.forEach(function (tab, i) {
-    tab.addEventListener('click', function () { select(tab); });
+    tab.addEventListener('click', function () { collapse(); select(tab); });
     tab.addEventListener('keydown', function (e) {
       var next = null;
       if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
@@ -1219,5 +1445,37 @@ if ('IntersectionObserver' in window) {
 </script>
 
 <script src="https://opinie-licznik.project6osss.workers.dev/o.js" data-klient="alticcio" defer></script>
+<script>
+  /* Krawędź headera: niewidoczna na samej górze, pojawia się po przewinięciu. */
+  (function(){ var h=document.querySelector('.site-header'); if(!h) return;
+    function u(){ h.classList.toggle('scrolled', window.scrollY>4); }
+    u(); window.addEventListener('scroll', u, {passive:true}); })();
+  (function(){ var d=document.querySelector('details.lang'); if(!d) return;
+    document.addEventListener('click', function(e){ if(d.open && !d.contains(e.target)) d.open=false; });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape' && d.open){ d.open=false; d.querySelector('summary').focus(); } }); })();
+</script>
+<script>
+(function(){var r=document.querySelector('.rev');if(!r)return;var t=r.querySelector('.rev-track'),n=t.children.length,i=0;
+r.querySelectorAll('.rev-btn').forEach(function(b){b.addEventListener('click',function(){var j=i;i=(i+(+b.dataset.dir)+n)%n;var d=+b.dataset.dir,o=t.children[j],e=t.children[i];e.style.transition='none';e.classList.toggle('up',d<0);e.offsetWidth;e.style.transition='';o.classList.toggle('up',d>0);o.classList.remove('on');e.classList.add('on');});});})();
+</script>
+<script>
+/* Menu „trzy kreski” na telefonie: otwiera/zamyka listę sekcji, zamyka się po kliknięciu sekcji, Esc albo poza menu. */
+(function(){
+  var hd=document.querySelector('.site-header'), b=hd&&hd.querySelector('.hdr-burger'); if(!b) return;
+  function set(o){ hd.classList.toggle('menu-open',o); b.setAttribute('aria-expanded',String(o)); b.setAttribute('aria-label',o?'Menü schließen':'Menü'); }
+  b.addEventListener('click',function(e){ e.stopPropagation(); set(!hd.classList.contains('menu-open')); });
+  hd.querySelectorAll('#sekcje-menu a').forEach(function(a){ a.addEventListener('click',function(){ set(false); }); });
+  document.addEventListener('click',function(e){ if(!hd.contains(e.target)) set(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && hd.classList.contains('menu-open')){ set(false); b.focus(); } });
+  matchMedia('(min-width:768px)').addEventListener('change',function(m){ if(m.matches) set(false); });
+})();
+</script>
+
+<!-- Pasek akcji na telefonie: zawsze pod kciukiem -->
+<nav class="mbar" aria-label="Schnellzugriff">
+  <a href="tel:+48531122360" class="mbar-tel"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>Anrufen</a>
+  <a href="#rezerwacja" class="mbar-rez">Reservieren</a>
+</nav>
+<script src="../js/v2.js" defer></script>
 </body>
 </html>
