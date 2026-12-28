@@ -23,9 +23,9 @@
 | Wtorek | 12:00–23:00 |
 | Środa | 12:00–23:00 |
 | Czwartek | 12:00–23:00 |
-| Piątek | 12:00–00:00 |
-| Sobota | 12:00–00:00 |
-| Niedziela | 12:00–22:00 |
+| Piątek | 12:00–23:00 |
+| Sobota | 12:00–23:00 |
+| Niedziela | 12:00–21:00 |
 
 ## Charakter marki
 

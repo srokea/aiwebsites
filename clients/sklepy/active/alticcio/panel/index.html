@@ -81,6 +81,18 @@
   .pn-btn:disabled { opacity: .45; cursor: default; }
   .pn-btn-primary { min-height: 52px; background: var(--red); border-color: var(--red); color: var(--cream); }
   .pn-btn-primary:hover:not(:disabled) { background: var(--red-deep); border-color: var(--red-deep); }
+  /* Przycisk zapisu: napisy leżą na sobie i płynnie się zmieniają (rsaas/client/panel-settings.js, saveButton) */
+  .pn-save { display: inline-grid; place-items: center; transition: background-color .35s ease, border-color .35s ease, transform .15s ease; }
+  .pn-save:active:not(:disabled) { transform: scale(.98); }
+  .pn-save > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; opacity: 0; transform: translateY(8px); transition: opacity .22s ease, transform .35s cubic-bezier(.2,.7,.2,1); }
+  .pn-save:not(.is-busy):not(.is-done) > .pn-save-idle, .pn-save.is-busy > .pn-save-busy, .pn-save.is-done > .pn-save-done { opacity: 1; transform: none; }
+  .pn-save.is-busy:disabled { opacity: .8; }
+  .pn-save.is-done, .pn-save.is-done:hover:not(:disabled) { background: #23703B; border-color: #23703B; }
+  .pn-save + .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .pn-save-tick { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .pn-save-tick path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .pn-save.is-done .pn-save-tick path { stroke-dashoffset: 0; transition: stroke-dashoffset .4s ease .15s; }
+  @media (prefers-reduced-motion: reduce) { .pn-save, .pn-save > span, .pn-save.is-done .pn-save-tick path { transition: none; } }
   .pn-btn-danger { border-color: var(--red); color: var(--red); }
   .pn-btn-danger:hover:not(:disabled) { background: var(--red); border-color: var(--red); color: var(--cream); }
   .pn-link {
@@ -399,6 +411,12 @@
 <main id="panel">
   <noscript><p class="pn-center">Panel wymaga włączonego JavaScriptu.</p></noscript>
 </main>
+<!-- TYMCZASOWE: podgląd strony w ramce iPhone'a (podglad/). Tylko na komputerze. -->
+<style>
+  .pn-preview { display: none; }
+  @media (min-width: 1024px) { .pn-preview { display: inline-flex; align-items: center; justify-content: center; position: fixed; right: 24px; bottom: 24px; z-index: 20; text-decoration: none; color: var(--ink); background: var(--cream); } }
+</style>
+<a class="pn-btn pn-preview" href="../podglad/">Zobacz stronę na telefonie</a>
 
 <script type="module">
   import { mountPanel } from '../js/rsaas/panel.js';

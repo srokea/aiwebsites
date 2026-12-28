@@ -17,6 +17,33 @@ function formatSeats(n) {
 }
 
 /**
+ * Przycisk zapisu, który sam mówi, co się dzieje: „Zapisz…” → „Zapisuję…” → „✓ Zapisano” → „Zapisz…”.
+ * Napisy leżą na sobie (CSS .pn-save), więc przycisk nie zmienia szerokości.
+ */
+function saveButton(label) {
+  const tick = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  tick.setAttribute('viewBox', '0 0 24 24');
+  tick.setAttribute('class', 'pn-save-tick');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
+  path.setAttribute('pathLength', '1');
+  tick.append(path);
+  const button = h('button', { type: 'submit', class: 'pn-btn pn-btn-primary pn-save', 'aria-label': label }, [
+    h('span', { class: 'pn-save-idle', 'aria-hidden': 'true', text: label }),
+    h('span', { class: 'pn-save-busy', 'aria-hidden': 'true', text: 'Zapisuję…' }),
+    h('span', { class: 'pn-save-done', 'aria-hidden': 'true' }, [tick, 'Zapisano']),
+  ]);
+  let timer = null;
+  const set = (name) => {
+    clearTimeout(timer);
+    button.classList.toggle('is-busy', name === 'busy');
+    button.classList.toggle('is-done', name === 'done');
+    if (name === 'done') timer = setTimeout(() => set('idle'), 2600);
+  };
+  return { button, set };
+}
+
+/**
  * @param {{ body: HTMLElement, setHash: Function }} ctx
  * @param {object} api  panel-api (getSettings, updateSettings, setOpeningHours, addTable, updateTable)
  * @param {{ onSaved?: () => void }} [opts]  wołane po każdym udanym zapisie (panel odświeża swoją konfigurację)
@@ -127,7 +154,8 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
       return { row, closed, opens, closes };
     });
     const result = h('p', { class: 'pn-status', role: 'alert' });
-    const submit = h('button', { type: 'submit', class: 'pn-btn pn-btn-primary', text: 'Zapisz godziny' });
+    const save = saveButton('Zapisz godziny');
+    const live = h('span', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });   // to samo dla czytników ekranu
 
     const form = h('form', { class: 'pn-form', novalidate: true }, [
       h('div', { class: 'pn-hours' }, refs.map(({ row, closed, opens, closes }) => h('div', { class: 'pn-hours-row' }, [
@@ -137,7 +165,7 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
       ]))),
       h('p', { class: 'pn-hint', text: 'Zamykasz o północy? Wpisz 00:00. Godziny widzi też gość w kalendarzu rezerwacji. Tabela godzin na samej stronie to osobny tekst — zmień ją u nas.' }),
       result,
-      h('div', { class: 'pn-actions' }, submit),
+      h('div', { class: 'pn-actions' }, [save.button, live]),
     ]);
 
     form.addEventListener('submit', async (e) => {
@@ -146,12 +174,15 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
         weekday: row.weekday, closed: closed.checked, opens: opens.value, closes: closeFromInput(closes.value),
       })));
       if (!check.ok) { result.className = 'pn-status'; result.textContent = check.errors.join(' '); return; }
-      const res = await call(() => api.setOpeningHours(check.payload), result, submit);
-      if (res) {
-        apply(res, ['hours']);
-        hoursBox.querySelector('[role="alert"]').textContent = 'Zapisano godziny.';
-      }
+      live.textContent = '';
+      save.set('busy');
+      const res = await call(() => api.setOpeningHours(check.payload), result, save.button);
+      if (!res) { save.set('idle'); return; }
+      apply(res, []);   // pola pokazują już zapisane godziny; bez przerysowania, żeby animacja przycisku się nie urwała
+      save.set('done');
+      live.textContent = 'Zapisano godziny.';
     });
+    form.addEventListener('input', () => { if (save.button.classList.contains('is-done')) save.set('idle'); });
 
     hoursBox.replaceChildren(...section('pn-set-hours', 'Godziny otwarcia',
       'Kiedy gość może zarezerwować stolik online. Rezerwację telefoniczną w panelu można wpisać o każdej porze.', form));

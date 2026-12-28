@@ -57,8 +57,8 @@
   },
   "openingHoursSpecification": [
     { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday"], "opens": "12:00", "closes": "23:00" },
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "12:00", "closes": "00:00" },
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "12:00", "closes": "22:00" }
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "12:00", "closes": "23:00" },
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "12:00", "closes": "21:00" }
   ]
 }
 </script>
@@ -429,16 +429,22 @@
      dostaje własną, dużą połowę i pracuje na pełnym kolorze. Na telefonie kolejność:
      logo → hasło → zdjęcie → przycisk rezerwacji, wszystko w pierwszym ekranie. -->
 <section class="v2-hero" aria-labelledby="hero-h">
+  <!-- Film z Instagrama klienta: jedna pętla, bez ścieżki dźwiękowej. Przy „ogranicz ruch" zostaje sam kadr. -->
+  <video class="v2-hero-video" src="img/v2/hero.mp4" poster="img/v2/hero-kadr.webp" width="716" height="838"
+         autoplay muted loop playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+  <script>
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) (function (v) { v.removeAttribute('autoplay'); v.pause(); })(document.querySelector('.v2-hero-video'));
+  </script>
   <div class="v2-hero-txt">
-    <p class="eyebrow text-red">Hala Targowa &middot; poziom +1 &middot; Gdańsk</p>
+    <p class="eyebrow">Hala Targowa &middot; poziom +1 &middot; Gdańsk</p>
     <h1 id="hero-h" class="v2-hero-logo">
       <span class="sr-only">Alticcio, restauracja</span>
-      <svg class="block w-full text-red" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
-      <span class="flex justify-between font-ui text-[.95rem] font-bold uppercase text-ink sm:text-[1.05rem] mt-3" aria-hidden="true"
+      <svg class="block w-full" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
+      <span class="flex justify-between font-ui text-[.95rem] font-bold uppercase sm:text-[1.05rem] mt-3" aria-hidden="true"
         ><span>R</span><span>E</span><span>S</span><span>T</span><span>A</span><span>U</span><span>R</span><span>A</span><span>C</span><span>J</span><span>A</span></span>
     </h1>
     <p class="v2-claim font-tagline">A new kind of Italian.</p>
-    <p class="v2-lead text-muted">
+    <p class="v2-lead">
       Makaron robimy u nas na miejscu. Do tego pizza, aperitivo o każdej porze
       i karta win, która nie kończy się na prosecco.
     </p>
@@ -448,11 +454,6 @@
     </div>
     <p class="v2-open font-ui"><span class="v2-dot" aria-hidden="true"></span><span id="open-state">Dziś otwarte 12:00 – 23:00</span></p>
   </div>
-  <figure class="ph v2-hero-img">
-    <img src="img/v2/hero.jpg" width="1600" height="2000" fetchpriority="high" decoding="async"
-         alt="Pizza z pieca na stole w Alticcio, w tle bar w Hali Targowej" onerror="this.remove()">
-    <figcaption aria-hidden="true"><b>hero.jpg</b>Pizza lub makaron na stole, z barem w tle · pion 4:5</figcaption>
-  </figure>
 </section>
 
 <!-- ——— Pasek opinii pod hero (Google + Facebook) ——— -->
@@ -1214,9 +1215,9 @@
             <tr data-day="1"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Wtorek</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
             <tr data-day="2"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Środa</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
             <tr data-day="3"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Czwartek</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="4"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Piątek</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 00:00</td></tr>
-            <tr data-day="5"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Sobota</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 00:00</td></tr>
-            <tr data-day="6"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Niedziela</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 22:00</td></tr>
+            <tr data-day="4"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Piątek</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
+            <tr data-day="5"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Sobota</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
+            <tr data-day="6"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Niedziela</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 21:00</td></tr>
           </tbody>
         </table>
       </div>
@@ -1327,7 +1328,7 @@
 /* ——— Godziny: podświetlenie dzisiejszego wiersza + stan „otwarte / zamknięte" ——— */
 (function () {
   /* poniedziałek = 0; minuty od północy, 1440 = północ */
-  var HOURS = [[720,1380],[720,1380],[720,1380],[720,1380],[720,1440],[720,1440],[720,1320]];
+  var HOURS = [[720,1380],[720,1380],[720,1380],[720,1380],[720,1380],[720,1380],[720,1260]];
   var now = new Date();
   var idx = (now.getDay() + 6) % 7;
 

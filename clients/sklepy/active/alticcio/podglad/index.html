@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Podgląd na telefonie · Alticcio</title>
+<link rel="icon" href="../favicon.svg">
+<!-- TYMCZASOWE: podgląd strony w ramce iPhone'a 16 (ekran 393 × 852 pt). Usuwanie: ten folder, wpis w build.sh i link .pn-preview w panel/index.html. -->
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{display:grid;place-items:center;overflow:hidden;background:#E7DCC8;color:#14110F;font-family:system-ui,sans-serif}
+  .back{position:fixed;left:24px;top:20px;display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;text-underline-offset:4px}
+  .fit{width:calc(427px * var(--s,1));height:calc(886px * var(--s,1))}
+  .phone{position:relative;width:427px;height:886px;padding:17px;transform:scale(var(--s,1));transform-origin:0 0;border-radius:72px;background:#0B0B0C;
+    box-shadow:inset 0 0 0 4px #4A4D52,inset 0 0 0 6px #17181A,0 40px 80px -20px rgba(60,30,15,.45),0 12px 28px rgba(60,30,15,.2)}
+  .key{position:absolute;width:4px;border-radius:2px;background:#3A3D41}
+  .key.l{left:-3px}.key.r{right:-3px}
+  .screen{position:relative;display:flex;flex-direction:column;width:393px;height:852px;overflow:hidden;border-radius:55px;background:#F5EFE3}
+  .status{position:relative;flex:0 0 59px;display:flex;justify-content:space-between;align-items:center;padding:6px 32px 0 52px;font-size:17px;font-weight:600}
+  .island{position:absolute;left:50%;top:11px;width:126px;height:37px;margin-left:-63px;border-radius:20px;background:#000}
+  .icons{display:flex;align-items:center;gap:6px}
+  iframe{flex:1;display:block;width:393px;min-height:0;border:0;background:#F5EFE3}
+  .safari{flex:0 0 84px;padding:8px 16px 0;background:#F1F1F3;border-top:1px solid #D5D5D8}
+  .url{display:grid;place-items:center;height:42px;border-radius:12px;background:#fff;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+  .home{width:139px;height:5px;margin:16px auto 0;border-radius:3px;background:#000}
+</style>
+</head>
+<body>
+<a class="back" href="../panel/">← Wróć do panelu</a>
+<div class="fit">
+  <div class="phone">
+    <i class="key l" style="top:170px;height:32px"></i><i class="key l" style="top:232px;height:62px"></i><i class="key l" style="top:308px;height:62px"></i>
+    <i class="key r" style="top:262px;height:100px"></i>
+    <div class="screen">
+      <div class="status" aria-hidden="true"><span id="time">9:41</span><span class="island"></span>
+        <span class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg>
+          <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#14110F" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/><path d="M25 4.5v4c.8-.3 1.3-1.100 1.300-2s-.5-1.700-1.300-2z" opacity=".5"/></svg>
+        </span>
+      </div>
+      <iframe id="strona" src="../index-v2.html" title="Strona Alticcio w widoku telefonu"></iframe>
+      <div class="safari" aria-hidden="true"><div class="url">alticcio.pages.dev</div><div class="home"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+  // Cały telefon mieści się w oknie; na dużych ekranach zostaje w skali 1:1.
+  function fit() { document.documentElement.style.setProperty('--s', Math.min(1, (innerHeight - 32) / 886, (innerWidth - 24) / 427)); }
+  addEventListener('resize', fit); fit();
+  var n = new Date(); document.getElementById('time').textContent = n.getHours() + ':' + String(n.getMinutes()).padStart(2, '0');
+  // Pasek przewijania z komputera zabierałby szerokość, a na telefonie go nie ma.
+  var f = document.getElementById('strona');
+  function noBar() { try { var d = f.contentDocument, s = d.createElement('style'); s.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}'; d.head.appendChild(s); } catch (e) {} }
+  f.addEventListener('load', noBar);
+</script>
+</body>
+</html>
