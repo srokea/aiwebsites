@@ -372,3 +372,18 @@ marketingowy, bez wyjątku dla firm. Kara do 3% przychodu albo do 1 mln zł (art
 Dlatego pomysł 30 przed większym dzwonieniem.
 
 **Więcej agentów?** Na razie nie. Dziewięciu naszych pokrywa całą robotę, a każdy kolejny zjada limit.
+
+## Vouchery kupowane na stronie, kod przychodzi mailem (28.12.2026)
+
+- **Co to:** klient salonu wybiera na stronie kwotę, płaci BLIK-iem albo kartą i od razu dostaje mail
+  z voucherem w PDF i unikalnym kodem. Salon ma listę voucherów z przyciskiem „wykorzystany”.
+- **Dla kogo:** pierwsza Atelier Piękna (sekcja „Voucher” już jest, dziś zakup kończy się telefonem).
+  Potem ten sam moduł dla innych salonów.
+- **Jak:** Stripe Payment Link → webhook → Cloudflare Worker + baza D1 → mail z kodem. Kod losowy,
+  webhook z weryfikacją podpisu, ta sama wpłata nigdy nie tworzy dwóch voucherów, lista za logowaniem.
+- **Koszt:** cel 0 zł/mies. na darmowych limitach (limit maili do sprawdzenia). Prowizja Stripe za BLIK:
+  1,6% + 1 zł, czyli 4,20 zł przy 200 zł (cennik z 28.12.2026).
+- **Prostsza wersja na start:** sam Payment Link; salon dostaje mail o wpłacie i wysyła voucher ręcznie.
+- **Co blokuje:** rozmowa z salonem (Nikodem dzwoni), konto Stripe na firmę salonu, kwoty, mail na zamówienia,
+  regulamin ze zwrotem w 14 dni, ważność (dziś 3 miesiące, proponujemy 6–12), rozliczenie u księgowej.
+- **Stan:** pomysł, nic niezbudowane. Nie zaczynać przed rozmową z salonem.
