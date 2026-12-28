@@ -26,6 +26,8 @@ mkdir -p dist/js/rsaas/vendor
 cp "$RSAAS"/client/vendor/*.js dist/js/rsaas/vendor/
 # Service worker panelu (tylko powiadomienia push, bez cache) musi leżeć w /panel/, żeby jego zakres obejmował panel.
 cp "$RSAAS/client/sw/panel-sw.js" dist/panel/sw.js
+# Zły adres → 404 (bez 404.html Pages oddaje stronę główną z kodem 200), do tego pliki dla wyszukiwarek.
+cp 404.html robots.txt sitemap.xml dist/
 
 # Bezpiecznik: sekrety i pliki robocze nie mają prawa trafić do publikacji.
 # Wyjątek tylko dla dist/js/rsaas/vendor: supabase-js zawiera literały 'sb_secret_' i 'service_role'

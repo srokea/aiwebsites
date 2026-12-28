@@ -1,0 +1,11 @@
+# Co godzinę budzi /api/cron stron z RSaaS (GitHub Actions potrafi spóźnić się o kilka godzin).
+name = "rsaas-cron"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+crons = ["5 * * * *"]
+
+[vars]
+SITES = "https://alticcio.pages.dev"

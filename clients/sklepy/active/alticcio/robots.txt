@@ -1,0 +1,6 @@
+# Stron z noindex celowo tu nie blokujemy: Google musi je otworzyć, żeby zobaczyć ten znacznik.
+# TODO przy starcie: podmienić domenę.
+User-agent: *
+Allow: /
+
+Sitemap: https://alticcio.pages.dev/sitemap.xml
