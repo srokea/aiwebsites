@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Alticcio — włoska kuchnia i wine bar, Hala Targowa Gdańsk</title>
+<!-- Strona główna (dawna wersja 2). Poprzednia wersja: stara.html → /stara -->
 <meta name="description" content="A new kind of Italian. Makaron robiony na miejscu, pizza, aperitivo i obszerna karta win. Plac Dominikański 1, Hala Targowa w Gdańsku. Rezerwacja: 531 122 360.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -13,7 +14,7 @@
 <meta property="og:description" content="Makaron robiony na miejscu, pizza, aperitivo i karta win. Hala Targowa, Plac Dominikański 1, Gdańsk.">
 <!-- TODO przy deployu: pełne adresy absolutne w og:image i og:url (https://domena/...).
      og:image czeka na zdjęcie od klienta — na razie logo. -->
-<meta property="og:image" content="logo/alticcio.svg">
+<meta property="og:image" content="https://alticcio.pages.dev/img/v2/hero.jpg"><!-- TODO: zmienić domenę po jej podpięciu -->
 <meta property="og:locale" content="pl_PL">
 <meta property="og:locale:alternate" content="en_GB">
 <meta property="og:locale:alternate" content="de_DE">
@@ -41,6 +42,8 @@
   },
   "telephone": "+48531122360",
   "acceptsReservations": true,
+  "hasMenu": "https://alticcio.pages.dev/#karta",
+  "image": "https://alticcio.pages.dev/img/v2/hero.jpg",
   "priceRange": "10–862 zł",
   "sameAs": [
     "https://www.facebook.com/profile.php?id=61575473254882",
@@ -54,8 +57,8 @@
   },
   "openingHoursSpecification": [
     { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday"], "opens": "12:00", "closes": "23:00" },
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "12:00", "closes": "00:00" },
-    { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "12:00", "closes": "22:00" }
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday","Saturday"], "opens": "12:00", "closes": "23:00" },
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "12:00", "closes": "21:00" }
   ]
 }
 </script>
@@ -306,20 +309,6 @@
     .site-header>div>div.shrink-0{margin-left:auto}
     .site-header a:has(>.ico){display:none !important}
     .hdr-burger{display:inline-flex !important}
-    .hero-id{order:1 !important;padding:34px 20px 56px !important}
-    .hero-id{text-align:center !important}
-    .hero-id>div{width:90% !important;margin-left:auto !important;margin-right:auto !important}
-    .hero-id>div .font-ui{font-size:.88rem !important}
-    .hero-id .eyebrow{white-space:nowrap !important;font-size:min(.8rem,2.55vw) !important;letter-spacing:.1em !important}
-    .hero .book{order:2 !important;text-align:center !important}
-    .hero .book-alt{padding-bottom:24px !important}
-    .hero .book-addr{display:none !important}
-    main#top{display:flex !important;flex-direction:column !important}
-    main#top>*{order:10 !important}
-    main#top>.hero,.hero-left{display:contents !important}
-    .hero-pitch{order:3 !important;margin-top:0 !important;padding:36px 20px 44px !important;text-align:center !important}
-    .hero-pitch .max-w-content{margin-left:auto !important;margin-right:auto !important}
-    main#top>.rev-strip{order:4 !important}
     .rev-strip{padding-top:16px !important;padding-bottom:16px !important}
     .rev-strip>div{grid-template-columns:1fr 1fr !important;row-gap:0 !important}
     .rev-strip a{gap:8px !important}
@@ -356,6 +345,8 @@
   @media (prefers-reduced-motion: reduce) { .site-header { transition:none; } }
 </style>
 <link rel="stylesheet" href="css/booking.css">
+<link rel="stylesheet" href="css/v2.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 
 <body class="bg-cream font-serif text-ink">
@@ -432,72 +423,37 @@
 
 <main id="top">
 
-<!-- ============================== HERO ==============================
-     Układ dzielony: treść po lewej (60%), pusta czerwona płaszczyzna po prawej (40%).
-     min-h zamiast sztywnej wysokości — przy małych ekranach w poziomie treść ma się
-     wylać w dół, a nie zostać przycięta. 100svh, bo 100vh na mobile chowa się
-     pod paskiem adresu przeglądarki. -->
-<section class="hero grid grid-cols-1 border-b border-border md:min-h-[min(100svh,75vw)] md:grid-cols-[62fr_38fr]">
-
-  <!-- Rytm jak w Empire: blok identyfikacji przy górnej krawędzi, blok sprzedażowy przy dolnej,
-       pustka rozpycha je między sobą (justify-between). -->
-  <div class="hero-left flex flex-col justify-start px-5 py-11 sm:px-10 sm:py-12 lg:px-12">
-
-    <div class="hero-id md:pt-4">
-      <p class="eyebrow text-red md:ml-[6%]">Hala Targowa &middot; Plac Dominikański 1 &middot; Gdańsk</p>
-
-      <!-- Blok identyfikacji węższy niż kolumna (na desktopie 70% szerokości), przycięty od prawej.
-           Na telefonie zostaje pełna szerokość, żeby wordmark nie zrobił się mikroskopijny. -->
-      <div class="md:ml-[6%] md:mt-10 md:w-[78%]">
-        <h1 class="mt-6">
-          <span class="sr-only">Alticcio</span>
-          <svg class="block w-full text-red" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
-        </h1>
-
-        <!-- Litery rozstawione przez justify-between, nie stałym letter-spacingiem: napis sam
-             dociąga się dokładnie do szerokości wordmarku przy każdej szerokości kolumny.
-             Wersja dla czytników ekranu osobno, żeby nie czytały słowa litera po literze. -->
-        <p class="mt-4">
-          <span class="sr-only">Restauracja</span>
-          <span class="flex justify-between font-ui text-[.95rem] font-bold uppercase text-ink sm:text-[1.05rem]" aria-hidden="true"
-            ><span>R</span><span>E</span><span>S</span><span>T</span><span>A</span><span>U</span><span>R</span><span>A</span><span>C</span><span>J</span><span>A</span></span>
-        </p>
-      </div>
+<!-- ============================== HERO (v2) ==============================
+     Układ dzielony, nie zdjęcie full-bleed: czerwony wordmark i hasło potrzebują spokojnego
+     kremowego tła (na zdjęciu czerwień ginie, a overlay zabija kolor jedzenia). Zdjęcie
+     dostaje własną, dużą połowę i pracuje na pełnym kolorze. Na telefonie kolejność:
+     logo → hasło → zdjęcie → przycisk rezerwacji, wszystko w pierwszym ekranie. -->
+<section class="v2-hero" aria-labelledby="hero-h">
+  <!-- Film z Instagrama klienta: jedna pętla, bez ścieżki dźwiękowej. Przy „ogranicz ruch" zostaje sam kadr. -->
+  <video class="v2-hero-video" src="img/v2/hero.mp4" poster="img/v2/hero-kadr.webp" width="716" height="838"
+         autoplay muted loop playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+  <script>
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) (function (v) { v.removeAttribute('autoplay'); v.pause(); })(document.querySelector('.v2-hero-video'));
+  </script>
+  <div class="v2-hero-txt">
+    <p class="eyebrow">Hala Targowa &middot; poziom +1 &middot; Gdańsk</p>
+    <h1 id="hero-h" class="v2-hero-logo">
+      <span class="sr-only">Alticcio, restauracja</span>
+      <svg class="block w-full" viewBox="0 0 4380.6 1000" aria-hidden="true"><use href="#wordmark"/></svg>
+      <span class="flex justify-between font-ui text-[.95rem] font-bold uppercase sm:text-[1.05rem] mt-3" aria-hidden="true"
+        ><span>R</span><span>E</span><span>S</span><span>T</span><span>A</span><span>U</span><span>R</span><span>A</span><span>C</span><span>J</span><span>A</span></span>
+    </h1>
+    <p class="v2-claim font-tagline">A new kind of Italian.</p>
+    <p class="v2-lead">
+      Makaron robimy u nas na miejscu. Do tego pizza, aperitivo o każdej porze
+      i karta win, która nie kończy się na prosecco.
+    </p>
+    <div class="v2-ctas">
+      <a class="btn btn-primary" href="#rezerwacja">Zarezerwuj stolik</a>
+      <a class="btn btn-secondary" href="#karta">Zobacz kartę</a>
     </div>
-
-    <div class="hero-pitch mt-14 md:mt-52">
-      <p class="font-tagline text-[clamp(1.6rem,5.2vw,2.9rem)] leading-[1.2]">
-        A new kind of Italian.
-      </p>
-
-      <p class="mt-6 max-w-content text-[1.08rem] leading-[1.8] text-muted">
-        Makaron robimy u nas na miejscu. Do tego pizza, aperitivo o każdej porze
-        i karta win, która nie kończy się na prosecco.
-      </p>
-
-
-      <p class="mt-9 font-ui text-[.86rem] tracking-[.06em] text-muted">
-        <span id="open-state" class="font-bold text-ink">Dziś otwarte 12:00 – 23:00</span>
-      </p>
-    </div>
-
+    <p class="v2-open font-ui"><span class="v2-dot" aria-hidden="true"></span><span id="open-state">Dziś otwarte 12:00 – 23:00</span></p>
   </div>
-
-  <!-- Czysta płaszczyzna koloru marki. Zaczyna się niżej niż lewa kolumna (odsłonięty pas kremu
-       pod navbarem), na mobile jest pełnej szerokości paskiem pod treścią. -->
-  <div class="book on-red md:mt-28">
-    <p class="book-mono book-eyebrow">Rezerwacja <span class="dash"></span> online</p>
-    <div>
-      <a class="book-cta" href="#rezerwacja"><span class="book-cta-w">Zarezerwuj<br>stolik</span></a>
-      <p class="book-mono book-sub">Wybierz dzień, godzinę i liczbę osób</p>
-    </div>
-    <div class="book-alt">
-      <p class="book-mono book-label">Najpierw karta?</p>
-      <a class="book-tel" href="#karta">Zobacz kartę</a>
-      <p class="book-mono book-addr">Hala Targowa, poziom +1 &middot; Plac Dominikański 1, Gdańsk</p>
-    </div>
-  </div>
-
 </section>
 
 <!-- ——— Pasek opinii pod hero (Google + Facebook) ——— -->
@@ -539,7 +495,7 @@
 
     <!-- Zakładki kategorii: karta jest bardzo długa, jedna lista byłaby nieczytelna na telefonie. -->
     <div role="tablist" aria-label="Kategorie karty"
-         class="scrollbar-none -mx-5 mt-10 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+         class="tabs-scroll scrollbar-none -mx-5 mt-10 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
       <button type="button" role="tab" id="tab-pizza" aria-controls="panel-pizza" aria-selected="true" class="tab">Pizza</button>
       <button type="button" role="tab" id="tab-pasta" aria-controls="panel-pasta" aria-selected="false" class="tab" tabindex="-1">Pasta fresca</button>
       <button type="button" role="tab" id="tab-przystawki" aria-controls="panel-przystawki" aria-selected="false" class="tab" tabindex="-1">Przystawki i zupy</button>
@@ -563,13 +519,13 @@
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Burrata Vege</p><p class="item-meta mt-1">sos z pomidorów / burrata / mozzarella Fior di latte / pomidorki cherry / oliwki liguryjskie / pesto bazyliowe / pistacje / krem balsamiczny</p></div><span class="price shrink-0">56 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Crudo</p><p class="item-meta mt-1">sos z pomidorów / Prosciutto Crudo / Grana Padano DOP / rukola</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gamberi</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / krewetki / czosnek / pietruszka / pomidorki cherry</p></div><span class="price shrink-0">65 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gorgonzola z gruszką</p><p class="item-meta mt-1">Gorgonzola DOP Certosa – ser pleśniowy / mozzarella Fior di latte / orzechy włoskie / miód</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gorgonzola z gruszką <span class="badge">polecamy</span></p><p class="item-meta mt-1">Gorgonzola DOP Certosa – ser pleśniowy / mozzarella Fior di latte / orzechy włoskie / miód</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">’Nduja z Kalabrii</p><p class="item-meta mt-1">sos z pomidorów / ’Nduja – pikantna kiełbasa / mozzarella Fior di latte / Spianata Romana Piccante – pikantne salami / mascarpone</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Burrata z ’ndują</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / ’Nduja / Scamorza Affumicata – włoski ser wędzony / Prosciutto Cotto / burrata / liście świeżej bazylii</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tonno</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / Tonno all’olio d’oliva – tuńczyk / czerwona cebula / oliwki liguryjskie</p></div><span class="price shrink-0">51 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salami Piccante z kremem z czarnej trufli</p><p class="item-meta mt-1">sos z pomidorów / mozzarella Fior di latte / krem z czarnej trufli / Spianata Romana Piccante – włoskie pikantne salami / mascarpone</p></div><span class="price shrink-0">55 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Quattro Formaggi</p><p class="item-meta mt-1">kremowy sos z Grana Padano DOP / mozzarella Fior di latte / Scamorza Affumicata – ser wędzony / Gorgonzola DOP Certosa – ser pleśniowy / płatki parmezanu</p></div><span class="price shrink-0">51 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alticcio ze świeżą truflą</p><p class="item-meta mt-1">mozzarella Fior di latte / krem z białej trufli / carpaccio z cukinii / świeża trufla / liście świeżej bazylii / oliwa truflowa biała</p></div><span class="price shrink-0">84 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alticcio ze świeżą truflą <span class="badge">polecamy</span></p><p class="item-meta mt-1">mozzarella Fior di latte / krem z białej trufli / carpaccio z cukinii / świeża trufla / liście świeżej bazylii / oliwa truflowa biała</p></div><span class="price shrink-0">84 <small>PLN</small></span></li>
       </ul>
     </div>
     <div role="tabpanel" id="panel-pasta" aria-labelledby="tab-pasta" class="mt-12" hidden>
@@ -580,7 +536,7 @@
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Cacio e Pepe</p><p class="item-meta mt-1">Pecorino Romano DOP / pieprz czarny</p></div><span class="price shrink-0">42 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliatelle Bolognese</p><p class="item-meta mt-1">wołowina duszona / warzywa / wino / pancetta – włoski boczek / Grana Padano DOP</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliatelle z polędwicą z grzybami</p><p class="item-meta mt-1">polędwica wołowa / grzyby / czosnek / pietruszka / pomidorki cherry / rukola / Grana Padano DOP</p></div><span class="price shrink-0">82 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliolini ze świeżą truflą</p><p class="item-meta mt-1">świeża trufla / krem z białej trufli / wino białe / masło / oliwa truflowa / Grana Padano DOP</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tagliolini ze świeżą truflą <span class="badge">polecamy</span></p><p class="item-meta mt-1">świeża trufla / krem z białej trufli / wino białe / masło / oliwa truflowa / Grana Padano DOP</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti z owocami morza</p><p class="item-meta mt-1">krewetki / mule / kalmary / czosnek / pietruszka / białe wino / kremowy sos pomidorowy</p></div><span class="price shrink-0">85 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti z krewetkami</p><p class="item-meta mt-1">krewetki / czosnek / pietruszka / białe wino / oliwa z oliwek / pomidorki cherry</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Risotto z burratą</p><p class="item-meta mt-1">puree z groszku / szpinak / szparagi / fasolka / groszek cukrowy / Grana Padano DOP / pomidorki konfitowane</p></div><span class="price shrink-0">66 <small>PLN</small></span></li>
@@ -1015,6 +971,17 @@
   </div>
 </section>
 
+<!-- ============================== GALERIA (v2) ==============================
+     Pasek zdjęć między kartą a rezerwacją: przerwa w tekście, apetyt przed kliknięciem „rezerwuj”. -->
+<section class="v2-gal" aria-label="Zdjęcia z Alticcio">
+  <figure class="ph"><img src="img/v2/pizza.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Pizza z mozzarellą Fior di latte prosto z pieca" onerror="this.remove()"><figcaption aria-hidden="true"><b>pizza.jpg</b>Pizza z bliska, z góry lub pod kątem</figcaption></figure>
+  <figure class="ph"><img src="img/v2/pasta.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Świeży makaron tagliolini z truflą na talerzu" onerror="this.remove()"><figcaption aria-hidden="true"><b>pasta.jpg</b>Makaron robiony na miejscu, np. tagliolini z truflą</figcaption></figure>
+  <figure class="ph"><img src="img/v2/aperitivo.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Spritz i przekąski aperitivo na barze" onerror="this.remove()"><figcaption aria-hidden="true"><b>aperitivo.jpg</b>Spritz + przekąski na barze</figcaption></figure>
+  <figure class="ph"><img src="img/v2/wino.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Kieliszki wina i butelki z karty win Alticcio" onerror="this.remove()"><figcaption aria-hidden="true"><b>wino.jpg</b>Wino: kieliszki, butelki, półka z winami</figcaption></figure>
+  <figure class="ph"><img src="img/v2/wnetrze.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Sala Alticcio w Hali Targowej w Gdańsku" onerror="this.remove()"><figcaption aria-hidden="true"><b>wnetrze.jpg</b>Sala z czerwonym aksamitem, widok na halę</figcaption></figure>
+  <figure class="ph"><img src="img/v2/bar.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Bar Alticcio z neonem" onerror="this.remove()"><figcaption aria-hidden="true"><b>bar.jpg</b>Bar wieczorem, neon ALTICCIO</figcaption></figure>
+</section>
+
 <!-- ============================== REZERWACJA ============================== -->
 <!-- System rezerwacji RSaaS (wspólny dla restauracji): js/rsaas/booking.js (UI) + js/rsaas/booking-api.js
      (Supabase, Turnstile) + functions/api/[[path]].js (zapis, zapytania o grupy, maile). Kod i wdrożenie: rsaas/README.md w repo.
@@ -1045,8 +1012,43 @@
   </div>
 </section>
 
+<!-- ============================== O NAS ============================== -->
+<!-- PLACEHOLDER: klient dośle własny tekst „o nas".
+     Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
+     pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
+     Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
+<section id="o-nas" class="grid bg-surface lg:grid-cols-2">
+  <!-- Zdjęcie: Instagram Alticcio (zrodla/zdjecia/wnetrze-1.jpg), szef kuchni przy stoliku, sala w Hali Targowej -->
+  <div class="relative h-[70vh] min-h-[420px] lg:h-auto lg:min-h-[92vh]">
+    <img src="img/onas/wnetrze-1.webp" srcset="img/onas/wnetrze-1-800.webp 800w, img/onas/wnetrze-1.webp 1204w" sizes="(min-width:1024px) 50vw, 100vw"
+         width="1204" height="1600" loading="lazy" decoding="async"
+         alt="Szef kuchni Alticcio w czerwonym fartuchu rozmawia z gośćmi przy stoliku, nad nimi neon ALTICCIO w Hali Targowej"
+         class="absolute inset-0 h-full w-full object-cover object-[50%_6%]">
+  </div>
+  <div class="flex flex-col justify-center px-5 py-20 sm:px-10 lg:px-16 xl:px-24">
+    <p class="eyebrow text-red">O nas</p>
+    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
+      Włoska kuchnia<br>w środku Hali&nbsp;Targowej
+    </h2>
+    <div class="mt-10 max-w-content space-y-5 text-[1.08rem] leading-[1.85]">
+        <p>
+          Alticcio działa w Hali Targowej w Gdańsku — pod tym samym dachem, pod którym
+          od lat kupuje się tu jedzenie. Makaron powstaje u nas na miejscu, każdego dnia.
+        </p>
+        <p>
+          Obok niego pizza, karta aperitivo i wina z Włoch, Hiszpanii, Australii,
+          Nowej Zelandii, Chile, Mołdawii i Szampanii: od kieliszka za 19 zł
+          po butelkę, którą otwiera się przy specjalnej okazji.
+        </p>
+        <p class="v2-quote font-tagline text-red">
+          To nie jest trattoria z ceratą w kratkę.
+        </p>
+      </div>
+  </div>
+</section>
+
 <!-- ============================== OPINIE ============================== -->
-<section id="opinie" class="border-b border-border px-5 py-20 sm:px-8 sm:py-[84px]">
+<section id="opinie" class="on-red bg-red px-5 py-20 text-cream sm:px-8 sm:py-[84px]">
   <div class="mx-auto max-w-wide">
     <p class="eyebrow text-red">Opinie</p>
    <div class="grid grid-cols-1 gap-12 md:grid-cols-[2fr_3fr] md:items-center">
@@ -1196,41 +1198,6 @@
   </div>
 </section>
 
-<!-- ============================== O NAS ============================== -->
-<!-- PLACEHOLDER: klient dośle własny tekst „o nas".
-     Poniższe zdania są zbudowane wyłącznie z faktów z brief.md (makaron robiony na miejscu,
-     pizza, aperitivo, karta win, lokalizacja w Hali Targowej) — nic nie jest zmyślone.
-     Do podmiany w całości, gdy przyjdzie tekst od klienta. -->
-<section id="o-nas" class="grid border-b border-border lg:grid-cols-2">
-  <!-- Zdjęcie: Instagram Alticcio (zrodla/zdjecia/wnetrze-1.jpg), szef kuchni przy stoliku, sala w Hali Targowej -->
-  <div class="relative h-[70vh] min-h-[420px] lg:h-auto lg:min-h-[92vh]">
-    <img src="img/onas/wnetrze-1.webp" srcset="img/onas/wnetrze-1-800.webp 800w, img/onas/wnetrze-1.webp 1204w" sizes="(min-width:1024px) 50vw, 100vw"
-         width="1204" height="1600" loading="lazy" decoding="async"
-         alt="Szef kuchni Alticcio w czerwonym fartuchu rozmawia z gośćmi przy stoliku, nad nimi neon ALTICCIO w Hali Targowej"
-         class="absolute inset-0 h-full w-full object-cover object-[50%_6%]">
-  </div>
-  <div class="flex flex-col justify-center px-5 py-20 sm:px-10 lg:px-16 xl:px-24">
-    <p class="eyebrow text-red">O nas</p>
-    <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">
-      Włoska kuchnia<br>w środku Hali&nbsp;Targowej
-    </h2>
-    <div class="mt-10 max-w-content space-y-5 text-[1.08rem] leading-[1.85]">
-        <p>
-          Alticcio działa w Hali Targowej w Gdańsku — pod tym samym dachem, pod którym
-          od lat kupuje się tu jedzenie. Makaron powstaje u nas na miejscu, każdego dnia.
-        </p>
-        <p>
-          Obok niego pizza, karta aperitivo i wina z Włoch, Hiszpanii, Australii,
-          Nowej Zelandii, Chile, Mołdawii i Szampanii: od kieliszka za 19 zł
-          po butelkę, którą otwiera się przy specjalnej okazji.
-        </p>
-        <p class="font-tagline text-[1.35rem] leading-[1.5] text-red">
-          To nie jest trattoria z ceratą w kratkę.
-        </p>
-      </div>
-  </div>
-</section>
-
 <!-- ============================== KONTAKT ============================== -->
 <section id="kontakt" class="border-t border-border pt-20 sm:pt-28">
   <div class="mx-auto max-w-wide px-5 sm:px-8">
@@ -1248,9 +1215,9 @@
             <tr data-day="1"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Wtorek</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
             <tr data-day="2"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Środa</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
             <tr data-day="3"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Czwartek</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
-            <tr data-day="4"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Piątek</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 00:00</td></tr>
-            <tr data-day="5"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Sobota</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 00:00</td></tr>
-            <tr data-day="6"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Niedziela</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 22:00</td></tr>
+            <tr data-day="4"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Piątek</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
+            <tr data-day="5"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Sobota</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 23:00</td></tr>
+            <tr data-day="6"><th scope="row" class="py-2.5 pl-3 pr-4 text-left font-normal">Niedziela</th><td class="py-2.5 pr-3 text-right font-ui tracking-[.03em]">12:00 – 21:00</td></tr>
           </tbody>
         </table>
       </div>
@@ -1309,7 +1276,7 @@
   <div class="mx-auto max-w-wide">
     <svg class="h-[22px] w-auto text-cream sm:h-[26px]" viewBox="0 0 4380.6 1000" role="img" aria-label="Alticcio"><use href="#wordmark"/></svg>
 
-    <div class="mt-10 grid gap-8 text-[1rem] leading-[1.8] sm:grid-cols-3">
+    <div class="mt-10 grid gap-8 text-[1rem] leading-[1.8] sm:grid-cols-3 v2-foot">
       <p>
         Hala Targowa<br>
         Plac Dominikański 1<br>
@@ -1321,7 +1288,9 @@
         <a href="https://www.facebook.com/profile.php?id=61575473254882" target="_blank" rel="noopener" class="inline-block py-1 hover:text-red">Facebook</a>
       </p>
       <p>
-        <a href="privacy.html" class="inline-block py-1 hover:text-red">Polityka prywatności</a>
+        Pon–czw 12–23<br>Pt–sob 12–24<br>Niedz 12–22<br>
+        <a href="privacy.html" class="mt-3 inline-block py-1 text-cream/80 hover:text-red">Polityka prywatności</a>
+        &middot; <a href="panel/" class="inline-block py-1 text-cream/80 hover:text-red">Panel</a>
       </p>
     </div>
 
@@ -1359,7 +1328,7 @@
 /* ——— Godziny: podświetlenie dzisiejszego wiersza + stan „otwarte / zamknięte" ——— */
 (function () {
   /* poniedziałek = 0; minuty od północy, 1440 = północ */
-  var HOURS = [[720,1380],[720,1380],[720,1380],[720,1380],[720,1440],[720,1440],[720,1320]];
+  var HOURS = [[720,1380],[720,1380],[720,1380],[720,1380],[720,1380],[720,1380],[720,1260]];
   var now = new Date();
   var idx = (now.getDay() + 6) % 7;
 
@@ -1510,5 +1479,12 @@ r.querySelectorAll('.rev-btn').forEach(function(b){b.addEventListener('click',fu
   matchMedia('(min-width:768px)').addEventListener('change',function(m){ if(m.matches) set(false); });
 })();
 </script>
+
+<!-- Pasek akcji na telefonie: zawsze pod kciukiem -->
+<nav class="mbar" aria-label="Szybkie akcje">
+  <a href="tel:+48531122360" class="mbar-tel"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>Zadzwoń</a>
+  <a href="#rezerwacja" class="mbar-rez">Rezerwuj</a>
+</nav>
+<script src="js/v2.js" defer></script>
 </body>
 </html>

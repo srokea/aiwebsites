@@ -1,4 +1,4 @@
-/* Alticcio — wersja 2 (index-v2.html). Nadpisuje tylko to, co v2 zmienia; reszta z index.html. */
+/* Alticcio — style strony głównej (index.html, dawna wersja 2). Nadpisuje bazowe style wpisane w index.html; stara.html ich nie używa. */
 
 /* ——— Przyciski ——— */
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 1.6rem;border-radius:999px;

@@ -17,7 +17,7 @@ cp -R "$RSAAS/client" "$RSAAS/server" .rsaas/
 
 rm -rf dist
 mkdir dist
-cp index.html index2.html index-v2.html privacy.html favicon.svg _headers dist/
+cp index.html stara.html index2.html privacy.html favicon.svg _headers _redirects dist/
 cp -R logo fonts css js img panel podglad odwolaj en de uk dist/
 mkdir -p dist/js/rsaas
 cp "$RSAAS"/client/*.js dist/js/rsaas/
