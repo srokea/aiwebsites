@@ -1,6 +1,6 @@
 # rsaas-cron
 
-**Stan: kod gotowy, niewdrożony** (utworzenie Workera i sekret wymagają zgody). Do tego czasu działa tylko `.github/workflows/rsaas-cron.yml`, spóźniony o kilka godzin.
+**Stan: wdrożony 28.12.2026**, `CRON_SECRET` ustawiony; alarmu na Telegram (`TG_TOKEN`, `TG_CHAT`) jeszcze nie ma. `.github/workflows/rsaas-cron.yml` zostaje jako zapas, `RSAAS_CRON_SECRET` musi mieć tę samą wartość. Zmiana `CRON_SECRET` w Pages działa dopiero po ponownym wdrożeniu strony.
 
 ```bash
 cd workers/rsaas-cron
