@@ -125,6 +125,14 @@
   .v2-claim{font-size:2.5rem}
 }
 @media (min-width:1513px){
-  html{font-size:calc(100vw / 104.3)}
   .btn{min-height:3.2rem}
+}
+
+/* ——— Duży monitor: skala rośnie wolniej niż okno (1920 → ok. 16 px, 2560 → 19 px), a boks rezerwacji idzie za skalą, nie za szerokością okna. ——— */
+@media (min-width:1513px){
+  html{font-size:min(calc(14.5px + (100vw - 1513px) * .0043),22px)}
+  .book{gap:4.2rem;padding:2.7rem}
+  .book-cta{padding:2.3rem}
+  .book-cta-w{font-size:3.75rem}
+  .book-tel{font-size:2.7rem}
 }
