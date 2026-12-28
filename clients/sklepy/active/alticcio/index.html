@@ -1367,6 +1367,7 @@
   if (!tabs.length) return;
 
   var karta = document.getElementById('karta'), allBtn = karta && karta.querySelector('.menu-all');
+  function panelOf(t) { return document.getElementById(t.getAttribute('aria-controls')); }
   function collapse() {
     if (!karta.classList.contains('all')) return;
     karta.classList.remove('all'); allBtn.setAttribute('aria-expanded','false');
@@ -1374,8 +1375,12 @@
   }
   if (allBtn) allBtn.addEventListener('click', function () {
     if (karta.classList.contains('all')) {
-      collapse(); select(tabs.filter(function(t){return t.getAttribute('aria-selected')==='true';})[0] || tabs[0]);
-      karta.scrollIntoView({ behavior: 'smooth' });
+      /* Zostaje otwarta kategoria ze środka ekranu, w tym samym miejscu: strona nie skacze na górę karty. */
+      var mid = window.innerHeight / 2, tab = tabs[0];
+      tabs.forEach(function (t) { if (panelOf(t).getBoundingClientRect().top <= mid) tab = t; });
+      var before = panelOf(tab).getBoundingClientRect().top;
+      collapse(); select(tab);
+      window.scrollBy({ top: panelOf(tab).getBoundingClientRect().top - before, behavior: 'instant' });
     } else {
       karta.classList.add('all'); allBtn.setAttribute('aria-expanded','true');
       allBtn.querySelector('.menu-all-t').textContent = 'Zwiń kartę';
