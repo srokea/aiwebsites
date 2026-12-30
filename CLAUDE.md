@@ -94,6 +94,7 @@ rozmawia i składa wyniki — nie przepisuje boilerplate'u i nie czyta 30 plikó
 - **Test webapp:** `node scripts/webapp-test.mjs` — kopia apki ze zmyślonymi danymi, testy serwera, wszystkie strony na komputerze i telefonie, klikanie. Nigdy nie testuj na `webapp/data/`.
 - **Licznik opinii Google na stronach:** wspólny worker w `workers/opinie-licznik/` (instrukcja w jego README). Liczbę opinii z Google oznaczaj na stronie atrybutem `data-opinie`, nie wpisuj jej tylko na sztywno. `node scripts/place-id.mjs "<firma miasto>"` szuka identyfikatora miejsca.
 - **Zdjęcia na stronę:** `node scripts/zdjecia.mjs <plik-lub-folder> [--crop 4:3] [--srcset]` — WebP, zmniejszenie, kadr, bez GPS. Zasady w skillu `zdjecia`.
+- **Film o panelu rezerwacji:** `node scripts/film-panelu/render.mjs --styl=katalog --scenariusz=telefon [--podglad]` — nagrywa panel na zmyślonych danych. Zasady w skillu `montaz`.
 - **Kod QR do druku:** `node scripts/qr.mjs <adres> <plik.svg>`.
 - **Domeny (OVH → Cloudflare):** `node scripts/ovh.mjs` — zmienia DNS na żywo, tylko po zgodzie.
 - **DNS w Cloudflare:** token `CLOUDFLARE_DNS_TOKEN` w `~/.zshrc` (Edit zone DNS, wszystkie strefy), przez API `api.cloudflare.com/client/v4/zones/…/dns_records`. Zmiana rekordu to zmiana na żywo — tylko po zgodzie.
@@ -126,6 +127,7 @@ Włączają się same, gdy pasują do zadania:
 - `automation-setup` — wdrożenie automatyzacji z `templates/automations/`.
 - `review-replies` — szkice odpowiedzi na opinie i raport tygodniowy.
 - `zdjecia` — zdjęcia klienta przed wstawieniem na stronę (WebP, kadr, waga, bez GPS).
+- `montaz` — filmy robione w kodzie: odcinki dla obsługi restauracji i rolki (zasady, komendy, kontrola).
 - `rece-jarvisa` — ręce Jarvisa (tylko PC): własna przeglądarka, która otwiera, czyta i klika strony, gdy zwykłe pobranie nie działa.
 
 ## Mapa repo
@@ -138,7 +140,7 @@ templates/automations/           katalog produktów-automatyzacji i ich szablony
 templates/polityka-prywatnosci.md wzór treści privacy.html
 docs/                            instrukcja krok po kroku, kontekst biznesowy, pomysły, lista repo, KOLEJKA.md (zadania na wolny limit)
 design/                          DESIGN.md, PRODUCT.md, STYLES.md, SNIPPETS.md, dziennik/ (przed→po + poprawki, LEKCJE.md)
-scripts/                         screenshot, leady, check-sites, live-diff, webapp-test, place-id, zdjecia, qr, ovh, reels, vapi/
+scripts/                         screenshot, leady, check-sites, live-diff, webapp-test, place-id, zdjecia, qr, ovh, reels, vapi/, film-panelu/
 clients/<nisza>/active/<klient>/ strony klientów (brief.md + pliki strony)
 leads/<nisza>/                   leady z Google Maps
 workers/opinie-licznik/          wspólny worker: licznik opinii Google dla stron klientów

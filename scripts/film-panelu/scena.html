@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="UTF-8"><style>
+@font-face{font-family:'Montaz';font-weight:700;src:url('/montaz.ttf') format('truetype')}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1920px;height:1080px;overflow:hidden;position:relative;font-family:'Montaz';font-weight:700;letter-spacing:-.03em;
+  background:radial-gradient(1500px 900px at 30% 15%,#2C47F2 0%,#1F35E0 45%,#1829BC 100%)}
+#ziarno{position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay}
+#okno{position:absolute;left:140px;top:40px;width:1640px;height:787px;border-radius:24px;overflow:hidden;background:#F5EFE3;
+  box-shadow:0 50px 100px rgba(2,6,60,.55),0 14px 34px rgba(2,6,60,.38)}
+#cam{position:absolute;left:0;top:0;width:1280px;height:614px;transform-origin:0 0}
+iframe{width:1280px;height:614px;border:0;display:block}
+#ramka{position:absolute;border:8px solid #1F35E0;border-radius:20px;box-shadow:0 0 0 5px #fff,inset 0 0 0 4px #fff,0 10px 30px 5px rgba(2,6,60,.3);opacity:0}
+.fala{position:absolute;width:170px;height:170px;margin:-85px;border-radius:50%;border:10px solid #1F35E0;box-shadow:0 0 0 4px #fff,inset 0 0 0 4px #fff;opacity:0}
+#kursor{position:absolute;left:0;top:0;width:92px;height:92px;transform-origin:11px 8px;filter:drop-shadow(0 8px 10px rgba(2,6,60,.45));opacity:0}
+#ramka,.fala,#kursor{pointer-events:none}
+#napis{position:absolute;left:0;top:852px;width:1920px;height:208px;display:flex;align-items:center;justify-content:center;white-space:nowrap;color:#fff;line-height:1}
+.s{display:inline-block;margin:0 .13em}
+.z{background:#FFE14A;color:#0B1030;padding:.14em .24em .12em;border-radius:.2em;margin:0 .1em}
+.s.klej{margin-left:-.17em}
+#numer{position:absolute;left:18px;top:40px;width:88px;height:64px;border-radius:16px;background:#fff;color:#1F35E0;font-size:40px;display:flex;align-items:center;justify-content:center;opacity:0}
+#tytul{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;color:#fff;font-size:176px;line-height:1.02;letter-spacing:-.045em}
+#tytul .s{margin:0 .1em}
+</style></head><body>
+<svg id="ziarno" width="1920" height="1080"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#f)"/></svg>
+<div id="okno"><div id="cam"><iframe src="/panel/"></iframe></div></div>
+<div id="numer"></div><div id="napis"></div><div id="tytul"></div>
+<div id="ramka"></div><div class="fala"></div><div class="fala"></div>
+<svg id="kursor" viewBox="0 0 24 24"><path d="M3 2 L3 19 L7.6 15 L10.6 21.6 L13.8 20.2 L10.9 13.8 L17 13.4 Z" fill="#0B1030" stroke="#fff" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></svg>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const slowo = (w) => `<span class="s${w.z ? ' z' : ''}${w.klej ? ' klej' : ''}">${w.t}</span>`;
+  const stan = (el, w) => { el.style.opacity = w.o; el.style.transform = `scale(${w.s})`; };
+  let napis = '', tytul = '';
+  { const [x, y, w, h] = CFG.okno; Object.assign($('okno').style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); for (const e of [$('cam'), document.querySelector('iframe')]) Object.assign(e.style, { width: CFG.PW + 'px', height: CFG.PH + 'px' }); }
+  window.rysuj = (s) => {
+    $('okno').style.transform = `translate(${s.okno.dx}px,${s.okno.dy}px) scale(${s.okno.s})`;
+    $('cam').style.transform = `translate(${s.cam.x}px,${s.cam.y}px) scale(${s.cam.k})`;
+    const r = $('ramka');
+    r.style.opacity = s.ramka ? s.ramka.o : 0;
+    if (s.ramka) Object.assign(r.style, { left: s.ramka.x + 'px', top: s.ramka.y + 'px', width: s.ramka.w + 'px', height: s.ramka.h + 'px' });
+    const k = $('kursor');
+    k.style.opacity = s.kursor.o;
+    k.style.transform = `translate(${s.kursor.x - 11}px,${s.kursor.y - 8}px) scale(${s.kursor.s})`;
+    document.querySelectorAll('.fala').forEach((c, i) => {
+      const f = s.fale[i];
+      c.style.opacity = f ? f.o : 0;
+      if (f) { c.style.left = f.x + 'px'; c.style.top = f.y + 'px'; c.style.transform = `scale(${f.s})`; }
+    });
+    const n = $('napis'), t = s.napis.slowa.map((w) => w.t).join('|');
+    if (t !== napis) {
+      napis = t; n.innerHTML = s.napis.slowa.map(slowo).join(''); n.style.fontSize = CFG.px + 'px';
+      const suma = () => [...n.children].reduce((a, e) => a + e.offsetWidth + 24, 0);
+      for (let px = CFG.px; px > CFG.min && suma() > CFG.max; px -= 2) n.style.fontSize = (px - 2) + 'px';
+    }
+    [...n.children].forEach((el, i) => stan(el, s.napis.slowa[i]));
+    $('numer').textContent = s.numer.t; $('numer').style.opacity = s.numer.o;
+    const h = $('tytul');
+    h.style.display = s.tytul ? 'flex' : 'none';
+    if (s.tytul) {
+      const klucz = JSON.stringify(s.tytul.wiersze.map((w) => w.map((x) => x.t)));
+      if (klucz !== tytul) { tytul = klucz; h.innerHTML = s.tytul.wiersze.map((w) => `<div>${w.map(slowo).join('')}</div>`).join(''); }
+      s.tytul.wiersze.flat().forEach((w, i) => stan(h.querySelectorAll('.s')[i], w));
+      h.style.opacity = s.tytul.o; h.style.transform = `translateY(${s.tytul.dy}px)`;
+    }
+  };
+</script></body></html>
