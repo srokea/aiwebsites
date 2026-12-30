@@ -205,7 +205,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
     const list = h('ul', { class: 'pn-list', 'aria-label': 'Stoliki' });
 
     function row(t) {
-      const meta = `${formatSeats(t.seats)} · od ${t.min_party} ${t.min_party === 1 ? 'osoby' : 'osób'}`;
+      const meta = `${t.room ? `${t.room} · ` : ''}${formatSeats(t.seats)} · od ${t.min_party} ${t.min_party === 1 ? 'osoby' : 'osób'}`;
       return h('li', { class: `pn-row pn-row-compact${t.active ? '' : ' is-cancelled'}` }, [
         h('div', { class: 'pn-who' }, [
           h('p', { class: 'pn-name' }, [`Stolik ${t.label}`, ...(t.active ? [] : [' ', h('span', { class: 'pn-badge pn-badge-muted', text: 'wyłączony' })])]),
@@ -226,7 +226,16 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
       ]);
     }
 
+    // Sala: podpowiada nazwy już używane. Bez migracji 0010 baza jej nie zna, więc pola nie ma.
+    const hasRooms = state.tables.some((t) => 'room' in t);
+    function roomField(value) {
+      const names = [...new Set(['Sala 1', 'Sala 2', ...state.tables.map((t) => t.room).filter(Boolean)])];
+      const input = h('input', { type: 'text', class: 'pn-input', maxlength: '40', autocomplete: 'off', list: 'pn-rooms', placeholder: 'np. Sala 2, ogródek, piętro', value: value ?? '' });
+      return { input, node: h('label', { class: 'pn-field pn-wide' }, [h('span', { class: 'pn-label', text: 'Sala (puste = Sala 1)' }), input, h('datalist', { id: 'pn-rooms' }, names.map((n) => h('option', { value: n })))]) };
+    }
+
     function editTable(t) {
+      const room = hasRooms ? roomField(t.room) : null;
       const seats = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: String(t.seats), 'aria-label': `Stolik ${t.label}: liczba miejsc` });
       const minParty = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: String(t.min_party), 'aria-label': `Stolik ${t.label}: od ilu osób` });
       const result = h('p', { class: 'pn-status', role: 'alert' });
@@ -234,6 +243,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
         h('div', { class: 'pn-grid' }, [
           h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Liczba miejsc' }), seats]),
           h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Od ilu osób' }), minParty]),
+          room?.node,
         ]),
         h('p', { class: 'pn-hint', text: '„Od ilu osób” chroni duży stolik przed małą grupą (np. szóstka od 3 osób). Nie dotyczy rezerwacji, które wpisujesz ręcznie.' }),
         result,
@@ -246,7 +256,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
         e.preventDefault();
         const check = validateTable({ seats: seats.value, minParty: minParty.value }, { needLabel: false });
         if (!check.ok) { result.className = 'pn-status'; result.textContent = Object.values(check.errors).join(' '); return; }
-        const res = await call(() => api.updateTable(t.id, { seats: check.value.seats, min_party: check.value.min_party }), result, e.submitter ?? form.querySelector('[type="submit"]'));
+        const res = await call(() => api.updateTable(t.id, { seats: check.value.seats, min_party: check.value.min_party, ...(room && room.input.value.trim() !== (t.room ?? '') && { room: room.input.value.trim() }) }), result, e.submitter ?? form.querySelector('[type="submit"]'));
         if (res) { modal?.close(); apply(res, ['tables']); }
       });
       showModal(`Stolik ${t.label}`, form);
@@ -255,6 +265,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
     list.replaceChildren(...state.tables.map(row));
 
     function addTable() {
+      const room = hasRooms ? roomField('') : null;
       const label = h('input', { type: 'text', class: 'pn-input', maxlength: String(LIMITS.tableLabelChars), autocomplete: 'off', placeholder: 'np. 7 albo okno 2' });
       const seats = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: '4' });
       const minParty = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: '1' });
@@ -264,6 +275,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
           h('label', { class: 'pn-field pn-wide' }, [h('span', { class: 'pn-label', text: 'Oznaczenie' }), label]),
           h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Liczba miejsc' }), seats]),
           h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Od ilu osób' }), minParty]),
+          room?.node,
         ]),
         result,
         h('div', { class: 'pn-actions' }, [
@@ -275,7 +287,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
         e.preventDefault();
         const check = validateTable({ label: label.value, seats: seats.value, minParty: minParty.value });
         if (!check.ok) { result.className = 'pn-status'; result.textContent = Object.values(check.errors).join(' '); return; }
-        const res = await call(() => api.addTable(check.value), result, form.querySelector('[type="submit"]'));
+        const res = await call(() => api.addTable({ ...check.value, ...(room && room.input.value.trim() && { room: room.input.value.trim() }) }), result, form.querySelector('[type="submit"]'));
         if (res) { modal?.close(); apply(res, ['tables']); tablesBox.querySelector('[role="alert"]').textContent = `Dodano stolik ${check.value.label}.`; }
       });
       showModal('Nowy stolik', form);

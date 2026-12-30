@@ -14,11 +14,12 @@ const TOKEN_RE = /^[0-9a-f]{64}$/;
 
 const phoneLink = () => h('a', { class: 'od-phone', href: RESTAURANT_PHONE_HREF, text: RESTAURANT_PHONE });
 
-export function mountCancel(root, api, token, { startWithChange = new URLSearchParams(location.search).has('zmien') } = {}) {
+export function mountCancel(root, api, token, { startWithChange = new URLSearchParams(location.search).has('zmien'), startWithConfirm = new URLSearchParams(location.search).has('potwierdz') } = {}) {
   let lang = pickLang(document.documentElement.lang);
   let t = translator(lang);
   let busy = false;
   let wantChange = startWithChange;
+  let wantConfirm = startWithConfirm;
 
   function setLang(next) {
     lang = pickLang(next);
@@ -74,6 +75,10 @@ export function mountCancel(root, api, token, { startWithChange = new URLSearchP
       ]);
       return;
     }
+    if (wantConfirm) {
+      showConfirm(r);
+      return;
+    }
     if (!r.cancellable) {
       show(t('odTooLateLabel'), t('odTooLateTitle'), [
         details(r),
@@ -96,6 +101,34 @@ export function mountCancel(root, api, token, { startWithChange = new URLSearchP
       ]),
       h('p', { class: 'od-note', text: t('odDeadline', formatShortDate(r.deadline_date, lang), r.deadline_time) }),
     ]);
+  }
+
+  // ——— „Potwierdzam, będę” (z maila z przypomnieniem) ———
+
+  function showConfirm(r) {
+    const other = h('button', { type: 'button', class: 'od-btn od-btn-ghost', text: t('odConfirmOther'), onclick: () => { wantConfirm = false; render(r); } });
+    if (r.attendance_confirmed) {
+      show(t('odDoneLabel'), t('odConfirmedTitle'), [details(r), h('div', { class: 'od-actions' }, other)]);
+      return;
+    }
+    const status = h('p', { class: 'od-status', role: 'alert' });
+    const yes = h('button', { type: 'button', class: 'od-btn', text: t('odConfirmYes') });
+    yes.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      yes.setAttribute('aria-disabled', 'true');
+      yes.replaceChildren(h('span', { class: 'od-spinner', 'aria-hidden': 'true' }), t('odConfirming'));
+      status.textContent = '';
+      let res = null;
+      try { res = await api.confirm(token); } catch (err) { console.error('Potwierdzenie', err); }
+      busy = false;
+      if (res?.ok) { showConfirm(res.reservation); return; }
+      if (res) { wantConfirm = false; load(); return; }      // odwołana albo już po czasie: pokaż, jak jest
+      yes.removeAttribute('aria-disabled');
+      yes.replaceChildren(t('odConfirmYes'));
+      status.replaceChildren(t('odConfirmFailed'), phoneLink(), '.');
+    });
+    show(t('odLabel'), t('odConfirmTitle'), [details(r), h('p', { text: t('odConfirmText') }), status, h('div', { class: 'od-actions' }, [yes, other])]);
   }
 
   // ——— Odwołanie ———

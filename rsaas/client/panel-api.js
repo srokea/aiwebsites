@@ -15,12 +15,22 @@ export function createPanelApi() {
   };
   const S = RESTAURANT_SLUG;
 
-  function liveChannel(name, table, cb, onStatus) {
+  /** Maile wysyła funkcja strony; token zna tylko ten, kto właśnie zapisał zmianę. Nigdy nie rzuca. */
+  async function postToken(path, token) {
+    try {
+      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) });
+      return await res.json();
+    } catch {
+      return { ok: false, error: 'network' };
+    }
+  }
+
+  function liveChannel(name, table, cb, onStatus, { filtered = true } = {}) {
     const channel = supabase
       .channel(name)
       .on('postgres_changes', {
         event: '*', schema: 'public', table,
-        ...(restaurantId && { filter: `restaurant_id=eq.${restaurantId}` }),
+        ...(filtered && restaurantId && { filter: `restaurant_id=eq.${restaurantId}` }),
       }, () => cb())
       .subscribe((status) => onStatus?.(status === 'SUBSCRIBED'));
     return () => supabase.removeChannel(channel);
@@ -85,6 +95,24 @@ export function createPanelApi() {
     dayReservations: (date) => rpc('staff_reservations', { p_slug: S, p_date: date }),
     stats: (from, to) => rpc('staff_stats', { p_slug: S, p_from: from, p_to: to }),
     cancel: (id) => rpc('cancel_reservation', { p_id: id }),
+    // ——— od migracji 0010 (panel woła je tylko, gdy config().version >= 10) ———
+    /** Anulowanie z mailem do gościa. { ok, notice_token? } */
+    cancelWithNotice: (id, notify) => rpc('staff_cancel_reservation', { p_id: id, p_notify: notify }),
+    restore: (id) => rpc('staff_restore_reservation', { p_id: id }),
+    /** Zmiana: { date, time, party, duration, tableIds | null, notify, seen: { start, end, party } }. { ok, reservation, table_label, notice_token? } */
+    updateReservation: (id, r) => rpc('staff_update_reservation', {
+      p_id: id, p_date: r.date, p_time: r.time, p_party: r.party, p_duration: r.duration,
+      p_table_ids: r.tableIds?.length ? r.tableIds : null, p_notify: Boolean(r.notify),
+      p_seen_start: r.seen.start, p_seen_end: r.seen.end, p_seen_party: r.seen.party,
+    }),
+    markLeft: (id, left = true) => rpc('staff_mark_left', { p_id: id, p_left: left }),
+    extend: (id, minutes) => rpc('staff_extend', { p_id: id, p_minutes: minutes }),
+    setEta: (id, minutes) => rpc('staff_set_eta', { p_id: id, p_minutes: minutes }),
+    waitlist: (date) => rpc('staff_waitlist', { p_slug: S, p_date: date }),
+    waitlistAdd: (w) => rpc('staff_waitlist_add', {
+      p_slug: S, p_date: w.date, p_time: w.time ?? null, p_party: w.party, p_name: w.name, p_phone: w.phone ?? null, p_note: w.note ?? null,
+    }),
+    waitlistRemove: (id) => rpc('staff_waitlist_remove', { p_id: id }),
     markNoShow: (id) => rpc('staff_mark_no_show', { p_id: id }),
     undoNoShow: (id) => rpc('staff_undo_no_show', { p_id: id }),
     markArrived: (id, arrived = true) => rpc('staff_mark_arrived', { p_id: id, p_arrived: arrived }),
@@ -93,20 +121,14 @@ export function createPanelApi() {
     createReservation: (r) => rpc('staff_create_reservation', {
       p_slug: S, p_request_id: r.requestId, p_source: r.source, p_date: r.date ?? null, p_time: r.time ?? null,
       p_party: r.party, p_duration: r.duration, p_name: r.name ?? null, p_phone: r.phone ?? null,
-      p_email: r.email ?? null, p_comment: r.comment ?? null, p_table_id: r.tableId ?? null, p_lang: r.lang ?? 'pl',
+      p_email: r.email ?? null, p_comment: r.comment ?? null, p_table_id: r.tableIds?.[0] ?? null, p_lang: r.lang ?? 'pl',
+      ...(r.tableIds?.length > 1 && { p_extra_table_ids: r.tableIds.slice(1) }),
     }),
 
     /** Mail z potwierdzeniem do gościa rezerwacji telefonicznej (wysyła funkcja strony). */
-    async sendConfirmation(token) {
-      try {
-        const res = await fetch('/api/confirm-mail', {
-          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }),
-        });
-        return await res.json();
-      } catch {
-        return { ok: false, error: 'network' };
-      }
-    },
+    sendConfirmation: (token) => postToken('/api/confirm-mail', token),
+    /** Mail o zmianie, anulowaniu albo przywróceniu przez obsługę. */
+    sendNotice: (token) => postToken('/api/staff-mail', token),
 
     /** Czy serwer ma skonfigurowane powiadomienia push i jaki jest klucz publiczny VAPID. Błąd = wyłączone. */
     async pushConfig() {
@@ -133,9 +155,10 @@ export function createPanelApi() {
     getSettings: () => rpc('staff_get_settings', { p_slug: S }),
     updateSettings: (patch) => rpc('staff_update_settings', { p_slug: S, p_patch: patch }),
     setOpeningHours: (hours) => rpc('staff_set_opening_hours', { p_slug: S, p_hours: hours }),
-    addTable: (t) => rpc('staff_add_table', { p_slug: S, p_label: t.label, p_seats: t.seats, p_min_party: t.min_party ?? 1 }),
+    addTable: (t) => rpc('staff_add_table', { p_slug: S, p_label: t.label, p_seats: t.seats, p_min_party: t.min_party ?? 1, ...(t.room !== undefined && { p_room: t.room }) }),
     updateTable: (id, t) => rpc('staff_update_table', {
       p_slug: S, p_table_id: id, p_seats: t.seats ?? null, p_min_party: t.min_party ?? null, p_active: t.active ?? null,
+      ...(t.room !== undefined && { p_room: t.room }),
     }),
 
     /** Plan sali (tylko właściciel): items = [{ id, x, y, shape, rotation }], jedna transakcja. { ok, tables } albo { ok: false, message }. */
@@ -155,5 +178,7 @@ export function createPanelApi() {
      */
     onReservationsChange: (cb, onStatus) => liveChannel('panel-reservations', 'reservations', cb, onStatus),
     onInquiriesChange: (cb) => liveChannel('panel-inquiries', 'inquiries', cb),
+    // Bez filtra: z filtrem Supabase nie przysyła usunięć. Cudzych wpisów i tak nie pokaże (RLS).
+    onWaitlistChange: (cb) => liveChannel('panel-waitlist', 'waitlist', cb, undefined, { filtered: false }),
   };
 }

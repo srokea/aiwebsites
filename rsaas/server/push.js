@@ -1,4 +1,4 @@
-// RSaaS. Powiadomienia push do obsługi: nowa rezerwacja online i nowe zapytanie.
+// RSaaS. Powiadomienia push do obsługi: nowa rezerwacja online, zmiana i odwołanie przez gościa, nowe zapytanie.
 // Informacyjne — rezerwacji nikt nie akceptuje. Treść bez danych gościa (imię, telefon, e-mail, uwagi) — patrz push-messages.js.
 //
 // Zmienne (Cloudflare Pages → Variables and Secrets), wszystkie trzy albo funkcja wyłączona:
@@ -9,7 +9,7 @@
 
 import { callRpc } from './http.js';
 import { sendWebPush, validVapidKeys } from './webpush.js';
-import { reservationPush, inquiryPush } from './push-messages.js';
+import { reservationPush, changedPush, cancelledPush, inquiryPush } from './push-messages.js';
 
 const MAX_TARGETS = 30;
 
@@ -55,6 +55,8 @@ export async function notifyStaff(env, message, { fetchImpl } = {}) {
 }
 
 export const notifyNewReservation = (env, reservation, opts) => notifyStaff(env, reservationPush(reservation), opts);
+export const notifyChanged = (env, reservation, opts) => notifyStaff(env, changedPush(reservation), opts);
+export const notifyCancelled = (env, reservation, opts) => notifyStaff(env, cancelledPush(reservation), opts);
 export const notifyNewInquiry = (env, inquiry, opts) => notifyStaff(env, inquiryPush(inquiry), opts);
 
 /**

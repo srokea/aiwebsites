@@ -282,6 +282,31 @@ test('/api/reserve: odpowiedź wraca przed wysyłką push (waitUntil), push leci
   for (const secret of ['Zofia', 'Wiśniewska', '601', 'example.com', 'urodziny']) assert.ok(!text.includes(secret), secret);
 });
 
+test('gość odwołał albo zmienił termin: push raz, bez danych gościa; brak funkcji w bazie nie wywraca', async () => {
+  const reservation = { ...reserveOk().reservation };
+  rpc.claim_guest_cancel_push = { ok: true, reservation };
+  let ctx = context(post('/api/cancelled', { token: 'ab'.repeat(32) }));
+  assert.equal((await handleApi(ctx, { brand: {}, mailer })).status, 200);
+  await Promise.all(ctx.pending);
+  const read = () => devices[0].decrypt(pushCalls().find((c) => c.url.endsWith('/0')).init.body);
+  assert.deepEqual([JSON.parse(read()).title, JSON.parse(read()).body], ['Gość odwołał rezerwację', 'pon 14.12, 19:00, 4 os.']);
+  assert.ok(!read().includes('Zofia'));
+
+  calls = [];
+  rpc.claim_guest_cancel_push = { ok: false, error: 'not_found' };      // drugi raz albo obcy token
+  ctx = context(post('/api/cancelled', { token: 'ab'.repeat(32) }));
+  assert.equal((await handleApi(ctx, { brand: {}, mailer })).status, 404);
+  assert.equal(ctx.pending.length + pushCalls().length, 0);
+
+  calls = [];
+  rpc.change_reservation_by_token = { ok: true, reservation, restaurant: reserveOk().restaurant, cancel_min_before: 120 };
+  ctx = context(post('/api/change', { token: 'ab'.repeat(32), date: '2026-12-14', time: '19:00', party: 4, duration: 120 }));
+  const res = await handleApi(ctx, { brand: {}, mailer });
+  assert.equal(res.status, 200);
+  await Promise.all(ctx.pending);
+  assert.equal(JSON.parse(read()).title, 'Gość zmienił termin');
+});
+
 test('/api/reserve: ponowiona wysyłka (created: false) nie wysyła push drugi raz', async () => {
   rpc.create_reservation = reserveOk(false);
   const ctx = context(post('/api/reserve', reserveBody()));

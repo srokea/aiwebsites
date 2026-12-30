@@ -27,7 +27,15 @@ export function createCancelApi() {
 
   return {
     lookup: (token) => rpc('reservation_by_token', { p_token: token }),
-    cancel: (token) => rpc('cancel_reservation_by_token', { p_token: token }),
+    confirm: (token) => rpc('confirm_attendance_by_token', { p_token: token }),
+    async cancel(token) {
+      const res = await rpc('cancel_reservation_by_token', { p_token: token });
+      if (res?.ok) {
+        // powiadomienie dla obsługi; gdy nie wyjdzie, gościa to nie obchodzi (odwołanie i tak jest zapisane)
+        fetch('/api/cancelled', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) }).catch(() => {});
+      }
+      return res;
+    },
 
     /** Reguły restauracji do wyboru nowego terminu (czasy, maks. grupa, godziny, zamknięte dni). */
     async config() {

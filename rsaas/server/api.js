@@ -6,6 +6,8 @@
  *   POST /api/change        zmiana terminu przez gościa (token z maila)             + mail z nowym terminem i .ics
  *   POST /api/inquiry       zapytanie o grupę / lokal na wyłączność (Turnstile)     + mail do restauracji i do gościa
  *   POST /api/confirm-mail  potwierdzenie rezerwacji dodanej w panelu z e-mailem    (token zna tylko obsługa)
+ *   POST /api/staff-mail    mail o zmianie / anulowaniu / przywróceniu przez obsługę  (jednorazowy token z panelu)
+ *   POST /api/cancelled     gość odwołał z linku → powiadomienie na telefony obsługi  (token z maila)
  *   POST /api/push-config   czy powiadomienia push są włączone + klucz publiczny VAPID (dla panelu)
  *   POST /api/cron          przypomnienia i poranny mail (GitHub Actions co godzinę, nagłówek z CRON_SECRET)
  *
@@ -16,7 +18,7 @@ import { handleReserve, UNAVAILABLE } from './reserve-handler.js';
 import { reply, readJson, verifyTurnstile, callRpc, safeEqual, methodNotAllowed, optionalText, cleanName, DATE_RE, TIME_RE, TOKEN_RE, UUID_RE, LANG_RE } from './http.js';
 import { createMailer } from './mailer.js';
 import { confirmationEmail, reservationIcs, inquiryGuestEmail, inquiryRestaurantEmail, digestEmail } from './confirmation-email.js';
-import { pushEnabled, notifyNewReservation, notifyNewInquiry, inBackground } from './push.js';
+import { pushEnabled, notifyNewReservation, notifyChanged, notifyCancelled, notifyNewInquiry, inBackground } from './push.js';
 import { normalizePhone } from '../client/phone.js';
 import { normalizeEmail } from '../client/email.js';
 
@@ -27,10 +29,10 @@ function baseEnvOk(env) {
   return Boolean(env.RESTAURANT_SLUG && env.SUPABASE_URL && env.SUPABASE_SECRET_KEY);
 }
 
-/** Mail do gościa o rezerwacji (potwierdzenie / zmiana / przypomnienie), z .ics poza przypomnieniem. */
-export async function sendReservationMail(mailer, brand, { kind, to, lang, reservation, restaurant, cancelUrl, cancelMinBefore, cancellable }) {
-  const { subject, text, html } = confirmationEmail({ reservation, restaurant, brand, cancelUrl, cancelMinBefore, cancellable, lang, kind });
-  const attachments = kind === 'reminder' ? [] : [reservationIcs({ reservation, restaurant, cancelUrl, lang, host: new URL(cancelUrl).host })];
+/** Mail do gościa o rezerwacji (potwierdzenie / zmiana / przypomnienie / odwołanie przez restaurację); .ics tylko przy dwóch pierwszych. */
+export async function sendReservationMail(mailer, brand, { kind, to, lang, reservation, restaurant, cancelUrl, cancelMinBefore, cancellable, confirmable }) {
+  const { subject, text, html } = confirmationEmail({ reservation, restaurant, brand, cancelUrl, cancelMinBefore, cancellable, confirmable, lang, kind });
+  const attachments = kind === 'reminder' || kind === 'cancelled' ? [] : [reservationIcs({ reservation, restaurant, cancelUrl, lang, host: new URL(cancelUrl).host })];
   await mailer.send({ fromName: restaurant.name, to, subject, text, html, attachments });
 }
 
@@ -47,7 +49,8 @@ export function parseChange(body) {
   return { token, date, time, party, duration };
 }
 
-export async function handleChange({ request, env }, { mailer, brand }) {
+export async function handleChange(ctx, { mailer, brand }) {
+  const { request, env } = ctx;
   if (!baseEnvOk(env)) return reply(500, { ok: false, error: 'server' });
   const { body, origin, error } = await readJson(request, 1024);
   if (error) return error;
@@ -71,6 +74,7 @@ export async function handleChange({ request, env }, { mailer, brand }) {
     if (UNAVAILABLE.has(result.error)) return reply(409, { ok: false, error: result.error === 'slot_taken' ? 'slot_taken' : 'unavailable' });
     return reply(422, { ok: false, error: 'invalid' });
   }
+  inBackground(ctx, notifyChanged(env, result.reservation));
 
   let email = 'skipped';
   if (result.to) {
@@ -177,9 +181,30 @@ export async function handleInquiry(ctx, { mailer, brand }) {
   return reply(200, { ok: true, email });
 }
 
-// ——— /api/confirm-mail ———
+// ——— /api/cancelled ———
 
-export async function handleConfirmMail({ request, env }, { mailer, brand }) {
+/** Gość odwołał rezerwację (strona woła bazę sama), tu tylko powiadamiamy obsługę. Baza pilnuje, że raz. */
+export async function handleCancelled(ctx) {
+  const { request, env } = ctx;
+  if (!baseEnvOk(env)) return reply(500, { ok: false, error: 'server' });
+  const { body, error } = await readJson(request, 512);
+  if (error) return error;
+  if (!body || typeof body.token !== 'string' || !TOKEN_RE.test(body.token)) return reply(400, { ok: false, error: 'invalid' });
+  const result = await callRpc(env, 'claim_guest_cancel_push', { p_slug: env.RESTAURANT_SLUG, p_token: body.token })
+    .catch((err) => { console.error('claim_guest_cancel_push', err); return null; });
+  if (!result?.ok) return reply(result ? 404 : 502, { ok: false, error: result ? 'not_found' : 'server' });
+  inBackground(ctx, notifyCancelled(env, result.reservation));
+  return reply(200, { ok: true });
+}
+
+// ——— /api/confirm-mail i /api/staff-mail ———
+
+const NOTICE_KINDS = new Set(['changed', 'cancelled', 'confirmed']);
+
+export const handleConfirmMail = (ctx, deps) => sendClaimedMail(ctx, deps, { claim: 'claim_confirmation_mail', release: 'release_confirmation_mail' });
+export const handleStaffMail = (ctx, deps) => sendClaimedMail(ctx, deps, { claim: 'claim_notice_mail', release: 'release_notice_mail' });
+
+async function sendClaimedMail({ request, env }, { mailer, brand }, rpc) {
   if (!baseEnvOk(env)) return reply(500, { ok: false, error: 'server' });
   const { body, origin, error } = await readJson(request, 512);
   if (error) return error;
@@ -187,7 +212,7 @@ export async function handleConfirmMail({ request, env }, { mailer, brand }) {
 
   let result;
   try {
-    result = await callRpc(env, 'claim_confirmation_mail', { p_slug: env.RESTAURANT_SLUG, p_token: body.token });
+    result = await callRpc(env, rpc.claim, { p_slug: env.RESTAURANT_SLUG, p_token: body.token });
   } catch (err) {
     console.error('Supabase', err);
     return reply(502, { ok: false, error: 'server' });
@@ -197,14 +222,14 @@ export async function handleConfirmMail({ request, env }, { mailer, brand }) {
 
   try {
     await sendReservationMail(mailer, brand, {
-      kind: 'confirmed', to: result.to, lang: result.lang, reservation: result.reservation, restaurant: result.restaurant,
+      kind: NOTICE_KINDS.has(result.kind) ? result.kind : 'confirmed', to: result.to, lang: result.lang, reservation: result.reservation, restaurant: result.restaurant,
       cancelUrl: `${origin}/odwolaj/#${body.token}`, cancelMinBefore: result.cancel_min_before, cancellable: result.cancellable !== false,
     });
     return reply(200, { ok: true, email: 'sent' });
   } catch (err) {
-    console.error('Mail z potwierdzeniem (panel)', err?.message);
+    console.error('Mail z panelu', rpc.claim, err?.message);
     // znacznik „wysłano” wraca, żeby dało się spróbować jeszcze raz
-    await callRpc(env, 'release_confirmation_mail', { p_slug: env.RESTAURANT_SLUG, p_token: body.token }).catch(() => {});
+    await callRpc(env, rpc.release, { p_slug: env.RESTAURANT_SLUG, p_token: body.token }).catch(() => {});
     return reply(200, { ok: true, email: 'failed' });
   }
 }
@@ -245,7 +270,7 @@ export async function handleCron({ request, env }, { mailer, brand }) {
         if (!TOKEN_RE.test(item.token ?? '')) throw new Error('zły token');
         await sendReservationMail(mailer, brand, {
           kind: 'reminder', to: item.to, lang: item.lang, reservation: item.reservation, restaurant: item.restaurant,
-          cancelUrl: `${origin}/odwolaj/#${item.token}`, cancelMinBefore: item.cancel_min_before, cancellable: item.cancellable !== false,
+          cancelUrl: `${origin}/odwolaj/#${item.token}`, cancelMinBefore: item.cancel_min_before, cancellable: item.cancellable !== false, confirmable: item.confirmable === true,
         });
         out.reminders.sent++;
       } catch (err) {
@@ -286,6 +311,8 @@ const ROUTES = {
   change: handleChange,
   inquiry: handleInquiry,
   'confirm-mail': handleConfirmMail,
+  'staff-mail': handleStaffMail,
+  cancelled: handleCancelled,
   'push-config': handlePushConfig,
   cron: handleCron,
 };

@@ -2,6 +2,16 @@
 
 Kolejność = priorytet. Przy każdym punkcie: po co, zakres, co trzeba ustalić.
 
+## Panel 2.0 (30.12.2026): kod gotowy, baza czeka na migrację 0010
+
+Ustalenia z rozmowy: kalendarz w stylu Notion Calendar, SMS-y w przyszłości (na razie maile), o gościu trzymamy tylko imię, numer, notatkę i liczniki, 12 miesięcy.
+
+- [x] Podział ekranu (sala po lewej), kalendarz dnia i tygodnia, zmiana / przesadzanie / przywracanie, „wyszli”, „siedzą dłużej”, „spóźnią się”, łączenie stolików, sale, oczekujący, kto dzwoni, maile o zmianie i anulowaniu, push o odwołaniu i zmianie, „Potwierdzam, będę”
+- [ ] **Uruchomić w Supabase SQL Editor: `migrations/0010_panel.sql`, potem `tests/panel_0010_test.sql`** (ma być `WSZYSTKIE TESTY OK`). Do tego czasu panel działa bez nowych przycisków.
+- [ ] Zaraz po migracji: polityka prywatności w 4 językach (12 mies., bez e-maila w profilu, licznik spóźnień); gotowa na gałęzi `prywatnosc-12-mies`
+- [ ] Sprawdzić na prawdziwym telefonie i tablecie: przesadzenie, mail o anulowaniu, push po odwołaniu przez gościa
+- [ ] Później: przypomnienia i potwierdzenia SMS-em (płatne)
+
 ## 0. Rozbudowa z 28.11.2026: kod gotowy, czeka na wdrożenie
 
 Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta potwierdzona od razu), „nie przyszedł” klika obsługa (system tylko podświetla po 15 min), zapytanie grupowe od progu = maks. grupa online + 1.
@@ -44,7 +54,7 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 
 **RODO: do konsultacji z kimś, kto się na tym zna** (przed oddaniem bazy gości prawdziwej restauracji):
 - czy prawnie uzasadniony interes wystarcza jako podstawa historii wizyt i licznika niestawień, czy potrzebna zgoda,
-- czy 24 miesiące to obronny okres przechowywania (dziś: `settings.guest_retention_months = 24`, usuwa `pg_cron` o 03:17 UTC),
+- czy 12 miesięcy to obronny okres przechowywania (od 0010: `settings.guest_retention_months = 12`, usuwa `pg_cron` o 03:17 UTC),
 - treść klauzuli „Historia wizyt” w `privacy.html` i obowiązek informacyjny przy rezerwacji telefonicznej i walk-inie (gość nie widzi wtedy strony),
 - ~~notatki o gościu a alergie~~ **Decyzja 10.12:** w notatce o gościu żadnych danych o zdrowiu (panel ma podpowiedź, privacy w 4 językach poprawione). Alergia tylko w komentarzu do jednej rezerwacji, usuwanym po `retention_days` (30). Do potwierdzenia z prawnikiem, czy sam komentarz z alergią wymaga dodatkowej klauzuli,
 - umowa powierzenia: agencja ↔ restauracja (my przetwarzamy dane gości w ich imieniu).

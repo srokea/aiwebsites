@@ -1,17 +1,16 @@
-// Plan sali z góry w panelu: kolory stanu stolików, szczegóły po stuknięciu, tryb edycji (przeciąganie, kształt, obrót)
-// i wybór stolika na planie przy „+ Gość z ulicy”. Bez bibliotek; przeciąganie przez pointer events (palec i mysz).
+// Plan sali z góry w panelu: kolory stanu stolików, przełączanie sal strzałkami, tryb edycji (przeciąganie, kształt, obrót)
+// i wybór stolików do rezerwacji (createPlanPicker). Bez bibliotek; przeciąganie przez pointer events (palec i mysz).
 // Logika bez DOM-u: floor-plan.js.
 
 import { h } from './dom.js';
-import { TIMEZONE } from './format.js';
+import { nowMinutes, formatShortDate } from './format.js';
 import {
   SHAPES, SHAPE_LABEL, STATE_LABEL, STAGE_ASPECT, tableSize, effectiveLayout, tableStates, rotateBy, clampCenter,
-  layoutPayload, minutesOf,
+  layoutPayload, minutesOf, roomsOf, DEFAULT_ROOM,
 } from './floor-plan.js';
+import { openTables, freeUntil, hhmm } from './phone-slots.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const hhmmFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const nowMinutes = () => minutesOf(hhmmFmt.format(new Date()));
 
 /** Mała ikona stanu (SVG), żeby stan nie zależał tylko od koloru. */
 function stateIcon(state) {
@@ -53,133 +52,147 @@ function placeTable(el, d, seats) {
   el.dataset.shape = d.shape;
 }
 
-/** Jeden stolik jako przycisk. state: 'free' | 'reserved' | 'late' | 'seated' | null (bez stanu, np. tryb edycji). */
-function tableButton(t, d, { state, next, selected }) {
-  const info = state ? STATE_LABEL[state] : null;
-  const label = h('span', { class: 'pn-ft-label', text: t.label });
+/** Jeden stolik jako przycisk. state: klucz STATE_LABEL, 'busy' (wybór: zajęty) albo null (tryb edycji). sub = drugi wiersz, info = do czytnika. */
+function tableButton(t, d, { state, sub, info, selected }) {
   const inner = h('span', { class: 'pn-ft-in' }, [
-    state && state !== 'free' ? h('span', { class: 'pn-ft-badge' }, stateIcon(state)) : null,
-    label,
-    h('span', { class: 'pn-ft-seats', text: state === 'reserved' && next ? next.start_time : seatsText(t.seats) }),
+    state && state !== 'free' && state !== 'busy' ? h('span', { class: 'pn-ft-badge' }, stateIcon(state)) : null,
+    h('span', { class: 'pn-ft-label', text: t.label }),
+    h('span', { class: 'pn-ft-seats', text: sub ?? seatsText(t.seats) }),
   ]);
   const el = h('button', {
     type: 'button', class: `pn-ft${selected ? ' is-selected' : ''}`, 'data-id': String(t.id), 'data-state': state ?? 'edit',
-    'aria-label': `Stolik ${t.label}, ${formatSeats(t.seats)}${info ? `, ${info}${state === 'reserved' && next ? ` (${next.start_time})` : ''}` : ''}`,
+    'aria-label': `Stolik ${t.label}, ${formatSeats(t.seats)}${info ? `, ${info}` : ''}`,
     'aria-pressed': selected ? 'true' : 'false',
   }, inner);
   placeTable(el, d, t.seats);
   return el;
 }
 
-function formatSeats(n) {
+export function formatSeats(n) {
   const last = n % 10; const lastTwo = n % 100;
   if (n === 1) return '1 miejsce';
   return `${n} ${last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? 'miejsca' : 'miejsc'}`;
 }
 
-function legend() {
-  const item = (state, text) => h('li', { class: 'pn-legend-item' }, [
-    h('span', { class: 'pn-legend-sw pn-ft', 'data-state': state, 'aria-hidden': 'true' }, state === 'free' ? null : h('span', { class: 'pn-ft-badge' }, stateIcon(state))),
+/** Nagłówek sali: „‹ SALA 1 ›”. Strzałki tylko, gdy sal jest więcej niż jedna. */
+function createRooms(tables, onChange) {
+  let index = 0;
+  const title = h('h2', { class: 'pn-room-title', 'aria-live': 'polite' });
+  const arrow = (dir, label, text) => h('button', { type: 'button', class: 'pn-round', 'aria-label': label, text, onclick: () => go(index + dir) });
+  const prev = arrow(-1, 'Poprzednia sala', '‹');
+  const next = arrow(1, 'Następna sala', '›');
+  const node = h('div', { class: 'pn-room' }, [prev, title, next]);
+
+  function current() {
+    const rooms = roomsOf(tables);
+    index = Math.min(index, Math.max(0, rooms.length - 1));
+    const many = rooms.length > 1;
+    prev.hidden = next.hidden = !many;
+    const room = rooms[index] ?? { name: DEFAULT_ROOM, tables: [] };
+    title.textContent = many || room.name !== DEFAULT_ROOM ? room.name : 'Sala';
+    return room;
+  }
+  function go(to) {
+    const n = roomsOf(tables).length;
+    index = (to + n) % n;
+    onChange();
+  }
+  return {
+    node, current,
+    lock(on) { prev.disabled = next.disabled = on; },
+    /** Pokazuje salę, w której stoi ten stolik. */
+    show(tableId) { const i = roomsOf(tables).findIndex((r) => r.tables.some((t) => t.id === tableId)); if (i >= 0) index = i; },
+  };
+}
+
+function legend(items) {
+  return h('ul', { class: 'pn-legend', 'aria-label': 'Legenda kolorów' }, items.map(([state, text]) => h('li', { class: 'pn-legend-item' }, [
+    h('span', { class: 'pn-legend-sw pn-ft', 'data-state': state, 'aria-hidden': 'true' }, stateIcon(state) ? h('span', { class: 'pn-ft-badge' }, stateIcon(state)) : null),
     h('span', { text }),
-  ]);
-  return h('ul', { class: 'pn-legend', 'aria-label': 'Legenda kolorów' }, [
-    item('free', 'Wolny'),
-    item('reserved', 'Zarezerwowany (trwa albo zaczyna się w ciągu godziny; widać godzinę)'),
-    item('late', 'Spóźnia się'),
-    item('seated', 'Są na miejscu'),
-  ]);
+  ])));
 }
 
 function stageFrame(label) {
   return h('div', { class: 'pn-stage', role: 'group', 'aria-label': label, style: `aspect-ratio: ${STAGE_ASPECT} / 1` });
 }
 
-/** Stany stolików dla podanych wierszy: „teraz” (live) albo o wybranej godzinie. */
-function statesFor(tables, rows, settings, { live, at }) {
-  return tableStates(tables, rows, { at, live, graceMin: settings.noshow_grace_min ?? 15 });
-}
-
 // =====================================================================
-// Widok „Sala” w widoku dnia
+// Stan sali: po lewej stronie na tablecie i komputerze, zakładka „Sala” na telefonie
 // =====================================================================
-export function createFloor({ api, tables, settings, isOwner, getRows, getDate, getToday, renderRow }) {
+export function createFloor({ api, tables, settings, isOwner, getRows, getDate, getToday, onTable }) {
+  const rooms = createRooms(tables, () => update());
   const stage = stageFrame('Plan sali');
+  const dayText = h('p', { class: 'pn-floor-day' });
   const timeInput = h('input', { type: 'time', step: '300', class: 'pn-input pn-date-input', 'aria-label': 'Godzina, dla której pokazać stan sali' });
   const nowBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Teraz', 'aria-pressed': 'true' });
-  const timeBox = h('div', { class: 'pn-floor-time' }, [h('span', { class: 'pn-label', text: 'Stan sali o godz.' }), timeInput, nowBtn]);
-  const editBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Edytuj układ' });
+  const timeBox = h('div', { class: 'pn-floor-time' }, [timeInput, nowBtn]);
+  const editBtn = h('button', { type: 'button', class: 'pn-link', text: 'Edytuj układ' });
   const saveBtn = h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: 'Zapisz' });
   const cancelBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj' });
   const editBar = h('div', { class: 'pn-actions' });
   const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
   const menu = h('div', { class: 'pn-floor-menu' });
-  const details = h('div', { class: 'pn-floor-details' });
-  const legendBox = h('div', {}, legend());
+  const legendBox = legend([['free', 'Wolny'], ['reserved', 'Zaraz ktoś przyjdzie'], ['late', 'Spóźniają się'], ['seated', 'Siedzą']]);
   const hint = h('p', { class: 'pn-hint' });
   const empty = h('p', { class: 'pn-empty', text: 'Nie ma jeszcze włączonych stolików.' });
 
   const node = h('div', { class: 'pn-floor' }, [
-    h('div', { class: 'pn-floor-head' }, [timeBox, editBar]),
-    stage, hint, status, menu, legendBox, details,
+    rooms.node,
+    h('div', { class: 'pn-floor-head' }, [dayText, timeBox]),
+    stage, hint, status, menu, legendBox, editBar,
   ]);
 
   let mode = 'now';          // 'now' | 'time'
   let timeValue = '19:00';
   let lastDate = null;
-  let selectedId = null;
+  let selectedId = null;     // tylko w trybie edycji
   let editing = false;
   let draft = null;          // Map id → { x, y, shape, rotation } w trybie edycji
-  let original = null;
   let drag = null;
   let saving = false;
   const els = new Map();     // id → przycisk stolika
 
   const tableById = (id) => tables.find((t) => t.id === id);
   const isLive = () => getDate() === getToday();
+  const live = () => mode === 'now' && isLive();
 
   function syncDate() {
     const date = getDate();
     if (date === lastDate) return;
     lastDate = date;
-    selectedId = null;
     mode = date === getToday() ? 'now' : 'time';
-    if (mode === 'time' && !/^\d{2}:\d{2}$/.test(timeValue)) timeValue = '19:00';
   }
 
-  function currentAt() {
-    return mode === 'now' && isLive() ? nowMinutes() : minutesOf(timeInput.value || timeValue) ?? 0;
-  }
+  const currentAt = () => (live() ? nowMinutes() : minutesOf(timeValue) ?? 0);
+  const states = (list) => tableStates(list, getRows(), { at: currentAt(), live: live(), graceMin: settings.noshow_grace_min ?? 15 });
 
   // ——— rysowanie ———
 
-  function renderEditBar() {
-    editBar.replaceChildren(...(editing
-      ? [saveBtn, cancelBtn]
-      : isOwner && tables.length ? [editBtn] : []));
-  }
-
   function renderStage() {
     els.clear();
-    const emptyNow = tables.length === 0;
-    legendBox.hidden = editing || emptyNow;
-    timeBox.hidden = editing || emptyNow;
-    if (emptyNow) { stage.replaceChildren(empty); hint.textContent = ''; return; }
-    stage.replaceChildren();
-    const layout = editing ? draft : effectiveLayout(tables);
-    const st = editing ? null : statesFor(tables, getRows(), settings, { live: mode === 'now' && isLive(), at: currentAt() });
-    for (const t of tables) {
-      const d = layout.get(t.id);
+    const room = rooms.current();
+    const none = tables.length === 0;
+    rooms.lock(editing);
+    legendBox.hidden = editing || none;
+    timeBox.hidden = dayText.hidden = editing || none;
+    editBar.replaceChildren(...(editing ? [saveBtn, cancelBtn] : isOwner && !none ? [editBtn] : []));
+    if (none) { stage.replaceChildren(empty); hint.textContent = ''; return; }
+    const layout = editing ? draft : effectiveLayout(room.tables);
+    const st = editing ? null : states(room.tables);
+    stage.replaceChildren(...room.tables.map((t) => {
       const s = st?.get(t.id);
-      const el = tableButton(t, d, { state: editing ? null : s.state, next: s?.next, selected: t.id === selectedId });
+      const start = s?.state === 'reserved' && s.next ? s.next.start_time : null;
+      const el = tableButton(t, layout.get(t.id), {
+        state: s?.state ?? null, sub: start, info: s ? `${STATE_LABEL[s.state]}${start ? ` (${start})` : ''}` : null, selected: editing && t.id === selectedId,
+      });
       els.set(t.id, el);
       if (editing) attachDrag(el, t);
-      else el.addEventListener('click', () => { selectedId = selectedId === t.id ? null : t.id; markSelected(); renderDetails(); });
-      stage.append(el);
-    }
+      else el.addEventListener('click', () => onTable(t, { state: s.state, next: s.next, rows: s.rows, live: live(), at: currentAt() }));
+      return el;
+    }));
     hint.textContent = editing
-      ? 'Przeciągnij stolik palcem albo myszą. Stuknij stolik, żeby zmienić jego kształt albo go obrócić. Strzałki na klawiaturze też przesuwają.'
-      : ([...layout.values()].some((p) => p.auto)
-        ? 'Część stolików program rozłożył sam. „Edytuj układ” pozwala ustawić je tak, jak stoją naprawdę.' : '');
+      ? 'Przeciągnij stolik palcem albo myszą. Stuknij go, żeby zmienić kształt albo obrócić.'
+      : (isOwner && [...layout.values()].some((p) => p.auto) ? 'Stoliki ustawił program. „Edytuj układ” pozwala rozstawić je tak, jak stoją naprawdę.' : '');
   }
 
   function markSelected() {
@@ -190,27 +203,8 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     }
   }
 
-  function renderDetails() {
-    if (editing || selectedId === null) { details.replaceChildren(); return; }
-    const t = tableById(selectedId);
-    if (!t) { details.replaceChildren(); return; }
-    const st = statesFor(tables, getRows(), settings, { live: mode === 'now' && isLive(), at: currentAt() }).get(t.id);
-    const when = isLive() ? 'Dziś' : 'Tego dnia';
-    details.replaceChildren(
-      h('h2', { class: 'pn-form-title', text: `Stolik ${t.label} · ${formatSeats(t.seats)}` }),
-      h('p', { class: 'pn-meta', text: `Stan: ${STATE_LABEL[st.state]}` }),
-      st.rows.length
-        ? h('ol', { class: 'pn-list', 'aria-label': `Rezerwacje przy stoliku ${t.label}` }, st.rows.map((r) => renderRow(r)))
-        : h('p', { class: 'pn-hint', text: `${when} nie ma tu rezerwacji.` }),
-    );
-  }
-
   function renderMenu() {
-    if (!editing || selectedId === null) {
-      if (editing) menu.replaceChildren(h('p', { class: 'pn-hint', text: 'Nic nie wybrano. Stuknij stolik.' }));
-      else menu.replaceChildren();
-      return;
-    }
+    if (!editing || selectedId === null) { menu.replaceChildren(); return; }
     const t = tableById(selectedId);
     const d = draft.get(selectedId);
     menu.replaceChildren(h('div', { class: 'pn-form' }, [
@@ -286,8 +280,7 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     editing = true;
     selectedId = null;
     status.textContent = '';
-    original = effectiveLayout(tables);
-    draft = new Map([...original].map(([id, d]) => [id, { ...d }]));
+    draft = new Map([...effectiveLayout(rooms.current().tables)].map(([id, d]) => [id, { ...d }]));
     update(true);
   }
 
@@ -332,13 +325,12 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
   function update(force = false) {
     syncDate();
     if (editing && !force) return;     // nie ruszamy planu, gdy ktoś go przestawia
-    timeInput.value = mode === 'now' && isLive() ? hhmmFmt.format(new Date()) : timeValue;
-    nowBtn.disabled = !isLive();
-    nowBtn.setAttribute('aria-pressed', String(mode === 'now' && isLive()));
-    renderEditBar();
+    if (document.activeElement !== timeInput) timeInput.value = live() ? hhmm(nowMinutes()) : timeValue;
+    dayText.textContent = isLive() ? 'Dziś' : formatShortDate(getDate());
+    nowBtn.hidden = !isLive();
+    nowBtn.setAttribute('aria-pressed', String(live()));
     renderStage();
     renderMenu();
-    renderDetails();
   }
 
   timeInput.addEventListener('change', () => {
@@ -353,36 +345,54 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
 }
 
 // =====================================================================
-// Wybór stolika na planie (formularz „+ Gość z ulicy”)
+// Wybór stolika (albo kilku zsuniętych) do rezerwacji
 // =====================================================================
-export function createPlanPicker({ tables, settings, getRows, isToday, onPick }) {
+/**
+ * getState() → { rows, start, duration, party, ignoreId, showUntil } albo null, gdy termin jeszcze nieznany (wtedy bez kolorów).
+ * multi: czy wolno zsunąć kilka stolików (baza od migracji 0010).
+ * showUntil: pod wolnym stolikiem pisze, do której jest wolny (gość z ulicy).
+ */
+export function createPlanPicker({ tables, getState, onChange, multi = true }) {
+  const rooms = createRooms(tables, () => draw());
   const stage = stageFrame('Plan sali: wybierz stolik');
-  const note = h('p', { class: 'pn-hint' });
-  const node = h('div', { class: 'pn-picker' }, [stage, note, legend()]);
-  let selectedId = null;
+  const node = h('div', { class: 'pn-picker' }, [
+    rooms.node, stage, legend([['free', 'Wolny o tej godzinie'], ['busy', 'Zajęty']]),
+  ]);
+  let ids = [];
+
+  function toggle(t, party) {
+    if (ids.includes(t.id)) ids = ids.filter((id) => id !== t.id);
+    else if (!multi || !party || t.seats >= party) ids = [t.id];        // mieści się cała grupa: jeden stolik zamiast poprzedniego
+    else if (ids.length < 8) ids = [...ids, t.id];            // za mały: dostawiamy
+    onChange(ids);
+    draw();
+  }
 
   function draw() {
+    const room = rooms.current();
     if (!tables.length) { stage.replaceChildren(h('p', { class: 'pn-empty', text: 'Brak stolików.' })); return; }
-    const layout = effectiveLayout(tables);
-    const live = isToday();
-    // na dzień inny niż dziś nie mamy rezerwacji z dziś — pokazujemy sam plan, bez kolorów stanu
-    const st = live ? statesFor(tables, getRows(), settings, { live: true, at: nowMinutes() }) : null;
-    stage.replaceChildren(...tables.map((t) => {
-      const s = st?.get(t.id);
-      const el = tableButton(t, layout.get(t.id), { state: s ? s.state : 'free', next: s?.next, selected: t.id === selectedId });
-      el.addEventListener('click', () => {
-        selectedId = selectedId === t.id ? null : t.id;
-        note.textContent = selectedId === null ? '' : `Wybrany stolik ${t.label}${s && s.state !== 'free' ? ` (${STATE_LABEL[s.state]}, system i tak nie wpuści podwójnej rezerwacji)` : ''}.`;
-        onPick(selectedId);
-        draw();
+    const s = getState();
+    const open = s ? new Set(openTables(tables, s.rows, s).map((t) => t.id)) : null;
+    const layout = effectiveLayout(room.tables);
+    const hadFocus = stage.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+    stage.replaceChildren(...room.tables.map((t) => {
+      const busy = open !== null && !open.has(t.id);
+      const until = !busy && s?.showUntil ? freeUntil(t, s.rows, s.start) : null;
+      const el = tableButton(t, layout.get(t.id), {
+        state: busy ? 'busy' : 'free', sub: busy ? 'zajęty' : until ? `do ${until}` : null,
+        info: busy ? 'zajęty' : until ? `wolny do ${until}` : 'wolny', selected: ids.includes(t.id),
       });
+      el.disabled = busy && !ids.includes(t.id);
+      el.addEventListener('click', () => toggle(t, s?.party));
       return el;
     }));
+    if (hadFocus) stage.querySelector(`[data-id="${hadFocus}"]`)?.focus();
   }
   draw();
   return {
     node,
-    set(id) { selectedId = id; draw(); },
+    get ids() { return ids; },
+    set(next) { ids = [...next]; if (ids.length) rooms.show(ids[0]); draw(); },
     redraw: draw,
   };
 }

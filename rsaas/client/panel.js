@@ -1,43 +1,28 @@
-// Panel właściciela: logowanie, rezerwacje dnia (telefon, z ulicy, „nie przyszedł”), zapytania o grupy,
-// baza gości, blokady dni i (tylko właściciel) ustawienia. mountPanel(root, api) — `api` z js/panel-api.js (albo atrapa w testach UI).
+// Panel właściciela: logowanie, układ ekranu (sala po lewej, zakładki po prawej), zapytania o grupy,
+// baza gości, blokady dni. Rezerwacje: panel-day.js, ustawienia: panel-settings.js. mountPanel(root, api) — `api` z js/panel-api.js (albo atrapa w testach UI).
 // Panel jest tylko po polsku.
 
 import { h } from './dom.js';
-import { todayInWarsaw, addDays, formatLongDate, formatShortDate, formatPeople, formatDuration, isoWeekday, TIMEZONE } from './format.js';
-import { normalizePhone, prettyPhone } from './phone.js';
-import { normalizeEmail } from './email.js';
+import { todayInWarsaw, formatShortDate, formatPeople, formatMoment } from './format.js';
+import { prettyPhone } from './phone.js';
 import { flagElement } from './flags.js';
 import { settingsView } from './panel-settings.js';
 import { mountPushBar } from './panel-push.js';
 import { digestBar } from './panel-digest.js';
-import { createFloor, createPlanPicker } from './panel-floor.js';
-import { minutesOf } from './floor-plan.js';
+import { createFloor, formatSeats } from './panel-floor.js';
+import { dayView } from './panel-day.js';
+import { createReservations } from './panel-reservation.js';
+import { openReservationForm, guestBadges } from './panel-form.js';
 import { statsView } from './panel-stats.js';
 import { openModal } from './modal.js';
-import { closureOnDay, closureRange } from './closure-format.js';
-import { daySlots, freeTables } from './phone-slots.js';
+import { closureRange } from './closure-format.js';
+import { hhmm } from './phone-slots.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const HIGHLIGHT_MS = 8000;
 const TICK_MS = 60000;
-
-const createdFmt = new Intl.DateTimeFormat('pl-PL', {
-  timeZone: TIMEZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-});
-
-const nowFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-
-const SOURCE_LABEL = { phone: 'telefon', walk_in: 'z ulicy' };
-const REF_LABEL = { google: 'z Google', instagram: 'z Instagrama', facebook: 'z Facebooka' };
-
-/** 1 rezerwacja · 2–4 rezerwacje · 5 rezerwacji · 12–14 rezerwacji · 22 rezerwacje */
-function formatReservations(n) {
-  if (n === 1) return '1 rezerwacja';
-  const last = n % 10;
-  const lastTwo = n % 100;
-  return `${n} ${last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? 'rezerwacje' : 'rezerwacji'}`;
-}
-
+const TOAST_MS = 6000;
+/** Od tej szerokości panel dzieli się na dwie części: sala po lewej, reszta po prawej. */
+const WIDE = '(min-width: 768px)';
 
 function hashParams() {
   return new URLSearchParams(location.hash.slice(1));
@@ -221,6 +206,8 @@ export function mountPanel(root, api) {
     const { settings, tables } = config;
     // Rolę nadaje agencja w tabeli staff; brak roli w odpowiedzi (stara baza) = zwykła obsługa, bez ustawień.
     const isOwner = config.role === 'owner';
+    // Nowe przyciski (zmiana, przywracanie, „wyszli”, oczekujący…) wymagają migracji 0010. Bez niej ich nie ma, reszta działa.
+    const v10 = (config.version ?? 0) >= 10;
 
     const liveDot = h('span', { class: 'pn-live', role: 'status' });
     const inquiryCount = h('span', { class: 'pn-tab-count' });
@@ -260,7 +247,7 @@ export function mountPanel(root, api) {
     // Odśwież: ikona obok zębatki. Widok dnia i zapytania słuchają 'pn-refresh'; pozostałe widoki otwieramy od nowa.
     const refreshBtn = h('button', {
       type: 'button', class: 'pn-gear', 'aria-label': 'Odśwież', title: 'Odśwież',
-      onclick: () => { if (current === 'dzien' || current === 'zapytania') body.dispatchEvent(new CustomEvent('pn-refresh')); else open(current); },
+      onclick: () => { if (current === 'dzien') changed(); else if (current === 'zapytania') body.dispatchEvent(new CustomEvent('pn-refresh')); else open(current); },
     });
     refreshBtn.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
     const onDocClick = (e) => { if (!gear.contains(e.target)) closeMenu(); };
@@ -270,25 +257,134 @@ export function mountPanel(root, api) {
     document.addEventListener('click', onDocClick);
     document.addEventListener('keydown', onKey);
 
-    const layout = h('div', { class: 'pn-day' }, [
-      // Zakładki od razu w górnym pasku (zamiast samego napisu „Rezerwacje”).
-      h('header', { class: 'pn-bar' }, [
-        tabBar,
-        liveDot,
-        refreshBtn,
-        gear,
-      ]),
-      body,
+    // ——— Układ: na tablecie i komputerze po lewej stan sali, po prawej wszystko inne ———
+    const side = h('aside', { class: 'pn-side', 'aria-label': 'Stan sali' });
+    const floorSlot = h('div', { hidden: true });       // telefon: plan sali jako trzeci widok w „Rezerwacje”
+    const formHost = h('div');
+    const toastBox = h('div', { class: 'pn-toast', role: 'status', 'aria-live': 'polite' });
+    const layout = h('div', { class: 'pn-shell' }, [
+      side,
+      h('div', { class: 'pn-main' }, [h('header', { class: 'pn-bar' }, [tabBar, liveDot, refreshBtn, gear]), formHost, body]),
+      toastBox,
     ]);
+    const wide = window.matchMedia(WIDE);
+    let shown = { date: todayInWarsaw(), rows: [] };    // dzień widoczny na planie sali
+    let picking = null;                                 // { picker, pickerSlot, inline }: formularz, w którym wybiera się stolik
+    let form = null;
+
+    const floor = createFloor({ api, tables, settings, isOwner, getRows: () => shown.rows, getDate: () => shown.date, getToday: todayInWarsaw, onTable: openTable });
+
+    function placeFloor() {
+      const pane = wide.matches && Boolean(picking?.inline);      // okno otwarte na telefonie trzyma plan u siebie, także po obrocie ekranu
+      layout.classList.toggle('is-picking', pane);
+      if (picking && !pane) picking.pickerSlot.append(picking.picker);
+      if (wide.matches) side.replaceChildren(pane ? picking.picker : floor.node);
+      else { side.replaceChildren(); floorSlot.replaceChildren(floor.node); }
+    }
+    const onWide = () => { placeFloor(); body.dispatchEvent(new CustomEvent('pn-layout')); };
+    wide.addEventListener('change', onWide);
+
+    let toastTimer = null;
+    function toast(text, warn = false) {
+      clearTimeout(toastTimer);
+      toastBox.replaceChildren(h('p', { class: warn ? 'is-warn' : '', text }));
+      toastTimer = setTimeout(() => toastBox.replaceChildren(), TOAST_MS);
+    }
+
+    /** Plan sali pokazuje oglądany dzień; poza widokiem dnia (date = null) zawsze dziś. */
+    let todaySeq = 0;
+    async function showDay(date, rows) {
+      const s = ++todaySeq;
+      if (date) { shown = { date, rows }; floor.update(); return; }
+      try {
+        const today = todayInWarsaw();
+        const data = await api.dayReservations(today);
+        if (s !== todaySeq) return;
+        shown = { date: today, rows: data };
+        floor.update();
+      } catch (err) { console.error('Panel: stan sali', err); }
+    }
+    let dayShown = false;       // czy planem sali steruje widok dnia
+    let changeTimer = null;
+    function changed() {
+      if (current === 'dzien') body.dispatchEvent(new CustomEvent('pn-refresh'));
+      if (!dayShown) { clearTimeout(changeTimer); changeTimer = setTimeout(() => showDay(null), 200); }
+      form?.refresh();          // ktoś właśnie zarezerwował: wolne godziny w otwartym formularzu też się zmieniają
+    }
+
+    /** Formularz: na szerokim ekranie w prawej części (stolik wybiera się po lewej), na telefonie w oknie. */
+    function mountForm({ title, content, picker, pickerSlot, onClose }) {
+      picking = picker ? { picker, pickerSlot, inline: wide.matches } : null;
+      const done = () => { picking = null; placeFloor(); onClose(); };
+      if (!wide.matches) {
+        placeFloor();
+        return openModal({ title, content, wide: true, onClose: done });
+      }
+      const back = document.activeElement;
+      let closed = false;
+      const onEsc = (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) close(); };
+      function close() {
+        if (closed) return;
+        closed = true;
+        document.removeEventListener('keydown', onEsc);
+        formHost.replaceChildren();
+        body.hidden = false;
+        done();
+        if (back?.isConnected) back.focus({ preventScroll: true });
+      }
+      document.addEventListener('keydown', onEsc);
+      formHost.replaceChildren(h('section', { class: 'pn-inline', 'aria-label': title }, [
+        h('header', { class: 'pn-modal-head' }, [h('h2', { class: 'pn-form-title', text: title }), h('button', { type: 'button', class: 'pn-modal-x', 'aria-label': 'Zamknij', text: '×', onclick: close })]),
+        content,
+      ]));
+      body.hidden = true;
+      placeFloor();
+      window.scrollTo(0, 0);
+      return { close };
+    }
+
+    const formCtx = { api, tables, settings, v10, toast, mountForm };
+    function openForm(kind, opts = {}) {
+      form?.close();
+      const mine = openReservationForm(formCtx, {
+        kind, ...opts,
+        onSaved: (date) => {
+          day?.saved(date);
+          changed();
+        },
+        onClose: () => { if (form === mine) form = null; },
+      });
+      form = mine;
+    }
+
+    const reservations = createReservations({ api, settings, v10, toast, open: (...a) => open(...a), openForm, changed });
+
+    /** Stuknięty stolik: kto przy nim jest, kto będzie i co można zrobić. */
+    function openTable(t, { state, next, rows, live, at }) {
+      const others = rows.filter((r) => r !== next);
+      const add = (text, onclick, cls = '') => h('button', { type: 'button', class: `pn-btn${cls}`, text, onclick: () => { reservations.close(); onclick(); } });
+      reservations.showModal(`Stolik ${t.label}, ${formatSeats(t.seats)}`, [
+        next ? reservations.card(next, { withName: true }) : h('p', { text: live ? 'Teraz wolny.' : `O ${hhmm(at)} wolny.` }),
+        others.length ? h('div', {}, [h('h3', { class: 'pn-label', text: next ? 'Poza tym tego dnia' : 'Tego dnia' }), h('ul', { class: 'pn-lines' }, others.map(reservations.line))]) : null,
+        h('div', { class: 'pn-actions' }, [
+          live && state !== 'seated' && state !== 'late' ? add('+ Posadź teraz', () => openForm('walk_in', { preset: { tableIds: [t.id] } }), next ? '' : ' pn-btn-primary') : null,
+          add('+ Rezerwacja', () => openForm('phone', { preset: { date: shown.date, tableIds: [t.id], time: live ? '' : hhmm(at) } })),
+        ]),
+      ].filter(Boolean));
+    }
 
     function setHash(params) {
       history.replaceState(null, '', `${location.pathname}${location.search}#${new URLSearchParams(params)}`);
     }
 
+    let day = null;
     function open(tab, opts = {}) {
+      form?.close();
       for (const stop of viewStops) stop?.();
       viewStops = [];
       current = tab;
+      day = null;
+      floorSlot.hidden = true;
       tabBar.replaceChildren(...tabs.map(([id, label]) => h('a', {
         href: `#widok=${id}`, class: 'pn-tab', 'aria-current': id === tab ? 'page' : null,
         onclick: (e) => { e.preventDefault(); open(id); },
@@ -297,7 +393,7 @@ export function mountPanel(root, api) {
       const inSub = subTabs.some(([id]) => id === tab);
       gearBtn.classList.toggle('is-active', inSub);
       backBtn.hidden = !inSub;
-      const ctx = { body: target, settings, tables, setHash, onStop: (fn) => viewStops.push(fn), open, isOwner };
+      const ctx = { api, body: target, settings, tables, v10, setHash, onStop: (fn) => viewStops.push(fn), open, isOwner };
       if (tab === 'zapytania') inquiriesView(ctx);
       else if (tab === 'powiadomienia') {
         target.replaceChildren(h('h1', { class: 'pn-section-title', text: 'Powiadomienia' }), pushBar.node,
@@ -308,7 +404,17 @@ export function mountPanel(root, api) {
       else if (tab === 'goscie') guestsView(ctx, opts);
       else if (tab === 'blokady') closuresView(ctx);
       else if (tab === 'statystyki') statsView({ ...ctx, hashParams }, api);
-      else dayView(ctx, opts.date ?? (DATE_RE.test(hashParams().get('dzien') ?? '') ? hashParams().get('dzien') : todayInWarsaw()));
+      else {
+        const fromHash = hashParams().get('dzien') ?? '';
+        const date = opts.date ?? (DATE_RE.test(fromHash) ? fromHash : todayInWarsaw());
+        day = dayView({
+          ...ctx, floorSlot, reservations, toast, openForm, isWide: () => wide.matches, lostAccess: () => showMessage('To konto straciło dostęp do panelu.'),
+          showDay: (d, rows) => { dayShown = d !== null; showDay(d, rows); },
+        }, { date, week: !opts.date && hashParams().get('uklad') === 'tydzien' });
+        return;
+      }
+      dayShown = false;
+      showDay(null);
     }
 
     // Po zmianie ustawień widok dnia (stoliki do wyboru, domyślny czas, próg „nie przyszedł”) ma działać na nowych wartościach.
@@ -317,6 +423,7 @@ export function mountPanel(root, api) {
         const fresh = await api.config();
         Object.assign(settings, fresh.settings);
         tables.splice(0, tables.length, ...fresh.tables);
+        floor.update();
       } catch (err) {
         console.error('Panel: odświeżenie konfiguracji', err);
       }
@@ -334,9 +441,13 @@ export function mountPanel(root, api) {
     }
 
     render(layout);
+    placeFloor();
     const start = hashParams().get('widok');
     open(known(start) ? start : 'dzien');
     refreshInquiryCount();
+
+    // Co minutę: „spóźniają się”, „zaraz ktoś przyjdzie”, a po północy nowy dzień na planie.
+    const minute = setInterval(() => (!dayShown && shown.date !== todayInWarsaw() ? showDay(null) : floor.update()), TICK_MS);
 
     // Kliknięcie w powiadomienie przy otwartym panelu: service worker przysyła wiadomość z zakładką.
     const onSwMessage = (e) => {
@@ -348,9 +459,19 @@ export function mountPanel(root, api) {
 
     stops.push(
       () => { navigator.serviceWorker?.removeEventListener('message', onSwMessage); pushBar.dispose(); document.removeEventListener('click', onDocClick); document.removeEventListener('keydown', onKey); },
-      () => { for (const stop of viewStops) stop?.(); },
+      () => {
+        form?.close();
+        reservations.close();
+        for (const stop of viewStops) stop?.();
+        clearInterval(minute);
+        clearTimeout(toastTimer);
+        clearTimeout(changeTimer);
+        wide.removeEventListener('change', onWide);
+        floor.dispose();
+      },
+      v10 ? api.onWaitlistChange(() => current === 'dzien' && body.dispatchEvent(new CustomEvent('pn-refresh'))) : null,
       api.onReservationsChange(
-        () => current === 'dzien' && body.dispatchEvent(new CustomEvent('pn-refresh')),
+        changed,
         (live) => {
           liveDot.textContent = live ? 'Live' : 'Offline';
           liveDot.title = live ? 'Zmiany pojawiają się same' : 'Brak podglądu na żywo, użyj Odśwież';
@@ -362,513 +483,6 @@ export function mountPanel(root, api) {
         if (current === 'zapytania') body.dispatchEvent(new CustomEvent('pn-refresh'));
       }),
     );
-  }
-
-  // ——— Widok dnia ———
-
-  function dayView(ctx, initialDate) {
-    const { body, settings, tables, setHash, onStop, open, isOwner } = ctx;
-    let date = initialDate;
-    let rows = [];
-    let closures = [];
-    let knownIds = null;          // null = pierwsze wczytanie dnia, bez podświetlania
-    const fresh = new Map();      // id → timeout podświetlenia
-    let showCancelled = false;
-    let loadSeq = 0;
-    let form = null;              // otwarte okno dodawania: { close, refresh }
-    let dayMode = 'list';         // 'list' | 'floor' (plan sali z góry)
-    let picker = null;            // wybór stolika na planie w formularzu „Gość z ulicy”
-
-    // Wiersz daty: „Piątek, 11 grudnia 2026 · dziś” + ikona kalendarza. „dziś” to przycisk (wraca na dziś),
-    // kalendarz otwiera systemowy wybór dnia z ukrytego pola daty.
-    const dateText = h('span');
-    const todayBtn = h('button', { type: 'button', class: 'pn-date-today', text: 'dziś' });
-    const dateInput = h('input', { type: 'date', class: 'pn-date-picker', tabindex: '-1', 'aria-hidden': 'true' });
-    // Cały napis z datą + ikona to jeden przycisk otwierający kalendarz.
-    const calBtn = h('button', { type: 'button', class: 'pn-cal', title: 'Wybierz dzień z kalendarza' }, [dateText]);
-    const dateLabel = h('h1', { class: 'pn-date', 'aria-live': 'polite' }, [h('span', { class: 'pn-cal-wrap' }, [calBtn, dateInput])]);
-    calBtn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>');
-    calBtn.addEventListener('click', () => {
-      try { dateInput.showPicker(); } catch { dateInput.focus(); dateInput.click(); }
-    });
-    const counters = h('p', { class: 'pn-counters' });
-    const cancelledToggle = h('button', { type: 'button', class: 'pn-link', 'aria-pressed': 'false' });
-    const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
-    const actionStatus = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
-    const closureBox = h('div');
-    const list = h('ol', { class: 'pn-list', 'aria-label': 'Rezerwacje' });
-    const floor = createFloor({ api, tables, settings, isOwner, getRows: () => rows, getDate: () => date, getToday: todayInWarsaw, renderRow });
-    floor.node.hidden = true;
-    const modeBtn = (mode, label) => h('button', {
-      type: 'button', class: 'pn-btn', text: label, 'aria-pressed': String(mode === dayMode),
-      onclick: () => setMode(mode),
-    });
-    const modeBox = h('div', { class: 'pn-segment pn-viewmode', role: 'group', 'aria-label': 'Widok dnia' });
-
-    body.replaceChildren(
-      h('div', { class: 'pn-nav' }, [
-        h('button', { type: 'button', class: 'pn-round', 'aria-label': 'Poprzedni dzień', text: '‹', onclick: () => go(addDays(date, -1)) }),
-        h('div', { class: 'pn-date-wrap' }, [dateLabel, todayBtn]),
-        h('button', { type: 'button', class: 'pn-round', 'aria-label': 'Następny dzień', text: '›', onclick: () => go(addDays(date, 1)) }),
-      ]),
-      h('div', { class: 'pn-add' }, [
-        h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Rezerwacja telefoniczna', onclick: () => openForm('phone') }),
-        h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => openForm('walk_in') }),
-      ]),
-      closureBox,
-      h('div', { class: 'pn-summary' }, [counters, cancelledToggle]),
-      status,
-      modeBox,
-      actionStatus,
-      list,
-      floor.node,
-    );
-    renderModeBox();
-
-    todayBtn.addEventListener('click', () => go(todayInWarsaw()));
-    dateInput.addEventListener('change', () => { if (DATE_RE.test(dateInput.value)) go(dateInput.value); });
-    cancelledToggle.addEventListener('click', () => { showCancelled = !showCancelled; renderList(); });
-    const onRefresh = () => load();
-    body.addEventListener('pn-refresh', onRefresh);
-    onStop(() => body.removeEventListener('pn-refresh', onRefresh));
-    // „Spóźnia się” i przycisk „Nie przyszedł” pojawiają się z upływem czasu — co minutę odświeżamy widok.
-    const tick = setInterval(() => renderList(), TICK_MS);
-    onStop(() => clearInterval(tick));
-    onStop(() => { for (const t of fresh.values()) clearTimeout(t); });
-    onStop(() => floor.dispose());
-    onStop(() => form?.close());
-
-    function renderModeBox() {
-      modeBox.replaceChildren(modeBtn('list', 'Lista'), modeBtn('floor', 'Sala'));
-    }
-
-    function setMode(mode) {
-      dayMode = mode;
-      renderModeBox();
-      list.hidden = mode === 'floor';
-      floor.node.hidden = mode !== 'floor';
-      renderList();
-    }
-
-    function go(next) {
-      if (next === date) return;
-      date = next;
-      knownIds = null;
-      actionStatus.textContent = '';
-      setHash({ widok: 'dzien', dzien: date });
-      load();
-    }
-
-    // ——— Dodawanie: telefon / z ulicy ———
-
-    function openForm(kind) {
-      form?.close();
-      const walkIn = kind === 'walk_in';
-      const f = (label, { tag, options, ...attrs }, wide) => {
-        const input = tag === 'select'
-          ? h('select', { class: 'pn-input', ...attrs }, options)
-          : h('input', { class: 'pn-input', ...attrs });
-        return { input, node: h('label', { class: `pn-field${wide ? ' pn-wide' : ''}` }, [h('span', { class: 'pn-label', text: label }), input]) };
-      };
-      const durOptions = [...new Set([...settings.durations_min, 60, 45])].sort((a, b) => a - b)
-        .map((m) => h('option', { value: String(m), text: formatDuration(m), selected: m === (walkIn ? 60 : settings.default_duration_min) }));
-      const tableOptions = [h('option', { value: '', text: 'Dobierz automatycznie' }),
-        ...tables.map((t) => h('option', { value: String(t.id), text: `Stolik ${t.label} (${t.seats}-os.)` }))];
-
-      const dateF = f('Dzień', { type: 'date', value: date, required: true });
-      const timeF = f('Godzina', { type: 'time', step: '300', required: true });
-      const partyF = f('Liczba osób', { type: 'number', inputmode: 'numeric', min: '1', max: '50', value: '2', required: true });
-      const durF = f('Czas przy stoliku', { tag: 'select', options: durOptions });
-      const nameF = f(walkIn ? 'Imię (opcjonalnie)' : 'Imię', { type: 'text', maxlength: '80', autocomplete: 'off' });
-      const phoneF = f(walkIn ? 'Telefon (opcjonalnie)' : 'Telefon', { type: 'tel', inputmode: 'tel', maxlength: '20', autocomplete: 'off', placeholder: '600 100 200' });
-      const emailF = f('E-mail (opcjonalnie, wyślemy potwierdzenie)', { type: 'email', inputmode: 'email', maxlength: '254', autocomplete: 'off' }, true);
-      const langF = f('Język maila', { tag: 'select', options: [['pl', 'polski'], ['en', 'angielski'], ['de', 'niemiecki'], ['uk', 'ukraiński']].map(([v, l]) => h('option', { value: v, text: l })) });
-      const commentF = f('Komentarz', { type: 'text', maxlength: '500', autocomplete: 'off' }, true);
-      const tableF = f('Stolik', { tag: 'select', options: tableOptions });
-      picker = walkIn && tables.length
-        ? createPlanPicker({
-          tables, settings, getRows: () => rows, isToday: () => date === todayInWarsaw(),
-          onPick: (id) => { tableF.input.value = id === null ? '' : String(id); },
-        })
-        : null;
-      tableF.input.addEventListener('change', () => picker?.set(tableF.input.value ? Number(tableF.input.value) : null));
-      const formStatus = h('p', { class: 'pn-status', role: 'alert' });
-      const submit = h('button', { type: 'submit', class: 'pn-btn pn-btn-primary', text: walkIn ? 'Posadź teraz' : 'Zapisz rezerwację' });
-      let requestId = crypto.randomUUID();
-
-      // Wolne godziny od razu na wierzchu: gość pyta „jest coś na 17:00?”, a odpowiedź widać bez klikania.
-      const slotBox = h('div', { class: 'pn-slots', role: 'group', 'aria-label': 'Wolne godziny' });
-      const slotNote = h('p', { class: 'pn-slot-note', role: 'status', 'aria-live': 'polite' });
-      let avail = null;           // { date, rows, closures } dnia z formularza; null = jeszcze nie wiadomo
-      let hours = null;
-      let availSeq = 0;
-      let availFailed = false;
-
-      async function loadAvail() {
-        const day = dateF.input.value;
-        const s = ++availSeq;
-        availFailed = false;
-        if (!DATE_RE.test(day)) { avail = null; renderSlots(); return; }
-        if (avail?.date !== day) { avail = null; renderSlots(); }
-        try {
-          hours ??= await api.openingHours();
-          const [dayRows, dayClosures] = await Promise.all([api.dayReservations(day), api.closures(day)]);
-          if (s !== availSeq) return;
-          avail = { date: day, rows: dayRows, closures: dayClosures };
-          renderSlots();
-        } catch (err) {
-          if (s !== availSeq) return;
-          console.error('Panel: wolne godziny', err);
-          avail = null;
-          availFailed = true;
-          renderSlots();
-        }
-      }
-
-      function renderSlots() {
-        const party = Number(partyF.input.value);
-        const duration = Number(durF.input.value);
-        const start = minutesOf(timeF.input.value);
-        slotNote.classList.remove('is-warn');
-        if (!avail || !Number.isInteger(party) || party < 1) {
-          slotBox.replaceChildren();
-          slotNote.textContent = avail ? 'Podaj liczbę osób.'
-            : availFailed ? 'Nie udało się sprawdzić wolnych godzin. Rezerwację i tak możesz zapisać.' : 'Sprawdzam wolne godziny…';
-          return;
-        }
-        const chosen = tableF.input.value;
-        const pool = chosen ? tables.filter((t) => String(t.id) === chosen) : tables;
-        const free = start === null ? null : freeTables(tables, avail.rows, { start, duration, party });
-        for (const o of tableF.input.options) {
-          const t = tables.find((x) => String(x.id) === o.value);
-          if (!t) continue;
-          const why = t.seats < party ? ' · za mały' : free && !free.includes(t) ? ' · zajęty' : '';
-          o.textContent = `Stolik ${t.label} (${t.seats}-os.)${why}`;
-          o.disabled = Boolean(why) && o.value !== chosen;
-        }
-        const slots = daySlots(pool, avail.rows, hours.find((x) => x.weekday === isoWeekday(avail.date)) ?? null, {
-          duration, party, notBefore: avail.date === todayInWarsaw() ? minutesOf(nowFmt.format(new Date())) : 0,
-        });
-        slotBox.replaceChildren(...slots.map((x) => h('button', {
-          type: 'button', class: 'pn-slot', text: x.time, disabled: x.free === 0, 'aria-pressed': String(x.time === timeF.input.value),
-          'aria-label': x.free === 0 ? `${x.time}, zajęte` : x.time,
-          onclick: () => { timeF.input.value = x.time; renderSlots(); slotBox.querySelector('[aria-pressed="true"]')?.focus(); },
-        })));
-        const blocked = avail.closures.map((c) => `Blokada: ${closureOnDay(c, avail.date)}${c.reason ? ` (${c.reason})` : ''}. `).join('');
-        const biggest = Math.max(0, ...tables.map((t) => t.seats));
-        let text;
-        if (party > biggest) text = `Największy stolik jest ${biggest}-osobowy, taka grupa się przy nim nie zmieści.`;
-        else if (free) {
-          const list2 = chosen ? free.filter((t) => String(t.id) === chosen) : free;
-          text = list2.length
-            ? `${timeF.input.value} jest wolne: ${list2.length === 1 ? 'stolik' : 'stoliki'} ${list2.map((t) => t.label).join(', ')}.`
-            : `${timeF.input.value} jest zajęte${chosen ? ' przy tym stoliku' : ''}.`;
-          slotNote.classList.toggle('is-warn', !list2.length);
-        } else if (slots.some((x) => x.free)) text = 'Przekreślone godziny są zajęte.';
-        else text = slots.length ? 'Tego dnia nie ma już wolnej godziny dla takiej grupy.' : 'Tego dnia zamknięte albo już po godzinach. Godzinę możesz wpisać ręcznie.';
-        if (party > biggest || blocked) slotNote.classList.add('is-warn');
-        slotNote.textContent = blocked + text;
-      }
-
-      if (!walkIn) {
-        dateF.input.addEventListener('change', loadAvail);
-        for (const x of [timeF, partyF, durF, tableF]) x.input.addEventListener('input', renderSlots);
-        const syncLang = () => { langF.node.hidden = !emailF.input.value.trim(); };      // język maila dopiero, gdy jest adres
-        emailF.input.addEventListener('input', syncLang);
-        syncLang();
-      }
-
-      const formNode = h('form', { class: 'pn-modal-form', novalidate: true }, [
-        h('div', { class: 'pn-grid pn-grid-2' }, [...(walkIn ? [] : [dateF.node]), partyF.node, durF.node, ...(walkIn ? [] : [timeF.node])]),
-        ...(walkIn ? [] : [h('div', { class: 'pn-field' }, [slotBox, slotNote])]),
-        h('div', { class: 'pn-grid' }, [
-          nameF.node, phoneF.node,
-          ...(walkIn ? [] : [emailF.node, langF.node]),
-          tableF.node, ...(picker ? [h('div', { class: 'pn-field pn-wide' }, [h('span', { class: 'pn-label', text: 'Albo stuknij stolik na planie' }), picker.node])] : []), commentF.node,
-        ]),
-        formStatus,
-        h('div', { class: 'pn-actions pn-modal-foot' }, [submit, h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj', onclick: () => form.close() })]),
-      ]);
-
-      formNode.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        formStatus.textContent = '';
-        const party = Number(partyF.input.value);
-        const phoneRaw = phoneF.input.value.trim();
-        const phone = phoneRaw ? normalizePhone(phoneRaw) : null;
-        const emailRaw = walkIn ? '' : emailF.input.value.trim();
-        const email = emailRaw ? normalizeEmail(emailRaw) : null;
-        const problems = [];
-        if (!walkIn && !DATE_RE.test(dateF.input.value)) problems.push('dzień');
-        if (!walkIn && !/^\d{2}:\d{2}$/.test(timeF.input.value)) problems.push('godzina');
-        if (!Number.isInteger(party) || party < 1 || party > 50) problems.push('liczba osób');
-        if (!walkIn && !nameF.input.value.trim()) problems.push('imię');
-        if ((!walkIn && !phone) || (phoneRaw && !phone)) problems.push('telefon');
-        if (emailRaw && !email) problems.push('e-mail');
-        if (problems.length) { formStatus.textContent = `Sprawdź: ${problems.join(', ')}.`; return; }
-
-        submit.disabled = true;
-        let res;
-        try {
-          res = await api.createReservation({
-            requestId, source: kind, date: walkIn ? null : dateF.input.value, time: walkIn ? null : timeF.input.value,
-            party, duration: Number(durF.input.value), name: nameF.input.value.trim() || null, phone, email,
-            comment: commentF.input.value.trim() || null, tableId: tableF.input.value ? Number(tableF.input.value) : null,
-            lang: walkIn ? 'pl' : langF.input.value,
-          });
-        } catch (err) {
-          console.error('Panel: dodanie rezerwacji', err);
-          formStatus.textContent = err?.code === '42501' ? 'To konto straciło dostęp do panelu.' : 'Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.';
-          submit.disabled = false;
-          return;
-        }
-        submit.disabled = false;
-        if (!res?.ok) {
-          requestId = crypto.randomUUID();
-          formStatus.textContent = {
-            no_table: 'Nie ma wolnego stolika z taką liczbą miejsc na ten czas. Skróć czas albo wybierz stolik ręcznie, jeśli wiesz, że się zwolni.',
-            table_taken: 'Ten stolik jest w tym czasie zajęty. Wybierz inny albo „Dobierz automatycznie”.',
-            invalid: 'Coś w danych się nie zgadza (godzina sprzed ponad 12 godz.? za mały stolik?).',
-          }[res?.error] ?? 'Nie udało się zapisać.';
-          if (!walkIn) loadAvail();
-          return;
-        }
-        const r = res.reservation;
-        let mailNote = '';
-        if (res.cancel_token) {
-          const mail = await api.sendConfirmation(res.cancel_token);
-          mailNote = mail?.ok && mail.email === 'sent' ? ' Potwierdzenie poszło mailem.' : ' Mail z potwierdzeniem nie wyszedł.';
-        }
-        actionStatus.textContent = `Zapisano: ${r.guest_name}, ${formatShortDate(r.date)} ${r.time}-${r.end_time}, ${formatPeople(r.party_size)}.${mailNote}`;
-        form?.close();
-        if (r.date !== date) go(r.date); else load();
-      });
-
-      const modal = openModal({
-        title: walkIn ? 'Gość z ulicy, od teraz' : 'Rezerwacja telefoniczna', content: formNode, wide: true,
-        onClose: () => { availSeq++; form = null; picker = null; },
-      });
-      form = { close: modal.close, refresh: walkIn ? null : loadAvail };
-      if (!walkIn) loadAvail();
-      (walkIn ? partyF : dateF).input.focus();
-    }
-
-    // ——— Lista ———
-
-    async function load() {
-      const seq = ++loadSeq;
-      const isToday = date === todayInWarsaw();
-      dateText.textContent = formatLongDate(date);
-      dateInput.value = date;
-      todayBtn.classList.toggle('is-today', isToday);
-      todayBtn.setAttribute('aria-label', isToday ? 'Dziś (pokazany dzień)' : 'Wróć na dziś');
-      if (knownIds === null) {
-        list.replaceChildren();
-        status.textContent = 'Wczytuję…';
-      }
-
-      let data;
-      try {
-        [data, closures] = await Promise.all([api.dayReservations(date), api.closures(date)]);
-      } catch (err) {
-        if (seq !== loadSeq) return;
-        console.error('Panel: staff_reservations', err);
-        if (err?.code === '42501') { showMessage('To konto straciło dostęp do panelu.'); return; }
-        status.textContent = 'Nie udało się wczytać rezerwacji. Sprawdź połączenie i kliknij „Odśwież”.';
-        return;
-      }
-      if (seq !== loadSeq) return;
-
-      if (knownIds !== null) {
-        for (const r of data) {
-          if (!knownIds.has(r.id) && !fresh.has(r.id)) {
-            fresh.set(r.id, setTimeout(() => { fresh.delete(r.id); renderList(); }, HIGHLIGHT_MS));
-          }
-        }
-      }
-      knownIds = new Set(data.map((r) => r.id));
-      rows = data;
-      status.textContent = '';
-      renderClosures();
-      renderList();
-      form?.refresh?.();         // ktoś właśnie zarezerwował: wolne godziny w otwartym oknie też się zmieniają
-    }
-
-    function renderClosures() {
-      closureBox.replaceChildren(...(closures ?? []).map((c) => h('div', { class: 'pn-closure pn-closure-day' }, [
-        h('p', {}, [h('strong', { text: `Zablokowane: ${closureOnDay(c, date)}` }), c.reason ? h('span', { class: 'pn-meta', text: c.reason }) : null]),
-        h('button', { type: 'button', class: 'pn-link', text: 'Zmień', 'aria-label': 'Zarządzaj blokadami', onclick: () => open('blokady') }),
-      ])));
-    }
-
-    function renderList() {
-      if (dayMode === 'floor') floor.update();
-      picker?.redraw();
-      const active = rows.filter((r) => r.status === 'confirmed');
-      const noShows = rows.filter((r) => r.status === 'no_show').length;
-      const cancelled = rows.filter((r) => r.status === 'cancelled').length;
-      const guests = active.reduce((sum, r) => sum + r.party_size, 0);
-      const walkIns = active.filter((r) => r.source === 'walk_in').length;
-
-      counters.textContent = active.length === 0
-        ? 'Brak rezerwacji'
-        : `${formatReservations(active.length)} · ${formatPeople(guests)}${walkIns ? ` · w tym z ulicy: ${walkIns}` : ''}${noShows ? ` · nie przyszło: ${noShows}` : ''}`;
-
-      cancelledToggle.hidden = cancelled === 0 || dayMode === 'floor';
-      cancelledToggle.setAttribute('aria-pressed', String(showCancelled));
-      cancelledToggle.textContent = showCancelled ? `Ukryj anulowane (${cancelled})` : `Pokaż anulowane (${cancelled})`;
-
-      const visible = rows.filter((r) => r.status !== 'cancelled' || showCancelled);
-      if (visible.length === 0) {
-        list.replaceChildren(h('li', { class: 'pn-empty', text: 'Na ten dzień nie ma rezerwacji.' }));
-        return;
-      }
-      list.replaceChildren(...visible.map(renderRow));
-    }
-
-    function renderRow(r) {
-      const isCancelled = r.status === 'cancelled';
-      const isNoShow = r.status === 'no_show';
-      const minutesLate = (Date.now() - new Date(r.starts_at).getTime()) / 60000;
-      const arrived = Boolean(r.arrived_at);
-      const late = r.status === 'confirmed' && r.source !== 'walk_in' && !arrived && minutesLate >= settings.noshow_grace_min
-        && minutesLate < settings.noshow_grace_min + 180;
-      // „Przyszli”: od godziny przed startem, dopóki trwa okno „spóźnia się”.
-      const canArrive = r.status === 'confirmed' && r.source !== 'walk_in' && !arrived && minutesLate >= -60 && minutesLate < settings.noshow_grace_min + 180;
-
-      const contact = [];
-      if (r.guest_phone) contact.push(h('a', { class: 'pn-phone', href: `tel:${r.guest_phone}`, text: prettyPhone(r.guest_phone) }));
-      if (r.guest_email) contact.push(h('a', { class: 'pn-mail', href: `mailto:${r.guest_email}`, text: r.guest_email }));
-
-      const badges = [
-        fresh.has(r.id) ? h('span', { class: 'pn-badge', text: 'Nowa' }) : null,
-        SOURCE_LABEL[r.source] ? h('span', { class: 'pn-badge pn-badge-muted', text: SOURCE_LABEL[r.source] }) : null,
-        r.ref ? h('span', { class: 'pn-badge pn-badge-muted', text: Object.hasOwn(REF_LABEL, r.ref) ? REF_LABEL[r.ref] : `źródło: ${r.ref}` }) : null,
-        r.lang && r.lang !== 'pl' ? flagElement(r.lang, { className: 'pn-flag' }) : null,
-        r.revision > 0 ? h('span', { class: 'pn-badge pn-badge-muted', text: 'zmieniona przez gościa' }) : null,
-        isCancelled ? h('span', { class: 'pn-badge pn-badge-muted', text: r.cancelled_via === 'guest' ? 'Odwołana przez gościa' : 'Anulowana' }) : null,
-        isNoShow ? h('span', { class: 'pn-badge pn-badge-warn', text: 'Nie przyszedł' }) : null,
-        late ? h('span', { class: 'pn-badge pn-badge-warn', text: `Spóźnia się ${Math.floor(minutesLate)} min` }) : null,
-        arrived && r.status === 'confirmed' ? h('span', { class: 'pn-badge pn-badge-muted', text: 'Są na miejscu' }) : null,
-      ];
-
-      const stats = [];
-      if (r.guest_id) {
-        if (r.guest_visits > 0) stats.push(h('span', { class: 'pn-guest-stat', text: `${r.guest_visits + 1}. wizyta` }));
-        if (r.guest_no_shows > 0) stats.push(h('span', { class: 'pn-guest-stat is-warn', text: `nie przyszedł: ${r.guest_no_shows}×` }));
-      }
-
-      const actions = [];
-      if (canArrive) {
-        actions.push(h('button', {
-          type: 'button', class: 'pn-btn', text: 'Przyszli',
-          'aria-label': `Przyszli: ${r.guest_name}, ${r.start_time}`,
-          onclick: (e) => markArrived(r, true, e.currentTarget),
-        }));
-      }
-      if (arrived && r.status === 'confirmed') {
-        actions.push(h('button', { type: 'button', class: 'pn-btn', text: 'Cofnij', 'aria-label': `Cofnij „przyszli”: ${r.guest_name}`, onclick: (e) => markArrived(r, false, e.currentTarget) }));
-      }
-      if (r.status === 'confirmed' && !arrived && minutesLate >= settings.noshow_grace_min && r.source !== 'walk_in') {
-        actions.push(h('button', {
-          type: 'button', class: 'pn-btn pn-btn-warn', text: 'Nie przyszedł',
-          'aria-label': `Nie przyszedł: ${r.guest_name}, ${r.start_time}`,
-          onclick: (e) => markNoShow(r, e.currentTarget),
-        }));
-      }
-      if (isNoShow) {
-        actions.push(h('button', { type: 'button', class: 'pn-btn', text: 'Cofnij', 'aria-label': `Cofnij „nie przyszedł”: ${r.guest_name}`, onclick: (e) => undoNoShow(r, e.currentTarget) }));
-      }
-      if (r.status === 'confirmed') {
-        actions.push(h('button', {
-          type: 'button', class: 'pn-btn pn-btn-danger', text: 'Anuluj',
-          'aria-label': `Anuluj rezerwację: ${r.guest_name}, ${r.start_time}`,
-          onclick: (e) => cancel(r, e.currentTarget),
-        }));
-      }
-
-      return h('li', { class: `pn-row${isCancelled || isNoShow ? ' is-cancelled' : ''}${fresh.has(r.id) ? ' is-new' : ''}${late ? ' is-late' : ''}` }, [
-        h('div', { class: 'pn-when' }, [
-          h('span', { class: 'pn-time', text: `${r.start_time}-${r.end_time}` }),
-          h('span', { class: 'pn-meta', text: `${formatPeople(r.party_size)} · stolik ${r.table_label}${r.table_seats ? ` (${r.table_seats}-os.)` : ''}` }),
-          ...badges,
-        ]),
-        h('div', { class: 'pn-who' }, [
-          r.guest_id
-            ? h('button', { type: 'button', class: 'pn-name pn-name-link', text: r.guest_name, title: 'Historia gościa', onclick: () => open('goscie', { guestId: r.guest_id }) })
-            : h('p', { class: 'pn-name', text: r.guest_name }),
-          stats.length ? h('p', { class: 'pn-guest' }, stats) : null,
-          r.guest_note ? h('p', { class: 'pn-note', text: `Notatka: ${r.guest_note}` }) : null,
-          contact.length ? h('p', { class: 'pn-contact' }, contact) : null,
-          r.comment ? h('p', { class: 'pn-comment', text: `„${r.comment}”` }) : null,
-          h('p', { class: 'pn-created', text: `przyjęta ${createdFmt.format(new Date(r.created_at))}` }),
-        ]),
-        actions.length ? h('div', { class: 'pn-row-actions' }, actions) : null,
-      ]);
-    }
-
-    async function cancel(r, button) {
-      const ok = window.confirm(`Anulować rezerwację?\n\n${r.guest_name}, ${r.start_time}-${r.end_time}, ${formatPeople(r.party_size)}\n\nGodzina od razu wróci do puli dla gości.`);
-      if (!ok) return;
-      button.disabled = true;
-      try {
-        const res = await api.cancel(r.id);
-        actionStatus.textContent = res?.ok ? `Anulowano: ${r.guest_name}, ${r.start_time}.` : 'Ta rezerwacja była już anulowana.';
-      } catch (err) {
-        console.error('Panel: cancel', err);
-        actionStatus.textContent = 'Nie udało się anulować. Spróbuj ponownie.';
-        button.disabled = false;
-      }
-      load();
-    }
-
-    async function markNoShow(r, button) {
-      button.disabled = true;
-      try {
-        const res = await api.markNoShow(r.id);
-        actionStatus.textContent = res?.ok
-          ? `${r.guest_name} (${r.start_time}): nie przyszedł. Stolik jest wolny.`
-          : { too_early: 'Jeszcze za wcześnie, gość ma czas na dojście.', not_confirmed: 'Ta rezerwacja ma już inny status.' }[res?.error] ?? 'Nie udało się.';
-      } catch (err) {
-        console.error('Panel: no-show', err);
-        actionStatus.textContent = 'Nie udało się. Spróbuj ponownie.';
-        button.disabled = false;
-      }
-      load();
-    }
-
-    async function markArrived(r, arrivedNow, button) {
-      button.disabled = true;
-      try {
-        const res = await api.markArrived(r.id, arrivedNow);
-        actionStatus.textContent = res?.ok
-          ? (arrivedNow ? `${r.guest_name} (${r.start_time}): są na miejscu.` : `Cofnięto: ${r.guest_name} jeszcze nie przyszedł.`)
-          : { too_early: 'To więcej niż godzina przed rezerwacją.', not_confirmed: 'Ta rezerwacja ma już inny status.' }[res?.error] ?? 'Nie udało się.';
-      } catch (err) {
-        console.error('Panel: arrived', err);
-        actionStatus.textContent = 'Nie udało się. Spróbuj ponownie.';
-        button.disabled = false;
-      }
-      load();
-    }
-
-    async function undoNoShow(r, button) {
-      button.disabled = true;
-      try {
-        const res = await api.undoNoShow(r.id);
-        actionStatus.textContent = res?.ok
-          ? `Cofnięto: ${r.guest_name} jednak przyszedł.`
-          : res?.error === 'table_taken' ? 'Stolik zajął już ktoś inny - posadź gościa przez „+ Gość z ulicy”.' : 'Nie udało się.';
-      } catch (err) {
-        console.error('Panel: undo no-show', err);
-        actionStatus.textContent = 'Nie udało się. Spróbuj ponownie.';
-        button.disabled = false;
-      }
-      load();
-    }
-
-    setHash({ widok: 'dzien', dzien: date });
-    load();
   }
 
   // ——— Zapytania o grupy ———
@@ -909,7 +523,7 @@ export function mountPanel(root, api) {
             h('a', { class: 'pn-mail', href: `mailto:${q.guest_email}?subject=${encodeURIComponent(`Re: zapytanie na ${formatShortDate(q.date)}`)}`, text: q.guest_email }),
           ]),
           q.message ? h('p', { class: 'pn-comment', text: `„${q.message}”` }) : null,
-          h('p', { class: 'pn-created', text: `wysłane ${createdFmt.format(new Date(q.created_at))}` }),
+          h('p', { class: 'pn-created', text: `wysłane ${formatMoment(q.created_at)}` }),
         ]),
         h('div', { class: 'pn-row-actions' }, h('button', {
           type: 'button', class: 'pn-btn', text: q.status === 'new' ? 'Obsłużone' : 'Przywróć',
@@ -929,7 +543,7 @@ export function mountPanel(root, api) {
 
   // ——— Baza gości ———
 
-  function guestsView({ body, settings, setHash, isOwner }, { guestId } = {}) {
+  function guestsView({ body, settings, v10, setHash, isOwner }, { guestId } = {}) {
     setHash({ widok: 'goscie' });
     const search = h('input', { type: 'search', class: 'pn-input', placeholder: 'Imię albo fragment numeru', 'aria-label': 'Szukaj gościa', autocomplete: 'off' });
     const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
@@ -940,7 +554,7 @@ export function mountPanel(root, api) {
 
     body.replaceChildren(
       h('h1', { class: 'pn-section-title', text: 'Goście' }),
-      h('p', { class: 'pn-hint', text: `Gość = numer telefonu. Historia wizyt znika sama po ${settings.guest_retention_months} mies. od ostatniej rezerwacji. ${isOwner ? 'Gdy gość poprosi o usunięcie danych, otwórz go i kliknij „Usuń gościa”.' : 'Usunięcie gościa na jego prośbę robi właściciel restauracji.'} W notatce tylko to, co gość sam powiedział i co pomaga go obsłużyć.` }),
+      h('p', { class: 'pn-hint', text: `Gość = numer telefonu. ${v10 ? 'Trzymamy imię, numer, notatkę i liczniki (wizyty, spóźnienia, nieobecności). Wszystko znika samo' : 'Historia wizyt znika sama'} po ${settings.guest_retention_months} mies. od ostatniej rezerwacji. ${isOwner ? 'Gdy gość poprosi o usunięcie danych, otwórz go i kliknij „Usuń gościa”.' : 'Usunięcie gościa na jego prośbę robi właściciel restauracji.'} W notatce tylko to, co gość sam powiedział i co pomaga go obsłużyć.` }),
       search, status, detail, list,
     );
 
@@ -962,10 +576,7 @@ export function mountPanel(root, api) {
           h('button', { type: 'button', class: 'pn-name pn-name-link', text: g.name, onclick: () => showGuest(g.id) }),
           h('p', { class: 'pn-contact' }, h('a', { class: 'pn-phone', href: `tel:${g.phone}`, text: prettyPhone(g.phone) })),
         ]),
-        h('p', { class: 'pn-guest' }, [
-          h('span', { class: 'pn-guest-stat', text: `wizyty: ${g.visits}` }),
-          g.no_shows ? h('span', { class: 'pn-guest-stat is-warn', text: `nie przyszedł: ${g.no_shows}×` }) : null,
-        ]),
+        h('p', { class: 'pn-guest' }, guestBadges(g)),
       ])));
     }
 
@@ -992,10 +603,7 @@ export function mountPanel(root, api) {
           h('a', { class: 'pn-phone', href: `tel:${g.phone}`, text: prettyPhone(g.phone) }),
           g.email ? h('a', { class: 'pn-mail', href: `mailto:${g.email}`, text: g.email }) : null,
         ]),
-        h('p', { class: 'pn-guest' }, [
-          h('span', { class: 'pn-guest-stat', text: `wizyty: ${g.visits}` }),
-          h('span', { class: `pn-guest-stat${g.no_shows ? ' is-warn' : ''}`, text: `nie przyszedł: ${g.no_shows}×` }),
-        ]),
+        h('p', { class: 'pn-guest' }, guestBadges(g)),
         h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Notatka' }), note]),
         h('p', { class: 'pn-hint', text: 'Tylko preferencje, np. ulubiony stolik. Bez informacji o zdrowiu (alergie, dieta z powodów zdrowotnych): te wpisuj w komentarzu do jednej rezerwacji, znika razem z nią.' }),
         h('div', { class: 'pn-actions' }, [
@@ -1011,7 +619,7 @@ export function mountPanel(root, api) {
           isOwner ? h('button', {
             type: 'button', class: 'pn-btn pn-btn-danger', text: 'Usuń gościa',
             onclick: async () => {
-              if (!window.confirm(`Usunąć ${g.name} (${prettyPhone(g.phone)}) z bazy gości?\n\nZniknie historia wizyt i notatka. Bieżące rezerwacje zostaną.`)) return;
+              if (!window.confirm(`Usunąć ${g.name} (${prettyPhone(g.phone)}) z bazy gości?\n\nZnikną liczniki i notatka. Bieżące rezerwacje zostaną.`)) return;
               try {
                 const r = await api.deleteGuest(g.id);
                 if (r?.error === 'owner_only') { noteStatus.textContent = r.message || 'Gości może usuwać tylko właściciel restauracji.'; return; }
@@ -1023,11 +631,11 @@ export function mountPanel(root, api) {
           h('button', { type: 'button', class: 'pn-link', text: 'Zamknij', onclick: () => detail.replaceChildren() }),
         ]),
         noteStatus,
-        h('h3', { class: 'pn-label', text: 'Historia' }),
+        h('h3', { class: 'pn-label', text: 'Rezerwacje' }),
         res.history.length
           ? h('ul', { class: 'pn-history' }, res.history.map((v) => h('li', { class: v.outcome === 'no_show' ? 'is-warn' : '' },
             `${formatShortDate(v.date)} ${v.time} · ${formatPeople(v.party_size)} · ${OUT[v.outcome] ?? v.outcome}`)))
-          : h('p', { class: 'pn-hint', text: 'Brak wizyt w historii.' }),
+          : h('p', { class: 'pn-hint', text: 'Brak rezerwacji.' }),
       ]));
       detail.querySelector('h2')?.scrollIntoView?.({ block: 'nearest' });
     }

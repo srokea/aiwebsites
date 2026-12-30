@@ -102,6 +102,27 @@ export function spanOf(r) {
   return { start, end };
 }
 
+/** Czy rezerwacja zajmuje ten stolik (także jako jeden z kilku zsuniętych). Baza bez 0010 nie zna table_ids. */
+export const atTable = (r, t) => (Array.isArray(r.table_ids) ? r.table_ids.includes(t.id) : r.table_label === t.label);
+
+/** Goście siedzą: kliknięte „Przyszli” albo wpisani z ulicy, i nie kliknięto „Goście wyszli”. */
+export const isSeated = (r) => r.status === 'confirmed' && !r.left_at && (Boolean(r.arrived_at) || r.source === 'walk_in');
+
+/** Po ilu minutach od startu uznajemy, że się spóźniają (z zapowiedzianym spóźnieniem włącznie). */
+export const lateAfter = (r, graceMin) => graceMin + (r.eta_min ?? 0);
+
+export const DEFAULT_ROOM = 'Sala 1';
+/** Sale w kolejności stolików: [{ name, tables }]. Stolik bez nazwy sali należy do pierwszej, domyślnej. */
+export function roomsOf(tables) {
+  const rooms = new Map();
+  for (const t of tables) {
+    const name = t.room || DEFAULT_ROOM;
+    if (!rooms.has(name)) rooms.set(name, []);
+    rooms.get(name).push(t);
+  }
+  return [...rooms].map(([name, list]) => ({ name, tables: list }));
+}
+
 const RANK = { free: 0, reserved: 1, late: 2, seated: 3 };
 
 /**
@@ -118,18 +139,19 @@ const RANK = { free: 0, reserved: 1, late: 2, seated: 3 };
 export function tableStates(tables, rows, { at, live, graceMin }) {
   const out = new Map();
   for (const t of tables) {
-    const mine = rows.filter((r) => r.table_label === t.label && r.status !== 'cancelled');
+    const mine = rows.filter((r) => atTable(r, t) && r.status !== 'cancelled');
     let best = { state: 'free', next: null };
     for (const r of mine) {
-      if (r.status !== 'confirmed') continue;
+      if (r.status !== 'confirmed' || r.left_at) continue;
       const span = spanOf(r);
       if (!span) continue;
       const contains = span.start <= at && at < span.end;
       const soon = span.start > at && span.start - at <= SOON_MIN;
       let state = 'free';
       if (contains) {
-        const arrived = Boolean(r.arrived_at) || r.source === 'walk_in';
-        const late = live && !arrived && at - span.start >= graceMin && at - span.start < graceMin + LATE_WINDOW_MIN;
+        const arrived = isSeated(r);
+        const wait = lateAfter(r, graceMin);
+        const late = live && !arrived && at - span.start >= wait && at - span.start < wait + LATE_WINDOW_MIN;
         state = arrived ? 'seated' : late ? 'late' : 'reserved';
       } else if (soon) {
         state = 'reserved';

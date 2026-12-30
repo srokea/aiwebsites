@@ -168,6 +168,37 @@ test('confirm-mail: token → mail z potwierdzeniem; drugi raz → 409', async (
   assert.equal((await api(post('/api/confirm-mail', { token: 'zly' }))).status, 400);
 });
 
+test('staff-mail: zmiana i odwołanie przez restaurację; nieudana wysyłka oddaje znacznik', async () => {
+  const claim = (kind, lang) => ({ ok: true, kind, reservation: { ...RES, lang }, restaurant: RESTAURANT, to: 'mail@example.com', lang, cancel_min_before: 120, cancellable: true });
+  rpc.claim_notice_mail = claim('changed', 'pl');
+  assert.deepEqual((await api(post('/api/staff-mail', { token: TOKEN }))).body, { ok: true, email: 'sent' });
+  assert.ok(mails[0].text.includes(`/odwolaj/#${TOKEN}`) && mails[0].attachments.length === 1);
+
+  for (const lang of ['pl', 'en', 'de', 'uk']) {
+    mails = [];
+    rpc.claim_notice_mail = claim('cancelled', lang);
+    await api(post('/api/staff-mail', { token: TOKEN }));
+    assert.equal(mails[0].attachments.length, 0, 'odwołana rezerwacja bez .ics');
+    assert.ok(!mails[0].text.includes('/odwolaj/') && !mails[0].html.includes('/odwolaj/'), 'nie ma czego odwoływać');
+    assert.ok(mails[0].text.includes(`${ORIGIN}/#rezerwacja`));
+  }
+
+  mailFail = () => true;
+  assert.equal((await quiet(() => api(post('/api/staff-mail', { token: TOKEN })))).body.email, 'failed');
+  assert.ok(calls.some((c) => c.url.endsWith('/release_notice_mail')));
+  rpc.claim_notice_mail = { ok: false, error: 'not_found' };
+  assert.notEqual((await api(post('/api/staff-mail', { token: TOKEN }))).status, 200);
+  assert.equal((await api(post('/api/staff-mail', { token: 'zly' }))).status, 400);
+  assert.equal((await api(post('/api/staff-mail', { token: TOKEN }, { origin: 'https://zla.pl' }))).status, 403);
+});
+
+test('przypomnienie: przycisk „będę” tylko, gdy baza na to pozwala; imię gościa nie wstrzyknie HTML', () => {
+  const mail = (confirmable) => confirmationEmail({ reservation: { ...RES, guest_name: '<b>Jan</b>' }, restaurant: RESTAURANT, cancelUrl: `${ORIGIN}/odwolaj/#${TOKEN}`, cancelMinBefore: 120, lang: 'pl', kind: 'reminder', confirmable });
+  assert.ok(mail(true).text.includes(`/odwolaj/?potwierdz#${TOKEN}`) && mail(true).html.includes(`/odwolaj/?potwierdz#${TOKEN}`));
+  assert.ok(!mail(false).text.includes('potwierdz#') && !mail(false).html.includes('potwierdz#'));
+  assert.ok(!mail(true).html.includes('<b>Jan'));
+});
+
 // ——— cron ———
 
 const cronReq = (secret = ENV.CRON_SECRET) => new Request(`${ORIGIN}/api/cron`, { method: 'POST', headers: { authorization: `Bearer ${secret}` } });

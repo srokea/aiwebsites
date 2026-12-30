@@ -42,8 +42,8 @@ select id, 'Europe/Warsaw', 30, '{90,120,150,180}', 120,
   || E'Na jeden numer telefonu możesz mieć jednocześnie dwie aktywne rezerwacje.\n'
   || E'Zmienić termin albo odwołać rezerwację możesz z linku w mailu, do 2 godzin przed wizytą. Później zadzwoń: 531 122 360.',
   -- „nie przyszedł” po 15 min · przypomnienie dzień przed · poranny mail (włączony) o 9:00 ·
-  -- zapytania o grupy · historia gości 24 mies. Wszystkie domyślne: rsaas/FUNKCJE.md
-  15, true, true, 9, true, 24,
+  -- zapytania o grupy · historia gości 12 mies. Wszystkie domyślne: rsaas/FUNKCJE.md
+  15, true, true, 9, true, 12,
   jsonb_build_object(
     'en', E'You book a table for the time you choose: 1.5, 2, 2.5 or 3 hours.\n'
        || E'Online we take bookings for up to 8 people, at least an hour ahead and up to 60 days ahead.\n'

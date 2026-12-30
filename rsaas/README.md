@@ -17,6 +17,8 @@ gość z maila ── /odwolaj/#<token> ── js/rsaas/cancel.js ── Supabas
                     (zmiana terminu) └─ POST /api/change ── mail z nowym terminem i .ics
 obsługa ── /panel/ ── js/rsaas/panel.js ─── Supabase (logowanie; widzi tylko swoje restauracje: tabela staff + RLS)
                     (rezerwacja tel. z e-mailem) └─ POST /api/confirm-mail ── mail z potwierdzeniem
+                    (zmiana / anulowanie przez obsługę) └─ POST /api/staff-mail ── mail do gościa
+                    (gość odwołał z linku) └─ POST /api/cancelled ── powiadomienie na telefony obsługi
 nowa rezerwacja online / zapytanie ── po odpowiedzi do gościa (waitUntil) ── rsaas/server/push.js ── Web Push (VAPID) ── telefony obsługi (/panel/sw.js)
 GitHub Actions ── codziennie: ping + zaszyfrowany pg_dump (artefakt, 30 dni)
                └─ co godzinę: POST /api/cron każdej strony ── przypomnienia „jutro u nas” + poranny mail z listą dnia
@@ -75,12 +77,15 @@ Projekt Pages bez *watch paths* buduje się przy **każdym** commicie w repo —
 
 | Ścieżka | Co |
 |---|---|
-| `supabase/migrations/` | schemat, funkcje, uprawnienia + realtime + retencja. Po kolei 0001 → 0009 |
+| `supabase/migrations/` | schemat, funkcje, uprawnienia + realtime + retencja. Po kolei 0001 → 0010 |
 | `supabase/new_restaurant.sql` | szablon dodania restauracji (idempotentny) |
 | `supabase/tests/booking_test.sql`, `features_test.sql` | testy logiki i izolacji, kończą się `rollback` |
 | `client/` | kod przeglądarki: widget, zapytanie, panel, zmiana/odwołanie, teksty pl/en/de/uk (`i18n.js`). `build.sh` strony kopiuje go do `dist/js/rsaas/`. Importuje `../config.js` strony |
 | `server/` | `/api/*` (`api.js`), wysyłka (`mailer.js`: Resend / SMTP), treści maili, `.ics`, powiadomienia push (`push.js`, `push-messages.js`, `webpush.js` na WebCrypto). `build.sh` kopiuje go do `.rsaas/` strony |
-| `client/floor-plan.js`, `client/panel-floor.js` | plan sali z góry w panelu: logika (stany, układ, bez DOM-u) i rysowanie (widok „Sala”, edycja, wybór stolika) |
+| `client/panel.js` | logowanie, układ ekranu (od 768 px: sala po lewej, reszta po prawej), zakładki, zapytania, goście, blokady |
+| `client/panel-day.js`, `panel-agenda.js`, `agenda.js` | „Rezerwacje”: dzień i tydzień jako kalendarz, lista oczekujących; rysowanie; logika bez DOM-u |
+| `client/panel-reservation.js`, `panel-form.js` | karta rezerwacji z przyciskami; formularz (telefon, z ulicy, zmiana, przesadzenie) |
+| `client/floor-plan.js`, `client/panel-floor.js` | plan sali z góry: logika (stany, układ, sale, bez DOM-u) i rysowanie (stan sali, edycja, wybór jednego lub kilku stolików) |
 | `client/modal.js` | okno na środku panelu (natywny `<dialog>`); wygląd `.pn-modal` w `panel/index.html` strony |
 | `client/phone-slots.js`, `closure-format.js`, `panel-stats.js` | wolne godziny przy rezerwacji telefonicznej, opisy blokad, widok statystyk |
 | `client/sw/panel-sw.js` | service worker panelu (tylko push), kopiowany do `panel/sw.js` |
@@ -98,8 +103,8 @@ Strona restauracji ma u siebie tylko to, co jej własne: `index.html` (+ `en/`, 
 1. Nowy projekt **rsaas**, **region: Central EU (Frankfurt)** (polityki prywatności restauracji się na to powołują).
 2. Organization → Legal Documents → zaakceptuj **DPA**.
 3. Migracje, po kolei, każdy plik w całości (SQL Editor albo `psql`, patrz [Praca lokalna](#praca-lokalna)):
-   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql` → `0004_features.sql` → `0005_stats.sql` → `0006_fixes.sql` → `0007_settings.sql` (istniejące konta obsługi dostają rolę `owner`, nowe `staff`) → `0008_push.sql` (powiadomienia na telefon) → `0009_floor_plan.sql` (plan sali: pozycja, kształt i obrót stolików).
-4. `supabase/tests/booking_test.sql`, `features_test.sql`, `settings_0007_test.sql`, `push_0008_test.sql` i `floor_plan_0009_test.sql` → w każdym musi pojawić się `WSZYSTKIE TESTY OK` (część testów przypomnień działa tylko między 9 a 21 czasu warszawskiego).
+   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql` → `0004_features.sql` → `0005_stats.sql` → `0006_fixes.sql` → `0007_settings.sql` (istniejące konta obsługi dostają rolę `owner`, nowe `staff`) → `0008_push.sql` (powiadomienia na telefon) → `0009_floor_plan.sql` (plan sali: pozycja, kształt i obrót stolików) → `0010_panel.sql` (zmiana i przywracanie rezerwacji, „wyszli”, spóźnienia, łączone stoliki, sale, oczekujący, maile od obsługi, dane gościa 12 mies.). Panel bez 0010 działa, tylko nie pokazuje nowych przycisków (`staff_config` → `version`).
+4. `supabase/tests/booking_test.sql`, `features_test.sql`, `settings_0007_test.sql`, `push_0008_test.sql`, `floor_plan_0009_test.sql` i `panel_0010_test.sql` → w każdym musi pojawić się `WSZYSTKIE TESTY OK` (część testów przypomnień działa tylko między 9 a 21 czasu warszawskiego).
 5. **Authentication → Sign In / Providers:** wyłącz *Allow new users to sign up*. Provider *Email* zostaw.
 6. **Authentication → SMTP Settings:** włącz własne SMTP — skrzynka **agencji** (`smtp.gmail.com`, port 465, hasło do aplikacji Google). Bez tego Supabase wysyła tylko kilka maili z resetem hasła na godzinę dla wszystkich restauracji razem.
 7. **Authentication → URL Configuration:** *Site URL* = strona agencji; do *Redirect URLs* dopisuj `https://<domena>/panel/` każdej restauracji.

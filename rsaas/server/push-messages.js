@@ -20,15 +20,19 @@ function parseParty(value) {
 }
 
 /** „Nowa rezerwacja” + „sob 14.12, 19:00, 4 os.” */
-export function reservationPush(reservation) {
+export const reservationPush = (reservation) => termPush('Nowa rezerwacja', reservation);
+export const changedPush = (reservation) => termPush('Gość zmienił termin', reservation);
+export const cancelledPush = (reservation) => termPush('Gość odwołał rezerwację', reservation);
+
+function termPush(title, reservation) {
   const date = parseDate(reservation?.date);
   const time = TIME_RE.exec(String(reservation?.time ?? ''))?.[0];
   const party = parseParty(reservation?.party_size);
   if (!date || !time || !party) {
-    return { title: 'Nowa rezerwacja', body: 'Szczegóły w panelu.', url: '/panel/#widok=dzien' };
+    return { title, body: 'Szczegóły w panelu.', url: '/panel/#widok=dzien' };
   }
   return {
-    title: 'Nowa rezerwacja',
+    title,
     body: `${date.weekday} ${date.short}, ${time}, ${party} os.`,
     url: `/panel/#widok=dzien&dzien=${date.iso}`,
   };

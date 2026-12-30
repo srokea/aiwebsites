@@ -82,6 +82,25 @@ export function formatPeople(n, lang = 'pl') {
   return `${n} osób`;
 }
 
+/** 1 rezerwacja · 2-4 rezerwacje · 5 rezerwacji · 12-14 rezerwacji · 22 rezerwacje (panel, tylko pl) */
+export function formatReservations(n) {
+  if (n === 1) return '1 rezerwacja';
+  const last = n % 10;
+  const lastTwo = n % 100;
+  return `${n} ${last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? 'rezerwacje' : 'rezerwacji'}`;
+}
+
+const momentFmt = new Intl.DateTimeFormat('pl-PL', { timeZone: TIMEZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/** Chwila z bazy po polsku: „12 lis, 14:05” */
+export const formatMoment = (ts) => momentFmt.format(new Date(ts));
+
+const clockFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+/** Teraz w Warszawie jako minuty od północy. */
+export function nowMinutes(now = new Date()) {
+  const [hh, mm] = clockFmt.format(now).split(':').map(Number);
+  return hh * 60 + mm;
+}
+
 /** 90 → „1,5 godz.” · „1.5 h” · „1,5 Std.” · „1,5 год.” */
 export function formatDuration(minutes, lang = 'pl') {
   const h = minutes / 60;

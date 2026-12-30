@@ -1,0 +1,187 @@
+// Jedna rezerwacja w panelu: karta ze szczegółami i wszystkim, co obsługa może z nią zrobić.
+// Przyciski oznaczone w kodzie jako v10 wymagają migracji 0010; bez niej ich nie pokazujemy.
+import { h } from './dom.js';
+import { formatPeople, formatShortDate, formatMoment, todayInWarsaw } from './format.js';
+import { prettyPhone } from './phone.js';
+import { flagElement } from './flags.js';
+import { openModal } from './modal.js';
+import { guestBadges, sendNotice } from './panel-form.js';
+import { minutesOf } from './floor-plan.js';
+import { hhmm } from './phone-slots.js';
+import { rowState, endsAt } from './agenda.js';
+
+const SOURCE_LABEL = { phone: 'telefon', walk_in: 'z ulicy' };
+const REF_LABEL = { google: 'z Google', instagram: 'z Instagrama', facebook: 'z Facebooka' };
+const ETA = [10, 15, 30, 45];
+
+export const dateOf = (r) => todayInWarsaw(new Date(r.starts_at));
+export const minutesLate = (r) => (Date.now() - new Date(r.starts_at).getTime()) / 60000;
+
+/**
+ * @param {object} ctx { api, settings, v10, toast, open(tab, opts), openForm(kind, opts), changed() }
+ * @returns {{ card(r): Node, show(r): void, list(title, rows, extra?): void, line(r): Node, close(): void }}
+ */
+export function createReservations(ctx) {
+  const { api, settings, v10, toast, changed } = ctx;
+  let modal = null;
+
+  function showModal(title, content, wide) {
+    modal?.close();
+    const mine = openModal({ title, content, wide, onClose: () => { if (modal === mine) modal = null; } });
+    modal = mine;
+  }
+  const close = () => modal?.close();
+  const show = (r) => showModal(r.guest_name, card(r));
+
+  /** Wykonuje zmianę; okno zamyka się, a wynik mówi dymek. errors: kod z bazy → zdanie. */
+  async function run(button, call, okText, errors = {}) {
+    button.disabled = true;
+    try {
+      const res = await call();
+      const text = res?.ok
+        ? `${typeof okText === 'function' ? okText(res) : okText}${await sendNotice(api, res)}`
+        : (typeof errors === 'function' ? errors(res) : errors[res?.error])
+          ?? { not_confirmed: 'Ta rezerwacja ma już inny status.', not_found: 'Tej rezerwacji już nie ma.', table_taken: 'Stolik zajął już ktoś inny.' }[res?.error] ?? 'Nie udało się.';
+      close();
+      toast(text, !res?.ok);
+      changed();
+    } catch (err) {
+      console.error('Panel: zmiana rezerwacji', err);
+      close();
+      toast('Nie udało się. Sprawdź połączenie i spróbuj ponownie.', true);
+      changed();
+    }
+  }
+
+  const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: `pn-btn${cls ? ` ${cls}` : ''}`, text, onclick: (e) => onclick(e.currentTarget) });
+
+  function badges(r) {
+    const state = rowState(r, { graceMin: settings.noshow_grace_min });
+    const b = (text, cls = 'pn-badge-muted') => h('span', { class: `pn-badge ${cls}`, text });
+    const waiting = r.status === 'confirmed' && !r.arrived_at && !r.left_at;
+    return [
+      state === 'late' ? b(`Spóźniają się ${Math.floor(minutesLate(r))} min`, 'pn-badge-warn') : null,
+      waiting && r.eta_min ? b(`będą ok. ${hhmm(minutesOf(r.start_time) + r.eta_min)}`, 'pn-badge-warn') : null,
+      state === 'seated' ? b('siedzą') : null,
+      state === 'left' ? b('wyszli') : null,
+      state === 'no_show' ? b('nie przyszli', 'pn-badge-warn') : null,
+      state === 'cancelled' ? b(r.cancelled_via === 'guest' ? 'odwołana przez gościa' : 'anulowana') : null,
+      waiting && r.guest_confirmed_at ? b('potwierdził, że będzie', 'pn-badge-ok') : null,
+      r.moved_from ? b(`przeniesieni z ${r.moved_from} na ${r.table_label}`) : r.staff_changed_at ? b('zmieniona przez obsługę') : null,
+      r.revision > 0 ? b('zmieniona przez gościa') : null,
+      SOURCE_LABEL[r.source] ? b(SOURCE_LABEL[r.source]) : null,
+      r.ref ? b(Object.hasOwn(REF_LABEL, r.ref) ? REF_LABEL[r.ref] : `źródło: ${r.ref}`) : null,
+      r.lang && r.lang !== 'pl' ? flagElement(r.lang, { className: 'pn-flag' }) : null,
+    ].filter(Boolean);
+  }
+
+  function actions(r) {
+    const late = minutesLate(r);
+    const grace = settings.noshow_grace_min + (r.eta_min ?? 0);
+    const ended = Date.now() >= endsAt(r);
+    const sinceEnd = (Date.now() - endsAt(r)) / 60000;
+    const walkIn = r.source === 'walk_in';
+    const arrived = Boolean(r.arrived_at);
+    const main = [];
+    const more = [];
+
+    if (r.status === 'no_show') main.push(btn('Cofnij, jednak przyszli', (b) => run(b, () => api.undoNoShow(r.id), `Cofnięto: ${r.guest_name} jednak przyszedł.`, { table_taken: 'Stolik zajął już ktoś inny. Posadź gościa przez „+ Gość z ulicy”.' })));
+    if (r.status === 'cancelled' && v10 && !ended) {
+      main.push(btn('Przywróć', (b) => run(b, () => api.restore(r.id), `Przywrócono: ${r.guest_name}, ${r.start_time}.`, { table_taken: 'Nie da się przywrócić, stolik zajął już ktoś inny. Dodaj nową rezerwację.', too_late: 'Ten termin już minął.' })));
+    }
+    if (r.status !== 'confirmed') return { main, more, eta: null };
+
+    if (r.left_at) {
+      if (Date.now() - new Date(r.left_at).getTime() < 3 * 3600000) {
+        main.push(btn('Cofnij, jeszcze siedzą', (b) => run(b, () => api.markLeft(r.id, false), `Cofnięto: ${r.guest_name} jeszcze siedzi.`)));
+      }
+      return { main, more, eta: null };
+    }
+    const seated = arrived || walkIn;
+    if (!seated && late >= -60 && late < grace + 180) {
+      main.push(btn('Przyszli', (b) => run(b, () => api.markArrived(r.id, true), `${r.guest_name}: są na miejscu.`, { too_early: 'To więcej niż godzina przed rezerwacją.' }), 'pn-btn-primary'));
+    }
+    if (!seated && late >= grace) {
+      main.push(btn('Nie przyszli', (b) => run(b, () => api.markNoShow(r.id), `${r.guest_name}: nie przyszli. Stolik jest wolny.`, { too_early: 'Jeszcze za wcześnie, goście mają czas na dojście.' }), 'pn-btn-warn'));
+    }
+    if (seated && v10 && late >= 0 && sinceEnd < 180) {
+      if (!ended) main.push(btn('Goście wyszli', (b) => run(b, () => api.markLeft(r.id, true), `Stolik ${r.table_label} jest wolny.`), 'pn-btn-primary'));
+      main.push(btn('Siedzą dłużej: +30 min', (b) => run(b, () => api.extend(r.id, 30), (res) => `${r.guest_name}: stolik do ${res.end_time}.`,
+        (res) => (res?.error === 'table_taken' && res.next_time ? `Nie da się przedłużyć, o ${res.next_time} jest tu następna rezerwacja.` : undefined))));
+    }
+    if (arrived) more.push(btn('Cofnij „przyszli”', (b) => run(b, () => api.markArrived(r.id, false), `Cofnięto: ${r.guest_name} jeszcze nie przyszedł.`)));
+    if (v10 && !ended) {
+      const withDate = { ...r, date: dateOf(r) };
+      more.push(btn('Zmień stolik', () => { close(); ctx.openForm('move', { r: withDate }); }));
+      more.push(btn('Zmień rezerwację', () => { close(); ctx.openForm('edit', { r: withDate }); }));
+    }
+    if (!arrived) more.push(btn('Anuluj', () => askCancel(r), 'pn-btn-danger'));
+
+    let eta = null;
+    if (v10 && !seated && !ended && late >= -180) {
+      eta = h('div', { class: 'pn-eta' }, [
+        h('p', { class: 'pn-label', text: 'Dzwonią, że się spóźnią o' }),
+        h('div', { class: 'pn-pills' }, [
+          ...ETA.map((m) => h('button', { type: 'button', class: 'pn-pill', 'aria-pressed': String(r.eta_min === m), text: `${m} min`,
+            onclick: (e) => run(e.currentTarget, () => api.setEta(r.id, m), `${r.guest_name}: będą ok. ${hhmm(minutesOf(r.start_time) + m)}. Stolik czeka.`) })),
+          r.eta_min ? h('button', { type: 'button', class: 'pn-link', text: 'Cofnij', onclick: (e) => run(e.currentTarget, () => api.setEta(r.id, null), 'Cofnięto spóźnienie.') }) : null,
+        ]),
+      ]);
+    }
+    return { main, more, eta };
+  }
+
+  /** Szczegóły i przyciski (okno rezerwacji albo okno stolika). */
+  function card(r, { withName = false } = {}) {
+    const { main, more, eta } = actions(r);
+    const phone = r.guest_phone ? h('a', { class: 'pn-phone', href: `tel:${r.guest_phone}`, text: prettyPhone(r.guest_phone) }) : null;
+    const mail = r.guest_email ? h('a', { class: 'pn-mail', href: `mailto:${r.guest_email}`, text: r.guest_email }) : null;
+    const stats = r.guest_id ? guestBadges({ visits: r.guest_visits, no_shows: r.guest_no_shows, lates: r.guest_lates }) : [];
+    return h('div', { class: 'pn-card' }, [
+      withName ? h('p', { class: 'pn-name', text: r.guest_name }) : null,
+      h('p', { class: 'pn-card-when' }, [h('strong', { class: 'pn-time', text: `${r.start_time}-${r.end_time}` }), h('span', { text: `${formatPeople(r.party_size)} · stolik ${r.table_label}` })]),
+      h('div', { class: 'pn-guest' }, badges(r)),
+      stats.length || r.guest_id ? h('div', { class: 'pn-guest' }, [
+        ...stats, h('button', { type: 'button', class: 'pn-link', text: 'Karta gościa', onclick: () => { close(); ctx.open('goscie', { guestId: r.guest_id }); } }),
+      ]) : null,
+      r.guest_note ? h('p', { class: 'pn-note', text: `Notatka: ${r.guest_note}` }) : null,
+      r.comment ? h('p', { class: 'pn-comment', text: `„${r.comment}”` }) : null,
+      phone || mail ? h('p', { class: 'pn-contact' }, [phone, mail]) : null,
+      main.length ? h('div', { class: 'pn-actions pn-card-main' }, main) : null,
+      eta,
+      more.length ? h('div', { class: 'pn-actions' }, more) : null,
+      h('p', { class: 'pn-created', text: `przyjęta ${formatMoment(r.created_at)}` }),
+    ]);
+  }
+
+  /** Jeden wiersz na liście w oknie; stuknięcie otwiera kartę. */
+  function line(r) {
+    const state = rowState(r, { graceMin: settings.noshow_grace_min });
+    return h('li', {}, h('button', { type: 'button', class: 'pn-line', 'data-state': state, onclick: () => show(r) }, [
+      h('strong', { class: 'pn-stat-num', text: `${r.start_time}-${r.end_time}` }),
+      h('span', { class: 'pn-line-who', text: r.guest_name }),
+      h('span', { class: 'pn-meta', text: `${r.party_size} os. · st. ${r.table_label}` }),
+    ]));
+  }
+
+  function askCancel(r) {
+    const notify = h('input', { type: 'checkbox', class: 'pn-check-box', checked: true });
+    const canMail = v10 && Boolean(r.guest_email) && Date.now() < new Date(r.starts_at).getTime();
+    showModal('Anulować rezerwację?', h('div', { class: 'pn-card' }, [
+      h('p', {}, [h('strong', { text: r.guest_name }), ` · ${formatShortDate(dateOf(r))}, ${r.start_time} · ${formatPeople(r.party_size)}`]),
+      h('p', { class: 'pn-hint', text: 'Ta godzina od razu wróci do puli dla gości.' }),
+      canMail ? h('label', { class: 'pn-check' }, [notify, h('span', { text: 'Wyślij gościowi maila, że rezerwacja jest anulowana' })]) : null,
+      !canMail && r.guest_phone ? h('p', {}, ['Gość nie dostanie wiadomości. Zadzwoń: ', h('a', { class: 'pn-phone', href: `tel:${r.guest_phone}`, text: prettyPhone(r.guest_phone) })]) : null,
+      h('div', { class: 'pn-actions' }, [
+        btn('Anuluj rezerwację', (b) => run(b, () => (v10 ? api.cancelWithNotice(r.id, canMail && notify.checked) : api.cancel(r.id)),
+          `Anulowano: ${r.guest_name}, ${r.start_time}.`, () => 'Ta rezerwacja była już anulowana.'), 'pn-btn-danger'),
+        btn('Zostaw', () => show(r)),
+      ]),
+    ]));
+  }
+
+  return {
+    card, show, line, close, showModal,
+    list: (title, rows, extra) => showModal(title, [h('ul', { class: 'pn-lines' }, rows.map(line)), ...[].concat(extra ?? [])]),
+  };
+}

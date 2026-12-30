@@ -67,16 +67,18 @@ Grupa większa niż limit online (domyślnie od 9 osób) albo cały lokal: zamia
 
 ## 5. „Nie przyszedł” (no-show) i „Przyszli”
 
-System **niczego nie oznacza sam**. Po 15 minutach od godziny rezerwacji wiersz w panelu robi się żółty („Spóźnia się 20 min”) i pojawiają się przyciski:
-- **„Przyszli”**: żółte znika, przy rezerwacji pojawia się „Są na miejscu”. Można kliknąć już godzinę przed rezerwacją, gdy goście przyszli wcześniej.
-- **„Nie przyszedł”**: stolik od razu się zwalnia (można posadzić kogoś z ulicy), a gościowi rośnie licznik niestawień.
+System **niczego nie oznacza sam**. Po 15 minutach od godziny rezerwacji blok w kalendarzu i stolik na planie robią się czerwone („Spóźniają się 20 min”), a po stuknięciu są przyciski:
+- **„Przyszli”**: czerwone znika, rezerwacja ma „siedzą”. Jeśli przyszli po czasie oczekiwania, gościowi rośnie licznik spóźnień. Można kliknąć już godzinę przed rezerwacją, gdy goście przyszli wcześniej.
+- **„Nie przyszli”**: stolik od razu się zwalnia (można posadzić kogoś z ulicy), a gościowi rośnie licznik niestawień.
+- **„Dzwonią, że się spóźnią o” 10 / 15 / 30 / 45 min**: stolik czeka dłużej i nie świeci na czerwono.
+- **„Goście wyszli”**: stolik jest wolny od tej minuty, także w rezerwacjach online. **„Siedzą dłużej: +30 min”**: przedłuża, a gdy zaraz jest następna rezerwacja, podaje jej godzinę.
 
-Oba mają „Cofnij” na wypadek pomyłki.
+Wszystkie mają „Cofnij” na wypadek pomyłki (poza przedłużeniem).
 
 | Właściwość | Domyślnie | Zmiana |
 |---|---|---|
-| Po ilu minutach żółte i przycisk „Nie przyszedł” | **15 min** | ⚙️ 0–120 min (`noshow_grace_min`) |
-| Jak długo wisi żółte, jeśli nikt nic nie kliknie | 3 h od progu | 🔒 |
+| Po ilu minutach czerwone i przycisk „Nie przyszli” | **15 min** | ⚙️ 0–120 min (`noshow_grace_min`) |
+| Jak długo wisi „spóźniają się”, jeśli nikt nic nie kliknie | 3 h od progu | 🔒 |
 | „Przyszli” najwcześniej | 1 h przed rezerwacją | 🔒 |
 
 Na prezentację: „Licznik przy nazwisku: Marek K. — 4. wizyta, nie przyszedł 2×. Następnym razem wiecie, czy dzwonić z potwierdzeniem.”
@@ -84,8 +86,12 @@ Na prezentację: „Licznik przy nazwisku: Marek K. — 4. wizyta, nie przyszed�
 ## 6. Rezerwacja telefoniczna i gość z ulicy (walk-in)
 
 W panelu są dwa przyciski:
-- **„+ Rezerwacja telefoniczna”**: okno na środku ekranu pokazuje od razu, które godziny są wolne dla danej liczby osób (zajęte przekreślone) i które stoliki są wtedy wolne. Obsługa wpisuje dzień, godzinę, liczbę osób, imię i telefon. Jeśli wpisze e-mail, gość dostaje to samo potwierdzenie co online.
-- **„+ Gość z ulicy”**: stolik zajęty od teraz, wystarczy liczba osób (imię i telefon nieobowiązkowe).
+- **„+ Rezerwacja telefoniczna”**: od razu widać, które godziny są wolne dla danej liczby osób (zajęte przekreślone). Stolik dobiera program albo wybiera się go na planie sali (tablet i komputer: plan po lewej; telefon: plan w oknie). Dla dużej grupy stuka się kilka stolików, które zostaną zsunięte. Po wpisaniu numeru widać, kto dzwoni: ile było wizyt, spóźnień i niestawień oraz notatka. Gdy nie ma miejsca: „Dopisz do oczekujących”. Obsługa wpisuje dzień, godzinę, liczbę osób, imię i telefon. Jeśli wpisze e-mail, gość dostaje to samo potwierdzenie co online.
+- **„+ Gość z ulicy”**: stolik zajęty od teraz, wystarczy liczba osób (imię i telefon nieobowiązkowe). Na planie przy wolnym stoliku widać, do której jest wolny.
+
+**Zmiana rezerwacji przez obsługę:** „Zmień stolik” (przesadzenie, w kalendarzu zostaje ślad „przeniesieni z 4 na 7”), „Zmień rezerwację” (dzień, godzina, liczba osób, czas), „Anuluj” i „Przywróć”. Jeśli gość podał e-mail, dostaje wiadomość o zmianie albo anulowaniu (ptaszek przy zapisie), a jeśli nie, panel podpowiada telefon.
+
+**Lista oczekujących:** gdy nie ma miejsca, dopisujesz imię, telefon i godzinę. Kiedy coś się zwolni, wpis robi się zielony („wolne 19:00”) i jednym przyciskiem zamienia się w rezerwację. Lista znika dzień po.
 
 Dzięki temu kalendarz online wie, że stolik jest zajęty, i nikt go nie zarezerwuje drugi raz.
 
@@ -95,13 +101,13 @@ Dzięki temu kalendarz online wie, że stolik jest zajęty, i nikt go nie zareze
 | Czas przy stoliku dla gościa z ulicy | 1 h (do zmiany w formularzu) | 🔒 |
 | Plakietka w panelu | „telefon” / „z ulicy” | 🔒 |
 
-## 7. Baza gości z historią wizyt
+## 7. Baza gości: wizyty, spóźnienia, niestawienia
 
-Gość to numer telefonu w danej restauracji. Panel pokazuje przy każdej rezerwacji, **która to wizyta** i ile było niestawień. Zakładka „Goście” ma wyszukiwanie po imieniu albo fragmencie numeru, historię (był / nie przyszedł / zarezerwowane / odwołane) i notatkę obsługi, np. „lubi stolik przy oknie”. Jest przycisk **„Usuń gościa”** na żądanie RODO: usuwa profil, historię i zakończone rezerwacje.
+Gość to numer telefonu w danej restauracji. Trzymamy tylko **imię, numer, notatkę i trzy liczniki: wizyty, spóźnienia, niestawienia** (bez e-maila i liczby osób z dawnych wizyt). Liczniki widać przy każdej rezerwacji. Zakładka „Goście” ma wyszukiwanie po imieniu albo fragmencie numeru, rezerwacje z ostatnich 30 dni i nadchodzące oraz notatkę obsługi, np. „lubi stolik przy oknie”. Jest przycisk **„Usuń gościa”** na żądanie RODO: usuwa profil, liczniki i zakończone rezerwacje.
 
 | Właściwość | Domyślnie | Zmiana |
 |---|---|---|
-| Jak długo trzymamy historię gościa | **24 miesiące od ostatniej rezerwacji**, potem usuwa się sama | ⚙️ 1–60 mies. (`guest_retention_months`). ⚠️ do potwierdzenia z prawnikiem (TODO, RODO) |
+| Jak długo trzymamy dane gościa | **12 miesięcy od ostatniej rezerwacji**, potem usuwa się sama | ⚙️ 1–60 mies. (`guest_retention_months`). ⚠️ do potwierdzenia z prawnikiem (TODO, RODO) |
 | Jak długo trzymamy same rezerwacje | 30 dni po wizycie | ⚙️ 1–365 dni (`retention_days`) |
 | Notatka o gościu | do 500 znaków, bez danych o zdrowiu ponad to, co gość sam powiedział | 🔒 |
 | Kiedy wizyta trafia do historii | co godzinę, po zakończeniu rezerwacji | 🔒 |
@@ -109,7 +115,7 @@ Gość to numer telefonu w danej restauracji. Panel pokazuje przy każdej rezerw
 
 ## 8. Przypomnienie dzień przed
 
-Mail „Jutro u nas: Alticcio, 19:30” z przyciskami zmiany i odwołania. Odwołania przychodzą wtedy dzień wcześniej, a nie jako puste krzesło.
+Mail „Jutro u nas: Alticcio, 19:30” z przyciskami **„Potwierdzam, będę”**, zmiany i odwołania. Potwierdzenie widać w panelu przy rezerwacji. Odwołania przychodzą wtedy dzień wcześniej, a nie jako puste krzesło.
 
 **Przypomnienie idzie mailem, nie SMS-em.** SMS to płatny dodatek (ok. 0,10–0,20 zł za sztukę przez bramkę SMS). Dziś go nie ma.
 
@@ -176,9 +182,10 @@ Na prezentację: „Po miesiącu widzicie czarno na białym, czy Instagram coś 
 ## 13. Panel obsługi
 
 Na telefonie i komputerze, logowanie e-mailem i hasłem.
-- **Rezerwacje:** dzień po dniu, licznik „X rezerwacji · Y osób · z ulicy · nie przyszło”, odświeżanie na żywo.
+- **Rezerwacje:** kalendarz dnia (godziny z góry na dół, rezerwacje jako bloki) albo tygodnia, licznik „X rezerwacji · Y osób · nie przyszło”, odświeżanie na żywo. Stuknięcie w blok: szczegóły i przyciski, w puste miejsce: nowa rezerwacja na tę godzinę.
+- **Sala:** na tablecie i komputerze cały czas po lewej, na telefonie w „Rezerwacje” → „Sala”. Kilka sal albo pięter przełącza się strzałkami (nazwę sali wpisuje się przy stoliku w ustawieniach).
 - **Zapytania:** z licznikiem nowych.
-- **Goście:** wyszukiwanie, historia, notatki.
+- **Goście:** wyszukiwanie, liczniki, notatki.
 - **Blokady:** dodaje i usuwa każdy z obsługi.
 - **Ustawienia (tylko właściciel, zakładka niewidoczna dla obsługi):** rezerwacje online jednym przełącznikiem, godziny otwarcia każdego dnia (także „zamknięte”), stoliki (dodanie, liczba miejsc, „od ilu osób”, wyłączenie; bez usuwania), zasady (największa grupa online, czasy przy stoliku, wyprzedzenie, jak daleko naprzód, limit na numer, termin odwołania z maila, próg „nie przyszedł”, przypomnienia, poranny mail i jego godzina, skrzynka restauracji, treść zasad PL/EN/DE/UK).
 
@@ -194,15 +201,15 @@ Nowa rezerwacja pojawia się w panelu bez odświeżania strony.
 | Zmiana godzin, stolików i zasad przez samą restaurację | tak, właściciel w zakładce „Ustawienia”. Baza nie przepuści: największej grupy online większej niż największy włączony stolik ani zmiany, która unieważniłaby przyszłą potwierdzoną rezerwację (pokazuje, które rezerwacje trzeba najpierw przenieść) | ⚙️ |
 | Wyłączenie rezerwacji online | przełącznik w „Ustawieniach” (`restaurants.active`); gość widzi „Rezerwacje online są chwilowo wyłączone. Zadzwoń…” z telefonem w pl/en/de/uk, obsługa dalej wpisuje rezerwacje telefoniczne | ⚙️ |
 | Czego właściciel w panelu nie zmienia | co ile minut są godziny (`slot_interval_min`), strefa czasowa, retencja danych, włączenie formularza zapytań, godziny na samej stronie (tabela i JSON-LD) | agencja, SQL |
-| Powiadomienie na telefon o nowej rezerwacji online i nowym zapytaniu | tak, gdy agencja ustawi klucze VAPID (README). Każdy z obsługi (owner i staff) włącza je sam na swoim telefonie jednym przyciskiem u góry panelu. Treść bez danych gościa: „Nowa rezerwacja” + „sob 14.12, 19:00, 4 os.”, „Nowe zapytanie o grupę” + „15 os. na 20.12”. Informacyjne, rezerwacji nikt nie akceptuje. Android: od razu w przeglądarce; iPhone: po „Dodaj do ekranu początkowego”, iOS 16.4+ | ⚙️ zmienne `VAPID_*` w Cloudflare |
-| Plan sali z góry (wersja demo) | tak, w panelu: „Rezerwacje” → przełącznik „Lista / Sala”. Stoliki jako okrągłe, kwadratowe albo prostokątne, kolor i ikona wg stanu (wolny, zarezerwowany, spóźnia się, są na miejscu), legenda, godzina do podglądu. Stuknięcie w stolik pokazuje jego rezerwacje na dany dzień. W „+ Gość z ulicy” stolik można wybrać na planie. Właściciel ustawia układ sam: „Edytuj układ” (przeciąganie, kształt, obrót co 45°). Do czasu ustawienia stoliki są rozłożone automatycznie w siatce | ⚙️ migracja 0009; prawdziwy układ po szkicu sali od klienta |
+| Powiadomienie na telefon: nowa rezerwacja online, zmiana i odwołanie przez gościa, nowe zapytanie | tak, gdy agencja ustawi klucze VAPID (README). Każdy z obsługi (owner i staff) włącza je sam na swoim telefonie jednym przyciskiem u góry panelu. Treść bez danych gościa: „Nowa rezerwacja” + „sob 14.12, 19:00, 4 os.”, „Nowe zapytanie o grupę” + „15 os. na 20.12”. Informacyjne, rezerwacji nikt nie akceptuje. Android: od razu w przeglądarce; iPhone: po „Dodaj do ekranu początkowego”, iOS 16.4+ | ⚙️ zmienne `VAPID_*` w Cloudflare |
+| Plan sali z góry (wersja demo) | tak, po lewej stronie panelu (telefon: „Rezerwacje” → „Sala”). Stoliki jako okrągłe, kwadratowe albo prostokątne, kolor i ikona wg stanu (wolny, zarezerwowany, spóźnia się, są na miejscu), legenda, godzina do podglądu. Stuknięcie w stolik pokazuje jego rezerwacje na dany dzień z przyciskami, „Posadź teraz” i nową rezerwację. Na tym samym planie wybiera się stolik do rezerwacji. Właściciel ustawia układ sam: „Edytuj układ” (przeciąganie, kształt, obrót co 45°). Do czasu ustawienia stoliki są rozłożone automatycznie w siatce | ⚙️ migracja 0009; prawdziwy układ po szkicu sali od klienta |
 
 ---
 
 ## Czego NIE ma (żeby nie obiecać za dużo)
 
 - SMS-ów (przypomnienia są mailem). Płatny dodatek do dorobienia.
-- Powiadomień o rezerwacjach telefonicznych, odwołaniach i zmianach terminu (push dostaje tylko nowa rezerwacja online i nowe zapytanie). Panel nie działa offline: to aplikacja z ekranu głównego, ale bez zapisywania danych gości w telefonie.
+- Powiadomień o tym, co robi sama obsługa (push jest tylko o tym, co zrobił gość: rezerwacja online, zmiana, odwołanie, zapytanie). Panel nie działa offline: to aplikacja z ekranu głównego, ale bez zapisywania danych gości w telefonie.
 - Zadatków i przedpłat za rezerwację.
 - „Reserve with Google” i natywnego przycisku na Instagramie.
 
@@ -226,7 +233,7 @@ Jak daleko naprzód:              60 dni
 Aktywne rezerwacje na numer:     2
 Zmiana/odwołanie online do:      2 h przed wizytą
 „Nie przyszedł” po:              15 min
-Historia gości:                  24 mies.   (rezerwacje: 30 dni)
+Dane gościa:                     12 mies.   (rezerwacje: 30 dni)
 Języki strony:                   PL / EN / DE / UK
 Stoliki (oznaczenie, miejsca, od ilu osób): ____________
 Godziny otwarcia: ____________
