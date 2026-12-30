@@ -126,6 +126,7 @@ Włączają się same, gdy pasują do zadania:
 - `automation-setup` — wdrożenie automatyzacji z `templates/automations/`.
 - `review-replies` — szkice odpowiedzi na opinie i raport tygodniowy.
 - `zdjecia` — zdjęcia klienta przed wstawieniem na stronę (WebP, kadr, waga, bez GPS).
+- `rece-jarvisa` — ręce Jarvisa (tylko PC): własna przeglądarka, która otwiera, czyta i klika strony, gdy zwykłe pobranie nie działa.
 
 ## Mapa repo
 
