@@ -116,6 +116,29 @@ To jednorazowa kontrola, ok. 20 minut przy wdrożeniu drugiego klienta.
 - [x] (sprawdzone 10.12: no-cache) Do sprawdzenia po wdrożeniu: że `/panel/sw.js` dostaje `Cache-Control: no-cache` (reguła `! Cache-Control` w `_headers`; przy kłopocie zostaje `no-store` z reguły `/panel/*`, co też działa).
 - Znane ograniczenia: powiadomienie tylko o nowej rezerwacji online i zapytaniu (nie o telefonicznych, odwołaniach, zmianach); zmiana pary VAPID wyłącza istniejące urządzenia (obsługa klika „Włącz” jeszcze raz); subskrypcje nieaktywne miesiącami nie są sprzątane (kasuje je dopiero 404/410 przy wysyłce); max 10 telefonów na osobę.
 
+## Przebudowa panelu (rozmowa 30.12.2026)
+
+**Zrobione 30.12 (bez migracji):** okna na środku ekranu (rezerwacja telefoniczna, gość z ulicy, stoliki, zasady, źródła w statystykach), wolne i zajęte godziny przy rezerwacji telefonicznej, blokady jako „cały dzień”, zasady i maile w 5 grupach zdaniami, statystyki w czterech liczbach.
+
+**Plan, czeka na akceptację:**
+- [ ] A. Tablet i laptop: po lewej stan sali, po prawej rezerwacje. Kilka sal ze strzałkami (migracja: sala przy stoliku). Przy rezerwacji telefonicznej stolik wybiera się na tej mapie.
+- [ ] B. Kalendarz dnia zamiast listy, przełącznik Dzień / Tydzień.
+- [ ] C. Zmiana rezerwacji przez obsługę: stolik, godzina, liczba osób; ślad „przeniesieni z 4 na 7” (migracja).
+- [ ] D. „Goście wyszli” (stolik wolny wcześniej) i „siedzą dłużej” (migracja).
+- [ ] E. Licznik spóźnień z „Przyszli” (migracja), decyzja o zakresie danych gości.
+- [ ] F. „Potwierdzam, będę” w mailu z przypomnieniem; SMS tylko dla rezerwacji bez maila (płatne, do decyzji).
+
+**Luki znalezione w symulacji wieczoru (sprawdzone w kodzie):**
+- Rezerwacji nie da się poprawić w panelu, tylko anulować i wpisać od nowa. Anulowanej przez pomyłkę nie da się przywrócić.
+- Anulowanie przez obsługę nie wysyła gościowi maila.
+- Gość wyszedł wcześniej: stolik zostaje zajęty do końca rezerwacji.
+- Grupa większa niż największy stolik: nie da się połączyć stolików.
+- Gość z ulicy: formularz nie mówi, do której stolik jest wolny.
+- Rezerwacja telefoniczna: po wpisaniu numeru nie widać, że to stały gość albo ktoś, kto nie przychodził.
+- Odwołanie i zmiana terminu przez gościa nie dają powiadomienia na telefon.
+- Gość dzwoni, że się spóźni: nie ma gdzie tego zaznaczyć.
+- Brak listy oczekujących na pełny wieczór.
+
 ## Pomysł: plan sali (widok z góry) i wirtualny spacer
 
 Rozmowa z 28.11.

@@ -84,7 +84,7 @@ Na prezentację: „Licznik przy nazwisku: Marek K. — 4. wizyta, nie przyszed�
 ## 6. Rezerwacja telefoniczna i gość z ulicy (walk-in)
 
 W panelu są dwa przyciski:
-- **„+ Rezerwacja telefoniczna”**: obsługa wpisuje dzień, godzinę, liczbę osób, imię i telefon. Jeśli wpisze e-mail, gość dostaje to samo potwierdzenie co online.
+- **„+ Rezerwacja telefoniczna”**: okno na środku ekranu pokazuje od razu, które godziny są wolne dla danej liczby osób (zajęte przekreślone) i które stoliki są wtedy wolne. Obsługa wpisuje dzień, godzinę, liczbę osób, imię i telefon. Jeśli wpisze e-mail, gość dostaje to samo potwierdzenie co online.
 - **„+ Gość z ulicy”**: stolik zajęty od teraz, wystarczy liczba osób (imię i telefon nieobowiązkowe).
 
 Dzięki temu kalendarz online wie, że stolik jest zajęty, i nikt go nie zarezerwuje drugi raz.
@@ -161,7 +161,7 @@ Widget rezerwacji, formularz zapytania, strona zmiany i odwołania oraz wszystki
 
 ### Statystyki: skąd przychodzą goście
 
-Zakładka „Statystyki” w panelu pokazuje, ile rezerwacji przyszło z każdego źródła: **Google, Instagram, Facebook, strona (bez źródła), telefon, z ulicy** oraz własne dopiski, np. `?ref=ulotka` z kodu QR na ulotce. Przy każdym źródle są liczba rezerwacji, procent, liczba osób, niestawienia i odwołania, pasek do porównania, a nad listą podsumowanie.
+Zakładka „Statystyki” w panelu pokazuje, ile rezerwacji przyszło z każdego źródła: **Google, Instagram, Facebook, strona, telefon, z ulicy** oraz własne dopiski, np. `?ref=ulotka` z kodu QR na ulotce. Przy każdym źródle są liczba rezerwacji i procent, a po kliknięciu okno z opisem, co to źródło znaczy, liczbą gości, niestawień i odwołań. Nad listą podsumowanie w czterech liczbach.
 
 | Właściwość | Domyślnie | Zmiana |
 |---|---|---|
@@ -169,7 +169,7 @@ Zakładka „Statystyki” w panelu pokazuje, ile rezerwacji przyszło z każdeg
 | Liczone według | dnia wizyty, bez odwołanych (odwołania osobno) | 🔒 |
 | Jak długo trzymamy statystyki | **bez limitu**: same liczby, bez danych osobowych. Rezerwacje i tak znikają po 30 dniach | 🔒 |
 | Skąd „Google” | link z wizytówki (*Rezerwacje* i *Witryna*) z `?ref=google`. Strona pamięta źródło do zamknięcia karty | ⚙️ dopiski ustawiamy w linkach |
-| Czego nie wiemy | ktoś wpisał adres ręcznie albo przyszedł z wyszukiwarki bez naszego linku → „Strona (bez źródła)” | — |
+| Czego nie wiemy | ktoś wpisał adres ręcznie albo przyszedł z wyszukiwarki bez naszego linku → „Strona” | — |
 
 Na prezentację: „Po miesiącu widzicie czarno na białym, czy Instagram coś daje, czy goście i tak dzwonią.”
 

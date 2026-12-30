@@ -52,6 +52,15 @@ function fmt(lang, kind) {
 export const formatShortDate = (iso, lang = 'pl') => fmt(lang, 'short').format(parseDate(iso));
 /** „środa, 16 września 2026” */
 export const formatLongDate = (iso, lang = 'pl') => fmt(lang, 'long').format(parseDate(iso));
+const dayMonth = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+/** Zakres dni w panelu (pl): „1-30 listopada” · „24 listopada - 23 grudnia” · „30 grudnia 2026 - 2 stycznia 2027” */
+export function formatDayRange(from, to) {
+  const a = dayMonth.format(parseDate(from));
+  const b = dayMonth.format(parseDate(to));
+  if (from === to) return a;
+  if (from.slice(0, 4) !== to.slice(0, 4)) return `${a} ${from.slice(0, 4)} - ${b} ${to.slice(0, 4)}`;
+  return from.slice(0, 7) === to.slice(0, 7) ? `${parseDate(from).getUTCDate()}-${b}` : `${a} - ${b}`;
+}
 /** „wrzesień 2026” */
 export const formatMonth = (year, month, lang = 'pl') => fmt(lang, 'month').format(new Date(Date.UTC(year, month, 1)));
 

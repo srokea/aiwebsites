@@ -80,6 +80,8 @@ export function createPanelApi() {
     },
 
     config: () => rpc('staff_config', { p_slug: S }),
+    /** Godziny otwarcia: [{ weekday: 1..7, opens_min, closes_min }], brak dnia = zamknięte. */
+    openingHours: async () => (await rpc('get_public_config', { p_slug: S }))?.hours ?? [],
     dayReservations: (date) => rpc('staff_reservations', { p_slug: S, p_date: date }),
     stats: (from, to) => rpc('staff_stats', { p_slug: S, p_from: from, p_to: to }),
     cancel: (id) => rpc('cancel_reservation', { p_id: id }),

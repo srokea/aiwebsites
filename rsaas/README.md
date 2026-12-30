@@ -81,6 +81,8 @@ Projekt Pages bez *watch paths* buduje się przy **każdym** commicie w repo —
 | `client/` | kod przeglądarki: widget, zapytanie, panel, zmiana/odwołanie, teksty pl/en/de/uk (`i18n.js`). `build.sh` strony kopiuje go do `dist/js/rsaas/`. Importuje `../config.js` strony |
 | `server/` | `/api/*` (`api.js`), wysyłka (`mailer.js`: Resend / SMTP), treści maili, `.ics`, powiadomienia push (`push.js`, `push-messages.js`, `webpush.js` na WebCrypto). `build.sh` kopiuje go do `.rsaas/` strony |
 | `client/floor-plan.js`, `client/panel-floor.js` | plan sali z góry w panelu: logika (stany, układ, bez DOM-u) i rysowanie (widok „Sala”, edycja, wybór stolika) |
+| `client/modal.js` | okno na środku panelu (natywny `<dialog>`); wygląd `.pn-modal` w `panel/index.html` strony |
+| `client/phone-slots.js`, `closure-format.js`, `panel-stats.js` | wolne godziny przy rezerwacji telefonicznej, opisy blokad, widok statystyk |
 | `client/sw/panel-sw.js` | service worker panelu (tylko push), kopiowany do `panel/sw.js` |
 | `scripts/vapid-keys.mjs` | para kluczy VAPID dla powiadomień (wypisuje na ekran) |
 | `tests/` | testy Node (bez sieci) i test wyścigu |

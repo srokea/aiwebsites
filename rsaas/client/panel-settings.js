@@ -3,8 +3,9 @@
 // (migracja 0007): odmawia z gotowym komunikatem, który pokazujemy w całości.
 import { h } from './dom.js';
 import { formatDuration } from './format.js';
+import { openModal } from './modal.js';
 import {
-  hoursToRows, validateHours, validateRules, validateTable, settingsErrorMessage, minutesToHoursText,
+  hoursToRows, validateHours, validateRulesPart, rulesForm, validateTable, settingsErrorMessage, minutesToHoursText,
   toInputTime, closeFromInput, COMMON_DURATIONS, LIMITS,
 } from './settings-validate.js';
 
@@ -48,10 +49,10 @@ function saveButton(label) {
  * @param {object} api  panel-api (getSettings, updateSettings, setOpeningHours, addTable, updateTable)
  * @param {{ onSaved?: () => void }} [opts]  wołane po każdym udanym zapisie (panel odświeża swoją konfigurację)
  */
-export function settingsView({ body, setHash }, api, { onSaved } = {}) {
+export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
   setHash({ widok: 'ustawienia' });
   let state = null;
-  let editingTable = null;      // id stolika w trybie edycji
+  let modal = null;             // otwarte okno (stolik albo grupa zasad)
 
   const loadStatus = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite', text: 'Wczytuję…' });
   const onlineBox = h('section', { class: 'pn-set', 'aria-labelledby': 'pn-set-online' });
@@ -65,7 +66,15 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
     loadStatus, onlineBox, hoursBox, tablesBox, rulesBox,
   );
 
+  onStop?.(() => modal?.close());
+
   // ——— Wspólne ———
+
+  function showModal(title, content) {
+    modal?.close();
+    modal = openModal({ title, content, onClose: () => { modal = null; } });
+  }
+  const cancelButton = () => h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj', onclick: () => modal?.close() });
 
   function section(id, title, hint, children) {
     return [
@@ -192,19 +201,18 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
 
   function renderTables() {
     const tableResult = h('p', { class: 'pn-status', role: 'alert' });
-    const addBox = h('div');
+    const addBox = h('div', { class: 'pn-actions pn-after-list' }, h('button', { type: 'button', class: 'pn-btn', text: '+ Dodaj stolik', onclick: () => addTable() }));
     const list = h('ul', { class: 'pn-list', 'aria-label': 'Stoliki' });
 
     function row(t) {
       const meta = `${formatSeats(t.seats)} · od ${t.min_party} ${t.min_party === 1 ? 'osoby' : 'osób'}`;
-      if (editingTable === t.id) return editRow(t);
       return h('li', { class: `pn-row pn-row-compact${t.active ? '' : ' is-cancelled'}` }, [
         h('div', { class: 'pn-who' }, [
           h('p', { class: 'pn-name' }, [`Stolik ${t.label}`, ...(t.active ? [] : [' ', h('span', { class: 'pn-badge pn-badge-muted', text: 'wyłączony' })])]),
           h('p', { class: 'pn-meta', text: `${meta}${t.upcoming ? ` · przyszłe rezerwacje: ${t.upcoming}` : ''}` }),
         ]),
         h('div', { class: 'pn-row-actions' }, [
-          h('button', { type: 'button', class: 'pn-btn', text: 'Zmień', 'aria-label': `Zmień stolik ${t.label}`, onclick: () => { editingTable = t.id; renderTables(); } }),
+          h('button', { type: 'button', class: 'pn-btn', text: 'Zmień', 'aria-label': `Zmień stolik ${t.label}`, onclick: () => editTable(t) }),
           h('button', {
             type: 'button', class: t.active ? 'pn-btn pn-btn-danger' : 'pn-btn', text: t.active ? 'Wyłącz' : 'Włącz',
             'aria-label': `${t.active ? 'Wyłącz' : 'Włącz'} stolik ${t.label}`,
@@ -218,12 +226,11 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
       ]);
     }
 
-    function editRow(t) {
+    function editTable(t) {
       const seats = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: String(t.seats), 'aria-label': `Stolik ${t.label}: liczba miejsc` });
       const minParty = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: String(t.min_party), 'aria-label': `Stolik ${t.label}: od ilu osób` });
       const result = h('p', { class: 'pn-status', role: 'alert' });
-      const form = h('form', { class: 'pn-form', novalidate: true }, [
-        h('h3', { class: 'pn-form-title', text: `Stolik ${t.label}` }),
+      const form = h('form', { class: 'pn-modal-form', novalidate: true }, [
         h('div', { class: 'pn-grid' }, [
           h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Liczba miejsc' }), seats]),
           h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Od ilu osób' }), minParty]),
@@ -232,7 +239,7 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
         result,
         h('div', { class: 'pn-actions' }, [
           h('button', { type: 'submit', class: 'pn-btn pn-btn-primary', text: 'Zapisz stolik' }),
-          h('button', { type: 'button', class: 'pn-link', text: 'Anuluj', onclick: () => { editingTable = null; renderTables(); } }),
+          cancelButton(),
         ]),
       ]);
       form.addEventListener('submit', async (e) => {
@@ -240,25 +247,19 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
         const check = validateTable({ seats: seats.value, minParty: minParty.value }, { needLabel: false });
         if (!check.ok) { result.className = 'pn-status'; result.textContent = Object.values(check.errors).join(' '); return; }
         const res = await call(() => api.updateTable(t.id, { seats: check.value.seats, min_party: check.value.min_party }), result, e.submitter ?? form.querySelector('[type="submit"]'));
-        if (res) { editingTable = null; apply(res, ['tables']); }
+        if (res) { modal?.close(); apply(res, ['tables']); }
       });
-      return h('li', {}, form);
+      showModal(`Stolik ${t.label}`, form);
     }
 
     list.replaceChildren(...state.tables.map(row));
 
-    // dodawanie
-    function renderAdd(open) {
-      if (!open) {
-        addBox.replaceChildren(h('div', { class: 'pn-actions' }, h('button', { type: 'button', class: 'pn-btn', text: '+ Dodaj stolik', onclick: () => renderAdd(true) })));
-        return;
-      }
+    function addTable() {
       const label = h('input', { type: 'text', class: 'pn-input', maxlength: String(LIMITS.tableLabelChars), autocomplete: 'off', placeholder: 'np. 7 albo okno 2' });
       const seats = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: '4' });
       const minParty = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: '1' });
       const result = h('p', { class: 'pn-status', role: 'alert' });
-      const form = h('form', { class: 'pn-form', novalidate: true }, [
-        h('h3', { class: 'pn-form-title', text: 'Nowy stolik' }),
+      const form = h('form', { class: 'pn-modal-form', novalidate: true }, [
         h('div', { class: 'pn-grid' }, [
           h('label', { class: 'pn-field pn-wide' }, [h('span', { class: 'pn-label', text: 'Oznaczenie' }), label]),
           h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Liczba miejsc' }), seats]),
@@ -267,7 +268,7 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
         result,
         h('div', { class: 'pn-actions' }, [
           h('button', { type: 'submit', class: 'pn-btn pn-btn-primary', text: 'Dodaj stolik' }),
-          h('button', { type: 'button', class: 'pn-link', text: 'Anuluj', onclick: () => renderAdd(false) }),
+          cancelButton(),
         ]),
       ]);
       form.addEventListener('submit', async (e) => {
@@ -275,12 +276,11 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
         const check = validateTable({ label: label.value, seats: seats.value, minParty: minParty.value });
         if (!check.ok) { result.className = 'pn-status'; result.textContent = Object.values(check.errors).join(' '); return; }
         const res = await call(() => api.addTable(check.value), result, form.querySelector('[type="submit"]'));
-        if (res) { apply(res, ['tables']); tablesBox.querySelector('[role="alert"]').textContent = `Dodano stolik ${check.value.label}.`; }
+        if (res) { modal?.close(); apply(res, ['tables']); tablesBox.querySelector('[role="alert"]').textContent = `Dodano stolik ${check.value.label}.`; }
       });
-      addBox.replaceChildren(form);
+      showModal('Nowy stolik', form);
       label.focus();
     }
-    renderAdd(false);
 
     tablesBox.replaceChildren(...section('pn-set-tables', 'Stoliki',
       'Stolika nie da się usunąć (mógł mieć rezerwacje) - wyłączony nie przyjmuje nowych rezerwacji. Największy włączony stolik musi pomieścić „maksymalną grupę online”.',
@@ -288,118 +288,147 @@ export function settingsView({ body, setHash }, api, { onSaved } = {}) {
   }
 
   // ——— Zasady i maile ———
+  // Na wierzchu tylko zdania „jak jest teraz”. Pola dopiero po „Zmień”, po kilka naraz.
+
+  const hoursText = (min) => (min === 0 ? 'do ostatniej chwili' : `najpóźniej ${formatDuration(min)} przed`);
+
+  function ruleGroups() {
+    const s = state.settings;
+    const mail = state.restaurant.notify_email;
+    const digest = `${String(s.digest_hour).padStart(2, '0')}:00`;
+    const langs = ['en', 'de', 'uk'].filter((l) => s.rules_translations?.[l]).map((l) => l.toUpperCase());
+    return [
+      {
+        title: 'Kto może zarezerwować online',
+        now: [`Grupy do ${s.max_party} os., ${hoursText(s.min_lead_min)}, do ${s.booking_horizon_days} dni naprzód.`],
+        keys: ['max_party', 'min_lead_min', 'booking_horizon_days', 'max_active_per_phone'],
+        fields: ({ input }) => [
+          input('maxParty', 'Największa grupa (osób)', { type: 'number', inputmode: 'numeric', min: '1', max: '50' }, 'Większe grupy wysyłają zapytanie.'),
+          input('leadHours', 'Ile godzin przed wizytą najpóźniej', { type: 'text', inputmode: 'decimal' }, '0 = do ostatniej chwili.'),
+          input('horizonDays', 'Ile dni naprzód', { type: 'number', inputmode: 'numeric', min: '1', max: '365' }),
+          input('perPhone', 'Ile rezerwacji naraz na jeden numer', { type: 'number', inputmode: 'numeric', min: '1', max: '20' }),
+        ],
+      },
+      {
+        title: 'Czas przy stoliku',
+        now: [`Gość wybiera: ${s.durations_min.map((m) => formatDuration(m).replace(' godz.', '')).join(' / ')} godz. Na start zaznaczone: ${formatDuration(s.default_duration_min)}`],
+        keys: ['durations_min', 'default_duration_min'],
+        fields: ({ durations }) => durations(),
+      },
+      {
+        title: 'Odwołania i spóźnienia',
+        now: [
+          s.guest_cancel_min_before === 0
+            ? 'Gość sam zmieni albo odwoła rezerwację do ostatniej chwili.'
+            : `Gość sam zmieni albo odwoła rezerwację do ${formatDuration(s.guest_cancel_min_before)} przed wizytą.`,
+          `Po ${s.noshow_grace_min} min spóźnienia pojawia się przycisk „Nie przyszedł”.`,
+        ],
+        keys: ['guest_cancel_min_before', 'noshow_grace_min'],
+        fields: ({ input }) => [
+          input('cancelHours', 'Zmiana i odwołanie do ilu godzin przed', { type: 'text', inputmode: 'decimal' }, 'Później gość musi zadzwonić.'),
+          input('graceMin', 'Ile minut czekamy na spóźnionych', { type: 'number', inputmode: 'numeric', min: '0', max: '120' }),
+        ],
+      },
+      {
+        title: 'Maile',
+        now: [
+          mail ? `Skrzynka restauracji: ${mail}.` : 'Brak skrzynki restauracji, więc zapytania o grupy i poranny mail nie działają.',
+          `Przypomnienie dla gościa dzień przed: ${s.reminders ? 'włączone' : 'wyłączone'}.`,
+          `Poranny mail z listą na dziś: ${s.daily_digest ? `włączony, ${digest}` : 'wyłączony'}.`,
+        ],
+        keys: ['notify_email', 'reminders', 'daily_digest', 'digest_hour'],
+        fields: ({ input, checkbox, hourSelect }) => [
+          input('notifyEmail', 'Skrzynka restauracji', { type: 'email', inputmode: 'email', maxlength: '254' }, 'Tu przychodzą zapytania o duże grupy i poranny mail.'),
+          checkbox('reminders', 'Przypomnienie dla gościa dzień przed wizytą'),
+          checkbox('dailyDigest', 'Poranny mail z listą rezerwacji na dziś'),
+          hourSelect('digestHour', 'Poranny mail o godzinie'),
+        ],
+      },
+      {
+        title: 'Zasady, które czyta gość',
+        now: [s.rules_text ? `Po polsku${langs.length ? ` i w tłumaczeniach: ${langs.join(', ')}` : ', bez tłumaczeń'}.` : 'Brak treści.'],
+        keys: ['rules_text', 'rules_translations', 'rules_en', 'rules_de', 'rules_uk'],
+        fields: ({ textarea }) => [
+          textarea('rulesText', 'Po polsku', 'Gość widzi to pod formularzem rezerwacji.'),
+          h('details', { class: 'pn-details' }, [
+            h('summary', { text: 'Tłumaczenia' }),
+            h('p', { class: 'pn-hint', text: 'Puste pole = gość zobaczy wersję polską.' }),
+            textarea('en', 'Angielski'), textarea('de', 'Niemiecki'), textarea('uk', 'Ukraiński'),
+          ]),
+        ],
+      },
+    ];
+  }
 
   function renderRules() {
-    const s = state.settings;
-    const refs = {};
-    const errorList = h('div', { class: 'pn-status', role: 'alert' });
     const result = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
+    rulesBox.replaceChildren(...section('pn-set-rules', 'Zasady rezerwacji i maile', null, [
+      h('ul', { class: 'pn-list' }, ruleGroups().map((g) => h('li', { class: 'pn-row pn-row-compact' }, [
+        h('div', { class: 'pn-who' }, [h('p', { class: 'pn-name', text: g.title }), ...g.now.map((text) => h('p', { class: 'pn-meta', text }))]),
+        h('div', { class: 'pn-row-actions' }, h('button', { type: 'button', class: 'pn-btn', text: 'Zmień', 'aria-label': `Zmień: ${g.title}`, onclick: () => editGroup(g) })),
+      ]))),
+      result,
+    ]));
+  }
 
-    const input = (key, label, attrs, hint) => {
-      const el = h('input', { class: 'pn-input', ...attrs });
-      refs[key] = el;
-      return h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: label }), el, hint ? h('span', { class: 'pn-hint', text: hint }) : null]);
+  function editGroup(group) {
+    const values = rulesForm(state);
+    const read = {};              // pole → funkcja oddająca wartość z formularza
+    const field = (label, el, hint) => h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: label }), el, hint ? h('span', { class: 'pn-hint', text: hint }) : null]);
+    const make = {
+      input(key, label, attrs, hint) {
+        const el = h('input', { class: 'pn-input', autocomplete: 'off', value: values[key], ...attrs });
+        read[key] = () => el.value;
+        return field(label, el, hint);
+      },
+      checkbox(key, label) {
+        const el = h('input', { type: 'checkbox', class: 'pn-check-box', checked: values[key] });
+        read[key] = () => el.checked;
+        return h('label', { class: 'pn-check' }, [el, h('span', { text: label })]);
+      },
+      textarea(key, label, hint) {
+        const el = h('textarea', { class: 'pn-input pn-textarea', rows: '5', maxlength: String(LIMITS.rulesChars) });
+        el.value = key === 'rulesText' ? values.rulesText : values.translations[key];
+        read[key] = () => el.value;
+        return field(label, el, hint);
+      },
+      hourSelect(key, label) {
+        const [lo, hi] = LIMITS.digestHour;
+        const el = h('select', { class: 'pn-input' }, Array.from({ length: hi - lo + 1 }, (_, i) => String(lo + i))
+          .map((v) => h('option', { value: v, text: `${v.padStart(2, '0')}:00`, selected: v === values[key] })));
+        read[key] = () => el.value;
+        return field(label, el);
+      },
+      durations() {
+        const known = [...new Set([...COMMON_DURATIONS, ...values.durations])].sort((a, b) => a - b);   // popularne + te, które restauracja już ma
+        const boxes = known.map((m) => ({ m, el: h('input', { type: 'checkbox', class: 'pn-check-box', checked: values.durations.includes(m) }) }));
+        const start = h('select', { class: 'pn-input' }, known.map((m) => h('option', { value: String(m), text: formatDuration(m), selected: m === values.defaultDuration })));
+        read.durations = () => boxes.filter((b) => b.el.checked).map((b) => b.m);
+        read.defaultDuration = () => start.value;
+        return [
+          h('div', { class: 'pn-checks', role: 'group', 'aria-label': 'Czasy do wyboru przez gościa' }, boxes.map(({ m, el }) => h('label', { class: 'pn-check' }, [el, h('span', { text: formatDuration(m) })]))),
+          field('Zaznaczony na start', start),
+        ];
+      },
     };
-    const checkbox = (key, label, checked) => {
-      const el = h('input', { type: 'checkbox', class: 'pn-check-box', ...(checked ? { checked: true } : {}) });
-      refs[key] = el;
-      return h('label', { class: 'pn-check' }, [el, h('span', { text: label })]);
-    };
-    const textarea = (key, label, value, hint) => {
-      const el = h('textarea', { class: 'pn-input pn-textarea', rows: '5', maxlength: String(LIMITS.rulesChars) });
-      el.value = value ?? '';
-      refs[key] = el;
-      return h('label', { class: 'pn-field pn-wide' }, [h('span', { class: 'pn-label', text: label }), el, hint ? h('span', { class: 'pn-hint', text: hint }) : null]);
-    };
-
-    // czasy przy stoliku: popularne + te, które restauracja już ma
-    const knownDurations = [...new Set([...COMMON_DURATIONS, ...s.durations_min])].sort((a, b) => a - b);
-    const durChecks = knownDurations.map((m) => {
-      const el = h('input', { type: 'checkbox', class: 'pn-check-box', value: String(m), ...(s.durations_min.includes(m) ? { checked: true } : {}) });
-      return { m, el, node: h('label', { class: 'pn-check' }, [el, h('span', { text: formatDuration(m) })]) };
-    });
-    const defaultSelect = h('select', { class: 'pn-input', 'aria-label': 'Czas zaznaczony na start' },
-      knownDurations.map((m) => h('option', { value: String(m), text: formatDuration(m), selected: m === s.default_duration_min })));
-    refs.durations = durChecks;
-    refs.defaultDuration = defaultSelect;
-
-    const hourOptions = [];
-    for (let hr = LIMITS.digestHour[0]; hr <= LIMITS.digestHour[1]; hr++) {
-      hourOptions.push(h('option', { value: String(hr), text: `${String(hr).padStart(2, '0')}:00`, selected: hr === s.digest_hour }));
-    }
-    refs.digestHour = h('select', { class: 'pn-input', 'aria-label': 'Godzina porannego maila' }, hourOptions);
-
-    const tr = s.rules_translations ?? {};
-    const submit = h('button', { type: 'submit', class: 'pn-btn pn-btn-primary', text: 'Zapisz zasady' });
-
-    const form = h('form', { class: 'pn-form', novalidate: true }, [
-      h('fieldset', { class: 'pn-fieldset' }, [
-        h('legend', { class: 'pn-label', text: 'Rezerwacja online' }),
-        h('div', { class: 'pn-grid' }, [
-          input('maxParty', 'Największa grupa online (osób)', { type: 'number', inputmode: 'numeric', min: '1', max: '50', value: String(s.max_party) },
-            'Większe grupy wysyłają zapytanie. Musi się zmieścić przy największym włączonym stoliku.'),
-          input('perPhone', 'Rezerwacji na jeden numer telefonu', { type: 'number', inputmode: 'numeric', min: '1', max: '20', value: String(s.max_active_per_phone) },
-            'Ile aktywnych rezerwacji naraz może mieć ten sam numer.'),
-          input('leadHours', 'Najpóźniej przed wizytą (godz.)', { type: 'text', inputmode: 'decimal', value: minutesToHoursText(s.min_lead_min), autocomplete: 'off' },
-            'Np. 1 = rezerwacja najpóźniej godzinę przed. 0 = do ostatniej chwili.'),
-          input('horizonDays', 'Jak daleko naprzód (dni)', { type: 'number', inputmode: 'numeric', min: '1', max: '365', value: String(s.booking_horizon_days) }),
-          input('cancelHours', 'Zmiana i odwołanie z maila do (godz. przed)', { type: 'text', inputmode: 'decimal', value: minutesToHoursText(s.guest_cancel_min_before), autocomplete: 'off' },
-            'Później gość musi zadzwonić.'),
-          input('graceMin', '„Nie przyszedł” po (minutach od startu)', { type: 'number', inputmode: 'numeric', min: '0', max: '120', value: String(s.noshow_grace_min) },
-            'Po tym czasie rezerwacja robi się żółta i pojawia się przycisk „Nie przyszedł”.'),
-        ]),
-        h('div', { class: 'pn-field' }, [
-          h('span', { class: 'pn-label', text: 'Czasy przy stoliku do wyboru przez gościa' }),
-          h('div', { class: 'pn-checks' }, durChecks.map((d) => d.node)),
-          h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Zaznaczony na start' }), defaultSelect]),
-        ]),
-      ]),
-      h('fieldset', { class: 'pn-fieldset' }, [
-        h('legend', { class: 'pn-label', text: 'Maile' }),
-        h('div', { class: 'pn-grid' }, [
-          input('notifyEmail', 'Skrzynka restauracji (e-mail)', { type: 'email', inputmode: 'email', maxlength: '254', autocomplete: 'off', value: state.restaurant.notify_email ?? '' },
-            'Tu trafiają zapytania o duże grupy i poranny mail. Puste = formularz zapytań i poranny mail wyłączone.'),
-          h('div', { class: 'pn-field' }, [
-            checkbox('reminders', 'Przypomnienie dla gościa dzień przed wizytą', s.reminders),
-            checkbox('dailyDigest', 'Poranny mail z listą rezerwacji na dziś', s.daily_digest),
-            h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: 'Poranny mail o godzinie' }), refs.digestHour]),
-          ]),
-        ]),
-      ]),
-      h('fieldset', { class: 'pn-fieldset' }, [
-        h('legend', { class: 'pn-label', text: 'Treść zasad pod formularzem rezerwacji' }),
-        h('div', { class: 'pn-grid' }, [
-          textarea('rulesText', 'Polski', s.rules_text, 'Pokazuje się gościowi. Pisz tylko to, co system faktycznie robi (limity wyżej).'),
-          textarea('en', 'Angielski (EN)', tr.en, 'Puste = gość zobaczy wersję polską.'),
-          textarea('de', 'Niemiecki (DE)', tr.de),
-          textarea('uk', 'Ukraiński (UK)', tr.uk),
-        ]),
-      ]),
-      errorList, result,
-      h('div', { class: 'pn-actions' }, submit),
-    ]);
+    const fields = group.fields(make);
+    const errors = h('div', { class: 'pn-status', role: 'alert' });
+    const submit = h('button', { type: 'submit', class: 'pn-btn pn-btn-primary', text: 'Zapisz' });
+    const form = h('form', { class: 'pn-modal-form', novalidate: true }, [...fields, errors, h('div', { class: 'pn-actions' }, [submit, cancelButton()])]);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      errorList.replaceChildren();
-      result.textContent = '';
-      const check = validateRules({
-        maxParty: refs.maxParty.value, durations: durChecks.filter((d) => d.el.checked).map((d) => d.m),
-        defaultDuration: refs.defaultDuration.value, leadHours: refs.leadHours.value, horizonDays: refs.horizonDays.value,
-        perPhone: refs.perPhone.value, cancelHours: refs.cancelHours.value, graceMin: refs.graceMin.value,
-        reminders: refs.reminders.checked, dailyDigest: refs.dailyDigest.checked, digestHour: refs.digestHour.value,
-        notifyEmail: refs.notifyEmail.value, rulesText: refs.rulesText.value,
-        translations: { en: refs.en.value, de: refs.de.value, uk: refs.uk.value },
-      });
-      if (!check.ok) {
-        errorList.replaceChildren(h('p', { text: 'Popraw:' }), h('ul', { class: 'pn-history' }, Object.values(check.errors).map((m) => h('li', { text: m }))));
-        return;
-      }
-      const res = await call(() => api.updateSettings(check.patch), result, submit);
-      if (res) { apply(res, ['rules']); rulesBox.querySelector('[role="status"]').textContent = 'Zapisano zasady.'; }
+      const edits = Object.fromEntries(Object.entries(read).map(([k, get]) => [k, get()]));
+      if ('en' in edits) edits.translations = { en: edits.en, de: edits.de, uk: edits.uk };
+      const check = validateRulesPart(state, edits, group.keys);
+      if (!check.ok) { errors.className = 'pn-status'; errors.replaceChildren(...Object.values(check.errors).map((m) => h('p', { text: m }))); return; }
+      const res = await call(() => api.updateSettings(check.patch), errors, submit);
+      if (!res) return;
+      modal?.close();
+      apply(res, ['rules']);
+      rulesBox.querySelector('[role="status"]').textContent = `Zapisano: ${group.title.toLowerCase()}.`;
     });
-
-    rulesBox.replaceChildren(...section('pn-set-rules', 'Zasady rezerwacji i maile', null, form));
+    showModal(group.title, form);
   }
 
   // ——— Start ———

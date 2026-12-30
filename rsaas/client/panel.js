@@ -3,7 +3,7 @@
 // Panel jest tylko po polsku.
 
 import { h } from './dom.js';
-import { todayInWarsaw, addDays, formatLongDate, formatShortDate, formatPeople, formatDuration, TIMEZONE } from './format.js';
+import { todayInWarsaw, addDays, formatLongDate, formatShortDate, formatPeople, formatDuration, isoWeekday, TIMEZONE } from './format.js';
 import { normalizePhone, prettyPhone } from './phone.js';
 import { normalizeEmail } from './email.js';
 import { flagElement } from './flags.js';
@@ -11,6 +11,11 @@ import { settingsView } from './panel-settings.js';
 import { mountPushBar } from './panel-push.js';
 import { digestBar } from './panel-digest.js';
 import { createFloor, createPlanPicker } from './panel-floor.js';
+import { minutesOf } from './floor-plan.js';
+import { statsView } from './panel-stats.js';
+import { openModal } from './modal.js';
+import { closureOnDay, closureRange } from './closure-format.js';
+import { daySlots, freeTables } from './phone-slots.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HIGHLIGHT_MS = 8000;
@@ -19,6 +24,8 @@ const TICK_MS = 60000;
 const createdFmt = new Intl.DateTimeFormat('pl-PL', {
   timeZone: TIMEZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 });
+
+const nowFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 const SOURCE_LABEL = { phone: 'telefon', walk_in: 'z ulicy' };
 const REF_LABEL = { google: 'z Google', instagram: 'z Instagrama', facebook: 'z Facebooka' };
@@ -300,7 +307,7 @@ export function mountPanel(root, api) {
       else if (tab === 'ustawienia' && isOwner) settingsView(ctx, api, { onSaved: refreshConfig });
       else if (tab === 'goscie') guestsView(ctx, opts);
       else if (tab === 'blokady') closuresView(ctx);
-      else if (tab === 'statystyki') statsView(ctx);
+      else if (tab === 'statystyki') statsView({ ...ctx, hashParams }, api);
       else dayView(ctx, opts.date ?? (DATE_RE.test(hashParams().get('dzien') ?? '') ? hashParams().get('dzien') : todayInWarsaw()));
     }
 
@@ -368,7 +375,7 @@ export function mountPanel(root, api) {
     const fresh = new Map();      // id → timeout podświetlenia
     let showCancelled = false;
     let loadSeq = 0;
-    let adding = null;            // null | 'phone' | 'walk_in'
+    let form = null;              // otwarte okno dodawania: { close, refresh }
     let dayMode = 'list';         // 'list' | 'floor' (plan sali z góry)
     let picker = null;            // wybór stolika na planie w formularzu „Gość z ulicy”
 
@@ -389,7 +396,6 @@ export function mountPanel(root, api) {
     const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
     const actionStatus = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
     const closureBox = h('div');
-    const formBox = h('div');
     const list = h('ol', { class: 'pn-list', 'aria-label': 'Rezerwacje' });
     const floor = createFloor({ api, tables, settings, isOwner, getRows: () => rows, getDate: () => date, getToday: todayInWarsaw, renderRow });
     floor.node.hidden = true;
@@ -406,10 +412,9 @@ export function mountPanel(root, api) {
         h('button', { type: 'button', class: 'pn-round', 'aria-label': 'Następny dzień', text: '›', onclick: () => go(addDays(date, 1)) }),
       ]),
       h('div', { class: 'pn-add' }, [
-        h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Rezerwacja telefoniczna', onclick: () => toggleForm('phone') }),
-        h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => toggleForm('walk_in') }),
+        h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Rezerwacja telefoniczna', onclick: () => openForm('phone') }),
+        h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => openForm('walk_in') }),
       ]),
-      formBox,
       closureBox,
       h('div', { class: 'pn-summary' }, [counters, cancelledToggle]),
       status,
@@ -431,6 +436,7 @@ export function mountPanel(root, api) {
     onStop(() => clearInterval(tick));
     onStop(() => { for (const t of fresh.values()) clearTimeout(t); });
     onStop(() => floor.dispose());
+    onStop(() => form?.close());
 
     function renderModeBox() {
       modeBox.replaceChildren(modeBtn('list', 'Lista'), modeBtn('floor', 'Sala'));
@@ -450,20 +456,14 @@ export function mountPanel(root, api) {
       knownIds = null;
       actionStatus.textContent = '';
       setHash({ widok: 'dzien', dzien: date });
-      if (adding) renderForm();
       load();
     }
 
     // ——— Dodawanie: telefon / z ulicy ———
 
-    function toggleForm(kind) {
-      adding = adding === kind ? null : kind;
-      renderForm(true);
-    }
-
-    function renderForm(reveal = false) {
-      if (!adding) { picker = null; formBox.replaceChildren(); return; }
-      const walkIn = adding === 'walk_in';
+    function openForm(kind) {
+      form?.close();
+      const walkIn = kind === 'walk_in';
       const f = (label, { tag, options, ...attrs }, wide) => {
         const input = tag === 'select'
           ? h('select', { class: 'pn-input', ...attrs }, options)
@@ -496,22 +496,101 @@ export function mountPanel(root, api) {
       const submit = h('button', { type: 'submit', class: 'pn-btn pn-btn-primary', text: walkIn ? 'Posadź teraz' : 'Zapisz rezerwację' });
       let requestId = crypto.randomUUID();
 
-      const form = h('form', { class: 'pn-form', novalidate: true }, [
-        h('h2', { class: 'pn-form-title', text: walkIn ? 'Gość z ulicy, od teraz' : 'Rezerwacja telefoniczna' }),
+      // Wolne godziny od razu na wierzchu: gość pyta „jest coś na 17:00?”, a odpowiedź widać bez klikania.
+      const slotBox = h('div', { class: 'pn-slots', role: 'group', 'aria-label': 'Wolne godziny' });
+      const slotNote = h('p', { class: 'pn-slot-note', role: 'status', 'aria-live': 'polite' });
+      let avail = null;           // { date, rows, closures } dnia z formularza; null = jeszcze nie wiadomo
+      let hours = null;
+      let availSeq = 0;
+      let availFailed = false;
+
+      async function loadAvail() {
+        const day = dateF.input.value;
+        const s = ++availSeq;
+        availFailed = false;
+        if (!DATE_RE.test(day)) { avail = null; renderSlots(); return; }
+        if (avail?.date !== day) { avail = null; renderSlots(); }
+        try {
+          hours ??= await api.openingHours();
+          const [dayRows, dayClosures] = await Promise.all([api.dayReservations(day), api.closures(day)]);
+          if (s !== availSeq) return;
+          avail = { date: day, rows: dayRows, closures: dayClosures };
+          renderSlots();
+        } catch (err) {
+          if (s !== availSeq) return;
+          console.error('Panel: wolne godziny', err);
+          avail = null;
+          availFailed = true;
+          renderSlots();
+        }
+      }
+
+      function renderSlots() {
+        const party = Number(partyF.input.value);
+        const duration = Number(durF.input.value);
+        const start = minutesOf(timeF.input.value);
+        slotNote.classList.remove('is-warn');
+        if (!avail || !Number.isInteger(party) || party < 1) {
+          slotBox.replaceChildren();
+          slotNote.textContent = avail ? 'Podaj liczbę osób.'
+            : availFailed ? 'Nie udało się sprawdzić wolnych godzin. Rezerwację i tak możesz zapisać.' : 'Sprawdzam wolne godziny…';
+          return;
+        }
+        const chosen = tableF.input.value;
+        const pool = chosen ? tables.filter((t) => String(t.id) === chosen) : tables;
+        const free = start === null ? null : freeTables(tables, avail.rows, { start, duration, party });
+        for (const o of tableF.input.options) {
+          const t = tables.find((x) => String(x.id) === o.value);
+          if (!t) continue;
+          const why = t.seats < party ? ' · za mały' : free && !free.includes(t) ? ' · zajęty' : '';
+          o.textContent = `Stolik ${t.label} (${t.seats}-os.)${why}`;
+          o.disabled = Boolean(why) && o.value !== chosen;
+        }
+        const slots = daySlots(pool, avail.rows, hours.find((x) => x.weekday === isoWeekday(avail.date)) ?? null, {
+          duration, party, notBefore: avail.date === todayInWarsaw() ? minutesOf(nowFmt.format(new Date())) : 0,
+        });
+        slotBox.replaceChildren(...slots.map((x) => h('button', {
+          type: 'button', class: 'pn-slot', text: x.time, disabled: x.free === 0, 'aria-pressed': String(x.time === timeF.input.value),
+          'aria-label': x.free === 0 ? `${x.time}, zajęte` : x.time,
+          onclick: () => { timeF.input.value = x.time; renderSlots(); slotBox.querySelector('[aria-pressed="true"]')?.focus(); },
+        })));
+        const blocked = avail.closures.map((c) => `Blokada: ${closureOnDay(c, avail.date)}${c.reason ? ` (${c.reason})` : ''}. `).join('');
+        const biggest = Math.max(0, ...tables.map((t) => t.seats));
+        let text;
+        if (party > biggest) text = `Największy stolik jest ${biggest}-osobowy, taka grupa się przy nim nie zmieści.`;
+        else if (free) {
+          const list2 = chosen ? free.filter((t) => String(t.id) === chosen) : free;
+          text = list2.length
+            ? `${timeF.input.value} jest wolne: ${list2.length === 1 ? 'stolik' : 'stoliki'} ${list2.map((t) => t.label).join(', ')}.`
+            : `${timeF.input.value} jest zajęte${chosen ? ' przy tym stoliku' : ''}.`;
+          slotNote.classList.toggle('is-warn', !list2.length);
+        } else if (slots.some((x) => x.free)) text = 'Przekreślone godziny są zajęte.';
+        else text = slots.length ? 'Tego dnia nie ma już wolnej godziny dla takiej grupy.' : 'Tego dnia zamknięte albo już po godzinach. Godzinę możesz wpisać ręcznie.';
+        if (party > biggest || blocked) slotNote.classList.add('is-warn');
+        slotNote.textContent = blocked + text;
+      }
+
+      if (!walkIn) {
+        dateF.input.addEventListener('change', loadAvail);
+        for (const x of [timeF, partyF, durF, tableF]) x.input.addEventListener('input', renderSlots);
+        const syncLang = () => { langF.node.hidden = !emailF.input.value.trim(); };      // język maila dopiero, gdy jest adres
+        emailF.input.addEventListener('input', syncLang);
+        syncLang();
+      }
+
+      const formNode = h('form', { class: 'pn-modal-form', novalidate: true }, [
+        h('div', { class: 'pn-grid pn-grid-2' }, [...(walkIn ? [] : [dateF.node]), partyF.node, durF.node, ...(walkIn ? [] : [timeF.node])]),
+        ...(walkIn ? [] : [h('div', { class: 'pn-field' }, [slotBox, slotNote])]),
         h('div', { class: 'pn-grid' }, [
-          ...(walkIn ? [] : [dateF.node, timeF.node]),
-          partyF.node, durF.node, nameF.node, phoneF.node,
+          nameF.node, phoneF.node,
           ...(walkIn ? [] : [emailF.node, langF.node]),
           tableF.node, ...(picker ? [h('div', { class: 'pn-field pn-wide' }, [h('span', { class: 'pn-label', text: 'Albo stuknij stolik na planie' }), picker.node])] : []), commentF.node,
         ]),
-        h('p', { class: 'pn-hint', text: walkIn
-          ? 'Stolik będzie zajęty od teraz na wybrany czas, więc online nikt go w tym czasie nie zarezerwuje.'
-          : 'Bez limitów dla gości online (wyprzedzenie, godziny, blokady). Podwójnej rezerwacji stolika system i tak nie przepuści.' }),
         formStatus,
-        h('div', { class: 'pn-actions' }, [submit, h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj', onclick: () => toggleForm(adding) })]),
+        h('div', { class: 'pn-actions pn-modal-foot' }, [submit, h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj', onclick: () => form.close() })]),
       ]);
 
-      form.addEventListener('submit', async (e) => {
+      formNode.addEventListener('submit', async (e) => {
         e.preventDefault();
         formStatus.textContent = '';
         const party = Number(partyF.input.value);
@@ -532,7 +611,7 @@ export function mountPanel(root, api) {
         let res;
         try {
           res = await api.createReservation({
-            requestId, source: adding, date: walkIn ? null : dateF.input.value, time: walkIn ? null : timeF.input.value,
+            requestId, source: kind, date: walkIn ? null : dateF.input.value, time: walkIn ? null : timeF.input.value,
             party, duration: Number(durF.input.value), name: nameF.input.value.trim() || null, phone, email,
             comment: commentF.input.value.trim() || null, tableId: tableF.input.value ? Number(tableF.input.value) : null,
             lang: walkIn ? 'pl' : langF.input.value,
@@ -551,6 +630,7 @@ export function mountPanel(root, api) {
             table_taken: 'Ten stolik jest w tym czasie zajęty. Wybierz inny albo „Dobierz automatycznie”.',
             invalid: 'Coś w danych się nie zgadza (godzina sprzed ponad 12 godz.? za mały stolik?).',
           }[res?.error] ?? 'Nie udało się zapisać.';
+          if (!walkIn) loadAvail();
           return;
         }
         const r = res.reservation;
@@ -560,18 +640,17 @@ export function mountPanel(root, api) {
           mailNote = mail?.ok && mail.email === 'sent' ? ' Potwierdzenie poszło mailem.' : ' Mail z potwierdzeniem nie wyszedł.';
         }
         actionStatus.textContent = `Zapisano: ${r.guest_name}, ${formatShortDate(r.date)} ${r.time}-${r.end_time}, ${formatPeople(r.party_size)}.${mailNote}`;
-        adding = null;
-        renderForm();
+        form?.close();
         if (r.date !== date) go(r.date); else load();
       });
 
-      formBox.replaceChildren(form);
-      // Po kliknięciu „+ Rezerwacja telefoniczna” / „+ Gość z ulicy” przewiń tak, żeby było widać pola formularza.
-      (walkIn ? partyF : dateF).input.focus({ preventScroll: reveal });
-      if (reveal) {
-        const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        form.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
-      }
+      const modal = openModal({
+        title: walkIn ? 'Gość z ulicy, od teraz' : 'Rezerwacja telefoniczna', content: formNode, wide: true,
+        onClose: () => { availSeq++; form = null; picker = null; },
+      });
+      form = { close: modal.close, refresh: walkIn ? null : loadAvail };
+      if (!walkIn) loadAvail();
+      (walkIn ? partyF : dateF).input.focus();
     }
 
     // ——— Lista ———
@@ -612,15 +691,13 @@ export function mountPanel(root, api) {
       status.textContent = '';
       renderClosures();
       renderList();
+      form?.refresh?.();         // ktoś właśnie zarezerwował: wolne godziny w otwartym oknie też się zmieniają
     }
 
     function renderClosures() {
-      closureBox.replaceChildren(...(closures ?? []).map((c) => h('p', { class: 'pn-closure' }, [
-        h('strong', { text: 'Blokada: ' }),
-        `${c.from_date === date ? c.from_time : 'od wcześniej'}-${c.to_date === date ? c.to_time : c.to_date > date ? 'do końca dnia' : c.to_time}`,
-        c.reason ? ` · ${c.reason}` : '',
-        ' · online nie da się w tym czasie zarezerwować. ',
-        h('button', { type: 'button', class: 'pn-link', text: 'Zarządzaj blokadami', onclick: () => open('blokady') }),
+      closureBox.replaceChildren(...(closures ?? []).map((c) => h('div', { class: 'pn-closure pn-closure-day' }, [
+        h('p', {}, [h('strong', { text: `Zablokowane: ${closureOnDay(c, date)}` }), c.reason ? h('span', { class: 'pn-meta', text: c.reason }) : null]),
+        h('button', { type: 'button', class: 'pn-link', text: 'Zmień', 'aria-label': 'Zarządzaj blokadami', onclick: () => open('blokady') }),
       ])));
     }
 
@@ -962,92 +1039,6 @@ export function mountPanel(root, api) {
 
   // ——— Blokady ———
 
-  // ——— Statystyki: skąd przychodzą rezerwacje ———
-
-  const CHANNEL_LABEL = { google: 'Google', instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' };
-  function channelLabel(c) {
-    if (c.source === 'phone') return 'Telefon';
-    if (c.source === 'walk_in') return 'Z ulicy';
-    if (!c.ref) return 'Strona (bez źródła)';
-    return Object.hasOwn(CHANNEL_LABEL, c.ref) ? CHANNEL_LABEL[c.ref] : `Link „${c.ref}”`;
-  }
-
-  function statsView({ body, setHash }) {
-    setHash({ widok: 'statystyki' });
-    const today = todayInWarsaw();
-    const monthStart = `${today.slice(0, 8)}01`;
-    const prevMonthEnd = addDays(monthStart, -1);
-    const PERIODS = [
-      ['7', 'Ostatnie 7 dni', addDays(today, -6), today],
-      ['30', 'Ostatnie 30 dni', addDays(today, -29), today],
-      ['month', 'Ten miesiąc', monthStart, today],
-      ['prev', 'Poprzedni miesiąc', `${prevMonthEnd.slice(0, 8)}01`, prevMonthEnd],
-      ['year', 'Ten rok', `${today.slice(0, 4)}-01-01`, today],
-      ['next', 'Najbliższe 30 dni', today, addDays(today, 29)],
-    ];
-    let period = PERIODS.some(([id]) => id === hashParams().get('okres')) ? hashParams().get('okres') : '30';
-
-    const pills = h('div', { class: 'pn-pills', role: 'group', 'aria-label': 'Okres' });
-    const summary = h('p', { class: 'pn-summary' });
-    const list = h('ol', { class: 'pn-stats', 'aria-label': 'Rezerwacje według źródła' });
-    const note = h('p', { class: 'pn-hint' });
-    const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
-
-    body.replaceChildren(
-      h('h1', { class: 'pn-section-title', text: 'Skąd przychodzą goście' }),
-      h('p', { class: 'pn-hint', text: 'Rezerwacje według dnia wizyty, bez odwołanych. Google i Instagram liczą się, gdy gość wszedł przez link z wizytówki albo z bio (dopisek ?ref=…). „Strona (bez źródła)” to wszyscy, którzy trafili na stronę inaczej.' }),
-      pills, status, summary, list, note,
-    );
-
-    function renderPills() {
-      pills.replaceChildren(...PERIODS.map(([id, label]) => h('button', {
-        type: 'button', class: 'pn-pill', 'aria-pressed': String(id === period), text: label,
-        onclick: () => { period = id; setHash({ widok: 'statystyki', okres: id }); renderPills(); load(); },
-      })));
-    }
-
-    async function load() {
-      const [, , from, to] = PERIODS.find(([id]) => id === period);
-      status.textContent = 'Liczę…';
-      try {
-        const res = await api.stats(from, to);
-        if (!res?.ok) throw new Error(res?.error ?? 'stats');
-        status.textContent = '';
-        const rows = res.channels;
-        const total = rows.reduce((n, c) => n + c.bookings, 0);
-        const guests = rows.reduce((n, c) => n + c.guests, 0);
-        const noShows = rows.reduce((n, c) => n + c.no_shows, 0);
-        const cancelled = rows.reduce((n, c) => n + c.cancelled, 0);
-        const range = `${formatShortDate(from)} - ${formatShortDate(to)}`;
-        summary.textContent = total
-          ? `${range}: ${formatReservations(total)} · ${formatPeople(guests)}${noShows ? ` · nie przyszło: ${noShows} (${Math.round((noShows / total) * 100)}%)` : ''}${cancelled ? ` · odwołane: ${cancelled}` : ''}`
-          : `${range}: brak rezerwacji.`;
-        const max = Math.max(1, ...rows.map((c) => c.bookings));
-        list.replaceChildren(...rows.filter((c) => c.bookings > 0).map((c) => {
-          const pct = Math.round((c.bookings / total) * 100);
-          // Szerokość przez CSSOM, nie atrybut style (CSP panelu).
-          const fill = h('span', { class: 'pn-stat-fill' });
-          fill.style.width = `${Math.max(2, (c.bookings / max) * 100)}%`;
-          return h('li', { class: 'pn-stat' }, [
-            h('span', { class: 'pn-stat-name', text: channelLabel(c) }),
-            h('span', { class: 'pn-stat-num', text: `${c.bookings} · ${pct}%` }),
-            h('span', { class: 'pn-stat-bar', 'aria-hidden': 'true' }, [fill]),
-            h('span', { class: 'pn-stat-meta', text: `${formatPeople(c.guests)}${c.no_shows ? ` · nie przyszło: ${c.no_shows}` : ''}${c.cancelled ? ` · odwołane: ${c.cancelled}` : ''}` }),
-          ]);
-        }));
-        note.textContent = res.oldest_day && res.oldest_day > from
-          ? `Statystyki zbieramy od ${formatShortDate(res.oldest_day)}. Wcześniejszych dni nie ma w bazie.`
-          : '';
-      } catch (err) {
-        console.error('Panel: statystyki', err);
-        status.textContent = 'Nie udało się wczytać statystyk. Spróbuj ponownie.';
-      }
-    }
-
-    renderPills();
-    load();
-  }
-
   function closuresView({ body, setHash }) {
     setHash({ widok: 'blokady' });
     const today = todayInWarsaw();
@@ -1116,16 +1107,7 @@ export function mountPanel(root, api) {
       formBox.replaceChildren(form);
     }
 
-    function closureText(c) {
-      const sameDay = c.from_date === c.to_date || (c.to_time === '00:00' && addDays(c.from_date, 1) === c.to_date);
-      if (c.from_time === '00:00' && c.to_time === '00:00') {
-        const last = addDays(c.to_date, -1);
-        return last === c.from_date ? formatLongDate(c.from_date) : `${formatShortDate(c.from_date)} - ${formatShortDate(last)}`;
-      }
-      return sameDay
-        ? `${formatShortDate(c.from_date)}, ${c.from_time}-${c.to_time === '00:00' ? '24:00' : c.to_time}`
-        : `${formatShortDate(c.from_date)} ${c.from_time} - ${formatShortDate(c.to_date)} ${c.to_time}`;
-    }
+    const closureText = (c) => { const { title, when } = closureRange(c); return `${title}, ${when}`; };
 
     function showResult(res) {
       const affected = res.affected ?? [];
@@ -1155,8 +1137,8 @@ export function mountPanel(root, api) {
       status.textContent = data.length ? '' : 'Brak zaplanowanych blokad.';
       list.replaceChildren(...data.map((c) => h('li', { class: 'pn-row pn-row-compact' }, [
         h('div', { class: 'pn-who' }, [
-          h('p', { class: 'pn-name', text: closureText(c) }),
-          c.reason ? h('p', { class: 'pn-comment', text: c.reason }) : null,
+          h('p', { class: 'pn-name', text: closureRange(c).title }),
+          h('p', { class: 'pn-meta', text: `${closureRange(c).when}${c.reason ? ` · ${c.reason}` : ''}` }),
         ]),
         h('div', { class: 'pn-row-actions' }, h('button', {
           type: 'button', class: 'pn-btn pn-btn-danger', text: 'Usuń blokadę',

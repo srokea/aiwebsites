@@ -122,6 +122,35 @@ function inRange(value, [lo, hi]) {
  * Zwraca { ok: true, patch } albo { ok: false, errors: { pole: komunikat } }.
  */
 export function validateRules(form) {
+  const { errors, patch } = checkRules(form);
+  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, patch };
+}
+
+/** Ustawienia z bazy → te same napisy, które daje formularz (punkt wyjścia do zmiany kilku pól). */
+export function rulesForm({ settings: s, restaurant }) {
+  const tr = s.rules_translations ?? {};
+  return {
+    maxParty: String(s.max_party), durations: s.durations_min, defaultDuration: s.default_duration_min,
+    leadHours: minutesToHoursText(s.min_lead_min), horizonDays: String(s.booking_horizon_days),
+    perPhone: String(s.max_active_per_phone), cancelHours: minutesToHoursText(s.guest_cancel_min_before),
+    graceMin: String(s.noshow_grace_min), reminders: s.reminders, dailyDigest: s.daily_digest, digestHour: String(s.digest_hour),
+    notifyEmail: restaurant.notify_email ?? '', rulesText: s.rules_text ?? '',
+    translations: { en: tr.en ?? '', de: tr.de ?? '', uk: tr.uk ?? '' },
+  };
+}
+
+/**
+ * Zmiana jednej grupy zasad: sprawdza i wysyła tylko jej pola (keys = nazwy w bazie; błędy tłumaczeń to rules_en/de/uk).
+ * Reszta ustawień nie jest ani blokowana cudzym błędem, ani nadpisywana.
+ */
+export function validateRulesPart(state, edits, keys) {
+  const { errors, patch } = checkRules({ ...rulesForm(state), ...edits });
+  const mine = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => keys.includes(k)));
+  const bad = mine(errors);
+  return Object.keys(bad).length ? { ok: false, errors: bad } : { ok: true, patch: mine(patch) };
+}
+
+function checkRules(form) {
   const errors = {};
   const patch = {};
 
@@ -180,7 +209,7 @@ export function validateRules(form) {
   }
   patch.rules_translations = translations;
 
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, patch };
+  return { errors, patch };
 }
 
 /** Nowy stolik / zmiana stolika. Zwraca { ok, value } albo { ok: false, errors: { pole: komunikat } }. */
