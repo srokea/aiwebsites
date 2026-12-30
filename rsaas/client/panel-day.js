@@ -1,17 +1,20 @@
-// Widok „Rezerwacje”: dzień jako kalendarz z blokami, tydzień jako kafelki godzin, na telefonie także plan sali,
+// Widok „Rezerwacje”: dzień w jednym z trzech układów (stoliki, lista, kalendarz), tydzień jako kafelki godzin, na telefonie także plan sali,
 // lista oczekujących i dodawanie rezerwacji. Składa panel-agenda.js, panel-reservation.js i panel-form.js.
 import { h } from './dom.js';
 import { todayInWarsaw, addDays, isoWeekday, formatLongDate, formatDayRange, formatShortDate, formatPeople, formatReservations, nowMinutes } from './format.js';
 import { prettyPhone } from './phone.js';
 import { minutesOf, spanOf } from './floor-plan.js';
 import { hourRange, rowState, closureTouches } from './agenda.js';
-import { renderDay, renderWeek } from './panel-agenda.js';
+import { renderDay, renderTables, renderList, renderWeek } from './panel-agenda.js';
 import { freeTables, daySlots } from './phone-slots.js';
 import { closureOnDay } from './closure-format.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HIGHLIGHT_MS = 8000;
 const TICK_MS = 60000;
+const LAYOUTS = [['tables', 'Stoliki'], ['list', 'Lista'], ['calendar', 'Kalendarz']];
+const LAYOUT_KEY = 'pn-uklad-dnia';     // wybór zostaje na tym urządzeniu
+const savedLayout = () => { try { const v = localStorage.getItem(LAYOUT_KEY); return LAYOUTS.some(([id]) => id === v) ? v : null; } catch { return null; } };
 const mondayOf = (date) => addDays(date, 1 - isoWeekday(date));
 
 /**
@@ -29,6 +32,9 @@ export function dayView(ctx, { date: initialDate, week = false }) {
   let hours = null;
   let knownIds = null;                  // null = pierwsze wczytanie, bez podświetlania
   const fresh = new Map();              // id → timeout podświetlenia
+  let layout = savedLayout();           // null = nikt nie wybierał: stoliki na szerokim ekranie, lista na telefonie
+  let showWaiting = false;
+  const openedGroups = new Set();
   let showCancelled = false;
   let showEarlier = false;
   let loadSeq = 0;
@@ -49,10 +55,12 @@ export function dayView(ctx, { date: initialDate, week = false }) {
   const nextBtn = arrow(1, '›');
   const counters = h('p', { class: 'pn-counters' });
   const cancelledToggle = h('button', { type: 'button', class: 'pn-link', onclick: () => { showCancelled = !showCancelled; render(); } });
+  const earlierToggle = h('button', { type: 'button', class: 'pn-link', hidden: true, onclick: () => { showEarlier = !showEarlier; render(); } });
   const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
   const closureBox = h('div');
   const waitBox = h('div');
   const modeBox = h('div', { class: 'pn-segment pn-viewmode', role: 'group', 'aria-label': 'Widok' });
+  const layoutBox = h('div', { class: 'pn-segment pn-viewmode pn-layout', role: 'group', 'aria-label': 'Układ dnia' });
   const stage = h('div');
 
   body.replaceChildren(
@@ -66,7 +74,7 @@ export function dayView(ctx, { date: initialDate, week = false }) {
       h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => ctx.openForm('walk_in') }),
     ]),
     closureBox, waitBox,
-    h('div', { class: 'pn-summary' }, [modeBox, counters, cancelledToggle]),
+    h('div', { class: 'pn-summary' }, [modeBox, layoutBox, counters, earlierToggle, cancelledToggle]),
     status, stage, ctx.floorSlot,
   );
 
@@ -93,6 +101,15 @@ export function dayView(ctx, { date: initialDate, week = false }) {
     mode = next;
     remember();
     if (reload) { reset(); load(); } else render();
+  }
+
+  const currentLayout = () => layout ?? (ctx.isWide() ? 'tables' : 'list');
+
+  function setLayout(next) {
+    if (next === currentLayout()) return;
+    layout = next;
+    try { localStorage.setItem(LAYOUT_KEY, next); } catch { /* tryb prywatny: wybór działa do odświeżenia */ }
+    render();
   }
 
   function reset() { knownIds = null; weekDays = null; showEarlier = false; }
@@ -160,16 +177,37 @@ export function dayView(ctx, { date: initialDate, week = false }) {
     todayBtn.setAttribute('aria-label', current ? 'Dziś (pokazane)' : 'Wróć na dziś');
     prevBtn.setAttribute('aria-label', isWeek ? 'Poprzedni tydzień' : 'Poprzedni dzień');
     nextBtn.setAttribute('aria-label', isWeek ? 'Następny tydzień' : 'Następny dzień');
+    const restore = keepFocus();
     modeBox.replaceChildren(...[['day', 'Dzień'], ['week', 'Tydzień'], ...(ctx.isWide() ? [] : [['floor', 'Sala']])].map(([id, label]) => h('button', {
-      type: 'button', class: 'pn-btn', text: label, 'aria-pressed': String(id === mode), onclick: () => setMode(id),
+      type: 'button', class: 'pn-btn', text: label, 'data-focus': `mode:${id}`, 'aria-pressed': String(id === mode), onclick: () => setMode(id),
     })));
+    layoutBox.hidden = mode !== 'day';
+    layoutBox.replaceChildren(...LAYOUTS.map(([id, label]) => h('button', {
+      type: 'button', class: 'pn-btn', text: label, 'data-focus': `layout:${id}`, 'aria-pressed': String(id === currentLayout()), onclick: () => setLayout(id),
+    })));
+    restore();
+  }
+
+  /** Rysujemy od nowa co minutę i przy każdej zmianie: fokus wraca na ten sam przycisk, a nie na początek strony. */
+  function keepFocus() {
+    const el = body.contains(document.activeElement) ? document.activeElement : null;
+    const key = ['focus', 'id'].find((k) => el?.dataset[k]);
+    const selector = key && `[data-${key}="${CSS.escape(el.dataset[key])}"]`;
+    return () => { if (selector && !el.isConnected) body.querySelector(selector)?.focus({ preventScroll: true }); };
   }
 
   function render() {
     if (stopped) return;
+    const restore = keepFocus();
+    draw();
+    restore();
+  }
+
+  function draw() {
     renderHead();
     const isWeek = mode === 'week';
     ctx.floorSlot.hidden = mode !== 'floor';
+    earlierToggle.hidden = true;      // włącza go drawDay, gdy coś jest schowane
     stage.hidden = mode === 'floor';
     closureBox.hidden = waitBox.hidden = isWeek;
     if (isWeek ? !weekDays : knownIds === null) return;
@@ -202,6 +240,13 @@ export function dayView(ctx, { date: initialDate, week = false }) {
     }
     const today = date === todayInWarsaw();
     const now = today ? nowMinutes() : null;
+    const shared = { date, now, stateOf, isNew: (r) => fresh.has(r.id), onOpen: reservations.show };
+    if (currentLayout() === 'list') {
+      stage.replaceChildren(visible.length
+        ? renderList({ ...shared, rows: visible, quick: reservations.quick, opened: openedGroups })
+        : h('p', { class: 'pn-empty', text: 'Tego dnia nie ma jeszcze rezerwacji.' }));
+      return;
+    }
     // Dziś kalendarz zaczyna się godzinę przed „teraz”: nikt nie musi co chwilę przewijać popołudnia.
     let from = full.from;
     if (today && !showEarlier && now < full.to * 60) {
@@ -210,22 +255,16 @@ export function dayView(ctx, { date: initialDate, week = false }) {
     }
     const drawn = visible.filter((r) => spanOf(r).start >= from * 60);      // wcześniejsze są już zakończone
     const hidden = visible.length - drawn.length;
-    const agenda = renderDay({
-      rows: drawn, range: { from, to: full.to }, hours: dayHours, closures, date, now, stateOf, isNew: (r) => fresh.has(r.id),
-      onOpen: reservations.show, onSlot: (time, nextDay) => ctx.openForm('phone', { preset: { date: nextDay ? addDays(date, 1) : date, time } }),
+    const agenda = (currentLayout() === 'tables' ? renderTables : renderDay)({
+      ...shared, rows: drawn, tables, range: { from, to: full.to }, hours: dayHours, closures,
+      onSlot: (time, nextDay, table) => ctx.openForm('phone', { preset: { date: nextDay ? addDays(date, 1) : date, time, ...(table && { tableIds: [table.id] }) } }),
     });
     const old = stage.querySelector('.pn-ag');
     const scroll = old?.scrollLeft ?? 0;
-    const focused = old?.contains(document.activeElement) ? document.activeElement.dataset.id : null;
-    stage.replaceChildren(...[
-      from > full.from || showEarlier ? h('button', {
-        type: 'button', class: 'pn-link', text: showEarlier ? 'Schowaj wcześniejsze godziny' : `Wcześniej dziś${hidden ? `: ${formatReservations(hidden)}` : ''}`,
-        onclick: () => { showEarlier = !showEarlier; render(); },
-      }) : null,
-      agenda,
-    ].filter(Boolean));
+    stage.replaceChildren(agenda);
+    earlierToggle.hidden = mode !== 'day' || !(from > full.from || showEarlier);
+    earlierToggle.textContent = showEarlier ? 'Schowaj wcześniejsze godziny' : `Wcześniej dziś${hidden ? `: ${formatReservations(hidden)}` : ''}`;
     agenda.scrollLeft = scroll;
-    if (focused) agenda.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   }
 
   function drawWeek() {
@@ -270,10 +309,14 @@ export function dayView(ctx, { date: initialDate, week = false }) {
 
   function renderWaiting() {
     if (!waiting.length) { waitBox.replaceChildren(); return; }
-    waitBox.replaceChildren(h('section', { class: 'pn-closure pn-wait', 'aria-label': 'Oczekujący na stolik' }, [
-      h('p', {}, h('strong', { text: `Czekają na stolik: ${waiting.length}` })),
+    const offers = new Map(waiting.map((w) => [w.id, offer(w)]));
+    const ready = [...offers.values()].filter(Boolean).length;
+    // Zwinięte do jednej linii, żeby nie spychać rezerwacji; zielony znaczek mówi, że jest komu oddzwonić.
+    waitBox.replaceChildren(h('details', { class: 'pn-closure pn-wait', open: showWaiting, ontoggle: (e) => { showWaiting = e.currentTarget.open; } }, [
+      h('summary', { 'data-focus': 'wait' }, [h('strong', { text: `Czekają na stolik: ${waiting.length}` }), ready ? h('span', { class: 'pn-badge pn-badge-ok', text: 'jest wolny stolik' }) : null]),
+      h('p', { class: 'pn-hint', text: 'Dzwonili, ale nie było miejsca. Gdy coś się zwolni, oddzwoń i kliknij „Zarezerwuj”.' }),
       h('ul', { class: 'pn-lines' }, waiting.map((w) => {
-        const time = offer(w);
+        const time = offers.get(w.id);
         return h('li', { class: `pn-wait-row${time ? ' is-free' : ''}` }, [
           h('div', {}, [
             h('p', {}, [h('strong', { text: w.guest_name }), ` · ${formatPeople(w.party_size)}${w.time ? ` · na ${w.time}` : ''}`]),

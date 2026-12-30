@@ -1,6 +1,6 @@
 // Kalendarz dnia i tygodnia w panelu: czysta logika bez DOM-u (zakres godzin, układ bloków obok siebie, kafelki tygodnia).
 // Rysuje panel-agenda.js. Minuty liczone od północy; rezerwacja po północy ma koniec > 1440.
-import { spanOf, isSeated, lateAfter, LATE_WINDOW_MIN } from './floor-plan.js';
+import { spanOf, isSeated, lateAfter, atTable, roomsOf, LATE_WINDOW_MIN, SOON_MIN } from './floor-plan.js';
 
 /** Od której do której pełnej godziny rysować: godziny otwarcia rozszerzone o rezerwacje spoza nich. null = nic do pokazania. */
 export function hourRange(hours, rows) {
@@ -73,3 +73,62 @@ export function rowState(r, { now = Date.now(), graceMin }) {
 
 /** Czy blokada obejmuje choć część tego dnia (koniec jest wyłączny). */
 export const closureTouches = (c, date) => c.from_date <= date && (c.to_date > date || (c.to_date === date && c.to_time !== '00:00'));
+
+/**
+ * Widok „Stoliki”: jeden wiersz na stolik, w kolejności sal. [{ table, label, room, lanes, blocks: [{ r, start, end, lane, span }] }]
+ * lanes > 1, gdy na stoliku coś się nakłada (np. pokazane anulowane). Zsunięte stoliki leżące pod sobą to jeden blok
+ * na `span` wierszy; gdy nie sąsiadują, blok powtarza się w każdym wierszu. Rezerwacja na usuniętym stoliku dostaje własny wiersz.
+ */
+export function tableRows(tables, rows) {
+  const ordered = roomsOf(tables).flatMap((room) => room.tables.map((table) => ({ table, label: table.label, room: room.name, rows: rows.filter((r) => atTable(r, table)) })));
+  const known = new Set(ordered.flatMap((x) => x.rows));
+  const orphans = new Map();
+  for (const r of rows) {
+    if (known.has(r)) continue;
+    if (!orphans.has(r.table_label)) orphans.set(r.table_label, { table: null, label: r.table_label, room: null, rows: [] });
+    orphans.get(r.table_label).rows.push(r);
+  }
+  const out = [...ordered, ...orphans.values()].map(({ rows: mine, ...line }) => {
+    const blocks = dayBlocks(mine).map(({ lanes, ...b }) => ({ ...b, span: 1, lanes }));
+    return { ...line, lanes: Math.max(1, ...blocks.map((b) => b.lanes)), blocks: blocks.map(({ lanes, ...b }) => b) };
+  });
+  for (let i = 0; i < out.length; i++) {
+    for (const b of out[i].blocks) {
+      if (out[i].lanes > 1) continue;
+      for (let j = i + 1; j < out.length && out[j].lanes === 1 && out[j].room === out[i].room; j++) {
+        const at = out[j].blocks.findIndex((x) => x.r === b.r);
+        if (at < 0) break;
+        out[j].blocks.splice(at, 1);
+        b.span++;
+      }
+    }
+  }
+  return out;
+}
+
+/** Pół godziny, w którą trafiono na wierszu stolika, ale nie wcześniej niż koniec poprzedniej rezerwacji. */
+export function slotAt(min, busy) {
+  const before = busy.filter((b) => b.end <= min).map((b) => b.end);
+  return Math.max(Math.floor(min / 30) * 30, ...before);
+}
+
+/**
+ * Widok „Lista”. now = null (inny dzień) → same godziny. Każda rezerwacja jest dokładnie w jednym miejscu:
+ * { cancelled, late, soon, seated, hours: [{ hour, rows, guests }], done }. Anulowane osobno i na górze: ktoś właśnie poprosił, żeby je pokazać.
+ */
+export function listGroups(rows, { now, stateOf }) {
+  const cancelled = rows.filter((r) => r.status === 'cancelled');
+  const sorted = rows.filter((r) => r.status !== 'cancelled' && spanOf(r)).sort((a, b) => spanOf(a).start - spanOf(b).start || String(a.table_label).localeCompare(String(b.table_label), 'pl', { numeric: true }));
+  if (now === null) return { cancelled, late: [], soon: [], seated: [], hours: hourTiles(sorted), done: [] };
+  const by = { late: [], soon: [], seated: [], later: [], done: [] };
+  for (const r of sorted) {
+    const state = stateOf(r);
+    if (state === 'late' || state === 'seated') by[state].push(r);
+    else if (state !== 'planned') by.done.push(r);
+    else if (now - spanOf(r).start > LATE_WINDOW_MIN) by.late.push(r);      // nikt nic nie kliknął od godzin: to nie „zaraz przyjdą”
+    else by[spanOf(r).start - now <= SOON_MIN ? 'soon' : 'later'].push(r);
+  }
+  by.seated.sort((a, b) => spanOf(a).end - spanOf(b).end);      // kto pierwszy zwolni stolik
+  const { later, ...rest } = by;
+  return { cancelled, ...rest, hours: hourTiles(later) };
+}

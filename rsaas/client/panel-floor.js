@@ -52,10 +52,10 @@ function placeTable(el, d, seats) {
   el.dataset.shape = d.shape;
 }
 
-/** Jeden stolik jako przycisk. state: klucz STATE_LABEL, 'busy' (wybór: zajęty) albo null (tryb edycji). sub = drugi wiersz, info = do czytnika. */
+/** Jeden stolik jako przycisk. state: klucz STATE_LABEL, 'busy' i 'small' (wybór: zajęty, za mały) albo null (tryb edycji). sub = drugi wiersz, info = do czytnika. */
 function tableButton(t, d, { state, sub, info, selected }) {
   const inner = h('span', { class: 'pn-ft-in' }, [
-    state && state !== 'free' && state !== 'busy' ? h('span', { class: 'pn-ft-badge' }, stateIcon(state)) : null,
+    state && !['free', 'busy', 'small'].includes(state) ? h('span', { class: 'pn-ft-badge' }, stateIcon(state)) : null,
     h('span', { class: 'pn-ft-label', text: t.label }),
     h('span', { class: 'pn-ft-seats', text: sub ?? seatsText(t.seats) }),
   ]);
@@ -356,7 +356,7 @@ export function createPlanPicker({ tables, getState, onChange, multi = true }) {
   const rooms = createRooms(tables, () => draw());
   const stage = stageFrame('Plan sali: wybierz stolik');
   const node = h('div', { class: 'pn-picker' }, [
-    rooms.node, stage, legend([['free', 'Wolny o tej godzinie'], ['busy', 'Zajęty']]),
+    rooms.node, stage, legend([['free', 'Wolny o tej godzinie'], ...(multi ? [['small', 'Wolny, ale za mały (można zsunąć)']] : []), ['busy', 'Zajęty']]),
   ]);
   let ids = [];
 
@@ -377,10 +377,11 @@ export function createPlanPicker({ tables, getState, onChange, multi = true }) {
     const hadFocus = stage.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     stage.replaceChildren(...room.tables.map((t) => {
       const busy = open !== null && !open.has(t.id);
+      const small = !busy && multi && Boolean(s?.party) && t.seats < s.party && !ids.includes(t.id);
       const until = !busy && s?.showUntil ? freeUntil(t, s.rows, s.start) : null;
       const el = tableButton(t, layout.get(t.id), {
-        state: busy ? 'busy' : 'free', sub: busy ? 'zajęty' : until ? `do ${until}` : null,
-        info: busy ? 'zajęty' : until ? `wolny do ${until}` : 'wolny', selected: ids.includes(t.id),
+        state: busy ? 'busy' : small ? 'small' : 'free', sub: busy ? 'zajęty' : until ? `do ${until}` : null,
+        info: busy ? 'zajęty' : `${until ? `wolny do ${until}` : 'wolny'}${small ? ', za mały dla tej grupy, można zsunąć z innym' : ''}`, selected: ids.includes(t.id),
       });
       el.disabled = busy && !ids.includes(t.id);
       el.addEventListener('click', () => toggle(t, s?.party));

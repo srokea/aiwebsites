@@ -1,7 +1,7 @@
 // Kalendarz panelu, łączone stoliki, sale: logika bez DOM-u. node --test rsaas/tests/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hourRange, dayBlocks, hourTiles, rowState, endsAt, closureTouches } from '../client/agenda.js';
+import { hourRange, dayBlocks, hourTiles, rowState, endsAt, closureTouches, tableRows, slotAt, listGroups } from '../client/agenda.js';
 import { openTables, freeTables, daySlots, freeUntil, hhmm } from '../client/phone-slots.js';
 import { roomsOf, tableStates, atTable } from '../client/floor-plan.js';
 import { nowMinutes, formatReservations } from '../client/format.js';
@@ -93,4 +93,47 @@ test('teraz w Warszawie i odmiana słowa „rezerwacja”', () => {
   assert.equal(nowMinutes(new Date('2026-12-14T18:05:00Z')), 19 * 60 + 5);
   assert.equal(nowMinutes(new Date('2026-07-14T22:05:00Z')), 5);
   assert.deepEqual([1, 2, 5, 12, 22].map(formatReservations), ['1 rezerwacja', '2 rezerwacje', '5 rezerwacji', '12 rezerwacji', '22 rezerwacje']);
+});
+
+test('widok stolików: wiersz na stolik, zsunięte obok siebie to jeden blok, rozdzielone powtarzają się', () => {
+  const t = (n, room = null) => ({ id: n, label: String(n), seats: 4, room });
+  const list = [t(1), t(2), t(3), t(4, 'Ogródek')];
+  const near = row([1, 2], '17:00', '19:00'); const far = row([1, 3], '19:00', '21:00'); const single = row([2], '19:30', '21:00');
+  const rows = tableRows(list, [near, far, single]);
+  assert.deepEqual(rows.map((x) => [x.label, x.blocks.map((b) => [b.r.id, b.span])]), [
+    ['1', [[near.id, 2], [far.id, 1]]], ['2', [[single.id, 1]]], ['3', [[far.id, 1]]], ['4', []],
+  ]);
+  const joinedRooms = row([3, 4], '12:00', '13:00');       // różne sale: między wierszami jest nagłówek, więc dwa bloki
+  assert.deepEqual(tableRows(list, [joinedRooms]).map((x) => x.blocks.length), [0, 0, 1, 1]);
+});
+
+test('widok stolików: nakładające się rozszerzają wiersz, usunięty stolik nie gubi rezerwacji', () => {
+  const list = [{ id: 1, label: '1', seats: 2 }];
+  const rows = tableRows(list, [row([1], '17:00', '19:00'), row([1], '18:00', '20:00', { status: 'cancelled' }), row([99], '18:00', '20:00')]);
+  assert.deepEqual(rows.map((x) => [x.label, x.table?.id ?? null, x.lanes, x.blocks.length]), [['1', 1, 2, 2], ['99', null, 1, 1]]);
+});
+
+test('puste miejsce przy stoliku: pół godziny, ale nie wcześniej niż koniec poprzedniej rezerwacji', () => {
+  assert.equal(slotAt(1100, []), 1080);
+  assert.equal(slotAt(1100, [{ start: 960, end: 1095 }]), 1095);
+  assert.equal(slotAt(1100, [{ start: 1140, end: 1200 }]), 1080);
+});
+
+test('lista: każda rezerwacja w jednym miejscu, siedzący od najbliższego końca, inny dzień to same godziny', () => {
+  const states = {};
+  const mk = (from, to, state) => { const r = row([1], from, to); states[r.id] = state; return r; };
+  const late = mk('17:30', '19:30', 'late'); const soon = mk('18:30', '20:00', 'planned'); const waiting = mk('17:55', '19:00', 'planned');
+  const long = mk('16:00', '20:00', 'seated'); const short = mk('17:00', '18:30', 'seated'); const later = mk('20:15', '22:00', 'planned'); const gone = mk('12:00', '13:00', 'left');
+  const rows = [later, gone, long, short, soon, waiting, late];
+  const stateOf = (r) => states[r.id];
+  const g = listGroups(rows, { now: 1080, stateOf });
+  const ids = (l) => l.map((r) => r.id);
+  assert.deepEqual([ids(g.late), ids(g.soon), ids(g.seated), g.hours.map((x) => [x.hour, ids(x.rows)]), ids(g.done)],
+    [[late.id], [waiting.id, soon.id], [short.id, long.id], [[20, [later.id]]], [gone.id]]);
+  const other = listGroups(rows, { now: null, stateOf });
+  assert.equal(other.hours.reduce((n, x) => n + x.rows.length, 0), rows.length);
+  const old = mk('13:00', '22:00', 'planned'); const off = { ...mk('20:00', '21:00', 'cancelled'), status: 'cancelled' };
+  const more = listGroups([old, off], { now: 1080, stateOf });
+  assert.deepEqual([ids(more.late), more.soon.length, ids(more.cancelled), more.done.length], [[old.id], 0, [off.id], 0]);
+  assert.equal(other.late.length + other.soon.length + other.seated.length + other.done.length, 0);
 });

@@ -5,7 +5,7 @@ import { todayInWarsaw, isoWeekday, formatShortDate, formatPeople, formatDuratio
 import { normalizePhone } from './phone.js';
 import { normalizeEmail } from './email.js';
 import { createPlanPicker, formatSeats } from './panel-floor.js';
-import { minutesOf, spanOf, atTable, isSeated } from './floor-plan.js';
+import { minutesOf, spanOf, atTable, isSeated, roomsOf } from './floor-plan.js';
 import { openTables, freeTables, daySlots } from './phone-slots.js';
 import { closureOnDay } from './closure-format.js';
 
@@ -150,7 +150,11 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     render();
   }
 
-  const labels = (list) => list.map((t) => t.label).join(', ');
+  /** „7, 9”, a gdy lokal ma kilka sal: „7 (Sala 1), 9, 10 (Ogródek)”, bo plan pokazuje jedną salę naraz. */
+  const manyRooms = roomsOf(tables).length > 1;
+  const labels = (list) => (manyRooms
+    ? roomsOf(list).map((room) => `${room.tables.map((t) => t.label).join(', ')} (${room.name})`).join(', ')
+    : list.map((t) => t.label).join(', '));
   const byIds = (ids) => ids.map((id) => tables.find((t) => t.id === id)).filter(Boolean);
 
   /** Czy przy tych stolikach zmieści się cała grupa przez cały czas. Dopóki nie wiadomo, zakładamy, że tak. */
@@ -368,6 +372,6 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
 
   loadAvail();
   if (preset.phone) lookupGuest();
-  if (!move) (walkIn || preset.time ? partyF : timed && !seated ? timeF : partyF).input.focus({ preventScroll: true });
+  if (!move) (kind === 'edit' && !seated ? timeF : partyF).input.focus({ preventScroll: true });
   return { close, refresh: loadAvail };
 }

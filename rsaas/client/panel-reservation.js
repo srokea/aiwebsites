@@ -19,7 +19,7 @@ export const minutesLate = (r) => (Date.now() - new Date(r.starts_at).getTime())
 
 /**
  * @param {object} ctx { api, settings, v10, toast, open(tab, opts), openForm(kind, opts), changed() }
- * @returns {{ card(r): Node, show(r): void, list(title, rows, extra?): void, line(r): Node, close(): void }}
+ * @returns {{ card(r): Node, show(r): void, list(title, rows, extra?): void, line(r): Node, quick(r): Node|null, close(): void }}
  */
 export function createReservations(ctx) {
   const { api, settings, v10, toast, changed } = ctx;
@@ -75,6 +75,20 @@ export function createReservations(ctx) {
     ].filter(Boolean);
   }
 
+  const arrivedBtn = (r, cls) => btn('Przyszli', (b) => run(b, () => api.markArrived(r.id, true), `${r.guest_name}: są na miejscu.`, { too_early: 'To więcej niż godzina przed rezerwacją.' }), cls);
+  const leftBtn = (r, cls) => btn('Goście wyszli', (b) => run(b, () => api.markLeft(r.id, true), `Stolik ${r.table_label} jest wolny.`), cls);
+
+  /** Jeden najważniejszy przycisk do wiersza listy; te same warunki co na karcie. */
+  function quick(r) {
+    const state = rowState(r, { graceMin: settings.noshow_grace_min });
+    const late = minutesLate(r);
+    const canArrive = (state === 'late' || state === 'planned') && late >= -60 && late < settings.noshow_grace_min + (r.eta_min ?? 0) + 180;
+    const button = state === 'seated' ? (v10 && late >= 0 ? leftBtn(r) : null) : canArrive ? arrivedBtn(r) : null;
+    button?.setAttribute('aria-label', `${button.textContent}: ${r.guest_name}, ${r.start_time}`);
+    button?.setAttribute('data-focus', `quick:${r.id}`);
+    return button;
+  }
+
   function actions(r) {
     const late = minutesLate(r);
     const grace = settings.noshow_grace_min + (r.eta_min ?? 0);
@@ -99,13 +113,13 @@ export function createReservations(ctx) {
     }
     const seated = arrived || walkIn;
     if (!seated && late >= -60 && late < grace + 180) {
-      main.push(btn('Przyszli', (b) => run(b, () => api.markArrived(r.id, true), `${r.guest_name}: są na miejscu.`, { too_early: 'To więcej niż godzina przed rezerwacją.' }), 'pn-btn-primary'));
+      main.push(arrivedBtn(r, 'pn-btn-primary'));
     }
     if (!seated && late >= grace) {
       main.push(btn('Nie przyszli', (b) => run(b, () => api.markNoShow(r.id), `${r.guest_name}: nie przyszli. Stolik jest wolny.`, { too_early: 'Jeszcze za wcześnie, goście mają czas na dojście.' }), 'pn-btn-warn'));
     }
     if (seated && v10 && late >= 0 && sinceEnd < 180) {
-      if (!ended) main.push(btn('Goście wyszli', (b) => run(b, () => api.markLeft(r.id, true), `Stolik ${r.table_label} jest wolny.`), 'pn-btn-primary'));
+      if (!ended) main.push(leftBtn(r, 'pn-btn-primary'));
       main.push(btn('Siedzą dłużej: +30 min', (b) => run(b, () => api.extend(r.id, 30), (res) => `${r.guest_name}: stolik do ${res.end_time}.`,
         (res) => (res?.error === 'table_taken' && res.next_time ? `Nie da się przedłużyć, o ${res.next_time} jest tu następna rezerwacja.` : undefined))));
     }
@@ -181,7 +195,7 @@ export function createReservations(ctx) {
   }
 
   return {
-    card, show, line, close, showModal,
+    card, show, line, quick, close, showModal,
     list: (title, rows, extra) => showModal(title, [h('ul', { class: 'pn-lines' }, rows.map(line)), ...[].concat(extra ?? [])]),
   };
 }

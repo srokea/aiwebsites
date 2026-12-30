@@ -20,7 +20,7 @@ import { hhmm } from './phone-slots.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TICK_MS = 60000;
-const TOAST_MS = 6000;
+const TOAST_MS = 8000;
 /** Od tej szerokości panel dzieli się na dwie części: sala po lewej, reszta po prawej. */
 const WIDE = '(min-width: 768px)';
 
