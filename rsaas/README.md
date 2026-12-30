@@ -242,7 +242,7 @@ Limity Free przy kilkunastu restauracjach są daleko: baza 500 MB (rezerwacja �
 
 **Retencja:** `pg_cron` codziennie o 03:17 UTC usuwa rezerwacje, blokady i zapytania starsze niż `settings.retention_days` danej restauracji, a historię gości po `settings.guest_retention_months` od ostatniej rezerwacji. Co godzinę (`rsaas-record-visits`) zakończone rezerwacje trafiają do historii wizyt. Sprawdzenie: `select * from cron.job;`
 
-**Pokaz panelu z ruchem** (prezentacja u klienta): `supabase/demo_tlok.sql` w SQL Editor wgrywa ok. 200 sztucznych rezerwacji na 14 dni, gości z historią, zapytania i blokadę (żadnych maili, numery +48 999…, adresy @example.com). Sprzątanie: `supabase/demo_tlok_usun.sql`. Nie na restauracji, która już przyjmuje prawdziwe rezerwacje.
+**Pokaz panelu z ruchem** (prezentacja u klienta): `supabase/demo_tlok.sql` w SQL Editor wgrywa ok. 200 sztucznych rezerwacji na 14 dni, gości z historią, zapytania i blokadę (żadnych maili, numery +48 999…, adresy @example.com). Gęsty tłok od dziś do wybranego dnia, ze stanami z panelu 2.0 (siedzą, spóźnieni, łączone stoliki, oczekujący): `supabase/demo_tlok_dni.sql`. Sprzątanie: `supabase/demo_tlok_usun.sql`. Nie na restauracji, która już przyjmuje prawdziwe rezerwacje.
 
 **Blokady na stałe** (np. co roku 24–26.12): dodaje je obsługa w panelu → „Blokady”. Godziny otwarcia: właściciel w „Ustawieniach”.
 
