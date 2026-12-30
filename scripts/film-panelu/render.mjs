@@ -259,7 +259,7 @@ for (const [nr, k] of kroki.entries()) {
       cam, okno, ramka,
       kursor: { x: ekr.x, y: ekr.y, o: kursor.o, s: klikWiek < 0.25 ? 1 - 0.18 * Math.sin(Math.PI * klikWiek / 0.25) : 1 },
       fale: [fala(0), fala(0.14)],
-      napis: { slowa: napis.map((w) => { const x = wejscieSlowa(w, sek()); x.o *= nr === kroki.length - 1 ? 1 : 1 - ease((i - (n - 5)) / 4); return x; }) },
+      napis: { slowa: napis.map((w) => { const x = wejscieSlowa(w, sek()); x.o *= podglad || nr === kroki.length - 1 ? 1 : 1 - ease((i - (n - 5)) / 4); return x; }) },
       numer: { t: numer.t, o: numer.t ? ease((sek() - numer.od - 0.15) / 0.25) : 0 },
       tytul: tytul ? { wiersze: tytul.map((w) => w.map((x) => wejscieSlowa(x, t))), o: 1, dy: 0 }
         : nr === 1 && t < 0.45 ? { wiersze: kroki[0].tytul.split('\n').map((w) => slowa(w).map((x) => ({ t: x.t, z: x.z, o: 1, s: 1 }))), o: 1 - ease(t / 0.35), dy: -0.39 * CH * ease(t / 0.45) } : null,
