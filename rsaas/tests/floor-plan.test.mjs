@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf,
+  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf, matchRoom,
 } from '../client/floor-plan.js';
 
 const T = (id, label, seats = 4, extra = {}) => ({ id, label, seats, pos_x: null, pos_y: null, shape: 'square', rotation: 0, ...extra });
@@ -118,4 +118,12 @@ test('stan: najpoważniejszy stan wygrywa, gdy stolik ma kilka rezerwacji', () =
 test('payload do bazy: wszystkie stoliki, liczby zaokrąglone do 0,01', () => {
   const p = layoutPayload(new Map([[3, { x: 12.3456, y: 40, shape: 'round', rotation: 45, auto: true }]]));
   assert.deepEqual(p, [{ id: 3, x: 12.35, y: 40, shape: 'round', rotation: 45 }]);
+});
+
+test('matchRoom: ta sama sala mimo wielkości liter i spacji, nowa zostaje', () => {
+  const tables = [{ room: 'Ogródek' }, { room: null }];
+  assert.equal(matchRoom(' ogródek ', tables), 'Ogródek');
+  assert.equal(matchRoom('sala  1', tables), 'Sala 1');
+  assert.equal(matchRoom('Piętro', tables), 'Piętro');
+  assert.equal(matchRoom('', tables), '');
 });

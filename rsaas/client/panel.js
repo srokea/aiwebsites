@@ -234,8 +234,8 @@ export function mountPanel(root, api) {
     // „← Wróć” w menu zębatki: widać go tylko w widokach spod zębatki, prowadzi na główny widok panelu.
     const backBtn = h('button', { type: 'button', class: 'pn-menu-item', text: '← Wróć', hidden: true, onclick: () => { closeMenu(); open('dzien'); } });
     const menu = h('div', { class: 'pn-menu', id: 'pn-menu', hidden: true }, [
-      backBtn,
       ...subTabs.map(([id, label]) => h('button', { type: 'button', class: 'pn-menu-item', text: label, onclick: () => { closeMenu(); open(id); } })),
+      backBtn,      // pod spodem, żeby pozostałe pozycje nie zmieniały miejsca
       h('button', { type: 'button', class: 'pn-menu-item pn-menu-logout', text: 'Wyloguj', onclick: () => api.signOut() }),
     ]);
     const gearBtn = h('button', {
@@ -285,10 +285,13 @@ export function mountPanel(root, api) {
     wide.addEventListener('change', onWide);
 
     let toastTimer = null;
-    function toast(text, warn = false) {
+    /** undo: funkcja cofająca to, co przed chwilą kliknięto; dymek dostaje wtedy przycisk „Cofnij”. */
+    function toast(text, warn = false, undo = null, undoText = 'Cofnij') {
       clearTimeout(toastTimer);
-      toastBox.replaceChildren(h('p', { class: warn ? 'is-warn' : '', text }));
-      toastTimer = setTimeout(() => toastBox.replaceChildren(), TOAST_MS);
+      toastBox.replaceChildren(h('p', { class: warn ? 'is-warn' : '' }, [h('span', { text }), undo ? h('button', { type: 'button', text: undoText, onclick: () => { toastBox.replaceChildren(); undo(); } }) : null]));
+      // Nie zabieramy przycisku spod palca, kursora ani klawiatury.
+      const hide = () => { if (toastBox.matches(':hover') || toastBox.contains(document.activeElement)) toastTimer = setTimeout(hide, 2000); else toastBox.replaceChildren(); };
+      toastTimer = setTimeout(hide, TOAST_MS);
     }
 
     /** Plan sali pokazuje oglądany dzień; poza widokiem dnia (date = null) zawsze dziś. */
@@ -473,7 +476,7 @@ export function mountPanel(root, api) {
       api.onReservationsChange(
         changed,
         (live) => {
-          liveDot.textContent = live ? 'Live' : 'Offline';
+          liveDot.textContent = live ? 'Połączono' : 'Brak połączenia';
           liveDot.title = live ? 'Zmiany pojawiają się same' : 'Brak podglądu na żywo, użyj Odśwież';
           liveDot.classList.toggle('is-off', !live);
         },
@@ -551,11 +554,18 @@ export function mountPanel(root, api) {
     const detail = h('div');
     let timer = null;
     let seq = 0;
+    let found = [];
+    let only = 'all';
+    const FILTERS = [['all', 'Wszyscy', () => true], ['regular', 'Stali', (g) => g.visits >= 3], ['noshow', 'Nie przyszli', (g) => g.no_shows > 0]];
+    const filterBar = h('div', { class: 'pn-segment pn-guest-filter', role: 'group', 'aria-label': 'Których gości pokazać' }, FILTERS.map(([id, label]) => h('button', {
+      type: 'button', class: 'pn-btn', text: label, 'aria-pressed': String(id === only),
+      onclick: (e) => { only = id; for (const b of filterBar.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); draw(); },
+    })));
 
     body.replaceChildren(
       h('h1', { class: 'pn-section-title', text: 'Goście' }),
       h('p', { class: 'pn-hint', text: `Gość = numer telefonu. ${v10 ? 'Trzymamy imię, numer, notatkę i liczniki (wizyty, spóźnienia, nieobecności). Wszystko znika samo' : 'Historia wizyt znika sama'} po ${settings.guest_retention_months} mies. od ostatniej rezerwacji. ${isOwner ? 'Gdy gość poprosi o usunięcie danych, otwórz go i kliknij „Usuń gościa”.' : 'Usunięcie gościa na jego prośbę robi właściciel restauracji.'} W notatce tylko to, co gość sam powiedział i co pomaga go obsłużyć.` }),
-      search, status, detail, list,
+      search, filterBar, status, detail, list,
     );
 
     async function find() {
@@ -570,7 +580,15 @@ export function mountPanel(root, api) {
         return;
       }
       if (s !== seq) return;
-      status.textContent = data.length ? '' : 'Brak gości dla tego wyszukiwania.';
+      found = data;
+      draw();
+    }
+
+    function draw() {
+      const data = found.filter(FILTERS.find(([id]) => id === only)[2]);
+      // Baza oddaje najwyżej 50 ostatnich gości: mówimy to wprost, żeby filtr nie udawał pełnej listy.
+      const part = found.length >= 50 ? 'Szukamy wśród 50 ostatnich gości. Starszych znajdziesz po imieniu albo numerze.' : '';
+      status.textContent = data.length ? part : ['Brak takich gości.', part].filter(Boolean).join(' ');
       list.replaceChildren(...data.map((g) => h('li', { class: 'pn-row pn-row-compact' }, [
         h('div', { class: 'pn-who' }, [
           h('button', { type: 'button', class: 'pn-name pn-name-link', text: g.name, onclick: () => showGuest(g.id) }),
@@ -753,7 +771,7 @@ export function mountPanel(root, api) {
           onclick: async (e) => {
             if (!window.confirm(`Usunąć blokadę: ${closureText(c)}?\n\nTen czas od razu wróci do rezerwacji online.`)) return;
             e.currentTarget.disabled = true;
-            try { await api.deleteClosure(c.id); } catch (err) { console.error(err); }
+            try { await api.deleteClosure(c.id); result.replaceChildren(); } catch (err) { console.error(err); }
             load();
           },
         })),

@@ -4,6 +4,7 @@
 import { h } from './dom.js';
 import { formatDuration } from './format.js';
 import { openModal } from './modal.js';
+import { matchRoom } from './floor-plan.js';
 import {
   hoursToRows, validateHours, validateRulesPart, rulesForm, validateTable, settingsErrorMessage, minutesToHoursText,
   toInputTime, closeFromInput, COMMON_DURATIONS, LIMITS,
@@ -228,14 +229,14 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
 
     // Sala: podpowiada nazwy już używane. Bez migracji 0010 baza jej nie zna, więc pola nie ma.
     const hasRooms = state.tables.some((t) => 'room' in t);
-    function roomField(value) {
+    function roomField(value, others = state.tables) {
       const names = [...new Set(['Sala 1', 'Sala 2', ...state.tables.map((t) => t.room).filter(Boolean)])];
       const input = h('input', { type: 'text', class: 'pn-input', maxlength: '40', autocomplete: 'off', list: 'pn-rooms', placeholder: 'np. Sala 2, ogródek, piętro', value: value ?? '' });
-      return { input, node: h('label', { class: 'pn-field pn-wide' }, [h('span', { class: 'pn-label', text: 'Sala (puste = Sala 1)' }), input, h('datalist', { id: 'pn-rooms' }, names.map((n) => h('option', { value: n })))]) };
+      return { input, value: () => matchRoom(input.value, others), node: h('label', { class: 'pn-field pn-wide' }, [h('span', { class: 'pn-label', text: 'Sala (puste = Sala 1)' }), input, h('datalist', { id: 'pn-rooms' }, names.map((n) => h('option', { value: n })))]) };
     }
 
     function editTable(t) {
-      const room = hasRooms ? roomField(t.room) : null;
+      const room = hasRooms ? roomField(t.room, state.tables.filter((x) => x.id !== t.id)) : null;
       const seats = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: String(t.seats), 'aria-label': `Stolik ${t.label}: liczba miejsc` });
       const minParty = h('input', { type: 'number', inputmode: 'numeric', class: 'pn-input', min: '1', max: '30', value: String(t.min_party), 'aria-label': `Stolik ${t.label}: od ilu osób` });
       const result = h('p', { class: 'pn-status', role: 'alert' });
@@ -256,7 +257,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
         e.preventDefault();
         const check = validateTable({ seats: seats.value, minParty: minParty.value }, { needLabel: false });
         if (!check.ok) { result.className = 'pn-status'; result.textContent = Object.values(check.errors).join(' '); return; }
-        const res = await call(() => api.updateTable(t.id, { seats: check.value.seats, min_party: check.value.min_party, ...(room && room.input.value.trim() !== (t.room ?? '') && { room: room.input.value.trim() }) }), result, e.submitter ?? form.querySelector('[type="submit"]'));
+        const res = await call(() => api.updateTable(t.id, { seats: check.value.seats, min_party: check.value.min_party, ...(room && room.value() !== (t.room ?? '') && { room: room.value() }) }), result, e.submitter ?? form.querySelector('[type="submit"]'));
         if (res) { modal?.close(); apply(res, ['tables']); }
       });
       showModal(`Stolik ${t.label}`, form);
@@ -287,7 +288,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
         e.preventDefault();
         const check = validateTable({ label: label.value, seats: seats.value, minParty: minParty.value });
         if (!check.ok) { result.className = 'pn-status'; result.textContent = Object.values(check.errors).join(' '); return; }
-        const res = await call(() => api.addTable({ ...check.value, ...(room && room.input.value.trim() && { room: room.input.value.trim() }) }), result, form.querySelector('[type="submit"]'));
+        const res = await call(() => api.addTable({ ...check.value, ...(room && room.value() && { room: room.value() }) }), result, form.querySelector('[type="submit"]'));
         if (res) { modal?.close(); apply(res, ['tables']); tablesBox.querySelector('[role="alert"]').textContent = `Dodano stolik ${check.value.label}.`; }
       });
       showModal('Nowy stolik', form);

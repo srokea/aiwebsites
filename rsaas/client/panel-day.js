@@ -6,14 +6,14 @@ import { prettyPhone } from './phone.js';
 import { minutesOf, spanOf } from './floor-plan.js';
 import { hourRange, rowState, closureTouches } from './agenda.js';
 import { renderDay, renderTables, renderList, renderWeek } from './panel-agenda.js';
-import { freeTables, daySlots } from './phone-slots.js';
+import { daySlots } from './phone-slots.js';
 import { closureOnDay } from './closure-format.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HIGHLIGHT_MS = 8000;
 const TICK_MS = 60000;
 const LAYOUTS = [['tables', 'Stoliki'], ['list', 'Lista'], ['calendar', 'Kalendarz']];
-const LAYOUT_KEY = 'pn-uklad-dnia';     // wybór zostaje na tym urządzeniu
+const LAYOUT_KEY = location.pathname.startsWith('/probny') ? 'pn-uklad-dnia-probny' : 'pn-uklad-dnia';     // wybór zostaje na tym urządzeniu; panel próbny ma swój
 const savedLayout = () => { try { const v = localStorage.getItem(LAYOUT_KEY); return LAYOUTS.some(([id]) => id === v) ? v : null; } catch { return null; } };
 const mondayOf = (date) => addDays(date, 1 - isoWeekday(date));
 
@@ -35,7 +35,6 @@ export function dayView(ctx, { date: initialDate, week = false }) {
   let layout = savedLayout();           // null = nikt nie wybierał: stoliki na szerokim ekranie, lista na telefonie
   let showWaiting = false;
   const openedGroups = new Set();
-  let showCancelled = false;
   let showEarlier = false;
   let loadSeq = 0;
   let stopped = false;
@@ -54,7 +53,10 @@ export function dayView(ctx, { date: initialDate, week = false }) {
   const prevBtn = arrow(-1, '‹');
   const nextBtn = arrow(1, '›');
   const counters = h('p', { class: 'pn-counters' });
-  const cancelledToggle = h('button', { type: 'button', class: 'pn-link', onclick: () => { showCancelled = !showCancelled; render(); } });
+  // Kto odwołał i kto nie przyszedł: krótka lista w oknie, bez szukania przekreślonych bloków na osi.
+  const listBtn = (status, title) => h('button', { type: 'button', class: 'pn-link', hidden: true, onclick: () => reservations.list(title, rows.filter((r) => r.status === status)) });
+  const cancelledBtn = listBtn('cancelled', 'Anulowane');
+  const noShowBtn = listBtn('no_show', 'Nie przyszli');
   const earlierToggle = h('button', { type: 'button', class: 'pn-link', hidden: true, onclick: () => { showEarlier = !showEarlier; render(); } });
   const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
   const closureBox = h('div');
@@ -73,8 +75,9 @@ export function dayView(ctx, { date: initialDate, week = false }) {
       h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Rezerwacja telefoniczna', onclick: () => ctx.openForm('phone', { preset: { date: mode === 'week' ? undefined : date } }) }),
       h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => ctx.openForm('walk_in') }),
     ]),
+    // Przełączniki zawsze w tym samym miejscu: blokady i oczekujący pojawiają się dopiero pod nimi.
+    h('div', { class: 'pn-summary' }, [modeBox, layoutBox, counters, earlierToggle, noShowBtn, cancelledBtn]),
     closureBox, waitBox,
-    h('div', { class: 'pn-summary' }, [modeBox, layoutBox, counters, earlierToggle, cancelledToggle]),
     status, stage, ctx.floorSlot,
   );
 
@@ -224,14 +227,15 @@ export function dayView(ctx, { date: initialDate, week = false }) {
     const cancelled = list.filter((r) => r.status === 'cancelled').length;
     counters.textContent = active.length === 0
       ? 'Brak rezerwacji'
-      : `${formatReservations(active.length)} · ${formatPeople(active.reduce((sum, r) => sum + r.party_size, 0))}${noShows ? ` · nie przyszło: ${noShows}` : ''}`;
-    cancelledToggle.hidden = cancelled === 0 || mode !== 'day';
-    cancelledToggle.setAttribute('aria-pressed', String(showCancelled));
-    cancelledToggle.textContent = `${showCancelled ? 'Ukryj' : 'Pokaż'} anulowane (${cancelled})`;
+      : `${formatReservations(active.length)} · ${formatPeople(active.reduce((sum, r) => sum + r.party_size, 0))}`;
+    cancelledBtn.hidden = cancelled === 0 || mode !== 'day';
+    cancelledBtn.textContent = `Anulowane: ${cancelled}`;
+    noShowBtn.hidden = noShows === 0 || mode !== 'day';
+    noShowBtn.textContent = `Nie przyszli: ${noShows}`;
   }
 
   function drawDay() {
-    const visible = rows.filter((r) => r.status !== 'cancelled' || showCancelled);
+    const visible = rows.filter((r) => r.status !== 'cancelled');
     const dayHours = hoursOf(date);
     const full = hourRange(dayHours ? [dayHours] : [], visible);
     if (!full) {
@@ -303,8 +307,9 @@ export function dayView(ctx, { date: initialDate, week = false }) {
   function offer(w) {
     const duration = settings.default_duration_min;
     const notBefore = date === todayInWarsaw() ? nowMinutes() : 0;
-    if (w.time) return minutesOf(w.time) >= notBefore && freeTables(tables, rows, { start: minutesOf(w.time), duration, party: w.party_size }).length ? w.time : null;
-    return daySlots(tables, rows, hoursOf(date), { duration, party: w.party_size, notBefore }).find((s) => s.free)?.time ?? null;
+    const together = w.party_size > Math.max(0, ...tables.map((t) => t.seats));       // grupa na zsunięte stoliki
+    if (w.time) return daySlots(tables, rows, { opens_min: minutesOf(w.time), closes_min: minutesOf(w.time) + duration }, { duration, party: w.party_size, notBefore, together })[0]?.free ? w.time : null;
+    return daySlots(tables, rows, hoursOf(date), { duration, party: w.party_size, notBefore, together }).find((s) => s.free)?.time ?? null;
   }
 
   function renderWaiting() {
@@ -321,10 +326,10 @@ export function dayView(ctx, { date: initialDate, week = false }) {
           h('div', {}, [
             h('p', {}, [h('strong', { text: w.guest_name }), ` · ${formatPeople(w.party_size)}${w.time ? ` · na ${w.time}` : ''}`]),
             w.note ? h('p', { class: 'pn-meta', text: w.note }) : null,
-            h('p', { class: 'pn-contact' }, [w.guest_phone ? h('a', { class: 'pn-phone', href: `tel:${w.guest_phone}`, text: prettyPhone(w.guest_phone) }) : null, time ? h('span', { class: 'pn-badge pn-badge-ok', text: `wolne ${time}` }) : null]),
+            h('p', { class: 'pn-contact' }, [w.guest_phone ? h('a', { class: 'pn-phone', href: `tel:${w.guest_phone}`, text: prettyPhone(w.guest_phone) }) : null, h('span', { class: `pn-badge ${time ? 'pn-badge-ok' : 'pn-badge-muted'}`, text: time ? `${time} jest wolna, zadzwoń` : 'na razie brak miejsca' })]),
           ]),
           h('div', { class: 'pn-actions' }, [
-            h('button', { type: 'button', class: 'pn-btn', text: 'Zarezerwuj', onclick: () => ctx.openForm('phone', { preset: { date, time: time ?? w.time ?? '', party: w.party_size, name: w.guest_name, phone: w.guest_phone ?? '', comment: w.note ?? '', waitId: w.id } }) }),
+            h('button', { type: 'button', class: 'pn-btn', text: time ? 'Zarezerwuj' : 'Inna godzina', onclick: () => ctx.openForm('phone', { preset: { date, time: time ?? w.time ?? '', party: w.party_size, name: w.guest_name, phone: w.guest_phone ?? '', comment: w.note ?? '', waitId: w.id } }) }),
             h('button', { type: 'button', class: 'pn-link', text: 'Usuń', 'aria-label': `Usuń z oczekujących: ${w.guest_name}`, onclick: async (e) => {
               e.currentTarget.disabled = true;
               try { await api.waitlistRemove(w.id); } catch (err) { console.error('Panel: oczekujący', err); ctx.toast('Nie udało się usunąć.', true); }

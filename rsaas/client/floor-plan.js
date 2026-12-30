@@ -123,6 +123,13 @@ export function roomsOf(tables) {
   return [...rooms].map(([name, list]) => ({ name, tables: list }));
 }
 
+/** Wpisana nazwa sali → nazwa sali, która już jest („ogródek” to ta sama sala co „Ogródek”). Nowa nazwa zostaje bez zmian. */
+export function matchRoom(typed, tables) {
+  const key = (s) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pl');
+  const text = (typed ?? '').trim().replace(/\s+/g, ' ');
+  return [DEFAULT_ROOM, ...tables.map((t) => t.room).filter(Boolean)].find((name) => key(name) === key(text)) ?? text;
+}
+
 const RANK = { free: 0, reserved: 1, late: 2, seated: 3 };
 
 /**

@@ -53,6 +53,7 @@ Pełna ściąga z wartościami domyślnymi i kartą ustawień do domknięcia kli
 | Blokady dni i godzin | panel → „Blokady” | gość nie zarezerwuje online; istniejące rezerwacje zostają, panel pokazuje listę do obdzwonienia |
 | Źródło rezerwacji | `?ref=google` / `?ref=instagram` w linku | plakietka „z Google” w panelu |
 | Statystyki źródeł | panel → „Statystyki” | Google / Instagram / strona bez źródła / telefon / z ulicy / własne dopiski; liczby dzienne w `daily_stats` (bez danych osobowych, zostają po usunięciu rezerwacji) |
+| Panel próbny | `/probny/` | ten sam panel bez logowania, na zmyślonych danych (`client/demo-api.js`); nie łączy się z bazą, nic nie wysyła, „Zacznij od nowa” czyści zmiany; `build.sh` robi go z `panel/index.html` |
 | Powiadomienie na telefon | panel → pasek u góry | nowa rezerwacja online i nowe zapytanie; PWA + Web Push, treść bez danych gościa, każdy z obsługi włącza na swoim telefonie; wymaga `VAPID_*` |
 
 ### Przycisk „Zarezerwuj” w Google i na Instagramie

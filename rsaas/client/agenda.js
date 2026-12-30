@@ -114,12 +114,11 @@ export function slotAt(min, busy) {
 
 /**
  * Widok „Lista”. now = null (inny dzień) → same godziny. Każda rezerwacja jest dokładnie w jednym miejscu:
- * { cancelled, late, soon, seated, hours: [{ hour, rows, guests }], done }. Anulowane osobno i na górze: ktoś właśnie poprosił, żeby je pokazać.
+ * { late, soon, seated, hours: [{ hour, rows, guests }], done }.
  */
 export function listGroups(rows, { now, stateOf }) {
-  const cancelled = rows.filter((r) => r.status === 'cancelled');
-  const sorted = rows.filter((r) => r.status !== 'cancelled' && spanOf(r)).sort((a, b) => spanOf(a).start - spanOf(b).start || String(a.table_label).localeCompare(String(b.table_label), 'pl', { numeric: true }));
-  if (now === null) return { cancelled, late: [], soon: [], seated: [], hours: hourTiles(sorted), done: [] };
+  const sorted = rows.filter(spanOf).sort((a, b) => spanOf(a).start - spanOf(b).start || String(a.table_label).localeCompare(String(b.table_label), 'pl', { numeric: true }));
+  if (now === null) return { late: [], soon: [], seated: [], hours: hourTiles(sorted), done: [] };
   const by = { late: [], soon: [], seated: [], later: [], done: [] };
   for (const r of sorted) {
     const state = stateOf(r);
@@ -130,5 +129,5 @@ export function listGroups(rows, { now, stateOf }) {
   }
   by.seated.sort((a, b) => spanOf(a).end - spanOf(b).end);      // kto pierwszy zwolni stolik
   const { later, ...rest } = by;
-  return { cancelled, ...rest, hours: hourTiles(later) };
+  return { ...rest, hours: hourTiles(later) };
 }

@@ -6,18 +6,18 @@ import { normalizePhone } from './phone.js';
 import { normalizeEmail } from './email.js';
 import { createPlanPicker, formatSeats } from './panel-floor.js';
 import { minutesOf, spanOf, atTable, isSeated, roomsOf } from './floor-plan.js';
-import { openTables, freeTables, daySlots } from './phone-slots.js';
+import { openTables, freeTables, daySlots, walkInOptions } from './phone-slots.js';
 import { closureOnDay } from './closure-format.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 
-/** „wizyty: 4 · nie przyszedł: 1× · spóźnienia: 2×” jako znaczki; pusta tablica = nic ciekawego. */
+/** „wizyty: 4 · nieobecności: 1× · spóźnienia: 2×” jako znaczki; pusta tablica = nic ciekawego. */
 export function guestBadges({ visits = 0, no_shows: noShows = 0, lates = 0 }) {
   const badge = (text, warn) => h('span', { class: `pn-guest-stat${warn ? ' is-warn' : ''}`, text });
   return [
     visits > 0 ? badge(`wizyty: ${visits}`) : null,
-    noShows > 0 ? badge(`nie przyszedł: ${noShows}×`, true) : null,
+    noShows > 0 ? badge(`nieobecności: ${noShows}×`, true) : null,
     lates > 0 ? badge(`spóźnienia: ${lates}×`, true) : null,
   ].filter(Boolean);
 }
@@ -95,9 +95,10 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
   const slotBox = h('div', { class: 'pn-slots', role: 'group', 'aria-label': 'Wolne godziny' });
   const slotNote = h('p', { class: 'pn-slot-note', role: 'status', 'aria-live': 'polite' });
   const tableText = h('strong');
-  const tableAuto = h('button', { type: 'button', class: 'pn-link', text: 'Niech wybierze program', onclick: () => { picked = null; picker?.set([]); render(); } });
+  const tableAuto = h('button', { type: 'button', class: 'pn-link', text: 'Dobierz automatycznie', onclick: () => { picked = null; picker?.set([]); render(); } });
   const pickerSlot = h('div');
   const waitBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Dopisz do oczekujących', hidden: true, onclick: addToWaitlist });
+  const shortBtn = h('button', { type: 'button', class: 'pn-btn', hidden: true });      // z ulicy: wolny stolik, ale na krócej
   let avail = null;           // { date, rows, closures } dnia z formularza; null = jeszcze nie wiadomo
   let hours = null;
   let availSeq = 0;
@@ -175,9 +176,9 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     const names = (list) => `${list.length === 1 ? 'Stolik' : 'Stoliki'} ${list.map((t) => t.label).join(' + ')}`;
     tableText.textContent = chosen.length
       ? `${names(chosen)}, ${chosen.length > 1 ? 'razem ' : ''}${formatSeats(seats)}`
-      : own.length && ownFits ? `${names(own)} (bez zmiany)` : seated ? 'Wybierz stolik na planie' : tooBig ? 'Wybierz stoliki na planie' : 'Stolik dobierze program';
+      : own.length && ownFits ? `${names(own)} (bez zmiany)` : seated ? 'Wybierz stolik na planie' : tooBig ? 'Wybierz stoliki na planie' : 'Stolik dobierze się sam';
     tableAuto.hidden = !chosen.length;
-    tableAuto.textContent = own.length ? 'Cofnij wybór' : 'Niech wybierze program';
+    tableAuto.textContent = own.length ? 'Cofnij wybór' : 'Dobierz automatycznie';
     if (own.length && !chosen.length && redrawPicker && picker && !picker.ids.length) picker.set(ownIds);
 
     slotNote.classList.remove('is-warn');
@@ -192,10 +193,11 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     const ignoreId = r?.id ?? null;
     if (timed && !seated) {
       const slots = daySlots(tables, avail.rows, hours.find((x) => x.weekday === isoWeekday(avail.date)) ?? null, {
-        duration: duration(), party: p, ignoreId, joined: chosen, notBefore: avail.date === todayInWarsaw() ? nowMinutes() : 0,
+        duration: duration(), party: p, ignoreId, joined: chosen, together: tooBig, notBefore: avail.date === todayInWarsaw() ? nowMinutes() : 0,
       });
-      slotBox.replaceChildren(...(tooBig && !chosen.length ? [] : slots).map((x) => h('button', {
-        type: 'button', class: 'pn-slot', text: x.time, disabled: x.free === 0, 'aria-pressed': String(x.time === timeF.input.value),
+      slotBox.replaceChildren(...slots.map((x) => h('button', {
+        // Zajętą godzinę też da się stuknąć: pokazuje, że nie ma miejsca, i proponuje listę oczekujących.
+        type: 'button', class: `pn-slot${x.free === 0 ? ' is-taken' : ''}`, text: x.time, 'aria-pressed': String(x.time === timeF.input.value),
         'aria-label': x.free === 0 ? `${x.time}, zajęte` : x.time,
         onclick: () => { timeF.input.value = x.time; render(); slotBox.querySelector('[aria-pressed="true"]')?.focus(); },
       })));
@@ -204,8 +206,31 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     const blocked = isNew && timed ? avail.closures.map((c) => `Blokada: ${closureOnDay(c, avail.date)}${c.reason ? ` (${c.reason})` : ''}. `).join('') : '';
     const { text, warn, full } = describe({ p, w, chosen, seats, own, ignoreId });
     slotNote.textContent = blocked + text;
+    if (full && !chosen.length) tableText.textContent = 'Brak wolnego stolika';
     slotNote.classList.toggle('is-warn', Boolean(warn || blocked));
-    waitBtn.hidden = !(full && kind === 'phone' && v10);
+    waitBtn.hidden = !(full && kind === 'phone' && v10 && !preset.waitId);
+    shortBtn.hidden = !(full && walkIn && offerShort(p, w));
+  }
+
+  /** Nic wolnego na cały czas: mówimy, kiedy coś się zwolni, i dajemy przycisk na stolik wolny krócej. Zwraca true, gdy jest co kliknąć. */
+  function offerShort(p, w) {
+    if (p > Math.max(0, ...tables.map((t) => t.seats))) return false;     // na żaden pojedynczy stolik: zostaje zdanie o zsuwaniu z describe()
+    const closes = hours.find((x) => x.weekday === isoWeekday(avail.date))?.closes_min;
+    const { partial, next } = walkInOptions(tables, avail.rows, { now: w.start, party: p, duration: w.duration, closes });
+    slotNote.textContent = `Na ${durF.input.selectedOptions[0].textContent} nie ma teraz wolnego stolika. ${next ? `Najbliższy: ok. ${next.time}, stolik ${labels([next.table])}.` : 'W najbliższych godzinach żaden nie zwolni się na tak długo.'}`;
+    if (!partial) return false;
+    const minutes = Math.floor(partial.minutes / 5) * 5;
+    shortBtn.textContent = `Weź stolik ${partial.table.label}, do ${partial.until}`;
+    shortBtn.setAttribute('aria-label', `Wybierz stolik ${partial.table.label}, wolny do ${partial.until}`);
+    shortBtn.onclick = () => {
+      if (![...durF.input.options].some((o) => Number(o.value) === minutes)) durF.input.append(h('option', { value: String(minutes), text: `${minutes} min` }));
+      durF.input.value = String(minutes);
+      picked = [partial.table.id];
+      picker?.set(picked);
+      render();
+      submit.focus({ preventScroll: true });
+    };
+    return true;
   }
 
   /** Jedno zdanie: czy to się uda. full = nie ma miejsca (proponujemy listę oczekujących). */
@@ -224,7 +249,15 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
       return { text: move ? 'Stuknij na planie stolik, do którego się przesiadają.' : 'Zostają przy swoim stoliku.' };
     }
     const biggest = Math.max(0, ...tables.map((t) => t.seats));
-    if (p > biggest) return { warn: true, text: `Największy stolik ma ${formatSeats(biggest)}. ${v10 ? 'Stuknij kilka stolików, które zsuniecie.' : 'Taka grupa się przy nim nie zmieści.'}` };
+    if (p > biggest) {
+      if (!v10) return { warn: true, text: `Największy stolik ma ${formatSeats(biggest)}. Taka grupa się przy nim nie zmieści.` };
+      const seatsOpen = open ? open.reduce((sum, t) => sum + t.seats, 0) : null;
+      if (seatsOpen !== null && seatsOpen < p) return { warn: true, full: true, text: `${at ? `O ${at}` : 'Teraz'} nie ma ${formatSeats(p)}${seatsOpen ? `, wolne są tylko ${seatsOpen}` : ''}.` };
+      if (open) return { warn: true, text: `Trzeba zsunąć stoliki, stuknij je na planie. Wolne: ${labels(open)}.` };
+      return [...slotBox.children].some((x) => !x.classList.contains('is-taken'))
+        ? { text: 'Wybierz godzinę, potem stoliki do zsunięcia. Przekreślone są zajęte.' }
+        : { warn: true, full: true, text: `Tego dnia nie ma już ${formatSeats(p)} o jednej godzinie.` };
+    }
     if (open) {
       const free = freeTables(tables, avail.rows, { ...w, party: p, ignoreId });
       if (!free.length) return { warn: true, full: true, text: at ? `${at} jest zajęte.` : 'Nie ma teraz wolnego stolika dla takiej grupy.' };
@@ -232,7 +265,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
       return { text: `${at ? `${at} jest wolne` : 'Wolne teraz'}: ${free.length === 1 ? 'stolik' : 'stoliki'} ${labels(free)}.` };
     }
     const slots = [...slotBox.children];
-    if (slots.some((x) => !x.disabled)) return { text: 'Przekreślone godziny są zajęte.' };
+    if (slots.some((x) => !x.classList.contains('is-taken'))) return { text: 'Przekreślone godziny są zajęte.' };
     return slots.length
       ? { warn: true, full: true, text: 'Tego dnia nie ma już wolnej godziny dla takiej grupy.' }
       : { text: 'Tego dnia zamknięte albo już po godzinach. Godzinę możesz wpisać ręcznie.' };
@@ -305,7 +338,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
       submit.disabled = false;
       requestId = crypto.randomUUID();
       formStatus.textContent = {
-        no_table: seated ? 'Przy tym stoliku się nie uda: za mało miejsc albo zaraz jest następna rezerwacja. Wybierz inny na planie.' : 'Nie ma wolnego stolika dla takiej grupy na ten czas. Skróć czas, zmień godzinę albo wybierz stoliki na planie.',
+        no_table: seated ? 'Przy tym stoliku się nie uda: za mało miejsc albo zaraz jest następna rezerwacja. Wybierz inny na planie.' : walkIn ? 'Nie ma teraz wolnego stolika na tyle czasu. Skróć czas albo wybierz stolik na planie.' : 'Nie ma wolnego stolika dla takiej grupy na ten czas. Skróć czas, zmień godzinę albo wybierz stoliki na planie.',
         table_taken: 'Ten stolik jest w tym czasie zajęty. Wybierz inny.',
         arrived: 'Goście już siedzą, więc początku wizyty nie da się zmienić.',
         stale: 'Ktoś w międzyczasie zmienił tę rezerwację. Zamknij to okno i otwórz ją jeszcze raz.',
@@ -340,6 +373,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
   }
   partyF.input.addEventListener('input', () => render());
   durF.input.addEventListener('input', () => render());
+  partyF.input.addEventListener('focus', () => setTimeout(() => partyF.input.select()));      // inaczej „10” dopisuje się do „2” i wychodzi 210
   if (isNew) phoneF.input.addEventListener('input', lookupGuest);
   const syncLang = () => { langF.node.hidden = !emailF.input.value.trim(); };      // język maila dopiero, gdy jest adres
   emailF.input.addEventListener('input', syncLang);
@@ -352,15 +386,15 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     who,
     move ? null : h('div', { class: 'pn-grid pn-grid-2' }, [...(walkIn ? [] : [dateF.node]), partyF.node, durF.node, ...(walkIn ? [] : [timeF.node])]),
     h('div', { class: 'pn-field' }, [timed && !seated ? slotBox : null, slotNote]),
-    waitBtn,
+    waitBtn, shortBtn,
     h('div', { class: 'pn-tablepick' }, [h('p', {}, tableText), tableAuto, h('p', { class: 'pn-hint pn-only-wide', text: 'Stolik wybierasz na planie po lewej.' }), pickerSlot]),
     isNew ? h('div', { class: 'pn-grid' }, [
       phoneF.node, nameF.node, guestBox, ...(walkIn ? [] : [emailF.node, langF.node]), commentF.node,
     ]) : null,
     canNotify ? h('label', { class: 'pn-check' }, [notifyBox, h('span', { text: 'Wyślij gościowi maila, jeśli zmieni się termin albo liczba osób' })]) : null,
     kind === 'edit' && !seated && !r.guest_email ? h('p', { class: 'pn-hint', text: 'Ta rezerwacja nie ma maila. O zmianie powiedz gościowi przez telefon.' }) : null,
-    formStatus,
-    h('div', { class: 'pn-actions pn-modal-foot' }, [submit, h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj', onclick: () => close() })]),
+    // Komunikat o błędzie stoi w przyklejonej stopce, tuż przy przycisku: wyżej nikt go nie widział.
+    h('div', { class: 'pn-actions pn-modal-foot' }, [formStatus, submit, h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj', onclick: () => close() })]),
   ]);
   node.addEventListener('submit', save);
 

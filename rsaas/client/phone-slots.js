@@ -23,8 +23,9 @@ export const freeTables = (tables, rows, { party, ...when }) => openTables(table
  * hours: wiersz godzin otwarcia tego dnia { opens_min, closes_min } albo null (zamknięte).
  * notBefore: minuty doby, przed którymi nie proponujemy (dzisiaj: teraz).
  * joined: wybrane, zsunięte stoliki — liczą się tylko wszystkie razem.
+ * together: grupa większa niż każdy stolik — godzina jest wolna, gdy wolne stoliki mają razem dość miejsc.
  */
-export function daySlots(tables, rows, hours, { duration, party, notBefore = 0, ignoreId = null, joined = null }) {
+export function daySlots(tables, rows, hours, { duration, party, notBefore = 0, ignoreId = null, joined = null, together = false }) {
   if (!hours) return [];
   const out = [];
   for (let m = hours.opens_min; m + duration <= hours.closes_min; m += STEP_MIN) {
@@ -32,7 +33,8 @@ export function daySlots(tables, rows, hours, { duration, party, notBefore = 0, 
     const when = { start: m, duration, ignoreId };
     const free = joined?.length
       ? Number(openTables(joined, rows, when).length === joined.length)
-      : freeTables(tables, rows, { ...when, party }).length;
+      : together ? Number(openTables(tables, rows, when).reduce((sum, t) => sum + t.seats, 0) >= party)
+        : freeTables(tables, rows, { ...when, party }).length;
     out.push({ time: hhmm(m), free });
   }
   return out;
@@ -49,4 +51,28 @@ export function freeUntil(table, rows, at) {
     if (next === null || span.start < next) next = span.start;
   }
   return next === null ? null : hhmm(next);
+}
+
+/**
+ * Gość z ulicy, a na cały czas nic nie ma. Co mu powiedzieć:
+ *   partial: stolik wolny od teraz, ale krócej: { table, until: 'GG:MM', minutes } (najdłużej wolny, co najmniej 20 min)
+ *   next:    pierwszy stolik, który się zwolni na cały czas: { table, time: 'GG:MM' }, do trzech godzin naprzód i przed zamknięciem (closes, minuty doby)
+ */
+export function walkInOptions(tables, rows, { now, party, duration, closes = Infinity }) {
+  const last = Math.min(now + 180, closes - duration);     // nie proponujemy godziny, po której lokal zamyka się za wcześnie
+  const fit = tables.filter((t) => t.seats >= party);
+  let partial = null;
+  for (const table of fit) {
+    const until = freeUntil(table, rows, now);
+    if (!until) continue;
+    const [hh, mm] = until.split(':').map(Number);
+    const minutes = (hh * 60 + mm - (now % 1440) + 1440) % 1440;
+    if (minutes >= 20 && minutes < duration && minutes > (partial?.minutes ?? 0)) partial = { table, until, minutes };
+  }
+  const first = Math.ceil((now + 1) / 5) * 5;
+  for (let start = first; start <= last; start += 5) {
+    const table = openTables(fit, rows, { start, duration })[0];
+    if (table) return { partial, next: { table, time: hhmm(start) } };
+  }
+  return { partial, next: null };
 }

@@ -2,7 +2,7 @@
 // układ liczy agenda.js, a co się dzieje po kliknięciu, decyduje panel-day.js.
 import { h } from './dom.js';
 import { WEEKDAYS, isoWeekday, parseDate, formatLongDate, formatPeople, formatReservations } from './format.js';
-import { minutesOf, spanOf, atTable } from './floor-plan.js';
+import { minutesOf, spanOf, atTable, SOON_MIN } from './floor-plan.js';
 import { dayBlocks, hourTiles, tableRows, slotAt, listGroups } from './agenda.js';
 import { hhmm } from './phone-slots.js';
 
@@ -44,6 +44,9 @@ function shades(range, hours, closures, date) {
   ].filter(Boolean);
 }
 
+/** Kolor jak na planie sali: mocny żółty tylko dla tych, którzy przyjdą w ciągu godziny. */
+const isSoon = (r, state, now) => now !== null && state === 'planned' && spanOf(r).start - now <= SOON_MIN;
+
 const blockLabel = (r, state) => `${r.start_time}-${r.end_time}, ${r.guest_name}, ${formatPeople(r.party_size)}, stolik ${r.table_label}${STATE_TEXT[state] ? `, ${STATE_TEXT[state]}` : ''}`;
 
 /**
@@ -62,7 +65,7 @@ export function renderDay({ rows, range, hours, closures, date, now, stateOf, is
       const state = stateOf(r);
       const top = Math.max(0, px(start));
       return h('button', {
-        type: 'button', class: `pn-ag-block${isNew(r) ? ' is-new' : ''}`, 'data-state': state, 'data-id': r.id,
+        type: 'button', class: `pn-ag-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now) ? 'soon' : state, 'data-id': r.id,
         style: `top:${top}px;height:${Math.max(26, px(end) - top - 2)}px;left:${(lane * 100) / n}%;width:calc(${100 / n}% - 4px)`,
         'aria-label': blockLabel(r, state),
         onclick: () => onOpen(r),
@@ -125,13 +128,13 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
       const left = pct(start);
       const joined = r.table_ids?.length > 1;
       blocks.push(h('button', {
-        type: 'button', class: `pn-ag-block pn-tt-block${isNew(r) ? ' is-new' : ''}`, 'data-state': state, 'data-id': r.id, title: `${r.guest_name}, ${r.start_time}-${r.end_time}`,
+        type: 'button', class: `pn-ag-block pn-tt-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now) ? 'soon' : state, 'data-id': r.id, title: `${r.guest_name}, ${r.start_time}-${r.end_time}`,
         style: `top:${y + lane * ROW_PX}px;height:${span * ROW_PX - 3}px;left:${left}%;width:calc(${pct(end) - left}% - 3px)`,
         'aria-label': blockLabel(r, state), onclick: () => onOpen(r),
       }, [
         h('span', { class: 'pn-ag-name', text: r.guest_name }),
         // Zsunięte stoliki podpisujemy zawsze: rozdzielone wyglądałyby jak dwie osobne rezerwacje.
-        h('span', { class: 'pn-ag-meta', text: `${r.start_time} · ${r.party_size} os.${span === 1 && joined ? ` · razem ${r.table_label}` : ''}` }),
+        h('span', { class: 'pn-ag-meta', text: `${r.start_time} · ${state === 'no_show' ? STATE_TEXT.no_show : `${r.party_size} os.`}${span === 1 && joined ? ` · razem ${r.table_label}` : ''}` }),
         span > 1 ? h('span', { class: 'pn-ag-meta pn-tt-joined', text: `stoliki ${r.table_label}` }) : null,
       ]));
     }
@@ -193,7 +196,6 @@ export function renderList({ rows, now, stateOf, isNew, onOpen, quick, opened })
     class: 'pn-li-group', open: opened.has(id), ontoggle: (e) => { if (e.currentTarget.open) opened.add(id); else opened.delete(id); },
   }, [h('summary', { class: 'pn-li-title', 'data-focus': `group:${id}` }, [h('span', { text: title }), h('span', { class: 'pn-meta', text: sum(items) })]), list(items, withQuick)]) : null);
   return h('div', { class: 'pn-daylist' }, [
-    section('Anulowane', g.cancelled),
     section('Spóźniają się', g.late, { cls: ' is-late', withQuick: true }),
     section('Zaraz przyjdą', g.soon, { withQuick: true }),
     folded('seated', 'Siedzą', g.seated, true),
@@ -211,9 +213,11 @@ export function renderWeek({ days, range, today, now, seats, onTile, onDay }) {
     ...days.map(({ date, rows, hours, closures }) => {
       const active = rows.filter((r) => r.status === 'confirmed');
       const label = formatLongDate(date);
+      const people = active.reduce((sum, r) => sum + r.party_size, 0);
       return h('div', { class: `pn-ag-col${date === today ? ' is-today' : ''}`, style: `min-width:${DAY_PX}px` }, [
-        h('button', { type: 'button', class: 'pn-ag-dayhead', 'aria-label': `${label}: ${formatReservations(active.length)}. Pokaż dzień`, onclick: () => onDay(date) }, [
+        h('button', { type: 'button', class: 'pn-ag-dayhead', 'aria-label': `${label}: ${formatReservations(active.length)}, ${formatPeople(people)}. Pokaż dzień`, onclick: () => onDay(date) }, [
           h('span', { text: WEEKDAYS.pl[isoWeekday(date) - 1] }), h('strong', { text: String(parseDate(date).getUTCDate()) }),
+          h('small', { text: people ? `${people} os.` : '' }),
         ]),
         h('div', { class: 'pn-ag-grid', style: `height:${count * WEEK_HOUR_PX}px` }, [
           ...shades(range, hours, closures, date),

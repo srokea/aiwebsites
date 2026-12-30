@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hourRange, dayBlocks, hourTiles, rowState, endsAt, closureTouches, tableRows, slotAt, listGroups } from '../client/agenda.js';
-import { openTables, freeTables, daySlots, freeUntil, hhmm } from '../client/phone-slots.js';
+import { openTables, freeTables, daySlots, freeUntil, hhmm, walkInOptions } from '../client/phone-slots.js';
 import { roomsOf, tableStates, atTable } from '../client/floor-plan.js';
 import { nowMinutes, formatReservations } from '../client/format.js';
 
@@ -132,8 +132,26 @@ test('lista: każda rezerwacja w jednym miejscu, siedzący od najbliższego koń
     [[late.id], [waiting.id, soon.id], [short.id, long.id], [[20, [later.id]]], [gone.id]]);
   const other = listGroups(rows, { now: null, stateOf });
   assert.equal(other.hours.reduce((n, x) => n + x.rows.length, 0), rows.length);
-  const old = mk('13:00', '22:00', 'planned'); const off = { ...mk('20:00', '21:00', 'cancelled'), status: 'cancelled' };
-  const more = listGroups([old, off], { now: 1080, stateOf });
-  assert.deepEqual([ids(more.late), more.soon.length, ids(more.cancelled), more.done.length], [[old.id], 0, [off.id], 0]);
+  const old = mk('13:00', '22:00', 'planned');
+  assert.deepEqual([ids(listGroups([old], { now: 1080, stateOf }).late), listGroups([old], { now: 1080, stateOf }).soon.length], [[old.id], 0]);
   assert.equal(other.late.length + other.soon.length + other.seated.length + other.done.length, 0);
+});
+
+test('gość z ulicy przy pełnej sali: stolik na krócej i najbliższy wolny', () => {
+  const list = [{ id: 1, label: '1', seats: 2 }, { id: 2, label: '2', seats: 4 }, { id: 3, label: '3', seats: 1 }];
+  const rows = [row([1], '17:30', '18:20'), row([1], '20:00', '22:00'), row([2], '18:45', '21:00')];
+  const at = (x) => walkInOptions(list, rows, { now: 1080, party: 2, duration: 60, ...x });
+  assert.deepEqual([at().partial.table.id, at().partial.until, at().partial.minutes], [2, '18:45', 45]);
+  assert.deepEqual([at().next.table.id, at().next.time], [1, '18:20']);
+  assert.equal(at({ now: 1110, duration: 15 }).partial, null);            // 15 min to za mało, żeby proponować
+  assert.equal(at({ party: 4, duration: 240 }).next.time, '21:00');
+  assert.deepEqual(at({ party: 9 }), { partial: null, next: null });
+  assert.equal(at({ closes: 1150 }).next, null);                          // 18:20 + 60 min to już po zamknięciu o 19:10
+  assert.equal(at({ closes: 1160 }).next.time, '18:20');
+});
+
+test('grupa większa niż każdy stolik: godzina wolna, gdy wolne stoliki mają razem dość miejsc', () => {
+  const list = [{ id: 1, label: '1', seats: 4 }, { id: 2, label: '2', seats: 6 }];
+  const slots = daySlots(list, [row([1], '18:00', '19:00')], { opens_min: 1020, closes_min: 1200 }, { duration: 60, party: 10, together: true });
+  assert.deepEqual(slots.map((x) => [x.time, x.free]), [['17:00', 1], ['17:30', 0], ['18:00', 0], ['18:30', 0], ['19:00', 1]]);
 });

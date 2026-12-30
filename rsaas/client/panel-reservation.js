@@ -33,9 +33,9 @@ export function createReservations(ctx) {
   const close = () => modal?.close();
   const show = (r) => showModal(r.guest_name, card(r));
 
-  /** Wykonuje zmianę; okno zamyka się, a wynik mówi dymek. errors: kod z bazy → zdanie. */
-  async function run(button, call, okText, errors = {}) {
-    button.disabled = true;
+  /** Wykonuje zmianę; okno zamyka się, a wynik mówi dymek. errors: kod z bazy → zdanie; undo: jak cofnąć (przycisk w dymku). */
+  async function run(button, call, okText, errors = {}, undo = null, undoText = undefined) {
+    if (button) button.disabled = true;
     try {
       const res = await call();
       const text = res?.ok
@@ -43,7 +43,7 @@ export function createReservations(ctx) {
         : (typeof errors === 'function' ? errors(res) : errors[res?.error])
           ?? { not_confirmed: 'Ta rezerwacja ma już inny status.', not_found: 'Tej rezerwacji już nie ma.', table_taken: 'Stolik zajął już ktoś inny.' }[res?.error] ?? 'Nie udało się.';
       close();
-      toast(text, !res?.ok);
+      toast(text, !res?.ok, res?.ok && undo ? () => run(null, undo, 'Cofnięto.', { too_late: 'Ten termin już minął, nie da się tego cofnąć.' }) : null, undoText);
       changed();
     } catch (err) {
       console.error('Panel: zmiana rezerwacji', err);
@@ -75,8 +75,8 @@ export function createReservations(ctx) {
     ].filter(Boolean);
   }
 
-  const arrivedBtn = (r, cls) => btn('Przyszli', (b) => run(b, () => api.markArrived(r.id, true), `${r.guest_name}: są na miejscu.`, { too_early: 'To więcej niż godzina przed rezerwacją.' }), cls);
-  const leftBtn = (r, cls) => btn('Goście wyszli', (b) => run(b, () => api.markLeft(r.id, true), `Stolik ${r.table_label} jest wolny.`), cls);
+  const arrivedBtn = (r, cls) => btn('Przyszli', (b) => run(b, () => api.markArrived(r.id, true), `${r.guest_name}: na miejscu.`, { too_early: 'To więcej niż godzina przed rezerwacją.' }, () => api.markArrived(r.id, false)), cls);
+  const leftBtn = (r, cls) => btn('Goście wyszli', (b) => run(b, () => api.markLeft(r.id, true), `Stolik ${r.table_label} jest wolny.`, {}, () => api.markLeft(r.id, false)), cls);
 
   /** Jeden najważniejszy przycisk do wiersza listy; te same warunki co na karcie. */
   function quick(r) {
@@ -99,7 +99,7 @@ export function createReservations(ctx) {
     const main = [];
     const more = [];
 
-    if (r.status === 'no_show') main.push(btn('Cofnij, jednak przyszli', (b) => run(b, () => api.undoNoShow(r.id), `Cofnięto: ${r.guest_name} jednak przyszedł.`, { table_taken: 'Stolik zajął już ktoś inny. Posadź gościa przez „+ Gość z ulicy”.' })));
+    if (r.status === 'no_show') main.push(btn('Cofnij, jednak przyszli', (b) => run(b, () => api.undoNoShow(r.id), `Cofnięto. ${r.guest_name}: rezerwacja znów czeka.`, { table_taken: 'Stolik zajął już ktoś inny. Posadź gościa przez „+ Gość z ulicy”.' })));
     if (r.status === 'cancelled' && v10 && !ended) {
       main.push(btn('Przywróć', (b) => run(b, () => api.restore(r.id), `Przywrócono: ${r.guest_name}, ${r.start_time}.`, { table_taken: 'Nie da się przywrócić, stolik zajął już ktoś inny. Dodaj nową rezerwację.', too_late: 'Ten termin już minął.' })));
     }
@@ -107,7 +107,7 @@ export function createReservations(ctx) {
 
     if (r.left_at) {
       if (Date.now() - new Date(r.left_at).getTime() < 3 * 3600000) {
-        main.push(btn('Cofnij, jeszcze siedzą', (b) => run(b, () => api.markLeft(r.id, false), `Cofnięto: ${r.guest_name} jeszcze siedzi.`)));
+        main.push(btn('Cofnij, jeszcze siedzą', (b) => run(b, () => api.markLeft(r.id, false), `Cofnięto. ${r.guest_name}: nadal przy stoliku.`)));
       }
       return { main, more, eta: null };
     }
@@ -116,14 +116,14 @@ export function createReservations(ctx) {
       main.push(arrivedBtn(r, 'pn-btn-primary'));
     }
     if (!seated && late >= grace) {
-      main.push(btn('Nie przyszli', (b) => run(b, () => api.markNoShow(r.id), `${r.guest_name}: nie przyszli. Stolik jest wolny.`, { too_early: 'Jeszcze za wcześnie, goście mają czas na dojście.' }), 'pn-btn-warn'));
+      main.push(btn('Nie przyszli', (b) => run(b, () => api.markNoShow(r.id), `${r.guest_name}: nie przyszli. Stolik jest wolny.`, { too_early: 'Jeszcze za wcześnie, goście mają czas na dojście.' }, () => api.undoNoShow(r.id)), 'pn-btn-warn'));
     }
     if (seated && v10 && late >= 0 && sinceEnd < 180) {
       if (!ended) main.push(leftBtn(r, 'pn-btn-primary'));
       main.push(btn('Siedzą dłużej: +30 min', (b) => run(b, () => api.extend(r.id, 30), (res) => `${r.guest_name}: stolik do ${res.end_time}.`,
         (res) => (res?.error === 'table_taken' && res.next_time ? `Nie da się przedłużyć, o ${res.next_time} jest tu następna rezerwacja.` : undefined))));
     }
-    if (arrived) more.push(btn('Cofnij „przyszli”', (b) => run(b, () => api.markArrived(r.id, false), `Cofnięto: ${r.guest_name} jeszcze nie przyszedł.`)));
+    if (arrived) more.push(btn('Cofnij „przyszli”', (b) => run(b, () => api.markArrived(r.id, false), `Cofnięto. ${r.guest_name}: jeszcze nie ma na miejscu.`)));
     if (v10 && !ended) {
       const withDate = { ...r, date: dateOf(r) };
       more.push(btn('Zmień stolik', () => { close(); ctx.openForm('move', { r: withDate }); }));
@@ -183,12 +183,12 @@ export function createReservations(ctx) {
     const canMail = v10 && Boolean(r.guest_email) && Date.now() < new Date(r.starts_at).getTime();
     showModal('Anulować rezerwację?', h('div', { class: 'pn-card' }, [
       h('p', {}, [h('strong', { text: r.guest_name }), ` · ${formatShortDate(dateOf(r))}, ${r.start_time} · ${formatPeople(r.party_size)}`]),
-      h('p', { class: 'pn-hint', text: 'Ta godzina od razu wróci do puli dla gości.' }),
+      h('p', { class: 'pn-hint', text: 'Ta godzina znów będzie wolna dla innych gości.' }),
       canMail ? h('label', { class: 'pn-check' }, [notify, h('span', { text: 'Wyślij gościowi maila, że rezerwacja jest anulowana' })]) : null,
       !canMail && r.guest_phone ? h('p', {}, ['Gość nie dostanie wiadomości. Zadzwoń: ', h('a', { class: 'pn-phone', href: `tel:${r.guest_phone}`, text: prettyPhone(r.guest_phone) })]) : null,
       h('div', { class: 'pn-actions' }, [
         btn('Anuluj rezerwację', (b) => run(b, () => (v10 ? api.cancelWithNotice(r.id, canMail && notify.checked) : api.cancel(r.id)),
-          `Anulowano: ${r.guest_name}, ${r.start_time}.`, () => 'Ta rezerwacja była już anulowana.'), 'pn-btn-danger'),
+          `Anulowano: ${r.guest_name}, ${r.start_time}.`, () => 'Ta rezerwacja była już anulowana.', v10 ? () => api.restore(r.id) : null, canMail && notify.checked ? 'Cofnij i wyślij gościowi sprostowanie' : 'Cofnij'), 'pn-btn-danger'),
         btn('Zostaw', () => show(r)),
       ]),
     ]));

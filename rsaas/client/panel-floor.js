@@ -52,10 +52,10 @@ function placeTable(el, d, seats) {
   el.dataset.shape = d.shape;
 }
 
-/** Jeden stolik jako przycisk. state: klucz STATE_LABEL, 'busy' i 'small' (wybór: zajęty, za mały) albo null (tryb edycji). sub = drugi wiersz, info = do czytnika. */
+/** Jeden stolik jako przycisk. state: klucz STATE_LABEL, 'busy', 'small', 'unknown' (wybór: zajęty, za mały, nie ma jeszcze godziny) albo null (tryb edycji). sub = drugi wiersz, info = do czytnika. */
 function tableButton(t, d, { state, sub, info, selected }) {
   const inner = h('span', { class: 'pn-ft-in' }, [
-    state && !['free', 'busy', 'small'].includes(state) ? h('span', { class: 'pn-ft-badge' }, stateIcon(state)) : null,
+    state && !['free', 'busy', 'small', 'unknown'].includes(state) ? h('span', { class: 'pn-ft-badge' }, stateIcon(state)) : null,
     h('span', { class: 'pn-ft-label', text: t.label }),
     h('span', { class: 'pn-ft-seats', text: sub ?? seatsText(t.seats) }),
   ]);
@@ -89,7 +89,7 @@ function createRooms(tables, onChange) {
     const many = rooms.length > 1;
     prev.hidden = next.hidden = !many;
     const room = rooms[index] ?? { name: DEFAULT_ROOM, tables: [] };
-    title.textContent = many || room.name !== DEFAULT_ROOM ? room.name : 'Sala';
+    title.replaceChildren(many || room.name !== DEFAULT_ROOM ? room.name : 'Sala', ...(many ? [h('small', { text: `${index + 1} z ${rooms.length}` })] : []));
     return room;
   }
   function go(to) {
@@ -130,14 +130,18 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
   const saveBtn = h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: 'Zapisz' });
   const cancelBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj' });
   const editBar = h('div', { class: 'pn-actions' });
+  const saveBar = h('div', { class: 'pn-actions pn-floor-save', hidden: true }, [saveBtn, cancelBtn]);     // nad planem: pod nim, przy małym ekranie, uciekały z widoku
+  const elsewhere = h('div', { class: 'pn-floor-else', role: 'status', hidden: true });                       // spóźnieni w salach, których teraz nie widać
   const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
   const menu = h('div', { class: 'pn-floor-menu' });
-  const legendBox = legend([['free', 'Wolny'], ['reserved', 'Zaraz ktoś przyjdzie'], ['late', 'Spóźniają się'], ['seated', 'Siedzą']]);
+  const legendNow = legend([['free', 'Wolny'], ['reserved', 'Zaraz ktoś przyjdzie'], ['late', 'Spóźniają się'], ['seated', 'Siedzą']]);
+  const legendThen = legend([['free', 'Wolny o tej godzinie'], ['reserved', 'Zarezerwowany']]);      // inny dzień albo godzina: nikt nie „zaraz przyjdzie”
+  const legendBox = h('div', {}, [legendNow, legendThen]);
   const hint = h('p', { class: 'pn-hint' });
   const empty = h('p', { class: 'pn-empty', text: 'Nie ma jeszcze włączonych stolików.' });
 
   const node = h('div', { class: 'pn-floor' }, [
-    rooms.node,
+    rooms.node, elsewhere, saveBar,
     h('div', { class: 'pn-floor-head' }, [dayText, timeBox]),
     stage, hint, status, menu, legendBox, editBar,
   ]);
@@ -174,8 +178,12 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     const none = tables.length === 0;
     rooms.lock(editing);
     legendBox.hidden = editing || none;
+    legendNow.hidden = !live();
+    legendThen.hidden = live();
     timeBox.hidden = dayText.hidden = editing || none;
-    editBar.replaceChildren(...(editing ? [saveBtn, cancelBtn] : isOwner && !none ? [editBtn] : []));
+    saveBar.hidden = !editing;
+    editBar.replaceChildren(...(!editing && isOwner && !none ? [editBtn] : []));
+    renderElsewhere(room);
     if (none) { stage.replaceChildren(empty); hint.textContent = ''; return; }
     const layout = editing ? draft : effectiveLayout(room.tables);
     const st = editing ? null : states(room.tables);
@@ -193,6 +201,20 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     hint.textContent = editing
       ? 'Przeciągnij stolik palcem albo myszą. Stuknij go, żeby zmienić kształt albo obrócić.'
       : (isOwner && [...layout.values()].some((p) => p.auto) ? 'Stoliki ustawił program. „Edytuj układ” pozwala rozstawić je tak, jak stoją naprawdę.' : '');
+  }
+
+  /** Spóźnieni w innych salach: „Ogródek: spóźnia się stolik 9”. Kliknięcie pokazuje tę salę. */
+  function renderElsewhere(room) {
+    const lines = editing || !live() ? [] : roomsOf(tables).filter((r) => r.name !== room.name).flatMap((r) => {
+      const st = states(r.tables);
+      const late = r.tables.filter((t) => st.get(t.id)?.state === 'late');
+      return late.length ? [{ id: late[0].id, text: `${r.name}: ${late.length === 1 ? 'spóźnia się stolik' : 'spóźniają się stoliki'} ${late.map((t) => t.label).join(', ')}` }] : [];
+    });
+    const key = lines.map((l) => l.text).join('|');
+    if (elsewhere.dataset.key === key) return;       // bez zmian nie ruszamy, żeby nie zgubić fokusu
+    elsewhere.dataset.key = key;
+    elsewhere.hidden = !lines.length;
+    elsewhere.replaceChildren(...lines.map((l) => h('button', { type: 'button', class: 'pn-floor-late', onclick: () => { rooms.show(l.id); update(); els.get(l.id)?.focus({ preventScroll: true }); } }, [l.text, h('span', { 'aria-hidden': 'true', text: ' ›' })])));
   }
 
   function markSelected() {
@@ -380,8 +402,8 @@ export function createPlanPicker({ tables, getState, onChange, multi = true }) {
       const small = !busy && multi && Boolean(s?.party) && t.seats < s.party && !ids.includes(t.id);
       const until = !busy && s?.showUntil ? freeUntil(t, s.rows, s.start) : null;
       const el = tableButton(t, layout.get(t.id), {
-        state: busy ? 'busy' : small ? 'small' : 'free', sub: busy ? 'zajęty' : until ? `do ${until}` : null,
-        info: busy ? 'zajęty' : `${until ? `wolny do ${until}` : 'wolny'}${small ? ', za mały dla tej grupy, można zsunąć z innym' : ''}`, selected: ids.includes(t.id),
+        state: !s ? 'unknown' : busy ? 'busy' : small ? 'small' : 'free', sub: busy ? 'zajęty' : until ? `do ${until}` : null,
+        info: !s ? null : busy ? 'zajęty' : `${until ? `wolny do ${until}` : 'wolny'}${small ? ', za mały dla tej grupy, można zsunąć z innym' : ''}`, selected: ids.includes(t.id),
       });
       el.disabled = busy && !ids.includes(t.id);
       el.addEventListener('click', () => toggle(t, s?.party));
