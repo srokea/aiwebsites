@@ -119,7 +119,7 @@ function stageFrame(label) {
 // =====================================================================
 // Stan sali: po lewej stronie na tablecie i komputerze, zakładka „Sala” na telefonie
 // =====================================================================
-export function createFloor({ api, tables, settings, isOwner, getRows, getDate, getToday, onTable }) {
+export function createFloor({ api, tables, settings, isOwner, getRows, getDate, getToday, onTable, toast = null }) {
   const rooms = createRooms(tables, () => update());
   const stage = stageFrame('Plan sali');
   const dayText = h('p', { class: 'pn-floor-day' });
@@ -261,7 +261,7 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
       const rect = stage.getBoundingClientRect();
       const d = draft.get(t.id);
       drag = {
-        id: t.id, pointerId: e.pointerId, rect,
+        id: t.id, pointerId: e.pointerId, rect, x0: e.clientX, y0: e.clientY,
         offX: e.clientX - (rect.left + (d.x / 100) * rect.width),
         offY: e.clientY - (rect.top + (d.y / 100) * rect.height),
       };
@@ -270,6 +270,7 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     });
     el.addEventListener('pointermove', (e) => {
       if (!drag || drag.pointerId !== e.pointerId || drag.id !== t.id) return;
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.moved = true;      // drgnięcie palca to jeszcze nie przeciąganie
       const d = draft.get(t.id);
       const x = ((e.clientX - drag.offX - drag.rect.left) / drag.rect.width) * 100;
       const y = ((e.clientY - drag.offY - drag.rect.top) / drag.rect.height) * 100;
@@ -279,6 +280,7 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     });
     const end = (e) => {
       if (!drag || drag.pointerId !== e.pointerId) return;
+      if (!drag.moved) menu.scrollIntoView({ block: 'nearest' });      // stuknięcie, nie przeciąganie: pokaż kształt i obrót, choćby były pod krawędzią ekranu
       drag = null;
       el.classList.remove('is-dragging');
     };
@@ -330,7 +332,8 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
         if (t) Object.assign(t, { pos_x: row.pos_x, pos_y: row.pos_y, shape: row.shape, rotation: row.rotation });
       }
       stopEdit();
-      status.textContent = 'Zapisano układ sali.';
+      status.textContent = toast ? '' : 'Zapisano układ sali.';
+      toast?.('Zapisano układ sali.');
     } catch (err) {
       console.error('Panel: zapis układu sali', err);
       status.textContent = err?.code === '42501' || /owner_only|forbidden/.test(String(err?.message))
@@ -348,7 +351,8 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     syncDate();
     if (editing && !force) return;     // nie ruszamy planu, gdy ktoś go przestawia
     if (document.activeElement !== timeInput) timeInput.value = live() ? hhmm(nowMinutes()) : timeValue;
-    dayText.textContent = isLive() ? 'Dziś' : formatShortDate(getDate());
+    const free = tables.length ? [...states(tables).values()].filter((s) => s.state === 'free').length : 0;
+    dayText.replaceChildren(isLive() ? 'Dziś' : formatShortDate(getDate()), h('small', { text: `wolne stoliki: ${free}` }));      // ze wszystkich sal razem
     nowBtn.hidden = !isLive();
     nowBtn.setAttribute('aria-pressed', String(live()));
     renderStage();
@@ -372,7 +376,7 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
 /**
  * getState() → { rows, start, duration, party, ignoreId, showUntil } albo null, gdy termin jeszcze nieznany (wtedy bez kolorów).
  * multi: czy wolno zsunąć kilka stolików (baza od migracji 0010).
- * showUntil: pod wolnym stolikiem pisze, do której jest wolny (gość z ulicy).
+ * showUntil: pod wolnym stolikiem pisze, do której jest wolny (gość z ulicy, przesiadka).
  */
 export function createPlanPicker({ tables, getState, onChange, multi = true }) {
   const rooms = createRooms(tables, () => draw());

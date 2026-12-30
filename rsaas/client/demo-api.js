@@ -431,7 +431,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
       const r = find(id);
       if (!r || r.status !== 'confirmed') return fail('not_found');
       const notice = notify && r.guest_email && r.start > now() ? token() : null;
-      Object.assign(r, { status: 'cancelled', cancelled_via: 'staff' });
+      Object.assign(r, { status: 'cancelled', cancelled_via: 'staff', cancel_mailed: Boolean(notice) });
       changed('reservations');
       return ok(notice ? { notice_token: notice } : {});
     },
@@ -440,7 +440,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
       if (!r || r.status !== 'cancelled') return fail('not_found');
       if (r.end <= now()) return fail('too_late');
       if (!seatsSum(r.tableIds) || taken(r.tableIds, holdFrom(r), r.end, r.id)) return fail('table_taken');
-      const notice = r.guest_email && r.start > now() && r.cancelled_via === 'guest' ? token() : null;
+      const notice = r.guest_email && r.start > now() && (r.cancelled_via === 'guest' || r.cancel_mailed) ? token() : null;
       Object.assign(r, { status: 'confirmed', cancelled_via: null, staff_revision: r.staff_revision + 1 });
       changed('reservations');
       return ok(notice ? { notice_token: notice } : {});

@@ -6,13 +6,12 @@ import { prettyPhone } from './phone.js';
 import { flagElement } from './flags.js';
 import { openModal } from './modal.js';
 import { guestBadges, sendNotice } from './panel-form.js';
-import { minutesOf } from './floor-plan.js';
+import { minutesOf, etaOptions } from './floor-plan.js';
 import { hhmm } from './phone-slots.js';
 import { rowState, endsAt } from './agenda.js';
 
 const SOURCE_LABEL = { phone: 'telefon', walk_in: 'z ulicy' };
 const REF_LABEL = { google: 'z Google', instagram: 'z Instagrama', facebook: 'z Facebooka' };
-const ETA = [10, 15, 30, 45];
 
 export const dateOf = (r) => todayInWarsaw(new Date(r.starts_at));
 export const minutesLate = (r) => (Date.now() - new Date(r.starts_at).getTime()) / 60000;
@@ -34,7 +33,10 @@ export function createReservations(ctx) {
   const show = (r) => showModal(r.guest_name, card(r));
 
   /** Wykonuje zmianę; okno zamyka się, a wynik mówi dymek. errors: kod z bazy → zdanie; undo: jak cofnąć (przycisk w dymku). */
+  let quickLock = 0;      // po odhaczeniu lista podjeżdża i pod palcem ląduje następny gość: drugie szybkie stuknięcie pomijamy
   async function run(button, call, okText, errors = {}, undo = null, undoText = undefined) {
+    let own = false;
+    if (button?.dataset.focus?.startsWith('quick:')) { if (performance.now() < quickLock) return; quickLock = performance.now() + 5000; own = true; }
     if (button) button.disabled = true;
     try {
       const res = await call();
@@ -50,6 +52,8 @@ export function createReservations(ctx) {
       close();
       toast('Nie udało się. Sprawdź połączenie i spróbuj ponownie.', true);
       changed();
+    } finally {
+      if (own) quickLock = performance.now() + 900;
     }
   }
 
@@ -121,7 +125,7 @@ export function createReservations(ctx) {
     if (seated && v10 && late >= 0 && sinceEnd < 180) {
       if (!ended) main.push(leftBtn(r, 'pn-btn-primary'));
       main.push(btn('Siedzą dłużej: +30 min', (b) => run(b, () => api.extend(r.id, 30), (res) => `${r.guest_name}: stolik do ${res.end_time}.`,
-        (res) => (res?.error === 'table_taken' && res.next_time ? `Nie da się przedłużyć, o ${res.next_time} jest tu następna rezerwacja.` : undefined))));
+        (res) => (res?.error === 'table_taken' && res.next_time ? `O ${res.next_time} jest tu następna rezerwacja. Możesz przesadzić gości: „Zmień stolik”.` : undefined))));
     }
     if (arrived) more.push(btn('Cofnij „przyszli”', (b) => run(b, () => api.markArrived(r.id, false), `Cofnięto. ${r.guest_name}: jeszcze nie ma na miejscu.`)));
     if (v10 && !ended) {
@@ -129,15 +133,16 @@ export function createReservations(ctx) {
       more.push(btn('Zmień stolik', () => { close(); ctx.openForm('move', { r: withDate }); }));
       more.push(btn('Zmień rezerwację', () => { close(); ctx.openForm('edit', { r: withDate }); }));
     }
-    if (!arrived) more.push(btn('Anuluj', () => askCancel(r), 'pn-btn-danger'));
+    if (!arrived) more.push(btn('Anuluj rezerwację', () => askCancel(r), 'pn-btn-danger'));
 
     let eta = null;
-    if (v10 && !seated && !ended && late >= -180) {
+    const etas = v10 && !seated && !ended && late >= -180 ? etaOptions(minutesOf(r.start_time), late) : [];
+    if (etas.length || (r.eta_min && !seated && !ended)) {
       eta = h('div', { class: 'pn-eta' }, [
-        h('p', { class: 'pn-label', text: 'Dzwonią, że się spóźnią o' }),
+        h('p', { class: 'pn-label', text: late > 0 ? 'Dzwonią, że będą za' : 'Dzwonią, że się spóźnią o' }),
         h('div', { class: 'pn-pills' }, [
-          ...ETA.map((m) => h('button', { type: 'button', class: 'pn-pill', 'aria-pressed': String(r.eta_min === m), text: `${m} min`,
-            onclick: (e) => run(e.currentTarget, () => api.setEta(r.id, m), `${r.guest_name}: będą ok. ${hhmm(minutesOf(r.start_time) + m)}. Stolik czeka.`) })),
+          ...etas.map(({ step, eta: m, at }) => h('button', { type: 'button', class: 'pn-pill', 'aria-pressed': String(r.eta_min === m),
+            onclick: (e) => run(e.currentTarget, () => api.setEta(r.id, m), `${r.guest_name}: będą ok. ${hhmm(at)}. Stolik czeka.`) }, [`${step} min`, h('small', { text: ` · ${hhmm(at)}` })])),
           r.eta_min ? h('button', { type: 'button', class: 'pn-link', text: 'Cofnij', onclick: (e) => run(e.currentTarget, () => api.setEta(r.id, null), 'Cofnięto spóźnienie.') }) : null,
         ]),
       ]);

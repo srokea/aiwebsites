@@ -73,7 +73,7 @@
   }
   .pn-title { margin: 0; font-size: 1.75rem; line-height: 1.2; }
   .pn-field { display: grid; gap: 6px; }
-  .pn-label { font-family: var(--ui); font-size: .78rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .pn-label { font-family: var(--ui); font-size: .84rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #4A3F36; }
   .pn-input {
     width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px;
     background: #fff; color: var(--ink); font: inherit; font-size: 1.05rem;
@@ -230,7 +230,7 @@
   .pn-phone { font-family: var(--ui); font-size: 1.1rem; font-weight: 700; }
   .pn-mail { overflow-wrap: anywhere; }
   .pn-comment { font-style: italic; }
-  .pn-created { font-family: var(--ui); font-size: .85rem; color: var(--muted); }
+  .pn-created { font-family: var(--ui); font-size: .95rem; color: var(--muted); }
 
   /* ——— Zakładki ——— */
   /* ——— Powiadomienia na telefon ——— */
@@ -264,6 +264,8 @@
 
   /* ——— Zębatka: Ustawienia i Wyloguj ——— */
   .pn-gear-wrap { position: relative; }
+  /* Tablet: w węższej prawej części z „Połączono” zostaje sama kropka, żeby zębatka nie spadała do drugiego wiersza. */
+  @media (min-width: 768px) { @container (max-width: 540px) { .pn-live:not(.is-off) { gap: 0; font-size: 0; } } }
   .pn-menu-item[hidden] { display: none; }
   .pn-gear {
     display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px;
@@ -383,7 +385,7 @@
   .pn-guest { display: flex; flex-wrap: wrap; gap: 6px; }
   .pn-guest-stat {
     padding: 1px 8px; border-radius: 999px; background: var(--surface);
-    font-family: var(--ui); font-size: .82rem; font-weight: 700; color: var(--muted);
+    font-family: var(--ui); font-size: .92rem; font-weight: 700; color: #4A3F36;
   }
   .pn-guest-stat.is-warn { background: #FEF3C7; color: #8A4B08; }
   .pn-note { font-family: var(--ui); color: var(--ink); }
@@ -496,7 +498,9 @@
   .pn-floor-late { min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--red-deep); border-radius: 10px; background: #FBD5CF; color: var(--ink); font-weight: 700; text-align: center; cursor: pointer; }
   .pn-room-title { flex: 1; margin: 0; text-align: center; font-size: 1.35rem; line-height: 1.2; letter-spacing: .06em; text-transform: uppercase; }
   .pn-room-title small { display: block; font-size: .85rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
-  .pn-floor-day { font-weight: 700; }
+  .pn-floor-day { font-weight: 700; line-height: 1.25; }
+  .pn-floor-day small { display: block; font-size: .92rem; font-weight: 400; }
+  .pn-pill small { font-size: 1em; font-weight: 400; }
   .pn-ft[data-state="busy"] { background: var(--surface); border-color: var(--border); color: var(--muted); cursor: default; }
   .pn-ft[data-state="busy"] .pn-ft-label { text-decoration: line-through; }
   .pn-ft[data-state="unknown"] { background: #FBF7EF; border-color: var(--muted); }

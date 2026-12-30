@@ -21,6 +21,7 @@ import { hhmm } from './phone-slots.js';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TICK_MS = 60000;
 const TOAST_MS = 8000;
+const TOAST_UNDO_MS = 20000;      // z „Cofnij” dłużej: trzeba zdążyć przeczytać i zdecydować
 /** Od tej szerokości panel dzieli się na dwie części: sala po lewej, reszta po prawej. */
 const WIDE = '(min-width: 768px)';
 
@@ -272,7 +273,7 @@ export function mountPanel(root, api) {
     let picking = null;                                 // { picker, pickerSlot, inline }: formularz, w którym wybiera się stolik
     let form = null;
 
-    const floor = createFloor({ api, tables, settings, isOwner, getRows: () => shown.rows, getDate: () => shown.date, getToday: todayInWarsaw, onTable: openTable });
+    const floor = createFloor({ api, tables, settings, isOwner, getRows: () => shown.rows, getDate: () => shown.date, getToday: todayInWarsaw, onTable: openTable, toast: (text) => toast(text) });
 
     function placeFloor() {
       const pane = wide.matches && Boolean(picking?.inline);      // okno otwarte na telefonie trzyma plan u siebie, także po obrocie ekranu
@@ -291,7 +292,7 @@ export function mountPanel(root, api) {
       toastBox.replaceChildren(h('p', { class: warn ? 'is-warn' : '' }, [h('span', { text }), undo ? h('button', { type: 'button', text: undoText, onclick: () => { toastBox.replaceChildren(); undo(); } }) : null]));
       // Nie zabieramy przycisku spod palca, kursora ani klawiatury.
       const hide = () => { if (toastBox.matches(':hover') || toastBox.contains(document.activeElement)) toastTimer = setTimeout(hide, 2000); else toastBox.replaceChildren(); };
-      toastTimer = setTimeout(hide, TOAST_MS);
+      toastTimer = setTimeout(hide, undo ? TOAST_UNDO_MS : TOAST_MS);
     }
 
     /** Plan sali pokazuje oglądany dzień; poza widokiem dnia (date = null) zawsze dziś. */
@@ -346,7 +347,7 @@ export function mountPanel(root, api) {
       return { close };
     }
 
-    const formCtx = { api, tables, settings, v10, toast, mountForm };
+    const formCtx = { api, tables, settings, v10, toast, mountForm, changed };
     function openForm(kind, opts = {}) {
       form?.close();
       const mine = openReservationForm(formCtx, {

@@ -18,9 +18,11 @@ test('blokada w jednym dniu: bez „00:00 - do końca dnia”', () => {
 });
 
 test('blokada na liście', () => {
-  assert.deepEqual(closureRange(closure('2026-12-24', '00:00', '2026-12-25', '00:00')), { title: 'Czw., 24 grudnia', when: 'cały dzień' });
-  assert.deepEqual(closureRange(closure('2026-12-24', '00:00', '2026-12-27', '00:00')), { title: '24-26 grudnia', when: 'całe dni' });
-  assert.equal(closureRange(closure('2026-12-24', '12:00', '2026-12-25', '00:00')).when, 'od 12:00');
+  assert.deepEqual(closureRange(closure('2026-12-24', '00:00', '2026-12-25', '00:00'), '2026-12-01'), { title: 'Czw., 24 grudnia', when: 'cały dzień' });
+  assert.equal(closureRange(closure('2027-12-24', '00:00', '2027-12-25', '00:00'), '2026-12-01').title, 'Pt., 24 grudnia 2027');
+  assert.equal(closureRange(closure('2026-12-30', '00:00', '2027-01-03', '00:00'), '2026-12-01').title, '30 grudnia 2026 - 2 stycznia 2027');
+  assert.deepEqual(closureRange(closure('2026-12-24', '00:00', '2026-12-27', '00:00'), '2026-12-01'), { title: '24-26 grudnia', when: 'całe dni' });
+  assert.equal(closureRange(closure('2026-12-24', '12:00', '2026-12-25', '00:00'), '2026-12-01').when, 'od 12:00');
 });
 
 test('zakres dni', () => {

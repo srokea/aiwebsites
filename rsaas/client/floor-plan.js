@@ -130,6 +130,17 @@ export function matchRoom(typed, tables) {
   return [DEFAULT_ROOM, ...tables.map((t) => t.room).filter(Boolean)].find((name) => key(name) === key(text)) ?? text;
 }
 
+/**
+ * „Będą za 10/15/30/45 min”: ile to minut od godziny rezerwacji (tak trzyma to baza) i która to godzina.
+ * Po czasie liczymy od teraz: o 14:49 „30 min” przy rezerwacji na 14:00 znaczy 15:20, a nie 14:30.
+ */
+export function etaOptions(startMin, lateMin, steps = [10, 15, 30, 45]) {
+  const base = Math.max(0, lateMin);
+  return steps.map((step) => ({ step, eta: base > 0 ? Math.ceil((base + step) / 5) * 5 : step }))
+    .filter(({ eta }) => eta <= 180)
+    .map((o) => ({ ...o, at: startMin + o.eta }));
+}
+
 const RANK = { free: 0, reserved: 1, late: 2, seated: 3 };
 
 /**

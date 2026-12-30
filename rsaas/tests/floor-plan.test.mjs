@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf, matchRoom,
+  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf, matchRoom, etaOptions,
 } from '../client/floor-plan.js';
 
 const T = (id, label, seats = 4, extra = {}) => ({ id, label, seats, pos_x: null, pos_y: null, shape: 'square', rotation: 0, ...extra });
@@ -126,4 +126,10 @@ test('matchRoom: ta sama sala mimo wielkości liter i spacji, nowa zostaje', () 
   assert.equal(matchRoom('sala  1', tables), 'Sala 1');
   assert.equal(matchRoom('Piętro', tables), 'Piętro');
   assert.equal(matchRoom('', tables), '');
+});
+
+test('spóźnienie: przed czasem liczone od rezerwacji, po czasie od teraz', () => {
+  assert.deepEqual(etaOptions(840, -20).map((o) => [o.step, o.eta, o.at]), [[10, 10, 850], [15, 15, 855], [30, 30, 870], [45, 45, 885]]);
+  assert.deepEqual(etaOptions(840, 49.3).map((o) => [o.step, o.eta, o.at]), [[10, 60, 900], [15, 65, 905], [30, 80, 920], [45, 95, 935]]);
+  assert.deepEqual(etaOptions(840, 160).map((o) => o.eta), [170, 175]);       // baza przyjmuje najwyżej 180 minut
 });
