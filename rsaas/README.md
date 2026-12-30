@@ -255,6 +255,13 @@ Limity Free przy kilkunastu restauracjach są daleko: baza 500 MB (rezerwacja �
 `rsaas/.env.local` (w `.gitignore`): `RSAAS_DB_URL=postgresql://…` (Session pooler).
 
 ```bash
+# migracje i testy SQL bez psql i bez hasła do bazy: oficjalny program Supabase
+# (raz na komputer: `npx.cmd supabase login` w terminalu, robi to właściciel konta)
+npx -y supabase@latest db query --remote=vjhlqymdfglqmyudvcpc --read-only "select count(*) from public.reservations"
+npx -y supabase@latest db query --remote=vjhlqymdfglqmyudvcpc --yes --file rsaas/supabase/migrations/NNNN_nazwa.sql
+# --yes zmienia prawdziwą bazę: tylko po zgodzie na tę migrację i gdy jest dzisiejsza kopia (Actions → RSaaS backup).
+# Program nie pokazuje komunikatów `raise notice`, więc przy testach brak błędu = WSZYSTKIE TESTY OK.
+
 # testy SQL na projekcie (rollback — niczego nie zostawiają)
 psql "$RSAAS_DB_URL" -v ON_ERROR_STOP=1 -f rsaas/supabase/tests/booking_test.sql
 

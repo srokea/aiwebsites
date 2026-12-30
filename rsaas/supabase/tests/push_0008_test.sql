@@ -107,7 +107,7 @@ begin
       v_a, v_own_a, 'https://push.example.test/direct', pg_temp.p256(5), pg_temp.authk(5))) like '%permission denied%', 'insert z API tabeli odrzucony');
   perform pg_temp.ok(pg_temp.err(format('update public.push_subscriptions set user_id = %L', v_stf_a)) like '%permission denied%', 'update z API tabeli odrzucony');
   execute 'reset role';
-  select count(*) into v_n from public.push_subscriptions;
+  select count(*) into v_n from public.push_subscriptions where endpoint in (ep1, ep2, ep3);
   perform pg_temp.ok(v_n = 3, 'cudze subskrypcje po próbie kasowania nietknięte (3), jest ' || v_n);
 
   execute 'set local role anon';

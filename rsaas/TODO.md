@@ -2,13 +2,13 @@
 
 Kolejność = priorytet. Przy każdym punkcie: po co, zakres, co trzeba ustalić.
 
-## Panel 2.0 (30.12.2026): kod gotowy, baza czeka na migrację 0010
+## Panel 2.0 (30.12.2026): wdrożone, zostaje próba na prawdziwym telefonie
 
 Ustalenia z rozmowy: kalendarz w stylu Notion Calendar, SMS-y w przyszłości (na razie maile), o gościu trzymamy tylko imię, numer, notatkę i liczniki, 12 miesięcy.
 
 - [x] Podział ekranu (sala po lewej), kalendarz dnia i tygodnia, zmiana / przesadzanie / przywracanie, „wyszli”, „siedzą dłużej”, „spóźnią się”, łączenie stolików, sale, oczekujący, kto dzwoni, maile o zmianie i anulowaniu, push o odwołaniu i zmianie, „Potwierdzam, będę”
-- [ ] **Uruchomić w Supabase SQL Editor: `migrations/0010_panel.sql`, potem `tests/panel_0010_test.sql`** (ma być `WSZYSTKIE TESTY OK`). Do tego czasu panel działa bez nowych przycisków.
-- [ ] Zaraz po migracji: polityka prywatności w 4 językach (12 mies., bez e-maila w profilu, licznik spóźnień); gotowa na gałęzi `prywatnosc-12-mies`
+- [x] Migracja `0010_panel.sql` uruchomiona na projekcie RSaaS 30.12.2026, wszystkie 8 plików testów SQL przechodzi
+- [x] Polityka prywatności w 4 językach (12 mies., bez e-maila w profilu, licznik spóźnień)
 - [ ] Sprawdzić na prawdziwym telefonie i tablecie: przesadzenie, mail o anulowaniu, push po odwołaniu przez gościa
 - [ ] Później: przypomnienia i potwierdzenia SMS-em (płatne)
 
