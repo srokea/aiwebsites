@@ -122,6 +122,15 @@ begin
   j := public.staff_update_reservation(v_id, d, '13:00', 2, 90, array[t4], true);
   perform pg_temp.ok((j->>'ok')::boolean and j->>'table_label' = 't4' and not (j ? 'notice_token'), 'sam stolik: bez maila ' || j::text);
   perform pg_temp.ok((select moved_from = 't2' and staff_changed_at is null and hold_from is null from public.reservations where id = v_id), 'ślad: z t2');
+  -- 0011: powrót na poprzedni stolik (np. „Cofnij”) kasuje ślad, każde inne przejście go zostawia
+  j := public.staff_update_reservation(v_id, d, '13:00', 2, 90, array[t2], false);
+  perform pg_temp.ok((select (j->>'ok')::boolean and table_id = t2 and moved_from is null from public.reservations where id = v_id), 'powrót na t2: bez śladu ' || j::text);
+  j := public.staff_update_reservation(v_id, d, '13:00', 2, 90, array[t6, t4], false);
+  j := public.staff_update_reservation(v_id, d, '13:00', 2, 90, array[t4], false);
+  perform pg_temp.ok((select moved_from = 't6 + t4' from public.reservations where id = v_id), 'z dwóch stolików na jeden z nich: ślad zostaje');
+  j := public.staff_update_reservation(v_id, d, '13:00', 2, 90, array[t6, t4], false);
+  perform pg_temp.ok((select moved_from is null from public.reservations where id = v_id), 'powrót na oba stoliki: bez śladu');
+  j := public.staff_update_reservation(v_id, d, '13:00', 2, 90, array[t4], false);
   -- formularz otwarty na starych danych nie cofa cudzej zmiany
   perform pg_temp.ok((select public.staff_update_reservation(v_id, d, '13:00', 2, 90, null, false, lower(period) - interval '1 hour', upper(period), 2)->>'error' = 'stale'
     from public.reservations where id = v_id), 'inny początek niż widziany: stale');

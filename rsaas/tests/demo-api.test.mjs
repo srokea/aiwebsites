@@ -104,6 +104,9 @@ test('zmiana, przesadzenie, anulowanie, przywrócenie', async () => {
   assert.equal(r.start_time, '15:00');
   assert.equal((await api.updateReservation(r.id, { date: day, time: '15:00', party: 3, duration: 120, tableIds: [13], seen: seen() })).table_label, '13');
   assert.equal((await find(api, r.id, day)).moved_from, changed.table_label);
+  await api.updateReservation(r.id, { date: day, time: '15:00', party: 3, duration: 120, tableIds: r.table_ids, seen: seen() });
+  assert.equal((await find(api, r.id, day)).moved_from, null, 'powrót na poprzedni stolik nie zostawia śladu');
+  assert.equal((await api.updateReservation(r.id, { date: day, time: '15:00', party: 3, duration: 120, tableIds: [13], seen: seen() })).ok, true);
 
   assert.equal((await api.cancelWithNotice(r.id, false)).ok, true);
   assert.equal((await find(api, r.id, day)).status, 'cancelled');

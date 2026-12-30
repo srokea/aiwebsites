@@ -414,7 +414,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
       const label = labelOf(r);
       Object.assign(r, {
         hold_from: from(tableIds), tableIds: [...tableIds], start, end, party_size: p.party,
-        moved_from: moved ? null : same(tableIds) ? r.moved_from : label,
+        moved_from: moved ? null : same(tableIds) ? r.moved_from : labelOf({ ...r, tableIds }) === r.moved_from ? null : label,
         ...(term && { staff_changed_at: iso(now()), staff_revision: r.staff_revision + 1 }),
         ...(moved && { guest_confirmed_at: null, eta_min: null }),
       });

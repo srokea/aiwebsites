@@ -8,6 +8,7 @@ Ustalenia z rozmowy: kalendarz w stylu Notion Calendar, SMS-y w przyszłości (n
 
 - [x] Podział ekranu (sala po lewej), kalendarz dnia i tygodnia, zmiana / przesadzanie / przywracanie, „wyszli”, „siedzą dłużej”, „spóźnią się”, łączenie stolików, sale, oczekujący, kto dzwoni, maile o zmianie i anulowaniu, push o odwołaniu i zmianie, „Potwierdzam, będę”
 - [x] Migracja `0010_panel.sql` uruchomiona na projekcie RSaaS 30.12.2026, wszystkie 8 plików testów SQL przechodzi
+- [x] Migracja `0011_moved_back.sql` uruchomiona 30.12.2026: „Cofnij” po przesadzeniu kasuje ślad „przeniesieni z…”
 - [x] Polityka prywatności w 4 językach (12 mies., bez e-maila w profilu, licznik spóźnień)
 - [ ] Sprawdzić na prawdziwym telefonie i tablecie: przesadzenie, mail o anulowaniu, push po odwołaniu przez gościa
 - [ ] Później: przypomnienia i potwierdzenia SMS-em (płatne)
