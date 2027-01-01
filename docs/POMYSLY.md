@@ -120,6 +120,8 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
 
 ## Karta stałego klienta w portfelu telefonu (skalowanie marek)
 
+**Od 1.01.2027 to projekt:** kroki i zakres w [KARTY-LOJALNOSCIOWE.md](KARTY-LOJALNOSCIOWE.md).
+
 - **Co to:** klient dotyka stojaka NFC przy kasie i karta lojalnościowa trafia do Apple/Google Wallet
   zamiast papierowych pieczątek. Właściciel wysyła na kartę powiadomienia („wolne terminy w czwartek”).
   Ten sam stojak może prowadzić też do opinii Google.
