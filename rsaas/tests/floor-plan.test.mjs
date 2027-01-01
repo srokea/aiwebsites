@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf, matchRoom, etaOptions,
+  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf, matchRoom, etaOptions, freeSpot,
 } from '../client/floor-plan.js';
 
 const T = (id, label, seats = 4, extra = {}) => ({ id, label, seats, pos_x: null, pos_y: null, shape: 'square', rotation: 0, ...extra });
@@ -132,4 +132,22 @@ test('spóźnienie: przed czasem liczone od rezerwacji, po czasie od teraz', () 
   assert.deepEqual(etaOptions(840, -20).map((o) => [o.step, o.eta, o.at]), [[10, 10, 850], [15, 15, 855], [30, 30, 870], [45, 45, 885]]);
   assert.deepEqual(etaOptions(840, 49.3).map((o) => [o.step, o.eta, o.at]), [[10, 60, 900], [15, 65, 905], [30, 80, 920], [45, 95, 935]]);
   assert.deepEqual(etaOptions(840, 160).map((o) => o.eta), [170, 175]);       // baza przyjmuje najwyżej 180 minut
+});
+
+test('nowy stolik: staje na wolnym miejscu, a na pełnej sali i tak mieści się w sali', () => {
+  const hits = (a, b) => {
+    const s = tableSize(a.shape, a.seats), z = tableSize(b.shape, b.seats);
+    return Math.abs(a.x - b.x) < (s.w + z.w) / 2 && Math.abs(a.y - b.y) < (s.h + z.h) / 2;
+  };
+  const placed = [];
+  for (const [shape, seats] of [['rect', 6], ['round', 2], ['square', 4], ['rect', 8], ['round', 2], ['square', 4], ['round', 2]]) {
+    const t = { ...freeSpot(placed, shape, seats), shape, seats, rotation: 0 };
+    assert.ok(!placed.some((p) => hits(p, t)), `${shape} nachodzi na inny stolik`);
+    placed.push(t);
+  }
+  for (let i = 0; i < 20; i++) {
+    const t = { ...freeSpot(placed, 'rect', 6), shape: 'rect', seats: 6, rotation: 0 };
+    assert.deepEqual(clampCenter(t.x, t.y, 'rect', 6), { x: t.x, y: t.y });
+    placed.push(t);
+  }
 });

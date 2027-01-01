@@ -92,7 +92,7 @@ export function statsView({ body, setHash, hashParams, onStop }, api) {
   const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
   onStop(() => { seq++; });
 
-  body.replaceChildren(h('h1', { class: 'pn-section-title', text: 'Statystyki' }), pills, status, summary, listTitle, list, note);
+  body.replaceChildren(pills, status, summary, listTitle, list, note);
 
   function renderPills() {
     pills.replaceChildren(...PERIODS.map(([id, label]) => h('button', {

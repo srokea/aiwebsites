@@ -87,6 +87,41 @@ export function effectiveLayout(tables) {
   return out;
 }
 
+/** Ile miejsca na sali zajmuje stolik razem z obrotem (prostokąt otaczający, w procentach sali). */
+function footprint(shape, seats, rotation) {
+  const { w, h } = tableSize(shape, seats);
+  if (shape === 'round') return { w, h };
+  const a = (normRotation(rotation) * Math.PI) / 180;
+  const sin = Math.abs(Math.sin(a)), cos = Math.abs(Math.cos(a));
+  return { w: w * cos + (h / STAGE_ASPECT) * sin, h: w * STAGE_ASPECT * sin + h * cos };
+}
+
+const SPOT_STEP = 2.5;
+const SPOT_GAP = 2;
+const CAPTION = 6;       // numer pod stolikiem
+/**
+ * Miejsce dla nowego stolika: pierwsze wolne od lewego górnego rogu, a na pełnej sali tam, gdzie zachodzi najmniej.
+ * placed: [{ x, y, shape, seats, rotation }]
+ */
+export function freeSpot(placed, shape, seats) {
+  const me = tableSize(shape, seats);
+  const others = placed.map((p) => ({ x: p.x, y: p.y, ...footprint(p.shape, p.seats, p.rotation) }));
+  let best = null;
+  for (let y = me.h / 2 + SPOT_GAP; y <= 100 - me.h / 2 - CAPTION + 0.001; y += SPOT_STEP) {
+    for (let x = me.w / 2 + SPOT_GAP; x <= 100 - me.w / 2 - SPOT_GAP + 0.001; x += SPOT_STEP) {
+      let cover = 0;
+      for (const p of others) {
+        const dx = (p.w + me.w) / 2 + SPOT_GAP - Math.abs(p.x - x);
+        const dy = (p.h + me.h) / 2 + CAPTION - Math.abs(p.y - y);
+        if (dx > 0 && dy > 0) cover += dx * dy;
+      }
+      if (!cover) return { x, y };
+      if (!best || cover < best.cover) best = { x, y, cover };
+    }
+  }
+  return best ? { x: best.x, y: best.y } : clampCenter(50, 50, shape, seats);
+}
+
 const toMin = (hhmm) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm ?? ''));
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
