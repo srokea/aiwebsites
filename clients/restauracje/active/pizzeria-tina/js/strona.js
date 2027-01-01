@@ -110,7 +110,7 @@ function spy(links, id, margin) {
 }
 const byHash = (sel) => new Map([...document.querySelectorAll(sel)].map((a) => [a.getAttribute('href').slice(1), a]));
 spy(byHash('.navlink'), 'nav', '-45% 0px -50% 0px');
-const spyChips = () => spy(byHash('.chips a'), 'chips', '-25% 0px -70% 0px');
+const spyChips = () => spy(byHash('.chips a'), 'chips', '-15% 0px -80% 0px');
 let chipsSpy = spyChips();
 document.addEventListener('rsaas:menu', (e) => {   // menu z bazy inne niż wbudowane: karta powstała od nowa
   chipsSpy.disconnect();

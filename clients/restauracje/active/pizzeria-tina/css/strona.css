@@ -103,7 +103,8 @@ section[id] { scroll-margin-top: var(--head); }
 .mini label:has(:checked) { background: var(--red); color: #fff; }
 .mini label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: -3px; }
 
-.mn-cat { padding-top: 2.75rem; scroll-margin-top: calc(var(--head) + 40px); }
+.mn-cat { padding-top: 2.75rem; }
+.mn-cat[id] { scroll-margin-top: calc(var(--head) + 30px); }   /* [id], bo inaczej wygrywa section[id] i nagłówek chowa się pod paskiem */
 .mn-head { display: flex; align-items: flex-start; gap: .7rem; }
 .mn-art { flex-shrink: 0; width: 36px; height: 36px; margin-top: -4px; }
 .mn-cat h3 { font-size: 1.65rem; }
