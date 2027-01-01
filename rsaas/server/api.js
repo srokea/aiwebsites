@@ -18,7 +18,7 @@
 
 import { handleReserve, UNAVAILABLE } from './reserve-handler.js';
 import { handleOrder, handleOrderCancel } from './order-handler.js';
-import { reply, readJson, verifyTurnstile, callRpc, safeEqual, methodNotAllowed, optionalText, cleanName, DATE_RE, TIME_RE, TOKEN_RE, UUID_RE, LANG_RE } from './http.js';
+import { reply, readJson, verifyTurnstile, captchaKey, callRpc, safeEqual, methodNotAllowed, optionalText, cleanName, DATE_RE, TIME_RE, TOKEN_RE, UUID_RE, LANG_RE } from './http.js';
 import { createMailer } from './mailer.js';
 import { confirmationEmail, reservationIcs, inquiryGuestEmail, inquiryRestaurantEmail, digestEmail } from './confirmation-email.js';
 import { pushEnabled, notifyNewReservation, notifyChanged, notifyCancelled, notifyNewInquiry, inBackground } from './push.js';
@@ -64,6 +64,7 @@ export async function handleChange(ctx, { mailer, brand }) {
   try {
     result = await callRpc(env, 'change_reservation_by_token', {
       p_token: input.token, p_date: input.date, p_time: input.time, p_party: input.party, p_duration: input.duration,
+      p_slug: env.RESTAURANT_SLUG,
     });
   } catch (err) {
     console.error('Supabase', err);
@@ -131,7 +132,7 @@ export async function handleInquiry(ctx, { mailer, brand }) {
 
   let human = false;
   try {
-    human = await verifyTurnstile(input.turnstileToken, request.headers.get('CF-Connecting-IP'), input.requestId, env);
+    human = await verifyTurnstile(input.turnstileToken, request.headers.get('CF-Connecting-IP'), await captchaKey(input.requestId, input.turnstileToken), env);
   } catch (err) {
     console.error('Turnstile', err);
     return reply(502, { ok: false, error: 'server' });

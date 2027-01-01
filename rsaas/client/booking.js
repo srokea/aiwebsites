@@ -11,12 +11,14 @@ import {
 } from './format.js';
 import { normalizePhone } from './phone.js';
 import { normalizeEmail } from './email.js';
+import { createAttempt } from './attempt.js';
 import { h } from './dom.js';
 import { translator } from './i18n.js';
 import { mountInquiry } from './inquiry.js';
 import { RESTAURANT_PHONE, RESTAURANT_PHONE_HREF } from '../config.js';
 
 const AUTO_ADVANCE_DAYS = 7;
+const attempt = createAttempt();
 const REF_RE = /^[a-z0-9_-]{1,30}$/;
 
 const phoneLink = () => h('a', { href: RESTAURANT_PHONE_HREF, text: RESTAURANT_PHONE });
@@ -246,7 +248,6 @@ export function mountBooking(root, api, { lang: rawLang, privacyUrl = 'privacy.h
       token: null,
       captcha: null,
       captchaFailed: false,
-      requestId: null,
       submitting: false,
       submitAttempted: false,
       touched: new Set(),
@@ -594,14 +595,12 @@ export function mountBooking(root, api, { lang: rawLang, privacyUrl = 'privacy.h
         return;
       }
 
-      state.requestId ??= crypto.randomUUID();
       state.submitting = true;
       setFormStatus(null);
       renderSubmit();
 
       const reservedDate = state.date;
-      const result = await api.reserve({
-        requestId: state.requestId,
+      const payload = {
         date: state.date,
         time: state.time,
         party: state.party,
@@ -611,10 +610,10 @@ export function mountBooking(root, api, { lang: rawLang, privacyUrl = 'privacy.h
         email: normalizeEmail(el.email.value),
         comment: el.comment.value.trim() || null,
         acceptedRules: el.rulesCheck.checked,
-        turnstileToken: state.token,
         lang,
         ...(ref && { ref }),
-      });
+      };
+      const result = await api.reserve({ requestId: attempt.idFor(payload), turnstileToken: state.token, ...payload });
 
       state.submitting = false;
 
@@ -625,9 +624,9 @@ export function mountBooking(root, api, { lang: rawLang, privacyUrl = 'privacy.h
       }
 
       const code = result?.error ?? 'server';
-      // Zerwane połączenie: ta sama próba może zostać ponowiona (ten sam requestId i token).
+      attempt.settle(code);
+      // Zerwane połączenie: token nie został zużyty, zostaje.
       if (code !== 'network') {
-        state.requestId = null;
         state.token = null;
         state.captcha?.reset();
       }

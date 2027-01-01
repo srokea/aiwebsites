@@ -23,7 +23,7 @@
 import { normalizePhone } from '../client/phone.js';
 import { normalizeEmail } from '../client/email.js';
 import {
-  reply, readJson, verifyTurnstile, callRpc, optionalText, cleanName, methodNotAllowed,
+  reply, readJson, verifyTurnstile, captchaKey, callRpc, optionalText, cleanName, methodNotAllowed,
   UUID_RE, DATE_RE, TIME_RE, TOKEN_RE, LANG_RE, REF_RE,
 } from './http.js';
 
@@ -91,7 +91,7 @@ export async function handleReserve({ request, env }, { sendConfirmation, afterC
 
   let human = false;
   try {
-    human = await verifyTurnstile(input.turnstileToken, request.headers.get('CF-Connecting-IP'), input.requestId, env);
+    human = await verifyTurnstile(input.turnstileToken, request.headers.get('CF-Connecting-IP'), await captchaKey(input.requestId, input.turnstileToken), env);
   } catch (err) {
     console.error('Turnstile', err);
     return reply(502, { ok: false, error: 'server' });

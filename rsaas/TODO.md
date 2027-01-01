@@ -9,6 +9,10 @@ Zanim wejdą dane prawdziwych gości:
 - **Supabase: zostajemy na Free** (decyzja 1.01.2027), dopóki mieścimy się w limitach. Baza 16 MB z 500 MB. Usypianie po 7 dniach małego ruchu nam nie grozi, dopóki działa codzienny ping i kopia (`rsaas-backup.yml`). Pro, gdy Jarvis ostrzeże o limicie
 - [ ] Żadnych danych kart płatniczych w bazie (regulamin Supabase zabrania bez pisemnej zgody); płatności online tylko przez operatora
 
+## Migracja 0015 (1.01.2027): gotowa na gałęzi, NIE uruchomiona
+
+Rezerwacje w tej samej chwili, podwójny „Zapisz”, blokada kontra zapis, gość już siedzi, token z innej restauracji. Kolejność wdrożenia: kopia bazy → `0015_same_moment.sql` → testy `same_moment_0015_test.sql` i `isolation_test.sql` → push kodu (`api.js` podaje `p_slug`, bez migracji zmiana terminu przestałaby działać).
+
 ## Panel 2.0 (30.12.2026): wdrożone, zostaje próba na prawdziwym telefonie
 
 Ustalenia z rozmowy: kalendarz w stylu Notion Calendar, SMS-y w przyszłości (na razie maile), o gościu trzymamy tylko imię, numer, notatkę i liczniki, 12 miesięcy.

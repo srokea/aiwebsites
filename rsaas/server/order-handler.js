@@ -11,7 +11,7 @@
 import { normalizePhone } from '../client/phone.js';
 import { normalizeEmail } from '../client/email.js';
 import {
-  reply, readJson, verifyTurnstile, callRpc, optionalText, cleanName,
+  reply, readJson, verifyTurnstile, captchaKey, callRpc, optionalText, cleanName,
   UUID_RE, TIME_RE, TOKEN_RE, REF_RE,
 } from './http.js';
 import { notifyNewOrder, notifyOrderCancelled, inBackground } from './push.js';
@@ -104,16 +104,6 @@ async function orderToken(env, requestId) {
   const key = await crypto.subtle.importKey('raw', enc.encode(env.SUPABASE_SECRET_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`order-token:v1:${env.RESTAURANT_SLUG}:${requestId.toLowerCase()}`));
   return [...new Uint8Array(mac)].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
-
-/**
- * Klucz powtórki dla Turnstile: osobny dla każdej pary próba + token. Ta sama wysyłka drugi raz nie zużywa tokenu,
- * a ponowienie po błędzie serwera przychodzi z nowym tokenem i musi dostać nowy klucz.
- */
-async function captchaKey(requestId, turnstileToken) {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${requestId}:${turnstileToken}`));
-  const x = [...new Uint8Array(hash).slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  return `${x.slice(0, 8)}-${x.slice(8, 12)}-4${x.slice(13, 16)}-a${x.slice(17, 20)}-${x.slice(20)}`;
 }
 
 /** RPC, które nie rzuca: null = brak odpowiedzi. */

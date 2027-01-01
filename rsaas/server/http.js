@@ -107,6 +107,16 @@ export function siteHosts(env) {
   return String(env?.SITE_HOST ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
 }
 
+/**
+ * Klucz powtórki dla Turnstile: osobny dla każdej pary próba + token. Ta sama wysyłka drugi raz nie zużywa tokenu,
+ * a ponowienie po błędzie serwera przychodzi z nowym tokenem i musi dostać nowy klucz.
+ */
+export async function captchaKey(requestId, turnstileToken) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${requestId}:${turnstileToken}`));
+  const x = [...new Uint8Array(hash).slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-4${x.slice(13, 16)}-a${x.slice(17, 20)}-${x.slice(20)}`;
+}
+
 export async function verifyTurnstile(token, ip, idempotencyKey, env) {
   const form = new FormData();
   form.append('secret', env.TURNSTILE_SECRET_KEY);

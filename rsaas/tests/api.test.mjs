@@ -81,7 +81,7 @@ test('zmiana: RPC z tokenem, mail „nowy termin” w języku gościa z .ics, te
   const { status, body } = await api(post('/api/change', change()));
   assert.equal(status, 200);
   assert.equal(body.email, 'sent');
-  assert.deepEqual(JSON.parse(calls[0].init.body), { p_token: TOKEN, p_date: '2026-12-04', p_time: '19:30', p_party: 2, p_duration: 120 });
+  assert.deepEqual(JSON.parse(calls[0].init.body), { p_token: TOKEN, p_date: '2026-12-04', p_time: '19:30', p_party: 2, p_duration: 120, p_slug: 'alticcio' });
   assert.equal(calls[0].init.headers.apikey, 'sb_secret_test');
   const m = mails[0];
   assert.equal(m.to, 'hans@example.de');

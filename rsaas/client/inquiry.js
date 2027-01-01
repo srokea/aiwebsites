@@ -5,6 +5,7 @@
 import { todayInWarsaw, addDays, formatLongDate, formatPeople } from './format.js';
 import { normalizePhone } from './phone.js';
 import { normalizeEmail } from './email.js';
+import { createAttempt } from './attempt.js';
 import { h } from './dom.js';
 import { translator } from './i18n.js';
 import { RESTAURANT_PHONE, RESTAURANT_PHONE_HREF } from '../config.js';
@@ -14,8 +15,9 @@ const phoneLink = () => h('a', { href: RESTAURANT_PHONE_HREF, text: RESTAURANT_P
 export function mountInquiry(root, api, { lang, kind = 'group', settings, privacyUrl = 'privacy.html', onBack }) {
   const t = translator(lang);
   const today = todayInWarsaw();
+  const attempt = createAttempt();
   const minGroup = settings.max_party + 1;
-  const state = { kind: kind === 'exclusive' ? 'exclusive' : 'group', token: null, captcha: null, requestId: null, submitting: false, tried: false };
+  const state = { kind: kind === 'exclusive' ? 'exclusive' : 'group', token: null, captcha: null, submitting: false, tried: false };
 
   const field = (label, input, hint) => h('div', { class: 'bk-iq-field' }, [
     h('label', { class: 'bk-label', for: input.id, text: label }), input, hint ?? null,
@@ -122,12 +124,10 @@ export function mountInquiry(root, api, { lang, kind = 'group', settings, privac
       return;
     }
 
-    state.requestId ??= crypto.randomUUID();
     state.submitting = true;
     status.textContent = '';
     renderSubmit();
-    const res = await api.sendInquiry({
-      requestId: state.requestId,
+    const payload = {
       kind: state.kind,
       date: date.value,
       time: time.value || null,
@@ -137,8 +137,8 @@ export function mountInquiry(root, api, { lang, kind = 'group', settings, privac
       email: normalizeEmail(email.value),
       message: msg.value.trim() || null,
       lang,
-      turnstileToken: state.token,
-    });
+    };
+    const res = await api.sendInquiry({ requestId: attempt.idFor(payload), turnstileToken: state.token, ...payload });
     state.submitting = false;
 
     if (res?.ok) {
@@ -146,8 +146,8 @@ export function mountInquiry(root, api, { lang, kind = 'group', settings, privac
       return;
     }
     const code = res?.error ?? 'server';
+    attempt.settle(code);
     if (code !== 'network') {
-      state.requestId = null;
       state.token = null;
       state.captcha?.reset();
     }

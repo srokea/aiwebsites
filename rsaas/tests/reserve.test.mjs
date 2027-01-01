@@ -113,7 +113,7 @@ test('poprawna rezerwacja: Turnstile, potem RPC z oczyszczonymi danymi', async (
   const form = calls[0].init.body;
   assert.equal(form.get('secret'), 'turnstile-secret');
   assert.equal(form.get('remoteip'), '203.0.113.7');
-  assert.equal(form.get('idempotency_key'), valid().requestId);
+  assert.match(form.get('idempotency_key'), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
 
   assert.equal(calls[1].url, 'https://proj.supabase.co/rest/v1/rpc/create_reservation');
   assert.equal(calls[1].init.headers.apikey, 'sb_secret_test');

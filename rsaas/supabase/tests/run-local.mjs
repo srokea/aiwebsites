@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // RSaaS. Migracje i testy SQL na jednorazowym, lokalnym Postgresie (bez Dockera i psql).
-//   node rsaas/supabase/tests/run-local.mjs [--file <dodatkowy.sql>]
+//   node rsaas/supabase/tests/run-local.mjs [--tylko sql|wyscigi] [--port 54332] [--file <dodatkowy.sql>]
 // Kolejność: 0001–0011 → stare testy → 0012 dwa razy → wszystkie testy → wyścigi → --file.
-// Łączy się WYŁĄCZNIE z klastrem, który sam zakłada na 127.0.0.1:54331; nie czyta .env.local ani RSAAS_DB_URL.
+// Łączy się WYŁĄCZNIE z klastrem, który sam zakłada na 127.0.0.1 (port 54331); nie czyta .env.local ani RSAAS_DB_URL.
 // Binaria i `pg` instaluje raz w katalogu tymczasowym (RSAAS_PG_DIR, domyślnie <tmp>/rsaas-pg). Na razie tylko Windows x64.
 
 import { spawnSync } from 'node:child_process';
@@ -13,9 +13,13 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve, isAbsolute, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
+import { reservationRaces } from './reservation-races.mjs';
 
 const HOST = '127.0.0.1';
-const PORT = 54331;
+// --tylko sql | wyscigi i --port: dwie połowy da się puścić równolegle na osobnych klastrach
+const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
+const PORT = Number(arg('--port') ?? 54331);
+const ONLY = arg('--tylko');
 const testsDir = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = join(testsDir, '..', 'migrations');
 const repoDir = resolve(testsDir, '..', '..', '..');
@@ -256,7 +260,7 @@ try {
   run('initdb.exe', ['-D', cluster, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C',
     '--locale-provider=builtin', '--builtin-locale=C.UTF-8']);
   // stdio 'ignore': z potokami pg_ctl potrafi zawisnąć, bo serwer dziedziczy uchwyty
-  run('pg_ctl.exe', ['-D', cluster, '-l', join(dataDir, 'server.log'), '-o', `-p ${PORT} -c listen_addresses=${HOST}`, '-w', 'start'], 'ignore');
+  run('pg_ctl.exe', ['-D', cluster, '-l', join(dataDir, 'server.log'), '-o', `-p ${PORT} -c listen_addresses=${HOST} -c fsync=off`, '-w', 'start'], 'ignore');
   started = true;
 
   const setup = await connect();
@@ -271,8 +275,8 @@ try {
   console.log(`Migracje ${before[0].slice(0, 4)}–${before.at(-1).slice(0, 4)}: ${before.length} plików`);
 
   const tests = readdirSync(testsDir).filter((f) => f.endsWith('_test.sql')).sort();
-  const oldTests = tests.filter((f) => !['orders_0012_test.sql', 'soon_min_0013_test.sql', 'staff_soon_min_0014_test.sql'].includes(f));
-  await runTests(oldTests, `Stare testy przed 0012 (${oldTests.length})`);
+  const oldTests = tests.filter((f) => !['orders_0012_test.sql', 'soon_min_0013_test.sql', 'staff_soon_min_0014_test.sql', 'same_moment_0015_test.sql', 'isolation_test.sql'].includes(f));
+  if (ONLY !== 'wyscigi') await runTests(oldTests, `Stare testy przed 0012 (${oldTests.length})`);
 
   console.log('');
   const after = migrations.filter((f) => f >= '0012');
@@ -282,8 +286,11 @@ try {
     report(true, `${file} × 2`);
   }
 
-  await runTests(tests, `Wszystkie testy po 0012 (${tests.length})`);
-  await races();
+  if (ONLY !== 'wyscigi') await runTests(tests, `Wszystkie testy po 0012 (${tests.length})`);
+  if (ONLY !== 'sql') {
+    await races();
+    await reservationRaces({ connect, close, report, waitForLocks });
+  }
 
   if (extraFile) {
     console.log(`\nDodatkowy plik: ${extraFile}`);
