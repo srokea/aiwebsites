@@ -504,15 +504,15 @@
   @container (min-width: 800px) { .pn-floor.is-editing .pn-floor-work { grid-template-columns: minmax(0, 1fr) 260px; } }
   @container (max-width: 560px) { .pn-floor-at { display: none; } .pn-floor-time { margin-left: 0; } .pn-floor-save { width: 100%; } .pn-floor-save .pn-btn { flex: 1; } }
   .pn-stage-scroll { min-width: 0; overflow-x: auto; }
-  /* Ściany sali. Dolny margines mieści dopiski pod stolikami stojącymi przy ścianie. */
-  .pn-stage-room { --floor: #F8F8FA; width: 100%; min-width: calc(286px * var(--scale, 1)); margin: 0 auto; padding: 10px 6px 38px; border: 3px solid #8E8E99; border-radius: 10px; background: var(--floor); }
+  /* Ściany sali. */
+  .pn-stage-room { --floor: #F8F8FA; width: 100%; min-width: calc(286px * var(--scale, 1)); margin: 0 auto; padding: 10px 6px; border: 3px solid #8E8E99; border-radius: 10px; background: var(--floor); }
   .pn-stage { position: relative; width: 100%; }
   .is-editing .pn-stage { background: radial-gradient(circle, #C4C4CC 1px, transparent 1.5px) 0 0 / 5% 6.66%; }
   .pn-stage .pn-empty { padding: 24px 12px; }
   /* Stolik: rysunek (blat i krzesła), numer na blacie, pod spodem jeden krótki dopisek. */
   .pn-ft {
     --top: #fff; --line: #A9A9B3; --sit: #5E5E69;
-    position: absolute; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); min-width: 44px; min-height: 44px; container-type: inline-size;
+    position: absolute; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); min-width: 44px; min-height: 44px; container-type: size;
     padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; line-height: 1.05; touch-action: manipulation;
   }
   .pn-ft-draw { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -521,22 +521,18 @@
   .pn-ft-chair { fill: #fff; }
   .pn-ft-chair.is-taken { fill: var(--sit); stroke: var(--sit); }
   @media (hover: hover) { .pn-ft:hover:not(:disabled) .pn-ft-top { stroke: var(--ink); } }
-  .pn-ft-in { position: absolute; inset: 0; transform: rotate(var(--unrot, 0deg)); display: grid; place-items: center; pointer-events: none; }
-  .pn-ft-label { max-width: 62cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(.95rem, 23cqw, 1.45rem); font-weight: 700; font-variant-numeric: tabular-nums; }
-  /* Dopisek stoi pod stolikiem, zawsze poziomo. Przy obrocie musi wyjść poza róg. */
-  .pn-ft-cap { position: absolute; left: 50%; top: calc(100% + 3px); transform: translateX(-50%); display: grid; justify-items: center; line-height: 1.1; white-space: nowrap; color: var(--muted); font-size: clamp(.74rem, 13cqw, .92rem); font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 0 3px var(--floor), 0 0 3px var(--floor); }
-  .pn-ft[data-turned="skos"] .pn-ft-cap { top: calc(100% + 20%); }
-  .pn-ft[data-turned="bok"][data-shape="rect"] .pn-ft-cap { top: calc(125% + 3px); }
-  .pn-ft[data-turned="bok"][data-shape="booth"] .pn-ft-cap { top: calc(110% + 3px); }
+  .pn-ft-in { position: absolute; inset: 0; transform: rotate(var(--unrot, 0deg)); display: grid; place-content: center; justify-items: center; pointer-events: none; }
+  .pn-ft-label { max-width: 72cqmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(.9rem, 24cqmin, 1.6rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+  /* Dopisek na blacie, pod numerem. Na małym stoliku zostaje sama godzina. */
+  .pn-ft-cap { white-space: nowrap; color: var(--ink); font-size: clamp(.72rem, 16cqmin, 1.05rem); font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  @container (max-width: 75px) { .pn-ft-pre, .pn-ft-cap.is-wide { display: none; } .pn-ft-cap { letter-spacing: -.02em; } }
   /* Stany na żywo: zielony = wolny, żółty = czekamy, czerwony = zajęty. Kolor zawsze idzie z podpisem. */
   .pn-ft[data-state="reserved"], .pn-ft[data-state="late"] { --top: #FFE9AE; --line: #C99A2E; --sit: #C99A2E; }
-  .pn-ft[data-state="reserved"] .pn-ft-cap { color: var(--amber); }
-  .pn-ft[data-state="late"] .pn-ft-cap, .pn-late { color: var(--red); font-weight: 700; }
+  .pn-ft[data-state="late"] .pn-ft-cap { color: var(--red-deep); font-weight: 800; }
+  .pn-late { color: var(--red); font-weight: 700; }
   .pn-ft[data-state="free"] { --top: #BFE3CA; --line: #2E8B4C; --sit: #2E8B4C; }
-  .pn-ft[data-state="free"] .pn-ft-cap, .pn-ft[data-state="small"] .pn-ft-cap { color: var(--green); }
   .pn-ft[data-state="small"] { --line: #2E8B4C; }
   .pn-ft[data-state="seated"], .pn-ft[data-state="busy"] { --top: #F7C5C1; --line: #C41E1E; --sit: #C41E1E; }
-  .pn-ft[data-state="seated"] .pn-ft-cap, .pn-ft[data-state="busy"] .pn-ft-cap { color: var(--red-deep); }
   .pn-ft[data-state="edit"] { cursor: grab; touch-action: none; --line: #63636E; }
   .pn-ft.is-dragging { cursor: grabbing; z-index: 3; }
   .pn-ft.is-dragging .pn-ft-draw { filter: drop-shadow(0 6px 10px rgba(23, 23, 27, .28)); }
@@ -546,6 +542,7 @@
   .pn-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .88rem; }
   .pn-legend-item { display: flex; align-items: center; gap: 8px; }
   .pn-legend-sw { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1.5px solid #A9A9B3; border-radius: 7px; background: #fff; }
+  .pn-legend-sw[data-state="late"] { border-color: #C99A2E; background: #FFE9AE; color: var(--red-deep); font-size: .66rem; font-weight: 800; }
   .pn-legend-sw[data-state="reserved"] { border-color: #C99A2E; background: #FFE9AE; color: var(--amber); }
   .pn-legend-sw[data-state="free"] { border-color: #2E8B4C; background: #BFE3CA; }
   .pn-legend-sw[data-state="seated"], .pn-legend-sw[data-state="busy"] { border-color: #C41E1E; background: #F7C5C1; }
@@ -565,7 +562,7 @@
   .pn-ft[data-state="busy"] { cursor: default; }
   .pn-ft[data-state="small"] .pn-ft-top { stroke-dasharray: 5 4; }
   .pn-picker .pn-ft.is-selected { --top: var(--ink); --line: var(--ink); }      /* czerwony znaczy zajęty, więc wybrany jest czarny */
-  .pn-picker .pn-ft.is-selected .pn-ft-label { color: #fff; text-decoration: none; }
+  .pn-picker .pn-ft.is-selected .pn-ft-label, .pn-picker .pn-ft.is-selected .pn-ft-cap { color: #fff; }
   /* Gość bez rezerwacji: liczba osób i stolik, po jednym stuknięciu */
   .pn-modal .pn-ft:disabled { cursor: default; }
   .pn-modal .pn-ft[data-state="small"] { opacity: .45; }

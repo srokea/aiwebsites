@@ -206,9 +206,8 @@ Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), ź
 
 ## Panel Sylwka: czego brakuje w bazie (od 01.01.2027)
 
-Panel działa bez tego, tylko nie pokazuje tych opcji. Jedna migracja **0013** (0012 to zamówienia), `staff_config` ma potem oddawać `version` 13:
+Kiedy stolik robi się żółty (`soon_min`), restauracja ustawia już sama (migracja 0013). Reszta czeka na informacje od restauracji o jej sali. Wtedy jedna migracja, po której `staff_config` ma oddawać `version` 13:
 
 - wielkość sali: `dining_tables.room_scale` (0,75-2, domyślnie 1), zapis w `staff_set_table_layout`, odczyt w `staff_config`
 - kształt stolika `booth` (kanapa): warunek kolumny `shape` i sprawdzanie w `staff_set_table_layout`
-- ustawienie `soon_min` (15-240, domyślnie 90): kolumna, odczyt w `staff_config` i ustawieniach, zapis ustawień
 - scenariusze filmów w `scripts/film-panelu/` klikają w stary układ panelu, trzeba je dopasować przed następnym filmem

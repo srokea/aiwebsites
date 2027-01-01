@@ -52,18 +52,18 @@ export function tableDrawing(shape, seats) {
   const n = Math.max(1, Math.min(30, Number(seats) || 1));
   const width = 100 * (SHAPE_RATIO[shape] ?? 1);
   if (shape === 'round') {
-    const chair = { w: Math.min(26, (2 * Math.PI * 43 / n) * 0.74), h: 11 };
+    const chair = { w: Math.min(26, (2 * Math.PI * 45 / n) * 0.74), h: 7 };
     const half = Math.ceil(n / 2);
     const order = n % 2 ? Array.from({ length: n }, (_, i) => i) : Array.from({ length: n }, (_, i) => (i % 2 ? half : 0) + Math.floor(i / 2));
-    return { width, body: { x: 15, y: 15, w: 70, h: 70 }, chairs: order.map((i) => {
+    return { width, body: { x: 10, y: 10, w: 80, h: 80 }, chairs: order.map((i) => {
       const turn = (360 / n) * i;
       const a = (turn * Math.PI) / 180;
-      return { x: 50 + 43.5 * Math.sin(a), y: 50 - 43.5 * Math.cos(a), ...chair, turn };
+      return { x: 50 + 45.5 * Math.sin(a), y: 50 - 45.5 * Math.cos(a), ...chair, turn };
     }) };
   }
   const booth = shape === 'booth';
-  const depth = booth ? 19 : 11;
-  const pad = depth + 4;
+  const depth = booth ? 14 : 7;      // cienkie krzesła: na blacie musi się zmieścić numer i godzina
+  const pad = depth + 3;
   const edge = booth ? 6 : pad;
   const body = { x: edge, y: pad, w: width - 2 * edge, h: 100 - 2 * pad };
   const count = sides(shape, n);
@@ -159,7 +159,7 @@ function footprint(shape, seats, rotation, scale) {
 
 const SPOT_STEP = 2.5;
 const SPOT_GAP = 2;
-const CAPTION = 6;       // numer pod stolikiem
+const ROW_GAP = 3;       // odstęp między rzędami stolików
 /**
  * Miejsce dla nowego stolika: pierwsze wolne od lewego górnego rogu, a na pełnej sali tam, gdzie zachodzi najmniej.
  * placed: [{ x, y, shape, seats, rotation }]
@@ -168,12 +168,12 @@ export function freeSpot(placed, shape, seats, scale = 1) {
   const me = tableSize(shape, seats, scale);
   const others = placed.map((p) => ({ x: p.x, y: p.y, ...footprint(p.shape, p.seats, p.rotation, scale) }));
   let best = null;
-  for (let y = me.h / 2 + SPOT_GAP; y <= 100 - me.h / 2 - CAPTION + 0.001; y += SPOT_STEP) {
+  for (let y = me.h / 2 + SPOT_GAP; y <= 100 - me.h / 2 - ROW_GAP + 0.001; y += SPOT_STEP) {
     for (let x = me.w / 2 + SPOT_GAP; x <= 100 - me.w / 2 - SPOT_GAP + 0.001; x += SPOT_STEP) {
       let cover = 0;
       for (const p of others) {
         const dx = (p.w + me.w) / 2 + SPOT_GAP - Math.abs(p.x - x);
-        const dy = (p.h + me.h) / 2 + CAPTION - Math.abs(p.y - y);
+        const dy = (p.h + me.h) / 2 + ROW_GAP - Math.abs(p.y - y);
         if (dx > 0 && dy > 0) cover += dx * dy;
       }
       if (!cover) return { x, y };
@@ -196,7 +196,7 @@ export function resizeRoom(items, from, to) {
   const squeezed = new Map(items.map((t) => [t.id, clampCenter(t.x, t.y, t.shape, t.seats, to)]));
   const hit = items.some((a, i) => items.slice(i + 1).some((b) => {
     const p = squeezed.get(a.id), q = squeezed.get(b.id), s = box(a), z = box(b);
-    return Math.abs(p.x - q.x) < (s.w + z.w) / 2 && Math.abs(p.y - q.y) < (s.h + z.h) / 2 + CAPTION;
+    return Math.abs(p.x - q.x) < (s.w + z.w) / 2 && Math.abs(p.y - q.y) < (s.h + z.h) / 2 + ROW_GAP;
   }));
   return hit ? null : squeezed;
 }

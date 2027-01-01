@@ -42,15 +42,15 @@ function placeTable(el, d, seats) {
 }
 
 /**
- * Jeden stolik jako przycisk: numer na blacie, krzesła dookoła, pod spodem krótki dopisek (sub), gdy jest co powiedzieć.
- * word: pierwsza linijka podpisu, sub: druga.
+ * Jeden stolik jako przycisk: numer na blacie, krzesła dookoła, pod numerem krótki dopisek, gdy jest co powiedzieć.
+ * note: { pre, text, wide } — „do 20:00”. Na małym stoliku (telefon) bez „do”, a z wide wcale: sama godzina znaczyłaby tam coś innego.
  * state: klucz STATE_LABEL, 'busy', 'small', 'unknown' (wybór: zajęty, za mały, nie ma jeszcze godziny) albo null (tryb edycji).
  * taken = ile osób siedzi albo przyjdzie; info = do czytnika.
  */
-function tableButton(t, d, { state, word, sub, info, selected, taken = 0 }) {
+function tableButton(t, d, { state, note, info, selected, taken = 0 }) {
   const inner = h('span', { class: 'pn-ft-in' }, [
     h('strong', { class: 'pn-ft-label', text: t.label }),
-    word || sub ? h('span', { class: 'pn-ft-cap' }, [word, sub].filter(Boolean).map((text) => h('span', { text }))) : null,
+    note ? h('span', { class: `pn-ft-cap${note.wide ? ' is-wide' : ''}` }, [note.pre ? h('span', { class: 'pn-ft-pre', text: `${note.pre} ` }) : null, note.text]) : null,
   ]);
   const el = h('button', {
     type: 'button', class: `pn-ft${selected ? ' is-selected' : ''}`, 'data-id': String(t.id), 'data-state': state ?? 'edit',
@@ -61,11 +61,12 @@ function tableButton(t, d, { state, word, sub, info, selected, taken = 0 }) {
   return el;
 }
 
-/** Podpis pod stolikiem w dwóch linijkach: „wolny”, „rezerwacja / od 16:30”, „zajęty / do 17:15”, „spóźnia się / 20 min”. */
+/** word i sub: pełne słowa (czytnik ekranu), note: skrót na blacie. Kolor mówi resztę: żółty „od 16:30”, czerwony „do 17:15”, spóźnieni „20 min”. */
 function caption({ state, next }, at) {
-  if (state === 'reserved') return { word: 'rezerwacja', sub: `od ${next.start_time}` };
-  if (state === 'late') return { word: 'spóźnia się', sub: `${at - spanOf(next).start} min` };
-  if (state === 'seated') return { word: 'zajęty', sub: next.source === 'walk_in' ? stayText(next) : `do ${next.end_time}` };
+  if (state === 'reserved') return { word: 'rezerwacja', sub: `od ${next.start_time}`, note: { pre: 'od', text: next.start_time } };
+  if (state === 'late') return { word: 'spóźnia się', sub: `${at - spanOf(next).start} min`, note: { text: `${at - spanOf(next).start} min` } };
+  if (state === 'seated' && next.source === 'walk_in') return { word: 'zajęty', sub: stayText(next), note: { pre: 'od', text: next.start_time, wide: true } };
+  if (state === 'seated') return { word: 'zajęty', sub: `do ${next.end_time}`, note: { pre: 'do', text: next.end_time } };
   return { word: 'wolny' };
 }
 
@@ -105,8 +106,8 @@ function createRooms(getTables, onChange) {
 }
 
 function legend(items) {
-  return h('ul', { class: 'pn-legend', 'aria-label': 'Legenda kolorów' }, items.map(([state, text]) => h('li', { class: 'pn-legend-item' }, [
-    h('span', { class: 'pn-legend-sw', 'data-state': state, 'aria-hidden': 'true' }),
+  return h('ul', { class: 'pn-legend', 'aria-label': 'Legenda kolorów' }, items.map(([state, text, inside]) => h('li', { class: 'pn-legend-item' }, [
+    h('span', { class: 'pn-legend-sw', 'data-state': state, 'aria-hidden': 'true', text: inside ?? '' }),
     h('span', { text }),
   ])));
 }
@@ -168,9 +169,9 @@ export function createFloor({ api, tables, settings, isOwner, v13, getRows, getD
   const elsewhere = h('div', { class: 'pn-floor-else', role: 'status', hidden: true });       // na kogo czekamy w salach, których teraz nie widać
   const status = h('p', { class: 'pn-status', role: 'alert' });
   const menu = h('div', { class: 'pn-floor-menu' });
-  const legendNow = legend([['free', 'Wolny'], ['reserved', 'Niedługo rezerwacja'], ['seated', 'Zajęty']]);
-  const legendThen = legend([['free', 'Wolny o tej godzinie'], ['reserved', 'Zarezerwowany']]);      // inny dzień albo godzina: nikt nie przyjdzie „niedługo”
-  const legendBox = h('div', { class: 'pn-floor-key' }, [legendNow, legendThen, h('p', { class: 'pn-meta pn-floor-help', text: 'Zamalowane krzesła to liczba gości. Kliknij stolik, żeby zobaczyć, kto przy nim jest, albo zaznaczyć gości bez rezerwacji.' })]);
+  const legendNow = legend([['free', 'Wolny'], ['reserved', 'Rezerwacja od tej godziny'], ['late', 'Tyle się spóźniają', 'min'], ['seated', 'Zajęty do tej godziny']]);
+  const legendThen = legend([['free', 'Wolny o tej godzinie'], ['reserved', 'Rezerwacja od tej godziny']]);      // inny dzień albo godzina: nikt nie przyjdzie „niedługo”
+  const legendBox = h('div', { class: 'pn-floor-key' }, [legendNow, legendThen, h('p', { class: 'pn-meta pn-floor-help', text: 'Zamalowane krzesła to liczba gości. Czerwony bez godziny albo z „od” to goście bez rezerwacji. Kliknij stolik, żeby zobaczyć, kto przy nim jest, albo zaznaczyć gości bez rezerwacji.' })]);
 
   const node = h('div', { class: 'pn-floor' }, [
     h('div', { class: 'pn-floor-head' }, [rooms.node, timeBox, isOwner ? editBtn : null]),
@@ -219,10 +220,10 @@ export function createFloor({ api, tables, settings, isOwner, v13, getRows, getD
     const st = editing ? null : states(room.tables);
     stage.replaceChildren(...room.tables.map((t) => {
       const s = st?.get(t.id);
-      const { word, sub } = s ? caption(s, currentAt()) : { sub: seatsText(t.seats) };
+      const { word, sub, note } = s ? caption(s, currentAt()) : { note: { text: seatsText(t.seats) } };
       const taken = s?.next ? seatsUsed(s.next, t, tables) : 0;
       const el = tableButton(t, layout.get(t.id), {
-        state: s?.state ?? null, word, sub, taken, info: s ? [word ?? STATE_LABEL[s.state], sub, taken ? formatPeople(taken) : null].filter(Boolean).join(', ') : null, selected: editing && t.id === selectedId,
+        state: s?.state ?? null, note, taken, info: s ? [word ?? STATE_LABEL[s.state], sub, taken ? formatPeople(taken) : null].filter(Boolean).join(', ') : null, selected: editing && t.id === selectedId,
       });
       els.set(t.id, el);
       if (editing) attachDrag(el, t);
@@ -583,7 +584,7 @@ export function createPlanPicker({ tables, getState, onChange, multi = true }) {
       const small = !busy && multi && Boolean(s?.party) && t.seats < s.party && !ids.includes(t.id);
       const until = !busy && s?.showUntil ? freeUntil(t, s.rows, s.start) : null;
       const el = tableButton(t, layout.get(t.id), {
-        state: !s ? 'unknown' : busy ? 'busy' : small ? 'small' : 'free', word: !s ? null : busy ? 'zajęty' : 'wolny', sub: until ? `do ${until}` : null,
+        state: !s ? 'unknown' : busy ? 'busy' : small ? 'small' : 'free', note: until ? { pre: 'do', text: until } : null,
         info: !s ? null : busy ? 'zajęty' : `${until ? `wolny do ${until}` : 'wolny'}${small ? ', za mały dla tej grupy, można zsunąć z innym' : ''}`, selected: ids.includes(t.id),
       });
       el.disabled = busy && !ids.includes(t.id);
@@ -620,9 +621,9 @@ export function createSeatPicker({ tables, getState, onPick }) {
       const now = states?.get(t.id);
       const slot = s ? seatSlot(t, s.rows, s) : null;
       const small = s && t.seats < s.party;
-      const { word, sub } = !now ? {} : now.state === 'free' && small ? { word: 'za mały' } : caption(now, s.now);
+      const { word, sub, note } = !now ? {} : now.state === 'free' && small ? { word: 'za mały' } : caption(now, s.now);
       const el = tableButton(t, layout.get(t.id), {
-        state: now?.state === 'free' && small ? 'small' : now?.state ?? 'unknown', word, sub, taken: now?.next ? seatsUsed(now.next, t, tables) : 0,
+        state: now?.state === 'free' && small ? 'small' : now?.state ?? 'unknown', note, taken: now?.next ? seatsUsed(now.next, t, tables) : 0,
         info: !now ? null : [word ?? STATE_LABEL[now.state], sub].filter(Boolean).join(', '),
       });
       el.removeAttribute('aria-pressed');
