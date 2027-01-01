@@ -10,7 +10,10 @@ const WEEK_HOUR_PX = 48;
 const DAY_PX = 100;
 const ROW_PX = 50;           // wiersz stolika: dwie linijki tekstu i łatwo trafić palcem
 const ROOM_PX = 30;          // pasek z nazwą sali
-const COL_PX = 92;           // najwęższa godzina; półtorej godziny mieści „spóźnia się 21 min”
+const COL_PX = 92;           // najwęższa godzina; gdy napisy na blokach się nie mieszczą, godziny są szersze (hourPx)
+const COL_MAX_PX = 180;      // dla krótkich wizyt, żeby cały dzień nie rozjechał się na kilka ekranów
+const NAME_COL_MAX_PX = 130; // bardzo długie nazwisko może się skończyć wielokropkiem, całe jest po stuknięciu
+const BLOCK_PAD_PX = 26;     // ramka, odstępy bloku i odrobina zapasu
 const STATE_TEXT = { planned: '', late: 'powinni już być', seated: 'siedzą', left: 'wyszli', ended: 'zakończona', cancelled: 'anulowana', no_show: 'nie przyszli' };
 
 /** Oś godzin tygodnia. */
@@ -37,6 +40,25 @@ const shades = (range, hours, closures, date, sideways) => closedSpans(range, ho
   return h('div', { class: `pn-ag-shade${sideways ? ' pn-tt-shade' : ''}`, style: sideways ? `left:${start};width:${size}` : `top:${start};height:${size}` }, text ? h('span', { text }) : null);
 });
 
+/** Szerokość napisu w pikselach (size w rem). Bez przeglądarki (testy) liczymy z liczby znaków. */
+let pen;
+function textPx(text, size, weight) {
+  pen ??= globalThis.document?.createElement?.('canvas')?.getContext?.('2d') ?? null;
+  if (!pen) return text.length * size * 9;
+  const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  pen.font = `${weight} ${size * root}px ${getComputedStyle(document.body).fontFamily}`;
+  return pen.measureText(text).width;
+}
+
+/** Ile pikseli ma mieć godzina, żeby napisy na blokach były całe. items: [{ name, meta, minutes }]. */
+function hourPx(items) {
+  const perHour = (px, minutes, max) => Math.min(max, ((px + BLOCK_PAD_PX) * 60) / minutes);
+  return Math.ceil(Math.max(COL_PX, ...items.map(({ name, meta, minutes }) => Math.max(
+    perHour(textPx(meta, 0.84, 700), minutes, COL_MAX_PX),
+    perHour(textPx(name, 0.92, 650), minutes, NAME_COL_MAX_PX),
+  ))));
+}
+
 /** Kolor jak na planie sali: żółty tylko dla tych, którzy niedługo przyjdą (soon = ile minut przed). */
 const isSoon = (r, state, now, soon) => now !== null && state === 'planned' && spanOf(r).start - now <= soon;
 
@@ -61,6 +83,7 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
   const heads = [];
   const stripes = [];
   const blocks = [];
+  const texts = [];
   for (const line of lines) {
     if (manyRooms && line.room !== room) {
       room = line.room;
@@ -86,6 +109,10 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
       const state = stateOf(r);
       const left = pct(start);
       const joined = r.table_ids?.length > 1;
+      const info = state === 'no_show' ? STATE_TEXT.no_show : `${r.party_size} os.`;
+      const joinedText = span === 1 && joined ? ` · razem ${r.table_label}` : '';      // zsunięte stoliki podpisujemy zawsze: rozdzielone wyglądałyby jak dwie osobne rezerwacje
+      const late = state === 'late' ? lateText(now - start) : '';
+      texts.push({ name: r.guest_name, meta: `${late || r.start_time} · ${info}${joinedText}`, minutes: Math.min(end, zero + total) - Math.max(start, zero) });
       blocks.push(h('button', {
         type: 'button', class: `pn-ag-block pn-tt-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now, soon) ? 'soon' : state, 'data-id': r.id, 'data-open': r.source === 'walk_in' && state === 'seated', title: `${r.guest_name}, ${stayText(r)}`,
         style: `top:${y + lane * ROW_PX}px;height:${span * ROW_PX - 7}px;left:${left}%;width:calc(${pct(end) - left}% - 4px)`,
@@ -93,10 +120,8 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
       }, [
         h('span', { class: 'pn-ag-name', text: r.guest_name }),
         h('span', { class: 'pn-ag-meta' }, [
-          state === 'late' ? null : `${r.start_time} · ${state === 'no_show' ? STATE_TEXT.no_show : `${r.party_size} os.`}`,
-          state === 'late' ? h('b', { class: 'pn-late', text: lateText(now - start) }) : null,
-          state === 'late' ? ` · ${r.party_size} os.` : null,
-          span === 1 && joined ? ` · razem ${r.table_label}` : null,      // zsunięte stoliki podpisujemy zawsze: rozdzielone wyglądałyby jak dwie osobne rezerwacje
+          late ? h('b', { class: 'pn-late', text: late }) : r.start_time,
+          ` · ${info}${joinedText}`,
         ]),
         span > 1 ? h('span', { class: 'pn-ag-meta', text: `stoliki ${r.table_label}` }) : null,
       ]));
@@ -105,7 +130,7 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
   }
 
   const showNow = now !== null && now >= zero && now <= zero + total;
-  const width = `min-width:${count * COL_PX}px;--col:${100 / count}%`;
+  const width = `min-width:${count * hourPx(texts)}px;--col:${100 / count}%`;
   const head = h('div', { class: `pn-tt-top${showNow ? ' has-now' : ''}`, 'aria-hidden': 'true' }, [
     h('div', { class: 'pn-tt-corner', text: 'Stolik' }),
     h('div', { class: 'pn-tt-hours', style: width }, [

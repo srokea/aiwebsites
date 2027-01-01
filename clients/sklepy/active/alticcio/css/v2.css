@@ -108,6 +108,15 @@
   .site-header .hdr-tel{display:none !important}
 }
 
+/* ——— Tablet: całe menu musi się zmieścić, więc telefon to sama słuchawka, a odstępy są ciaśniejsze ——— */
+@media (min-width:768px) and (max-width:959px){
+  .site-header>div{gap:12px;padding-left:24px;padding-right:24px}
+  .site-header #sekcje-menu{gap:2px}
+  .site-header .navlink{padding:0 .45rem;letter-spacing:.06em}
+  .site-header .hdr-tel{min-width:44px;padding:0}
+  .site-header .hdr-tel span{display:none}
+}
+
 /* ——— Wejścia sekcji ——— */
 .js .rv{opacity:0;transform:translateY(12px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
 .js .rv.in{opacity:1;transform:none}
