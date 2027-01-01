@@ -4,6 +4,8 @@ Kolejność = priorytet. Przy każdym punkcie: po co, zakres, co trzeba ustalić
 
 ## Domknięcie restauracji: co musimy mieć (najpierw Alticcio)
 
+**Krótka lista dla Alticcio z podziałem, kto co robi: [PRZED-STARTEM.md](PRZED-STARTEM.md).**
+
 Zanim wejdą dane prawdziwych gości:
 - [ ] **Umowa powierzenia danych** podpisana: restauracja (administrator) ↔ agencja (przetwarza w jej imieniu), z listą podprzetwarzających: Supabase, Cloudflare, Resend, GitHub. Wzór sprawdzony przez prawnika. Szczegóły: „RODO: do konsultacji” w pkt 0.
 - **Supabase: zostajemy na Free** (decyzja 1.01.2027), dopóki mieścimy się w limitach. Baza 16 MB z 500 MB. Usypianie po 7 dniach małego ruchu nam nie grozi, dopóki działa codzienny ping i kopia (`rsaas-backup.yml`). Pro, gdy Jarvis ostrzeże o limicie
@@ -62,7 +64,7 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 - [x] **Wdrożone 28.11:** 0004 + `new_restaurant.sql` na Supabase, push (`5b1948a`), `CRON_SECRET` w Cloudflare, `RSAAS_CRON_SECRET` i `RSAAS_SITES` w GitHubie; `/api/cron` na żywo → `ok`, poranny mail wysłany. Alticcio `notify_email` = skrzynka testowa agencji (do podmiany na adres klienta).
 - [x] **Statystyki (0005), 28.11:** uruchomione w SQL Editor `migrations/0005_stats.sql` (opcjonalnie `tests/stats_test.sql`), potem push kodu panelu. Wizytówka Google Alticcio: pole *Witryna* = `https://<domena>/?ref=google` (po podpięciu domeny).
 - [x] **10.12: zrobione (migracja + test OK, push panelu).** Uruchomić `migrations/0006_fixes.sql` w SQL Editor + `tests/fixes_0006_test.sql` (poprawki z przeglądu: blokady z kilku kawałków, odwołanie po zakończeniu). Potem push panelu (prettyPhone).
-- [ ] Testy SQL na produkcji (`booking_test.sql`, `features_test.sql`) i lista „Sprawdzenie po wdrożeniu” z README: rezerwacja testowa w PL/EN/DE/UK, zmiana terminu z maila, zapytanie o grupę, panel („Przyszli”, „Nie przyszedł”, blokady).
+- [ ] Testy SQL na produkcji: zrobione 1.01.2027. Rezerwacja, zmiana terminu i odwołanie z maila: sprawdzone na telefonie 1.01. Zostaje reszta listy „Sprawdzenie po wdrożeniu” z README: rezerwacja testowa w PL/EN/DE/UK, zmiana terminu z maila, zapytanie o grupę, panel („Przyszli”, „Nie przyszedł”, blokady).
 - [ ] Opcjonalnie do pokazu: `demo_tlok.sql` w SQL Editor, sprzątanie `demo_tlok_usun.sql`
 - [ ] Cloudflare (Alticcio): WAF rate limiting na `/api/*` zamiast samego `/api/reserve`
 - [x] **Odporność na „złośliwego użytkownika” (29.11): wypchnięte w `b0962a8`.** Bez migracji SQL (baza już pilnowała zakresów, długości i duplikatów). Zmiany: `server/http.js` (czyszczenie imienia i tekstów), `server/reserve-handler.js`, `server/api.js` (limit 8 KB dla zapytań), `client/phone.js` (numer z `48…` i niewidzialne znaki z kopiowania). `build.sh` Alticcio kopiuje je przy buildzie, więc wystarczy push. Testy: `node --test rsaas/tests/*.test.mjs`.
