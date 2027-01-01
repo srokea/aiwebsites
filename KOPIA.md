@@ -3,6 +3,21 @@
 Osobna kopia strony Alticcio i systemu rezerwacji (RSaaS) do własnych zmian. Gałąź `sylwek`.
 Oryginał Nikodema leży w `../aiwebsites` i ta kopia go nie rusza.
 
+## Dla Nikodema: jak to ściągnąć i otworzyć
+
+Gałąź `sylwek` w repo `aiwebsites`. Najwygodniej do osobnego folderu, wtedy Twoja praca zostaje nietknięta:
+
+```
+git clone --branch sylwek --single-branch https://github.com/srokea/aiwebsites.git alticcio-sylwek
+```
+
+Potem kliknij dwa razy `Start.command` (Mac) albo w terminalu: `node lokalnie/serwer.mjs` i wejdź na http://localhost:4321/.
+Na Windowsie uruchom to drugie w Git Bash (build potrzebuje `sh`); tam nie było to sprawdzane.
+Wystarczy Node, bez `npm install` i bez żadnych kluczy.
+
+Co jest nowe względem `main`: cały panel (układ, pulpit, siatka, plan sali, okno stolika, kalendarz), a na stronie karta w trzech blokach
+i kanciasta rezerwacja. Nie łącz tego z `main` bez przeczytania „Czego brakuje w prawdziwej bazie” niżej: push na `main` publikuje na żywo.
+
 ## Jak włączyć
 
 Kliknij dwa razy `Start.command` (w Finderze). Zostaw otwarte okno, które się pokaże. Zamknięcie okna wyłącza kopię.
@@ -23,7 +38,9 @@ Dane są zmyślone i każdego dnia zaczynają się od nowa. Poza godzinami otwar
 
 - Nie łączy się z prawdziwą bazą, nie wysyła maili ani powiadomień (`lokalnie/` podstawia bazę, pocztę i Cloudflare).
 - Działa tylko na tym komputerze (127.0.0.1).
-- `git push` jest zablokowany, więc nic stąd nie trafi na żywą stronę.
+- Zwykły `git push` w folderze Sylwka jest zablokowany. Gałąź `sylwek` wysyła się na GitHuba świadomie, pełną komendą (niżej).
+- Cloudflare wystawia w internecie każdą wypchniętą gałąź, podłączoną do **prawdziwej** bazy. Dlatego opis ostatniego commita przed wysłaniem
+  musi zaczynać się od `[CF-Pages-Skip]`: wtedy nic się nie publikuje.
 
 ## Co gdzie jest
 
@@ -66,4 +83,5 @@ Zasady są w `rsaas/client/floor-plan.js` (`presence`, `ASK_MIN`).
 ## Łączenie z wersją Nikodema
 
 Pobranie jego nowości: `git fetch nikodem && git merge nikodem/main` (najpierw `git pull` w `../aiwebsites`).
+Wysłanie swojej wersji na GitHuba: `git push https://github.com/srokea/aiwebsites.git sylwek:sylwek` (pamiętaj o `[CF-Pages-Skip]`).
 W drugą stronę, w `../aiwebsites`, na osobnej gałęzi: `git pull ../alticcio-sylwek sylwek`. Push na `main` tam to publikacja na żywo.

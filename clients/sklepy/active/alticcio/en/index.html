@@ -176,18 +176,6 @@
     font-size:.74rem; font-weight:700; letter-spacing:.24em; text-transform:uppercase;
   }
 
-  /* ——— Karta: zakładki kategorii ——— */
-  .tab {
-    display:inline-flex; align-items:center; min-height:44px; flex-shrink:0;
-    padding:0 1.05rem; border:1px solid #DDD1BD; border-radius:999px; white-space:nowrap;
-    font-family:'Archivo Narrow',system-ui,sans-serif;
-    font-size:.86rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
-    color:#5F5349; background:transparent; cursor:pointer;
-    transition:background-color .15s, color .15s, border-color .15s;
-  }
-  .tab:hover { color:#14110F; border-color:#14110F; }
-  .tab[aria-selected="true"] { background:#C41E1E; border-color:#C41E1E; color:#F5EFE3; }
-
   /* ——— Karta: wiersz pozycji ——— */
   .item-name {
     font-family:'Archivo Narrow',system-ui,sans-serif;
@@ -283,10 +271,9 @@
   .menu-orn{height:72px;width:auto;flex-shrink:0}
   @media (min-width:640px){.menu-orn{height:96px}}
   .menu-all{display:inline-flex;flex-direction:column;align-items:center;gap:.4rem;font-family:"Archivo Narrow",system-ui,sans-serif;font-size:.86rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:#C41E1E;padding:.5rem 1rem}
-  .menu-all svg{width:44px;height:44px;padding:10px;border:1px solid #C41E1E;border-radius:999px;transition:transform .35s ease,background-color .2s,color .2s}
+  .menu-all svg{width:44px;height:44px;padding:10px;border:1px solid #C41E1E;transition:transform .35s ease,background-color .2s,color .2s}
   .menu-all:hover svg{background:#C41E1E;color:#F5EFE3}
   .menu-all[aria-expanded="true"] svg{transform:rotate(180deg)}
-  #karta.all [role="tabpanel"]{margin-top:4.5rem}
   /* ikony z Pobranych jako maska (data URI, żeby działało też z file://) — kolor z currentColor, hover na czerwono */
   .ico{display:block;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;transition:background-color .2s}
   a:hover>.ico{background:#C41E1E}
@@ -480,10 +467,9 @@
 
 <!-- ============================== KARTA ============================== -->
 <section id="karta" class="border-y border-border px-5 py-20 sm:px-8 sm:py-28">
-  <!-- Karta jest węższa niż reszta strony (56rem zamiast 72rem): przy 1440px nazwa wina
-       i cena rozjeżdżały się na ~900px, co zabijało skanowanie wzrokiem. Kolumna
-       dokumentu, tak jak w drukowanej karcie klienta. -->
-  <div class="mx-auto max-w-[56rem]">
+  <!-- Trzy bloki: jedzenie, desery, napoje. Każdy ma własny wybór kategorii, a pozycje idą w dwóch
+       kolumnach, żeby nazwa i cena były blisko siebie (style: css/v2.css, „Karta”). -->
+  <div class="mx-auto max-w-wide">
 
     <p class="eyebrow text-red">Menu</p>
     <h2 class="mt-5 font-serif text-[clamp(2rem,5vw,3.1rem)] font-bold leading-[1.15]">Food, wine and aperitivo</h2>
@@ -491,25 +477,18 @@
       Prices are in zloty (PLN). We update the menu with the seasons. If you want a particular bottle, it's best to ask us on the day.
     </p>
 
-    <!-- Zakładki kategorii: karta jest bardzo długa, jedna lista byłaby nieczytelna na telefonie. -->
-    <div role="tablist" aria-label="Menu categories"
-         class="tabs-scroll scrollbar-none -mx-5 mt-10 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
-      <button type="button" role="tab" id="tab-pizza" aria-controls="panel-pizza" aria-selected="true" class="tab">Pizza</button>
-      <button type="button" role="tab" id="tab-pasta" aria-controls="panel-pasta" aria-selected="false" class="tab" tabindex="-1">Pasta fresca</button>
-      <button type="button" role="tab" id="tab-przystawki" aria-controls="panel-przystawki" aria-selected="false" class="tab" tabindex="-1">Starters and soups</button>
-      <button type="button" role="tab" id="tab-glowne" aria-controls="panel-glowne" aria-selected="false" class="tab" tabindex="-1">Mains and desserts</button>
-      <button type="button" role="tab" id="tab-koktajle" aria-controls="panel-koktajle" aria-selected="false" class="tab" tabindex="-1">Cocktails</button>
-      <button type="button" role="tab" id="tab-wina"      aria-controls="panel-wina"      aria-selected="false" class="tab" tabindex="-1">Wine</button>
-      <button type="button" role="tab" id="tab-aperitivo" aria-controls="panel-aperitivo" aria-selected="false" class="tab" tabindex="-1">Aperitivo</button>
-      <button type="button" role="tab" id="tab-napoje"    aria-controls="panel-napoje"    aria-selected="false" class="tab" tabindex="-1">Beer and soft drinks</button>
-      <button type="button" role="tab" id="tab-kawy"      aria-controls="panel-kawy"      aria-selected="false" class="tab" tabindex="-1">Coffee and tea</button>
-      <button type="button" role="tab" id="tab-mocne"     aria-controls="panel-mocne"     aria-selected="false" class="tab" tabindex="-1">Spirits</button>
-    </div>
-
-    <!-- ——— JEDZENIE + KOKTAJLE: przepisane z oficjalnej karty (zrodla/menu-oficjalne/, 11.12.2026) ——— -->
-    <div role="tabpanel" id="panel-pizza" aria-labelledby="tab-pizza" class="mt-12">
-      <div class="menu-head"><h3 class="menu-h">Pizza</h3><img src="../img/menu/pizza.webp" alt="" class="menu-orn" loading="lazy"></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
+    <!-- ——— JEDZENIE: przepisane z oficjalnej karty (zrodla/menu-oficjalne/, 11.12.2026) ——— -->
+    <div class="mg">
+      <h3 class="mg-h" id="mg-jedzenie">Food</h3>
+      <div role="tablist" aria-labelledby="mg-jedzenie" class="mg-tabs mg-tabs-4">
+        <button type="button" role="tab" id="tab-pizza" aria-controls="panel-pizza" aria-selected="true" class="tab">Pizza</button>
+        <button type="button" role="tab" id="tab-pasta" aria-controls="panel-pasta" aria-selected="false" class="tab" tabindex="-1">Pasta fresca</button>
+        <button type="button" role="tab" id="tab-glowne" aria-controls="panel-glowne" aria-selected="false" class="tab" tabindex="-1">Mains</button>
+        <button type="button" role="tab" id="tab-przystawki" aria-controls="panel-przystawki" aria-selected="false" class="tab" tabindex="-1">Starters, soups, salads</button>
+      </div>
+      <div role="tabpanel" id="panel-pizza" aria-labelledby="tab-pizza" class="mg-panel">
+      <div class="menu-head"><h4 class="menu-h">Pizza</h4><img src="../img/menu/pizza.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mg-list">
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Margherita</p><p class="item-meta mt-1">tomato sauce / mozzarella Fior di latte / fresh basil leaves</p></div><span class="price shrink-0">35 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Cotto</p><p class="item-meta mt-1">tomato sauce / mozzarella Fior di latte / Prosciutto Cotto</p></div><span class="price shrink-0">40 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Salame Napoli</p><p class="item-meta mt-1">tomato sauce / mozzarella Fior di latte / Salame Napoli - mild salami</p></div><span class="price shrink-0">43 <small>PLN</small></span></li>
@@ -525,10 +504,10 @@
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Quattro Formaggi</p><p class="item-meta mt-1">creamy Grana Padano DOP sauce / mozzarella Fior di latte / Scamorza Affumicata - smoked cheese / Gorgonzola DOP Certosa - blue cheese / Parmesan shavings</p></div><span class="price shrink-0">51 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alticcio with fresh truffle <span class="badge">we recommend</span></p><p class="item-meta mt-1">mozzarella Fior di latte / white truffle cream / courgette carpaccio / fresh truffle / fresh basil leaves / white truffle oil</p></div><span class="price shrink-0">84 <small>PLN</small></span></li>
       </ul>
-    </div>
-    <div role="tabpanel" id="panel-pasta" aria-labelledby="tab-pasta" class="mt-12" hidden>
-      <div class="menu-head"><h3 class="menu-h">Pasta fresca</h3><img src="../img/menu/spaghetti.webp" alt="" class="menu-orn" loading="lazy"></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
+      </div>
+      <div role="tabpanel" id="panel-pasta" aria-labelledby="tab-pasta" class="mg-panel" hidden>
+      <div class="menu-head"><h4 class="menu-h">Pasta fresca</h4><img src="../img/menu/spaghetti.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mg-list">
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Pomodoro</p><p class="item-meta mt-1">tomato sauce / garlic / basil / extra virgin olive oil / Grana Padano DOP / cherry tomatoes</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Carbonara</p><p class="item-meta mt-1">egg yolks / pancetta - Italian cured bacon / Grana Padano DOP / Pecorino Romano DOP / black pepper</p></div><span class="price shrink-0">46 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Spaghetti Cacio e Pepe</p><p class="item-meta mt-1">Pecorino Romano DOP / black pepper</p></div><span class="price shrink-0">42 <small>PLN</small></span></li>
@@ -542,10 +521,19 @@
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Rotondi filled pasta</p><p class="item-meta mt-1">ossobuco - slow-braised veal shank / butter / sage / Pecorino Romano DOP</p></div><span class="price shrink-0">68 <small>PLN</small></span></li>
       </ul>
       <ul class="mt-6 space-y-1 font-ui text-[.8rem] uppercase tracking-[.08em] text-red"><li>Pasta fresca - all our pasta is fresh</li><li>Durum wheat pasta - spaghetti available on request for guests who can't or don't want to eat pasta fresca</li><li>Gluten-free pasta - available for guests who can't eat standard pasta</li></ul>
-    </div>
-    <div role="tabpanel" id="panel-przystawki" aria-labelledby="tab-przystawki" class="mt-12" hidden>
-      <div class="menu-head"><h3 class="menu-h">Starters</h3><img src="../img/menu/szaszlyk.webp" alt="" class="menu-orn" loading="lazy"></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
+      </div>
+      <div role="tabpanel" id="panel-glowne" aria-labelledby="tab-glowne" class="mg-panel" hidden>
+      <div class="menu-head"><h4 class="menu-h">Mains</h4></div>
+      <ul class="mg-list">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Halibut in lemon sauce</p><p class="item-meta mt-1">roast potatoes / butter / sage / fennel / sugar snap peas / courgette</p></div><span class="price shrink-0">92 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Pork loin in a crisp coating / Cotoletta di maiale</p><p class="item-meta mt-1">mashed potatoes / mixed salad leaves / cucumber / tomato / crème fraîche / fresh herbs</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sliced grilled beef tenderloin / Tagliata di manzo</p><p class="item-meta mt-1">porcini in butter / rocket / Grana Padano DOP / rosemary / garlic / roast potatoes / cherry tomatoes</p></div><span class="price shrink-0">159 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Aubergines baked with mozzarella / Parmigiana</p><p class="item-meta mt-1">Parmigiana di melanzane - baked aubergines / Italian tomato sauce / mozzarella / Grana Padano DOP / basil</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
+      </ul>
+      </div>
+      <div role="tabpanel" id="panel-przystawki" aria-labelledby="tab-przystawki" class="mg-panel" hidden>
+      <div class="menu-head"><h4 class="menu-h">Starters</h4><img src="../img/menu/szaszlyk.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mg-list">
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Beef tenderloin carpaccio</p><p class="item-meta mt-1">fresh truffle / rocket / Terra di Bari olive oil / Grana Padano DOP</p></div><span class="price shrink-0">62 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Prawns in butter</p><p class="item-meta mt-1">15 prawns / chilli / lemon / garlic / white wine / parsley / crisp toast</p></div><span class="price shrink-0">59 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Beef tartare with porcini powder</p><p class="item-meta mt-1">beef / lightly smoked egg yolk / onion / porcini / French mustard / potato crisps / rye sourdough bread / browned butter</p></div><span class="price shrink-0">56 <small>PLN</small></span></li>
@@ -553,60 +541,49 @@
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Selection of Italian cheeses</p><p class="item-meta mt-1">Scamorza Affumicata - smoked cheese / Gorgonzola DOP Certosa - blue cheese / Grana Padano DOP / Pecorino Romano DOP / preserve / focaccia / Ligurian olives</p></div><span class="price shrink-0">68 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Bread baked in-house</p><p class="item-meta mt-1">sourdough bread with browned butter, or our focaccia with rosemary and sea salt</p></div><span class="price shrink-0">15/25 <small>PLN</small></span></li>
       </ul>
-      <div class="menu-head mt-16"><h3 class="menu-h">Soups</h3><img src="../img/menu/ryba.webp" alt="" class="menu-orn" loading="lazy"></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
+      <div class="mg-cols">
+      <div>
+      <div class="menu-head"><h4 class="menu-h">Soups</h4><img src="../img/menu/ryba.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mg-list">
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tuscan fish soup with seafood / Cacciucco alla livornese</p><p class="item-meta mt-1">fish / squid / mussels / prawns / garlic / peperoncino / parsley / white wine / toast</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
       </ul>
-    </div>
-    <div role="tabpanel" id="panel-glowne" aria-labelledby="tab-glowne" class="mt-12" hidden>
-      <div class="menu-head"><h3 class="menu-h">Salads</h3><img src="../img/menu/salata.webp" alt="" class="menu-orn" loading="lazy"></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
+      </div>
+      <div>
+      <div class="menu-head"><h4 class="menu-h">Salads</h4><img src="../img/menu/salata.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mg-list">
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Prawn salad</p><p class="item-meta mt-1">prawns / cherry tomatoes / rocket / frisée / cucumber / pickled onion / vinaigrette dressing</p></div><span class="price shrink-0">58 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Gorgonzola salad with walnuts</p><p class="item-meta mt-1">gorgonzola / walnuts / pear / cherry tomatoes / cucumber / vinaigrette dressing</p></div><span class="price shrink-0">42 <small>PLN</small></span></li>
       </ul>
-      <div class="menu-head mt-16"><h3 class="menu-h">Mains</h3></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Halibut in lemon sauce</p><p class="item-meta mt-1">roast potatoes / butter / sage / fennel / sugar snap peas / courgette</p></div><span class="price shrink-0">92 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Pork loin in a crisp coating / Cotoletta di maiale</p><p class="item-meta mt-1">mashed potatoes / mixed salad leaves / cucumber / tomato / crème fraîche / fresh herbs</p></div><span class="price shrink-0">75 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sliced grilled beef tenderloin / Tagliata di manzo</p><p class="item-meta mt-1">porcini in butter / rocket / Grana Padano DOP / rosemary / garlic / roast potatoes / cherry tomatoes</p></div><span class="price shrink-0">159 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Aubergines baked with mozzarella / Parmigiana</p><p class="item-meta mt-1">Parmigiana di melanzane - baked aubergines / Italian tomato sauce / mozzarella / Grana Padano DOP / basil</p></div><span class="price shrink-0">49 <small>PLN</small></span></li>
-      </ul>
-      <div class="menu-head mt-16"><h3 class="menu-h">Desserts</h3></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
+      </div>
+      </div>
+      </div>
+    </div>
+
+    <!-- ——— DESERY: tylko kilka pozycji, więc od razu widoczne ——— -->
+    <div class="mg">
+      <h3 class="mg-h">Desserts</h3>
+      <ul class="mg-list mg-list-3">
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tiramisu</p><p class="item-meta mt-1">amaretto liqueur / mascarpone / chocolate tuile / cocoa / cherries</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Tarte Tatin</p><p class="item-meta mt-1">shortcrust pastry / pears / vanilla ice cream</p></div><span class="price shrink-0">38 <small>PLN</small></span></li>
         <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Dessert of the day</p><p class="item-meta mt-1">Ask your waiter what we've made for you today!</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
       </ul>
     </div>
-    <div role="tabpanel" id="panel-koktajle" aria-labelledby="tab-koktajle" class="mt-12" hidden>
-      <div class="menu-head"><h3 class="menu-h">Spritz</h3><img src="../img/menu/spritz.webp" alt="" class="menu-orn" loading="lazy"></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Aperol Spritz</p><p class="item-meta mt-1">Aperol / Lamia prosecco / soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Campari Spritz</p><p class="item-meta mt-1">Campari / Lamia prosecco / soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sarti Spritz</p><p class="item-meta mt-1">Sarti / Lamia prosecco / soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
-      </ul>
-      <div class="menu-head mt-16"><h3 class="menu-h">Signature</h3><img src="../img/menu/martini.webp" alt="" class="menu-orn" loading="lazy"></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sole</p><p class="item-meta mt-1">Buffalo Trace / Arancello Silvio Carta / Aperol / Giffard Madagascar Vanilla / cardamom / tamarind</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alba</p><p class="item-meta mt-1">Planteray 3* Rum / Giffard William Pear / Bergamotto Silvio Carta / hazelnut / white tea</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Rubino</p><p class="item-meta mt-1">Żubrówka Black / Giffard Wild Rose / pomegranate / vanilla</p></div><span class="price shrink-0">43 <small>PLN</small></span></li>
-      </ul>
-      <div class="menu-head mt-16"><h3 class="menu-h">Negroni</h3><img src="../img/menu/negroni.webp" alt="" class="menu-orn" loading="lazy"></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Hojicha & Cacao Negroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Amaro Montenegro / hojicha / cacao</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Figroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Dolin Rouge / fig / thyme</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sakura Negroni</p><p class="item-meta mt-1">Whitley Neill / Sarti / Sakura Vermouth Mancino</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
-      </ul>
-      <div class="menu-head mt-16"><h3 class="menu-h">Mocktails</h3><img src="../img/menu/coupe.webp" alt="" class="menu-orn" loading="lazy"></div>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Crodino Spritz</p><p class="item-meta mt-1">Crodino / Lamia prosecco 0% / soda</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
-        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Italian Buck Zero Proof</p><p class="item-meta mt-1">Amaro Lucano 0% / Three Cents Ginger Beer</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
-      </ul>
-    </div>
-    <!-- ——— WINA ——— -->
-    <div role="tabpanel" id="panel-wina" aria-labelledby="tab-wina" class="mt-12" hidden>
 
-      <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">White</h3>
+    <!-- ——— NAPOJE ——— -->
+    <div class="mg">
+      <h3 class="mg-h" id="mg-napoje">Drinks</h3>
+      <div role="tablist" aria-labelledby="mg-napoje" class="mg-tabs mg-tabs-6">
+        <button type="button" role="tab" id="tab-wina" aria-controls="panel-wina" aria-selected="true" class="tab">Wine</button>
+        <button type="button" role="tab" id="tab-koktajle" aria-controls="panel-koktajle" aria-selected="false" class="tab" tabindex="-1">Cocktails</button>
+        <button type="button" role="tab" id="tab-aperitivo" aria-controls="panel-aperitivo" aria-selected="false" class="tab" tabindex="-1">Aperitivo</button>
+        <button type="button" role="tab" id="tab-napoje" aria-controls="panel-napoje" aria-selected="false" class="tab" tabindex="-1">Beer and soft drinks</button>
+        <button type="button" role="tab" id="tab-kawy" aria-controls="panel-kawy" aria-selected="false" class="tab" tabindex="-1">Coffee and tea</button>
+        <button type="button" role="tab" id="tab-mocne" aria-controls="panel-mocne" aria-selected="false" class="tab" tabindex="-1">Spirits</button>
+      </div>
+      <div role="tabpanel" id="panel-wina" aria-labelledby="tab-wina" class="mg-panel">
+      <div class="mg-cols">
+      <div>
+      <h4 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">White</h4>
       <div class="mt-4 flex items-end justify-end gap-3 border-b border-border pb-2">
         <span class="price-head w-[4.2rem] text-right">glass</span>
         <span class="price-head w-[4.2rem] text-right">bottle</span>
@@ -645,8 +622,9 @@
           <span class="price w-[4.2rem] text-right text-muted" aria-label="not available by the glass">-</span><span class="price w-[4.2rem] text-right">231</span>
         </li>
       </ul>
-
-      <h3 class="mt-14 font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Red</h3>
+      </div>
+      <div>
+      <h4 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Red</h4>
       <div class="mt-4 flex items-end justify-end gap-3 border-b border-border pb-2">
         <span class="price-head w-[4.2rem] text-right">glass</span>
         <span class="price-head w-[4.2rem] text-right">bottle</span>
@@ -681,8 +659,8 @@
           <span class="price w-[4.2rem] text-right text-muted" aria-label="not available by the glass">-</span><span class="price w-[4.2rem] text-right">236</span>
         </li>
       </ul>
-
-      <h3 class="mt-14 font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Sparkling</h3>
+        <div class="mg-gap"></div>
+      <h4 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Sparkling</h4>
       <div class="mt-4 flex items-end justify-end gap-3 border-b border-border pb-2">
         <span class="price-head w-[4.2rem] text-right">glass</span>
         <span class="price-head w-[4.2rem] text-right">bottle</span>
@@ -701,13 +679,48 @@
           <span class="price w-[4.2rem] text-right text-muted" aria-label="not available by the glass">-</span><span class="price w-[4.2rem] text-right">862</span>
         </li>
       </ul>
-    </div>
-
-    <!-- ——— APERITIVO ——— -->
-    <div role="tabpanel" id="panel-aperitivo" aria-labelledby="tab-aperitivo" class="mt-12" hidden>
-      <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Aperitivo</h3>
+      </div>
+      </div>
+      </div>
+      <div role="tabpanel" id="panel-koktajle" aria-labelledby="tab-koktajle" class="mg-panel" hidden>
+      <div class="mg-cols">
+      <div>
+      <div class="menu-head"><h4 class="menu-h">Spritz</h4><img src="../img/menu/spritz.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mg-list">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Aperol Spritz</p><p class="item-meta mt-1">Aperol / Lamia prosecco / soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Campari Spritz</p><p class="item-meta mt-1">Campari / Lamia prosecco / soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sarti Spritz</p><p class="item-meta mt-1">Sarti / Lamia prosecco / soda</p></div><span class="price shrink-0">36 <small>PLN</small></span></li>
+      </ul>
+      </div>
+      <div>
+      <div class="menu-head"><h4 class="menu-h">Signature</h4><img src="../img/menu/martini.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mg-list">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sole</p><p class="item-meta mt-1">Buffalo Trace / Arancello Silvio Carta / Aperol / Giffard Madagascar Vanilla / cardamom / tamarind</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Alba</p><p class="item-meta mt-1">Planteray 3* Rum / Giffard William Pear / Bergamotto Silvio Carta / hazelnut / white tea</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Rubino</p><p class="item-meta mt-1">Żubrówka Black / Giffard Wild Rose / pomegranate / vanilla</p></div><span class="price shrink-0">43 <small>PLN</small></span></li>
+      </ul>
+      </div>
+      <div>
+      <div class="menu-head"><h4 class="menu-h">Negroni</h4><img src="../img/menu/negroni.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mg-list">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Hojicha & Cacao Negroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Amaro Montenegro / hojicha / cacao</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Figroni</p><p class="item-meta mt-1">Whitley Neill / Campari / Dolin Rouge / fig / thyme</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Sakura Negroni</p><p class="item-meta mt-1">Whitley Neill / Sarti / Sakura Vermouth Mancino</p></div><span class="price shrink-0">47 <small>PLN</small></span></li>
+      </ul>
+      </div>
+      <div>
+      <div class="menu-head"><h4 class="menu-h">Mocktails</h4><img src="../img/menu/coupe.webp" alt="" class="menu-orn" loading="lazy"></div>
+      <ul class="mg-list">
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Crodino Spritz</p><p class="item-meta mt-1">Crodino / Lamia prosecco 0% / soda</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
+        <li class="flex items-start gap-4 py-5"><div class="min-w-0 flex-1"><p class="item-name">Italian Buck Zero Proof</p><p class="item-meta mt-1">Amaro Lucano 0% / Three Cents Ginger Beer</p></div><span class="price shrink-0">39 <small>PLN</small></span></li>
+      </ul>
+      </div>
+      </div>
+      </div>
+      <div role="tabpanel" id="panel-aperitivo" aria-labelledby="tab-aperitivo" class="mg-panel" hidden>
+      <h4 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Aperitivo</h4>
       <p class="mt-2 font-tagline text-[1.08rem] text-muted">A new take on a timeless tradition</p>
-      <ul class="mt-6 divide-y divide-border border-t border-border">
+      <ul class="mg-list">
         <li class="flex items-start gap-4 py-5">
           <div class="min-w-0 flex-1">
             <p class="item-name">Cascara Spritz</p>
@@ -789,17 +802,18 @@
           <span class="price shrink-0">39 <small>PLN</small></span>
         </li>
       </ul>
-    </div>
-
-    <!-- ——— PIWA I NAPOJE ——— -->
-    <div role="tabpanel" id="panel-napoje" aria-labelledby="tab-napoje" class="mt-12" hidden>
-      <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Beer</h3>
+      </div>
+      <div role="tabpanel" id="panel-napoje" aria-labelledby="tab-napoje" class="mg-panel" hidden>
+      <div class="mg-cols">
+      <div>
+      <h4 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Beer</h4>
       <ul class="mt-5 space-y-3">
         <li class="flex items-baseline gap-2"><span class="item-name">Peroni</span><span class="leader"></span><span class="price">23 <small>PLN</small></span></li>
         <li class="flex items-baseline gap-2"><span class="item-name">Peroni 0%</span><span class="leader"></span><span class="price">23 <small>PLN</small></span></li>
       </ul>
-
-      <h3 class="mt-14 font-serif text-[1.75rem] font-bold uppercase leading-[1.15] tracking-[.04em] text-red">Soft drinks</h3>
+      </div>
+      <div>
+      <h4 class="font-serif text-[1.75rem] font-bold uppercase leading-[1.15] tracking-[.04em] text-red">Soft drinks</h4>
       <ul class="mt-5 space-y-3">
         <li class="flex items-baseline gap-2"><span class="item-name">Crodino Spritz</span><span class="leader"></span><span class="price">39 <small>PLN</small></span></li>
         <li class="flex items-baseline gap-2"><span class="item-name">Cappy Citrus Lemonade</span><span class="leader"></span><span class="price">23 <small>PLN</small></span></li>
@@ -817,11 +831,13 @@
         <li class="flex items-baseline gap-2"><span class="item-name">San Pellegrino</span><span class="leader"></span><span class="price">23 <small>PLN</small></span></li>
         <li class="flex items-baseline gap-2"><span class="item-name">Acqua Panna</span><span class="leader"></span><span class="price">23 <small>PLN</small></span></li>
       </ul>
-    </div>
-
-    <!-- ——— KAWA I HERBATA ——— -->
-    <div role="tabpanel" id="panel-kawy" aria-labelledby="tab-kawy" class="mt-12" hidden>
-      <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Coffee</h3>
+      </div>
+      </div>
+      </div>
+      <div role="tabpanel" id="panel-kawy" aria-labelledby="tab-kawy" class="mg-panel" hidden>
+      <div class="mg-cols">
+      <div>
+      <h4 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Coffee</h4>
       <p class="mt-2 max-w-content text-[1.08rem] leading-[1.75] text-muted">
         Our coffee is made from beans from the COFFEELAB roastery, carefully selected and roasted with Italian attention to detail.
       </p>
@@ -836,8 +852,9 @@
         <li class="flex items-baseline gap-2"><span class="item-name">Espresso Tonic Luxardo Maraschino</span><span class="leader"></span><span class="price">37 <small>PLN</small></span></li>
       </ul>
       <p class="mt-5 text-[.86rem] text-muted">Milk: 2%, lactose-free, oat, pea, almond.</p>
-
-      <h3 class="mt-14 font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Tea</h3>
+      </div>
+      <div>
+      <h4 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Tea</h4>
       <p class="mt-4 text-[1.08rem] leading-[1.8]">
         <span class="item-name">Harney &amp; Sons</span>
       </p>
@@ -847,16 +864,16 @@
       <p class="mt-4 flex items-baseline gap-2 border-t border-border pt-4">
         <span class="item-name">Each</span><span class="leader"></span><span class="price">18 <small>PLN</small></span>
       </p>
-    </div>
+      </div>
+      </div>
+      </div>
+      <div role="tabpanel" id="panel-mocne" aria-labelledby="tab-mocne" class="mg-panel" hidden>
+      <h4 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Spirits</h4>
 
-    <!-- ——— ALKOHOLE MOCNE ——— -->
-    <div role="tabpanel" id="panel-mocne" aria-labelledby="tab-mocne" class="mt-12" hidden>
-      <h3 class="font-serif text-[1.75rem] font-bold uppercase tracking-[.04em] text-red">Spirits</h3>
-
-      <div class="mt-8 grid gap-x-14 gap-y-11 sm:grid-cols-2">
+      <div class="mg-spirits">
 
         <div>
-          <h4 class="eyebrow border-b border-border pb-2 text-ink">Vodka</h4>
+          <h5 class="eyebrow border-b border-border pb-2 text-ink">Vodka</h5>
           <ul class="mt-4 space-y-3">
             <li class="flex items-baseline gap-2"><span class="item-name">Żubrówka Black</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Żubrówka Bison Grass</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
@@ -867,7 +884,7 @@
         </div>
 
         <div>
-          <h4 class="eyebrow border-b border-border pb-2 text-ink">Gin</h4>
+          <h5 class="eyebrow border-b border-border pb-2 text-ink">Gin</h5>
           <ul class="mt-4 space-y-3">
             <li class="flex items-baseline gap-2"><span class="item-name">Whitley Neill</span><span class="leader"></span><span class="price">19 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Hendricks</span><span class="leader"></span><span class="price">29 <small>PLN</small></span></li>
@@ -879,7 +896,7 @@
         </div>
 
         <div>
-          <h4 class="eyebrow border-b border-border pb-2 text-ink">Tequila</h4>
+          <h5 class="eyebrow border-b border-border pb-2 text-ink">Tequila</h5>
           <ul class="mt-4 space-y-3">
             <li class="flex items-baseline gap-2"><span class="item-name">Jose Cuervo Silver</span><span class="leader"></span><span class="price">19 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Jose Cuervo Reposado</span><span class="leader"></span><span class="price">21 <small>PLN</small></span></li>
@@ -891,7 +908,7 @@
         </div>
 
         <div>
-          <h4 class="eyebrow border-b border-border pb-2 text-ink">Whisky</h4>
+          <h5 class="eyebrow border-b border-border pb-2 text-ink">Whisky</h5>
           <p class="mt-4 font-ui text-[.74rem] font-bold uppercase tracking-[.16em] text-muted">Scotch</p>
           <ul class="mt-3 space-y-3">
             <li class="flex items-baseline gap-2"><span class="item-name">Glenfiddich 12</span><span class="leader"></span><span class="price">37 <small>PLN</small></span></li>
@@ -915,7 +932,7 @@
         </div>
 
         <div>
-          <h4 class="eyebrow border-b border-border pb-2 text-ink">Rum</h4>
+          <h5 class="eyebrow border-b border-border pb-2 text-ink">Rum</h5>
           <ul class="mt-4 space-y-3">
             <li class="flex items-baseline gap-2"><span class="item-name">Planteray Dark</span><span class="leader"></span><span class="price">19 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Planteray 3*</span><span class="leader"></span><span class="price">21 <small>PLN</small></span></li>
@@ -925,7 +942,7 @@
         </div>
 
         <div>
-          <h4 class="eyebrow border-b border-border pb-2 text-ink">Cognac and brandy</h4>
+          <h5 class="eyebrow border-b border-border pb-2 text-ink">Cognac and brandy</h5>
           <ul class="mt-4 space-y-3">
             <li class="flex items-baseline gap-2"><span class="item-name">Remy Martin VSOP</span><span class="leader"></span><span class="price">39 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Metaxa 12</span><span class="leader"></span><span class="price">31 <small>PLN</small></span></li>
@@ -936,7 +953,7 @@
         </div>
 
         <div>
-          <h4 class="eyebrow border-b border-border pb-2 text-ink">Aperitif</h4>
+          <h5 class="eyebrow border-b border-border pb-2 text-ink">Aperitif</h5>
           <ul class="mt-4 space-y-3">
             <li class="flex items-baseline gap-2"><span class="item-name">Campari</span><span class="leader"></span><span class="price">19 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Sarti</span><span class="leader"></span><span class="price">17 <small>PLN</small></span></li>
@@ -946,7 +963,7 @@
         </div>
 
         <div>
-          <h4 class="eyebrow border-b border-border pb-2 text-ink">Liqueurs</h4>
+          <h5 class="eyebrow border-b border-border pb-2 text-ink">Liqueurs</h5>
           <ul class="mt-4 space-y-3">
             <li class="flex items-baseline gap-2"><span class="item-name">Jagermeister</span><span class="leader"></span><span class="price">18 <small>PLN</small></span></li>
             <li class="flex items-baseline gap-2"><span class="item-name">Luxardo Maraschino</span><span class="leader"></span><span class="price">21 <small>PLN</small></span></li>
@@ -954,6 +971,7 @@
           </ul>
         </div>
 
+      </div>
       </div>
     </div>
 
@@ -1352,51 +1370,50 @@
 
 /* ——— Karta: zakładki kategorii ——— */
 (function () {
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
-  if (!tabs.length) return;
-
-  var karta = document.getElementById('karta'), allBtn = karta && karta.querySelector('.menu-all');
+  var karta = document.getElementById('karta');
+  if (!karta) return;
+  var tabs = Array.prototype.slice.call(karta.querySelectorAll('[role="tab"]')), allBtn = karta.querySelector('.menu-all');
   function panelOf(t) { return document.getElementById(t.getAttribute('aria-controls')); }
-  function collapse() {
-    if (!karta.classList.contains('all')) return;
-    karta.classList.remove('all'); allBtn.setAttribute('aria-expanded','false');
-    allBtn.querySelector('.menu-all-t').textContent = 'Show the full menu';
+  /* Jedzenie i napoje mają osobny wybór: zmiana w jednym bloku nie rusza drugiego. */
+  function groupOf(t) { return tabs.filter(function (x) { return x.parentNode === t.parentNode; }); }
+  function render() {
+    var all = karta.classList.contains('all');
+    tabs.forEach(function (t) { panelOf(t).hidden = !all && t.getAttribute('aria-selected') !== 'true'; });
+    allBtn.setAttribute('aria-expanded', all ? 'true' : 'false');
+    allBtn.querySelector('.menu-all-t').textContent = all ? 'Collapse the menu' : 'Show the full menu';
   }
-  if (allBtn) allBtn.addEventListener('click', function () {
-    if (karta.classList.contains('all')) {
-      /* Zostaje otwarta kategoria ze środka ekranu, w tym samym miejscu: strona nie skacze na górę karty. */
-      var mid = window.innerHeight / 2, tab = tabs[0];
-      tabs.forEach(function (t) { if (panelOf(t).getBoundingClientRect().top <= mid) tab = t; });
-      var before = panelOf(tab).getBoundingClientRect().top;
-      collapse(); select(tab);
-      window.scrollBy({ top: panelOf(tab).getBoundingClientRect().top - before, behavior: 'instant' });
-    } else {
-      karta.classList.add('all'); allBtn.setAttribute('aria-expanded','true');
-      allBtn.querySelector('.menu-all-t').textContent = 'Collapse the menu';
-      tabs.forEach(function (t) { var p = document.getElementById(t.getAttribute('aria-controls')); if (p) p.hidden = false; });
-    }
-  });
-
-  function select(tab, focus) {
-    tabs.forEach(function (t) {
-      var on = t === tab;
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-      t.tabIndex = on ? 0 : -1;
-      var panel = document.getElementById(t.getAttribute('aria-controls'));
-      if (panel) panel.hidden = !on;
+  function select(tab) {
+    groupOf(tab).forEach(function (t) {
+      t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      t.tabIndex = t === tab ? 0 : -1;
     });
-    if (focus) tab.focus();
+    karta.classList.remove('all');
+    render();
   }
-
-  tabs.forEach(function (tab, i) {
-    tab.addEventListener('click', function () { collapse(); select(tab); });
+  /* Zmiana wysokości nad elementem nie przesuwa go na ekranie: strona nie skacze. */
+  function keep(el, fn) {
+    var before = el.getBoundingClientRect().top;
+    fn();
+    window.scrollBy({ top: el.getBoundingClientRect().top - before, behavior: 'instant' });
+  }
+  allBtn.addEventListener('click', function () {
+    /* Kategoria ze środka ekranu zostaje w tym samym miejscu, przy zwijaniu to ona jest otwarta. */
+    var mid = window.innerHeight / 2, open = tabs.filter(function (t) { return !panelOf(t).hidden; }), tab = open[0];
+    open.forEach(function (t) { if (panelOf(t).getBoundingClientRect().top <= mid) tab = t; });
+    keep(panelOf(tab), function () {
+      if (karta.classList.contains('all')) select(tab);
+      else { karta.classList.add('all'); render(); }
+    });
+  });
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () { keep(tab, function () { select(tab); }); });
     tab.addEventListener('keydown', function (e) {
-      var next = null;
-      if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
-      else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
-      else if (e.key === 'Home') next = tabs[0];
-      else if (e.key === 'End') next = tabs[tabs.length - 1];
-      if (next) { e.preventDefault(); select(next, true); }
+      var g = groupOf(tab), i = g.indexOf(tab), next = null;
+      if (e.key === 'ArrowRight') next = g[(i + 1) % g.length];
+      else if (e.key === 'ArrowLeft') next = g[(i - 1 + g.length) % g.length];
+      else if (e.key === 'Home') next = g[0];
+      else if (e.key === 'End') next = g[g.length - 1];
+      if (next) { e.preventDefault(); select(next); next.focus(); }
     });
   });
 })();

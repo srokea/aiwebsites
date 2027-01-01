@@ -498,11 +498,13 @@
   /* Sala mieści się na ekranie bez przewijania: szerokość liczona z wysokości okna (proporcje 4:3). */
   .pn-floor .pn-stage-room { max-width: max(480px, calc((100dvh - 410px) * 4 / 3)); }
   .pn-floor.is-editing .pn-stage-room { max-width: max(480px, calc((100dvh - 440px) * 4 / 3)); }
+  /* Tablet w poziomie: niski ekran nie może zmniejszyć stolików poniżej palca; plan wystaje najwyżej o kawałek pod dolną krawędź. */
+  @media (min-width: 768px) and (max-height: 860px) { .pn-floor .pn-stage-room, .pn-floor.is-editing .pn-stage-room { max-width: 680px; } }
   @container (min-width: 800px) { .pn-floor.is-editing .pn-floor-work { grid-template-columns: minmax(0, 1fr) 260px; } }
   @container (max-width: 560px) { .pn-floor-at { display: none; } .pn-floor-time { margin-left: 0; } .pn-floor-save { width: 100%; } .pn-floor-save .pn-btn { flex: 1; } }
   .pn-stage-scroll { min-width: 0; overflow-x: auto; }
   /* Ściany sali. Dolny margines mieści dopiski pod stolikami stojącymi przy ścianie. */
-  .pn-stage-room { --floor: #F8F8FA; width: 100%; min-width: calc(296px * var(--scale, 1)); margin: 0 auto; padding: 10px 6px 38px; border: 3px solid #8E8E99; border-radius: 10px; background: var(--floor); }
+  .pn-stage-room { --floor: #F8F8FA; width: 100%; min-width: calc(326px * var(--scale, 1)); margin: 0 auto; padding: 10px 6px 38px; border: 3px solid #8E8E99; border-radius: 10px; background: var(--floor); }
   .pn-stage { position: relative; width: 100%; }
   .is-editing .pn-stage { background: radial-gradient(circle, #C4C4CC 1px, transparent 1.5px) 0 0 / 5% 6.66%; }
   .pn-stage .pn-empty { padding: 24px 12px; }

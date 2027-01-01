@@ -136,3 +136,54 @@
   .book-cta-w{font-size:3.75rem}
   .book-tel{font-size:2.7rem}
 }
+
+/* ——— Karta: trzy bloki (jedzenie, desery, napoje), kanciaste jak cięcia strony ——— */
+.mg{margin-top:3.5rem;border-top:3px solid #14110F;padding-top:1.5rem}
+.mg-h{font-family:"Archivo Narrow",system-ui,sans-serif;font-weight:700;font-size:clamp(1.7rem,4.5vw,2.3rem);line-height:1.1;color:#14110F}
+.mg-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin-top:1.25rem;padding:1px;background:#CDBD9F}
+.tab{display:flex;align-items:center;justify-content:center;min-height:56px;padding:.5rem .6rem;text-align:center;text-wrap:balance;
+  font-family:"Archivo Narrow",system-ui,sans-serif;font-size:.95rem;font-weight:700;line-height:1.2;letter-spacing:.06em;text-transform:uppercase;
+  color:#14110F;background:#F5EFE3;cursor:pointer;transition:background-color .15s,color .15s}
+.tab:hover{background:#EDE4D3}
+.tab[aria-selected="true"]{background:#C41E1E;color:#F5EFE3}
+.tab:focus-visible{outline-offset:-4px;outline-color:#14110F}
+.tab[aria-selected="true"]:focus-visible{outline-color:#F5EFE3}
+.mg-panel{margin-top:2.25rem}
+/* te dwa rysunki są małe w oryginale, większe się rozmywają */
+#karta .menu-orn[src*="ryba"],#karta .menu-orn[src*="salata"]{height:46px}
+.mg-list{margin-top:1.25rem}
+.mg-h+.mg-list{margin-top:1.5rem}
+.mg-list>li{border-top:1px solid #DDD1BD}
+.mg-cols{display:grid;gap:3.25rem}
+.mg-list+.mg-cols{margin-top:3.25rem}
+.mg-gap{height:3.25rem}
+.mg-spirits{margin-top:1.75rem}
+.mg-spirits>div{break-inside:avoid;padding-bottom:2.75rem}
+#karta{overflow-anchor:none}
+#karta .badge{border-radius:0;margin-left:0}
+#karta.all .mg-panel+.mg-panel{margin-top:4.5rem}
+@media (min-width:640px){
+  .mg-tabs-6{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mg-spirits{columns:2;column-gap:3.5rem}
+}
+@media (min-width:768px){
+  .mg{margin-top:4.5rem;padding-top:2rem}
+  .mg-tabs-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mg-cols{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:3rem}
+  .mg-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:3rem}
+  .mg-list-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mg-cols .mg-list{display:block}
+}
+@media (min-width:1024px){
+  .mg-tabs-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .mg-cols,.mg-list{column-gap:4.5rem}
+  .mg-spirits{columns:3}
+}
+
+/* ——— Tablet w pionie: w pasku u góry mieszczą się wszystkie sekcje (Instagram i Facebook są niżej, w kontakcie) ——— */
+@media (min-width:768px) and (max-width:1023px){
+  .site-header a:has(>.ico){display:none}
+  .site-header>div{gap:10px;padding-left:24px;padding-right:24px}
+  .site-header nav[aria-label]{gap:0}
+  .site-header .navlink{padding:0 .5rem;letter-spacing:.05em}
+}
