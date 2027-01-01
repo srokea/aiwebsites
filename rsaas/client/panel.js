@@ -412,7 +412,6 @@ export function mountPanel(root, api) {
       nav.setCurrent(tab);
       topBar.classList.remove('is-searching');
       topBar.classList.toggle('is-home', tab === 'pulpit');        // pulpit ma własne, duże przyciski dodawania
-      floor.setCompact(tab === 'pulpit');
       topBar.classList.toggle('no-search', tab === 'goscie');      // ta zakładka ma własną wyszukiwarkę
       window.scrollTo(0, 0);
       // Plan sali i wyszukiwarka pokazują oglądany dzień; w pozostałych zakładkach zawsze dziś.
@@ -428,7 +427,7 @@ export function mountPanel(root, api) {
       else if (tab === 'goscie') guestsView(ctx, opts);
       else if (tab === 'blokady') closuresView(ctx);
       else if (tab === 'statystyki') statsView({ ...ctx, hashParams }, api);
-      else if (tab === 'pulpit') { homeView({ ...ctx, showDay: showFrom }, { reservations, floor: floor.node, addGuest: () => walkIn.open(), addBooking: newBooking }); return; }
+      else if (tab === 'pulpit') { homeView({ ...ctx, showDay: showFrom }, { reservations, addGuest: () => walkIn.open(), addBooking: newBooking }); return; }
       else {
         const fromHash = hashParams().get('dzien') ?? '';
         const date = opts.date ?? (DATE_RE.test(fromHash) ? fromHash : todayInWarsaw());

@@ -1,4 +1,4 @@
-// „Pulpit”: dzisiejszy dzień na jednym ekranie. Kto przychodzi, jak wygląda sala i co czeka na załatwienie.
+// „Pulpit”: dzisiejszy dzień na jednym ekranie. Co czeka na załatwienie, liczby dnia, kto się spóźnia i kto zaraz przyjdzie.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { todayInWarsaw, nowMinutes, dayTitle } from './format.js';
@@ -27,22 +27,23 @@ export function kpis({ bookings, guests, next }) {
     .map(([label, value]) => h('div', { class: 'pn-kpi' }, [h('dt', { text: label }), h('dd', { text: String(value) })])));
 }
 
-export function homeView({ api, body, settings, setHash, onStop, open, showDay }, { reservations, floor, addGuest, addBooking }) {
+export function homeView({ api, body, settings, setHash, onStop, open, showDay }, { reservations, addGuest, addBooking }) {
   setHash({ widok: 'pulpit' });
   const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite', text: 'Wczytuję…' });
   const head = h('div', { class: 'pn-homehead' });
-  const arrivingBox = h('div');
+  const lateBox = h('div', { class: 'pn-homecol' });
+  const soonBox = h('div', { class: 'pn-homecol' });
   const jobsBox = h('div');
+  const numbersBox = h('div', { class: 'pn-homenow' });
   const card = (title, content) => h('section', { class: 'pn-panel' }, [h('h2', { class: 'pn-panel-title', text: title }), content]);
-  // Plan sali stoi w miejscu i odświeża się sam (panel.js); reszta rysuje się od nowa co minutę.
+  // Spóźnieni i nadchodzący w osobnych kolumnach: w ruchliwy dzień widać jednych i drugich bez przewijania.
   const stage = h('div', { hidden: true }, [
     head,
     h('div', { class: 'pn-home' }, [
-      card('Kto przychodzi', arrivingBox),
-      h('div', { class: 'pn-homeside' }, [card('Sala teraz', floor), card('Do załatwienia', jobsBox)]),
+      card('Do załatwienia', jobsBox), card('Stan obecny', numbersBox),
+      lateBox, soonBox,
     ]),
   ]);
-  floor.hidden = false;
   body.replaceChildren(
     h('div', { class: 'pn-homeadd' }, [
       h('button', { type: 'button', class: 'pn-btn', text: '+ Gość', onclick: addGuest }),
@@ -88,16 +89,20 @@ export function homeView({ api, body, settings, setHash, onStop, open, showDay }
     // Wszyscy, którzy powinni już być albo niedługo przyjdą, a gdy to mało, także następni.
     const waiting = booked(rows).filter((r) => ['planned', 'late'].includes(stateOf(r))).sort((a, b) => spanOf(a).start - spanOf(b).start);
     const soon = soonMin(settings);
-    const near = waiting.filter((r) => spanOf(r).start - now <= soon).length;
-    const arriving = waiting.slice(0, Math.max(near, NEXT_ROWS));
+    const late = waiting.filter((r) => stateOf(r) === 'late');
+    const coming = waiting.filter((r) => stateOf(r) !== 'late');
+    const near = coming.filter((r) => spanOf(r).start - now <= soon).length;
+    const fill = (box, rows, cls, title, none) => box.replaceChildren(rows.length
+      ? renderList({ rows, now, soon, stateOf, isNew: () => false, onOpen: reservations.show, quick: reservations.quick, opened })
+      : h('section', { class: `pn-li-group ${cls}` }, [h('h2', { class: 'pn-li-title', text: title }), h('p', { class: 'pn-homenone', text: none })]));
     const jobs = [
       inquiries.length ? todo('chat', `Zapytania bez odpowiedzi: ${inquiries.length}`, 'Odpisz', () => open('zapytania')) : null,
       ...closures.map((c) => todo('ban', `Dziś zablokowane: ${closureOnDay(c, data.date)}${c.reason ? `, ${c.reason}` : ''}`, 'Zmień', () => open('blokady'))),
     ].filter(Boolean);
-    head.replaceChildren(h('p', { class: 'pn-date' }, [h('strong', { text: weekday }), `, ${day}`]), kpis(dayNumbers(rows, now)));
-    arrivingBox.replaceChildren(arriving.length
-      ? renderList({ rows: arriving, now, soon, stateOf, isNew: () => false, onOpen: reservations.show, quick: reservations.quick, opened })
-      : h('p', { class: 'pn-empty', text: 'Dziś nie ma już więcej rezerwacji.' }));
+    head.replaceChildren(h('p', { class: 'pn-date' }, [h('strong', { text: weekday }), `, ${day}`]));
+    numbersBox.replaceChildren(kpis(dayNumbers(rows, now)));
+    fill(lateBox, late, 'is-late', 'Powinni już być', 'Nikt się nie spóźnia.');
+    fill(soonBox, coming.slice(0, Math.max(near, NEXT_ROWS)), 'is-soon', 'Niedługo przyjdą', 'Dziś nie ma już więcej rezerwacji.');
     jobsBox.replaceChildren(jobs.length ? h('ul', { class: 'pn-todos' }, jobs) : h('p', { class: 'pn-meta', text: 'Nic nie czeka.' }));
     stage.hidden = false;
     if (focus) stage.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });

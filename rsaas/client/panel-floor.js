@@ -143,7 +143,6 @@ export function createFloor({ api, tables, settings, isOwner, v13, getRows, getD
   let mode = 'now';          // 'now' | 'time'
   let timeValue = '19:00';
   let lastDate = null;
-  let compact = false;       // pulpit: sam stan na teraz, bez wyboru godziny i edycji
   const els = new Map();     // id → przycisk stolika
 
   const rooms = createRooms(() => (editing ? plan : tables), () => { selectedId = null; update(true); });
@@ -203,8 +202,8 @@ export function createFloor({ api, tables, settings, isOwner, v13, getRows, getD
     legendBox.hidden = editing || none;
     legendNow.hidden = !live();
     legendThen.hidden = live();
-    timeBox.hidden = editing || none || compact;
-    editBtn.hidden = editing || compact;
+    timeBox.hidden = editing || none;
+    editBtn.hidden = editing;
     toolbar.hidden = !editing;
     renderElsewhere(room);
     const scale = editing ? scaleNow(room.name) : scaleOf(room.tables);
@@ -536,13 +535,6 @@ export function createFloor({ api, tables, settings, isOwner, v13, getRows, getD
 
   return {
     node, update: () => update(),
-    /** Plan na pulpicie pokazuje tylko „teraz”. */
-    setCompact(on) {
-      compact = on;
-      node.classList.toggle('is-compact', on);
-      if (on && isLive()) mode = 'now';
-      update();
-    },
     /** Ktoś wychodzi z planu w trakcie edycji: niezapisane zmiany przepadają, więc pytamy. */
     leave() {
       if (!editing) return true;
