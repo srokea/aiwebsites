@@ -1,18 +1,15 @@
-// Widoki rezerwacji w panelu: dzień (stoliki w wierszach, lista albo kalendarz) i tydzień (kafelek na godzinę). Samo rysowanie;
+// Widoki rezerwacji w panelu: dzień (siatka ze stolikami w kolumnach albo lista) i tydzień (kafelek na godzinę). Samo rysowanie;
 // układ liczy agenda.js, a co się dzieje po kliknięciu, decyduje panel-day.js.
 import { h } from './dom.js';
 import { WEEKDAYS, isoWeekday, parseDate, formatLongDate, formatPeople, formatReservations } from './format.js';
 import { minutesOf, spanOf, atTable, SOON_MIN } from './floor-plan.js';
-import { dayBlocks, hourTiles, tableRows, slotAt, listGroups } from './agenda.js';
+import { hourTiles, tableRows, slotAt, listGroups } from './agenda.js';
 import { hhmm } from './phone-slots.js';
 
-const HOUR_PX = 60;
+const HOUR_PX = 68;
 const WEEK_HOUR_PX = 48;
-const LANE_PX = 88;          // węższy blok nie mieści imienia
-const DAY_PX = 84;
-const ROW_PX = 47;           // blok ma 44 px (trafia się palcem), reszta to odstęp
-const ROOM_PX = 24;
-const COL_PX = 56;           // najwęższa godzina w widoku stolików; dwie godziny mieszczą imię
+const DAY_PX = 100;
+const COL_PX = 80;           // najwęższa kolumna stolika: mieści imię i trafia się w nią palcem
 const STATE_TEXT = { planned: '', late: 'spóźniają się', seated: 'siedzą', left: 'wyszli', ended: 'po czasie', cancelled: 'anulowana', no_show: 'nie przyszli' };
 
 /** Oś godzin; `now` (minuty doby) dostaje czerwoną etykietę w miejscu linii „teraz”. */
@@ -50,120 +47,83 @@ const isSoon = (r, state, now) => now !== null && state === 'planned' && spanOf(
 const blockLabel = (r, state) => `${r.start_time}-${r.end_time}, ${r.guest_name}, ${formatPeople(r.party_size)}, stolik ${r.table_label}${STATE_TEXT[state] ? `, ${STATE_TEXT[state]}` : ''}`;
 
 /**
- * Dzień jako kalendarz. range: { from, to } w pełnych godzinach; now: minuty doby albo null (inny dzień niż dziś).
- * onOpen(r) po stuknięciu bloku, onSlot('17:30', czyPoPółnocy) po stuknięciu pustego miejsca.
- */
-export function renderDay({ rows, range, hours, closures, date, now, stateOf, isNew, onOpen, onSlot }) {
-  const zero = range.from * 60;
-  const px = (min) => ((min - zero) * HOUR_PX) / 60;
-  const blocks = dayBlocks(rows).filter((b) => b.end > zero);
-  const lanes = Math.max(1, ...blocks.map((b) => b.lanes));
-
-  const grid = h('div', { class: 'pn-ag-grid', style: `min-width:${lanes * LANE_PX}px` }, [
-    ...shades(range, hours, closures, date),
-    ...blocks.map(({ r, start, end, lane, lanes: n }) => {
-      const state = stateOf(r);
-      const top = Math.max(0, px(start));
-      return h('button', {
-        type: 'button', class: `pn-ag-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now) ? 'soon' : state, 'data-id': r.id,
-        style: `top:${top}px;height:${Math.max(26, px(end) - top - 2)}px;left:${(lane * 100) / n}%;width:calc(${100 / n}% - 4px)`,
-        'aria-label': blockLabel(r, state),
-        onclick: () => onOpen(r),
-      }, [
-        h('span', { class: 'pn-ag-name', text: r.guest_name }),
-        h('span', { class: 'pn-ag-meta' }, [h('span', { text: `${r.start_time} · ${r.party_size} os.` }), ' ', h('span', { text: `st. ${r.table_label}` })]),
-        STATE_TEXT[state] ? h('span', { class: 'pn-ag-meta', text: STATE_TEXT[state] }) : r.comment ? h('span', { class: 'pn-ag-meta', text: `„${r.comment}”` }) : null,
-      ]);
-    }),
-    now !== null && now >= zero && now <= range.to * 60 ? h('div', { class: 'pn-ag-now', style: `top:${px(now)}px`, 'aria-hidden': 'true' }) : null,
-  ]);
-  // Puste miejsce = nowa rezerwacja na tę godzinę. Z klawiatury to samo robi przycisk „+ Rezerwacja telefoniczna”.
-  grid.addEventListener('click', (e) => {
-    if (e.target.closest('.pn-ag-block')) return;
-    const min = zero + ((e.clientY - grid.getBoundingClientRect().top) / HOUR_PX) * 60;
-    const slot = Math.floor(min / 30) * 30;
-    onSlot(hhmm(slot), slot >= 1440);
-  });
-  return h('div', { class: 'pn-ag', role: 'group', 'aria-label': 'Rezerwacje dnia', style: `--hour:${HOUR_PX}px;height:${(range.to - range.from) * HOUR_PX}px` }, [axis(range, now), grid]);
-}
-
-/**
- * Dzień jako stoliki: każdy stolik ma swój wiersz, godziny idą w prawo. Parametry jak w renderDay, do tego tables;
- * onSlot dostaje też stolik, w którego wiersz stuknięto (null = stolik usunięty z sali).
+ * Siatka dnia: każdy stolik ma swoją kolumnę, godziny idą z góry na dół.
+ * range: { from, to } w pełnych godzinach; now: minuty doby albo null (inny dzień niż dziś). onOpen(r) po stuknięciu bloku,
+ * onSlot('17:30', czyPoPółnocy, stolik) po stuknięciu pustego miejsca (stolik null = usunięty z sali).
  */
 export function renderTables({ rows, tables, range, hours, closures, date, now, stateOf, isNew, onOpen, onSlot }) {
   const zero = range.from * 60;
   const total = (range.to - range.from) * 60;
-  const pct = (min) => (Math.min(Math.max(min - zero, 0), total) / total) * 100;
+  const px = (min) => ((Math.min(Math.max(min - zero, 0), total)) * HOUR_PX) / 60;
   const lines = tableRows(tables, rows);
+  const tracks = lines.reduce((n, l) => n + l.lanes, 0);
+  const pct = (n) => (n / tracks) * 100;
   const manyRooms = new Set(lines.map((l) => l.room)).size > 1;
 
-  let y = 0;
-  let room = null;
+  let x = 0;
+  const rooms = [];
   const heads = [];
-  const stripes = [];
+  const columns = [];
   const blocks = [];
   for (const line of lines) {
-    if (manyRooms && line.room !== room) {
-      room = line.room;
-      heads.push(h('span', { class: 'pn-tt-room', style: `top:${y}px`, text: room ?? 'Inne' }));
-      stripes.push(h('div', { class: 'pn-tt-gap', style: `top:${y}px;height:${ROOM_PX}px` }));
-      y += ROOM_PX;
-    }
-    const height = line.lanes * ROW_PX;
-    heads.push(h('div', { class: 'pn-tt-head', style: `top:${y}px;height:${height}px` }, [
-      h('strong', { text: line.label }), line.table ? h('span', { text: `${line.table.seats} os.` }) : null,
-    ]));
-    const stripe = h('div', { class: 'pn-tt-row', style: `top:${y}px;height:${height}px` });
-    // Puste miejsce = nowa rezerwacja na ten stolik i godzinę. Z klawiatury to samo robi przycisk „+ Rezerwacja telefoniczna”.
-    stripe.addEventListener('click', (e) => {
-      const box = stripe.getBoundingClientRect();
-      const slot = slotAt(zero + ((e.clientX - box.left) / box.width) * total, rows.filter((r) => r.status === 'confirmed' && (line.table ? atTable(r, line.table) : r.table_label === line.label)).map(spanOf));
+    const first = rooms.at(-1)?.name !== line.room;
+    if (first) rooms.push({ name: line.room, from: x, lanes: 0 });
+    rooms.at(-1).lanes += line.lanes;
+    const edge = first && x > 0 ? ' is-edge' : '';
+    const place = `left:${pct(x)}%;width:${pct(line.lanes)}%`;
+    heads.push(h('div', { class: `pn-gr-table${edge}`, style: place }, [h('strong', { text: line.label }), line.table ? h('span', { text: `${line.table.seats} os.` }) : null]));
+    const column = h('div', { class: `pn-gr-col${edge}`, style: place });
+    // Puste miejsce = nowa rezerwacja na ten stolik i godzinę. Z klawiatury to samo robi przycisk „+ Nowa rezerwacja”.
+    column.addEventListener('click', (e) => {
+      const box = column.getBoundingClientRect();
+      const slot = slotAt(zero + ((e.clientY - box.top) / box.height) * total, rows.filter((r) => r.status === 'confirmed' && (line.table ? atTable(r, line.table) : r.table_label === line.label)).map(spanOf));
       onSlot(hhmm(slot), slot >= 1440, line.table);
     });
-    stripes.push(stripe);
+    columns.push(column);
     for (const { r, start, end, lane, span } of line.blocks) {
       if (end <= zero) continue;
       const state = stateOf(r);
-      const left = pct(start);
+      const top = px(start);
       const joined = r.table_ids?.length > 1;
       blocks.push(h('button', {
-        type: 'button', class: `pn-ag-block pn-tt-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now) ? 'soon' : state, 'data-id': r.id, title: `${r.guest_name}, ${r.start_time}-${r.end_time}`,
-        style: `top:${y + lane * ROW_PX}px;height:${span * ROW_PX - 3}px;left:${left}%;width:calc(${pct(end) - left}% - 3px)`,
+        type: 'button', class: `pn-ag-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now) ? 'soon' : state, 'data-id': r.id, title: `${r.guest_name}, ${r.start_time}-${r.end_time}`,
+        style: `top:${top}px;height:${Math.max(26, px(end) - top - 3)}px;left:${pct(x + lane)}%;width:calc(${pct(span)}% - 5px)`,
         'aria-label': blockLabel(r, state), onclick: () => onOpen(r),
       }, [
         h('span', { class: 'pn-ag-name', text: r.guest_name }),
+        h('span', { class: 'pn-ag-meta' }, [h('span', { text: r.start_time }), ' ', h('span', { text: state === 'no_show' ? STATE_TEXT.no_show : `${r.party_size} os.` })]),
         // Zsunięte stoliki podpisujemy zawsze: rozdzielone wyglądałyby jak dwie osobne rezerwacje.
-        h('span', { class: 'pn-ag-meta', text: `${r.start_time} · ${state === 'no_show' ? STATE_TEXT.no_show : `${r.party_size} os.`}${span === 1 && joined ? ` · razem ${r.table_label}` : ''}` }),
-        span > 1 ? h('span', { class: 'pn-ag-meta pn-tt-joined', text: `stoliki ${r.table_label}` }) : null,
+        joined ? h('span', { class: 'pn-ag-meta', text: `razem ${r.table_label}` }) : null,
       ]));
     }
-    y += height;
+    x += line.lanes;
   }
 
-  const count = range.to - range.from;
-  const showNow = now !== null && now >= zero && now <= zero + total;
-  const cover = (from, to, text) => {
-    const a = pct(from); const b = pct(to);
-    return b <= a ? null : h('div', { class: 'pn-ag-shade pn-tt-shade', style: `left:${a}%;width:${b - a}%` }, text ? h('span', { text }) : null);
-  };
-  return h('div', { class: 'pn-ag pn-tt', role: 'group', 'aria-label': 'Rezerwacje dnia według stolików' }, [
-    h('div', { class: 'pn-tt-side' }, [h('div', { class: 'pn-tt-corner', text: 'Stolik' }), h('div', { style: `position:relative;height:${y}px` }, heads)]),
-    h('div', { class: 'pn-tt-main', style: `min-width:${count * COL_PX}px;--col:${100 / count}%` }, [
-      h('div', { class: 'pn-tt-hours', 'aria-hidden': 'true' }, [
-        ...Array.from({ length: count }, (_, i) => zero + i * 60)
-          .map((min) => (showNow && Math.abs(now - min) < 40 ? null : h('span', { style: `left:${pct(min)}%`, text: hhmm(min) }))),
-        showNow ? h('strong', { style: `left:clamp(20px, ${pct(now)}%, calc(100% - 20px))`, text: hhmm(now) }) : null,
-      ]),
-      h('div', { class: 'pn-tt-grid', style: `height:${y}px` }, [
-        ...stripes,
-        ...(hours ? [cover(zero, hours.opens_min), cover(hours.closes_min, zero + total)] : [cover(zero, zero + total, 'zamknięte')]),
-        ...closures.map((c) => cover(c.from_date < date ? 0 : minutesOf(c.from_time), c.to_date > date ? zero + total : minutesOf(c.to_time), c.reason ? `blokada: ${c.reason}` : 'blokada')),
-        ...blocks,
-        showNow ? h('div', { class: 'pn-tt-now', style: `left:${pct(now)}%`, 'aria-hidden': 'true' }) : null,
-      ]),
+  const width = `min-width:${tracks * COL_PX}px`;
+  const height = px(zero + total);
+  const head = h('div', { class: 'pn-gr-head' }, [
+    h('div', { class: 'pn-gr-corner', text: 'Stolik' }),
+    h('div', { class: 'pn-gr-heads', style: width }, [
+      manyRooms ? h('div', { class: 'pn-gr-rooms' }, rooms.map((r) => h('div', { class: r.from ? 'is-edge' : '', style: `left:${pct(r.from)}%;width:${pct(r.lanes)}%` }, h('span', { text: r.name ?? 'Inne' })))) : null,
+      h('div', { class: 'pn-gr-tables' }, heads),
     ]),
   ]);
+  const grid = h('div', { class: 'pn-ag', role: 'group', 'aria-label': 'Rezerwacje dnia według stolików', style: `--hour:${HOUR_PX}px` }, [
+    axis(range, now),
+    h('div', { class: 'pn-ag-grid', style: `${width};height:${height}px` }, [
+      ...columns,
+      ...shades(range, hours, closures, date),
+      ...blocks,
+      now !== null && now >= zero && now <= zero + total ? h('div', { class: 'pn-ag-now', style: `top:${px(now)}px`, 'aria-hidden': 'true' }) : null,
+    ]),
+  ]);
+  // Nagłówek przykleja się do góry ekranu, więc nie może leżeć w przewijanej ramce: przesuwamy go razem z nią.
+  grid.addEventListener('scroll', () => { head.scrollLeft = grid.scrollLeft; });
+  const colors = [['seated', 'siedzą'], ...(now === null ? [] : [['soon', 'zaraz przyjdą'], ['late', 'spóźniają się']]), ['planned', now === null ? 'rezerwacja' : 'później']].filter(([s]) => now !== null || s !== 'seated');
+  return h('div', { class: 'pn-gr' }, [head, grid, h('p', { class: 'pn-gr-note' }, [
+    ...colors.map(([state, text]) => h('span', { class: 'pn-gr-key' }, [h('i', { class: 'pn-ag-block', 'data-state': state, 'aria-hidden': 'true' }), text])),
+    h('span', { text: 'Kliknij puste miejsce, żeby dodać rezerwację.' }),
+  ])]);
 }
 
 /**
@@ -228,8 +188,8 @@ export function renderWeek({ days, range, today, now, seats, onTile, onDay }) {
               'aria-label': `${label}, ${one ? `${one.start_time} ${one.guest_name}` : `godzina ${hhmm(tile.hour * 60)}, ${formatReservations(tile.rows.length)}`}, ${formatPeople(tile.guests)}`,
               onclick: () => onTile(date, tile),
             }, one
-              ? [h('span', { class: 'pn-ag-name', text: one.guest_name }), h('span', { class: 'pn-ag-meta', text: `${one.start_time} · ${one.party_size} os.` })]
-              : [h('span', { class: 'pn-ag-name', text: `${tile.rows.length} rez.` }), h('span', { class: 'pn-ag-meta', text: `${tile.guests} os.` })]);
+              ? [h('span', { class: 'pn-ag-name', text: formatPeople(one.party_size) }), h('span', { class: 'pn-ag-meta', text: one.guest_name })]
+              : [h('span', { class: 'pn-ag-name', text: formatPeople(tile.guests) }), h('span', { class: 'pn-ag-meta', text: formatReservations(tile.rows.length) })]);
           }),
           date === today && now >= range.from * 60 && now <= range.to * 60 ? h('div', { class: 'pn-ag-now', style: `top:${((now - range.from * 60) * WEEK_HOUR_PX) / 60}px`, 'aria-hidden': 'true' }) : null,
         ]),

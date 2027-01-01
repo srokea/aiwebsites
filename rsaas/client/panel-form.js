@@ -100,7 +100,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
   const tableAuto = h('button', { type: 'button', class: 'pn-link', text: 'Dobierz automatycznie', onclick: () => { picked = null; picker?.set([]); render(); } });
   const pickerSlot = h('div');
   const planHint = h('p', { class: 'pn-hint pn-only-wide', text: 'Stolik możesz wybrać na planie po lewej.' });
-  const waitBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Dopisz do oczekujących', hidden: true, onclick: addToWaitlist });
+  const waitBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Dopisz do listy rezerwowej', hidden: true, onclick: addToWaitlist });
   const shortBtn = h('button', { type: 'button', class: 'pn-btn', hidden: true });      // z ulicy: wolny stolik, ale na krócej
   let avail = null;           // { date, rows, closures } dnia z formularza; null = jeszcze nie wiadomo
   let hours = null;
@@ -230,7 +230,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     planHint.hidden = Boolean(full) && !chosen.length;      // nie ma z czego wybierać
     waiting &&= canWait;
     waitBtn.hidden = !canWait || waiting;
-    submit.textContent = waiting ? 'Dopisz do oczekujących' : SUBMIT;
+    submit.textContent = waiting ? 'Dopisz do listy rezerwowej' : SUBMIT;
     shortBtn.hidden = !(full && walkIn && offerShort(p, w));
   }
 
@@ -322,7 +322,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
       try { const gone = await api.waitlistRemove(res.id); toast(gone?.ok === false ? 'Tego wpisu już nie ma na liście.' : `Cofnięto: ${c.name} już nie czeka.`); } catch (err) { console.error('Panel: oczekujący', err); toast('Nie udało się cofnąć.', true); }
       ctx.changed();
     } : null;
-    toast(`Na liście oczekujących: ${c.name}, ${formatPeople(party())}, ${formatShortDate(day)}${TIME_RE.test(timeF.input.value) ? ` ${timeF.input.value}` : ''}.`, false, undo);
+    toast(`Na liście rezerwowej: ${c.name}, ${formatPeople(party())}, ${formatShortDate(day)}${TIME_RE.test(timeF.input.value) ? ` ${timeF.input.value}` : ''}.`, false, undo);
     close();
     onSaved(day);
   }

@@ -161,7 +161,7 @@ export function createPanelApi() {
       ...(t.room !== undefined && { p_room: t.room }),
     }),
 
-    /** Plan sali (tylko właściciel): items = [{ id, x, y, shape, rotation }], jedna transakcja. { ok, tables } albo { ok: false, message }. */
+    /** Plan sali (tylko właściciel): items = [{ id, x, y, shape, rotation, room_scale }], jedna transakcja. { ok, tables } albo { ok: false, message }. */
     setTableLayout: (items) => rpc('staff_set_table_layout', { p_slug: S, p_layout: items }),
 
     inquiries: () => rpc('staff_inquiries', { p_slug: S }),

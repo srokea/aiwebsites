@@ -20,11 +20,15 @@ export const STATE_LABEL = {
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 /** Szerokość i wysokość stolika w procentach sali. Min. ok. 44 px przy sali szerokiej na 328 px (telefon 360). */
-export function tableSize(shape, seats) {
-  const base = clamp(14.2 + (Math.max(1, Number(seats) || 1) - 2) * 0.7, 14.2, 20);
+export function tableSize(shape, seats, scale = 1) {
+  const base = clamp(14.2 + (Math.max(1, Number(seats) || 1) - 2) * 0.7, 14.2, 20) / scale;
   if (shape === 'rect') return { w: base * 1.5, h: base * STAGE_ASPECT };
   return { w: base, h: base * STAGE_ASPECT };
 }
+
+/** Wielkości sali do wyboru: w dwa razy większej sali stolik zajmuje połowę szerokości co zwykle. Zapisana przy stolikach (room_scale). */
+export const ROOM_SCALES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+export const scaleOf = (tables) => Number(tables[0]?.room_scale) || 1;
 
 export const normShape = (s) => (SHAPES.includes(s) ? s : 'square');
 export const normRotation = (r) => {
@@ -38,8 +42,8 @@ const hasPos = (t) => t.pos_x !== null && t.pos_x !== undefined && t.pos_y !== n
   && Number.isFinite(Number(t.pos_x)) && Number.isFinite(Number(t.pos_y));
 
 /** Środek stolika tak, żeby cały mieścił się w sali. */
-export function clampCenter(x, y, shape, seats) {
-  const { w, h } = tableSize(shape, seats);
+export function clampCenter(x, y, shape, seats, scale = 1) {
+  const { w, h } = tableSize(shape, seats, scale);
   return {
     x: clamp(x, Math.min(w / 2, 50), Math.max(100 - w / 2, 50)),
     y: clamp(y, Math.min(h / 2, 50), Math.max(100 - h / 2, 50)),
@@ -47,7 +51,7 @@ export function clampCenter(x, y, shape, seats) {
 }
 
 /**
- * Układ do narysowania: Map id → { x, y, shape, rotation, auto }.
+ * Układ jednej sali do narysowania: Map id → { x, y, shape, rotation, scale, auto }.
  * Stoliki z zapisaną pozycją zostają tam, gdzie są. Pozostałe (null) trafiają do wolnych komórek siatki,
  * omijając stoliki już ustawione. `auto: true` = pozycja wyliczona, nie zapisana w bazie.
  */
@@ -55,11 +59,12 @@ export function effectiveLayout(tables) {
   const out = new Map();
   const placed = [];
   const loose = [];
+  const scale = scaleOf(tables);
   for (const t of tables) {
     const shape = normShape(t.shape);
-    const size = tableSize(shape, t.seats);
+    const size = tableSize(shape, t.seats, scale);
     if (hasPos(t)) {
-      const rec = { x: Number(t.pos_x), y: Number(t.pos_y), shape, rotation: normRotation(t.rotation), auto: false };
+      const rec = { x: Number(t.pos_x), y: Number(t.pos_y), shape, rotation: normRotation(t.rotation), scale, auto: false };
       out.set(t.id, rec);
       placed.push({ ...rec, ...size });
     } else {
@@ -81,15 +86,15 @@ export function effectiveLayout(tables) {
   loose.forEach((l, i) => {
     // zabrakło wolnych komórek: reszta w dolnym rzędzie (nakłada się, ale w trybie edycji da się je przeciągnąć)
     const c = slots[i] ?? { x: 10 + (((i - slots.length) * 17) % 80), y: 100 };
-    const pos = clampCenter(c.x, c.y, l.shape, l.t.seats);
-    out.set(l.t.id, { ...pos, shape: l.shape, rotation: normRotation(l.t.rotation), auto: true });
+    const pos = clampCenter(c.x, c.y, l.shape, l.t.seats, scale);
+    out.set(l.t.id, { ...pos, shape: l.shape, rotation: normRotation(l.t.rotation), scale, auto: true });
   });
   return out;
 }
 
 /** Ile miejsca na sali zajmuje stolik razem z obrotem (prostokąt otaczający, w procentach sali). */
-function footprint(shape, seats, rotation) {
-  const { w, h } = tableSize(shape, seats);
+function footprint(shape, seats, rotation, scale) {
+  const { w, h } = tableSize(shape, seats, scale);
   if (shape === 'round') return { w, h };
   const a = (normRotation(rotation) * Math.PI) / 180;
   const sin = Math.abs(Math.sin(a)), cos = Math.abs(Math.cos(a));
@@ -103,9 +108,9 @@ const CAPTION = 6;       // numer pod stolikiem
  * Miejsce dla nowego stolika: pierwsze wolne od lewego górnego rogu, a na pełnej sali tam, gdzie zachodzi najmniej.
  * placed: [{ x, y, shape, seats, rotation }]
  */
-export function freeSpot(placed, shape, seats) {
-  const me = tableSize(shape, seats);
-  const others = placed.map((p) => ({ x: p.x, y: p.y, ...footprint(p.shape, p.seats, p.rotation) }));
+export function freeSpot(placed, shape, seats, scale = 1) {
+  const me = tableSize(shape, seats, scale);
+  const others = placed.map((p) => ({ x: p.x, y: p.y, ...footprint(p.shape, p.seats, p.rotation, scale) }));
   let best = null;
   for (let y = me.h / 2 + SPOT_GAP; y <= 100 - me.h / 2 - CAPTION + 0.001; y += SPOT_STEP) {
     for (let x = me.w / 2 + SPOT_GAP; x <= 100 - me.w / 2 - SPOT_GAP + 0.001; x += SPOT_STEP) {
@@ -119,7 +124,25 @@ export function freeSpot(placed, shape, seats) {
       if (!best || cover < best.cover) best = { x, y, cover };
     }
   }
-  return best ? { x: best.x, y: best.y } : clampCenter(50, 50, shape, seats);
+  return best ? { x: best.x, y: best.y } : clampCenter(50, 50, shape, seats, scale);
+}
+
+/**
+ * Zmiana wielkości sali. Stoliki zostają w tych samych odstępach, a miejsca przybywa (albo ubywa) z prawej i od dołu.
+ * Gdy po zmniejszeniu któryś by wystawał, ściskamy odstępy; gdy i to się nie mieści, oddaje null.
+ * items: [{ id, x, y, shape, seats, rotation }] → Map id → { x, y }
+ */
+export function resizeRoom(items, from, to) {
+  const box = (t) => footprint(t.shape, t.seats, t.rotation, to);
+  const inside = (t, p) => { const s = box(t); return p.x - s.w / 2 >= -0.01 && p.x + s.w / 2 <= 100.01 && p.y - s.h / 2 >= -0.01 && p.y + s.h / 2 <= 100.01; };
+  const moved = new Map(items.map((t) => [t.id, { x: (t.x * from) / to, y: (t.y * from) / to }]));
+  if (items.every((t) => inside(t, moved.get(t.id)))) return moved;
+  const squeezed = new Map(items.map((t) => [t.id, clampCenter(t.x, t.y, t.shape, t.seats, to)]));
+  const hit = items.some((a, i) => items.slice(i + 1).some((b) => {
+    const p = squeezed.get(a.id), q = squeezed.get(b.id), s = box(a), z = box(b);
+    return Math.abs(p.x - q.x) < (s.w + z.w) / 2 && Math.abs(p.y - q.y) < (s.h + z.h) / 2 + CAPTION;
+  }));
+  return hit ? null : squeezed;
 }
 
 const toMin = (hhmm) => {
@@ -221,6 +244,6 @@ export function tableStates(tables, rows, { at, live, graceMin }) {
 /** Zmiany do wysłania do bazy: wszystkie stoliki z ich bieżącymi (także wyliczonymi) pozycjami. */
 export function layoutPayload(draft) {
   return [...draft.entries()].map(([id, d]) => ({
-    id, x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, shape: d.shape, rotation: d.rotation,
+    id, x: Math.round(d.x * 100) / 100, y: Math.round(d.y * 100) / 100, shape: d.shape, rotation: d.rotation, room_scale: d.scale ?? 1,
   }));
 }

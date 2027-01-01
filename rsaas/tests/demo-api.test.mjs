@@ -63,7 +63,7 @@ test('o 18:10 jest co robić', async () => {
   assert.equal((await api.inquiries()).length, 2);
   assert.equal((await api.closures()).length, 1);
   const config = await api.config();
-  assert.equal(config.version, 10);
+  assert.equal(config.version, 12);
   assert.equal(config.role, 'owner');
   assert.equal(config.tables.length, 13);
   assert.ok((await api.getSession()) && (await api.isStaff()));
@@ -182,7 +182,8 @@ test('oczekujący, blokady, ustawienia, godziny, stoliki, układ sali', async ()
   assert.equal((await api.updateTable(14, { active: false })).ok, true);
   assert.equal((await api.config()).tables.length, 13);
   assert.equal((await api.updateTable(10, { active: false })).error, 'conflicts');
-  await api.setTableLayout([{ id: 1, x: 30, y: 30, shape: 'rect', rotation: 45 }]);
+  await api.setTableLayout([{ id: 1, x: 30, y: 30, shape: 'rect', rotation: 45, room_scale: 1.5 }]);
+  assert.equal((await api.config()).tables[0].room_scale, 1.5);
   assert.equal((await api.config()).tables[0].rotation, 45);
 });
 

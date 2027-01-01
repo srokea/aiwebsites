@@ -7,7 +7,7 @@ import { icon, hasIcon } from './icons.js';
 import { openModal } from './modal.js';
 import { nowMinutes } from './format.js';
 import {
-  SHAPES, SHAPE_LABEL, STATE_LABEL, STAGE_ASPECT, tableSize, effectiveLayout, freeSpot, tableStates, rotateBy, clampCenter,
+  SHAPES, SHAPE_LABEL, STATE_LABEL, STAGE_ASPECT, tableSize, effectiveLayout, freeSpot, resizeRoom, scaleOf, ROOM_SCALES, tableStates, rotateBy, clampCenter,
   layoutPayload, minutesOf, roomsOf, DEFAULT_ROOM,
 } from './floor-plan.js';
 import { openTables, freeUntil, hhmm } from './phone-slots.js';
@@ -16,7 +16,7 @@ const seatsText = (n) => `${n} os.`;
 
 /** Ustawia wygląd przycisku stolika: pozycja, rozmiar, kształt, obrót. */
 function placeTable(el, d, seats) {
-  const { w } = tableSize(d.shape, seats);
+  const { w } = tableSize(d.shape, seats, d.scale);
   el.style.left = `${d.x}%`;
   el.style.top = `${d.y}%`;
   el.style.width = `${w}%`;
@@ -87,6 +87,9 @@ function legend(items) {
 function stageFrame(label) {
   return h('div', { class: 'pn-stage', role: 'group', 'aria-label': label, style: `aspect-ratio: ${STAGE_ASPECT} / 1` });
 }
+/** Duża sala na telefonie nie mieści się w szerokości ekranu: przewija się w bok zamiast zmniejszać stoliki. */
+const stageScroll = (stage) => h('div', { class: 'pn-stage-scroll' }, stage);
+const setScale = (stage, scale) => stage.style.setProperty('--scale', String(scale));
 
 // =====================================================================
 // Plan sali w „Rezerwacje”: stan na żywo i tryb edycji (dodawanie, przesuwanie, kształt, miejsca, usuwanie)
@@ -97,10 +100,11 @@ const MAX_LABEL = 20;
 /** Od ilu osób oddawać nowy stolik: duży nie powinien iść dla pary. */
 const minPartyFor = (seats) => Math.max(1, Math.ceil(seats / 2));
 
-export function createFloor({ api, tables, settings, isOwner, getRows, getDate, getToday, onTable, onTables, toast }) {
+export function createFloor({ api, tables, settings, isOwner, canResize, getRows, getDate, getToday, onTable, onTables, toast }) {
   let editing = false;
   let plan = [];             // edycja: kopie stolików { id, label, seats, room, isNew }; nowe mają ujemne id
   let draft = null;          // edycja: Map id → { x, y, shape, rotation }
+  const scales = new Map();  // edycja: nazwa sali → wielkość
   let removed = [];          // edycja: usunięte stoliki, które są już w bazie
   let known = [];            // edycja: wszystkie stoliki z bazy, także wyłączone (numery nie mogą się powtórzyć)
   let touched = false;       // edycja: coś już poszło do bazy
@@ -122,9 +126,15 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
   const editBtn = h('button', { type: 'button', class: 'pn-btn pn-btn-small' }, [icon('pencil', 18), 'Edytuj salę']);
   const saveBtn = h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: 'Zapisz' });
   const cancelBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Anuluj' });
+  const sizeText = h('output', { 'aria-live': 'polite' });
+  const sizeBtn = (text, label, dir) => h('button', { type: 'button', class: 'pn-btn', text, 'aria-label': label, onclick: () => resize(dir) });
+  const smaller = sizeBtn('−', 'Mniejsza sala', -1);
+  const larger = sizeBtn('+', 'Większa sala', 1);
+  const sizeBox = h('div', { class: 'pn-floor-size', role: 'group', 'aria-label': 'Wielkość sali' }, [h('span', { text: 'Wielkość sali' }), smaller, sizeText, larger]);
   const toolbar = h('div', { class: 'pn-floor-tools', hidden: true }, [
     ...SHAPES.map((shape) => h('button', { type: 'button', class: 'pn-btn pn-btn-small', onclick: () => addTable(shape) }, [icon(shape, 18), `+ ${SHAPE_LABEL[shape]}`])),
     h('button', { type: 'button', class: 'pn-btn pn-btn-small', text: '+ Sala', onclick: addRoom }),
+    canResize ? sizeBox : null,
     h('div', { class: 'pn-floor-save' }, [cancelBtn, saveBtn]),
   ]);
   const elsewhere = h('div', { class: 'pn-floor-else', role: 'status', hidden: true });       // spóźnieni w salach, których teraz nie widać
@@ -137,7 +147,7 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
   const node = h('div', { class: 'pn-floor' }, [
     h('div', { class: 'pn-floor-head' }, [rooms.node, timeBox, isOwner ? editBtn : null]),
     toolbar, status, elsewhere,
-    h('div', { class: 'pn-floor-work' }, [stage, menu]),
+    h('div', { class: 'pn-floor-work' }, [stageScroll(stage), menu]),
     legendBox,
   ]);
 
@@ -168,6 +178,11 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     editBtn.hidden = editing;
     toolbar.hidden = !editing;
     renderElsewhere(room);
+    const scale = editing ? scaleNow(room.name) : scaleOf(room.tables);
+    setScale(stage, scale);
+    sizeText.textContent = `${Math.round(scale * 100)}%`;
+    smaller.disabled = scale <= ROOM_SCALES[0];
+    larger.disabled = scale >= ROOM_SCALES.at(-1);
     if (none || !room.tables.length) {
       stage.replaceChildren(h('p', { class: 'pn-empty', text: editing ? 'Pusta sala. Dodaj pierwszy stolik przyciskiem u góry.' : 'Nie ma jeszcze stolików.' }));
       return;
@@ -221,7 +236,7 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
       return;
     }
     const d = draft.get(t.id);
-    const redraw = () => { Object.assign(d, clampCenter(d.x, d.y, d.shape, t.seats)); renderStage(); renderMenu(); };
+    const redraw = () => { Object.assign(d, clampCenter(d.x, d.y, d.shape, t.seats, d.scale)); renderStage(); renderMenu(); };
     const key = menu.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
     const tool = (focus, attrs, children) => h('button', { type: 'button', class: 'pn-btn', 'data-focus': focus, ...attrs }, children);
     const turn = (dir) => () => { d.rotation = rotateBy(d.rotation, dir); redraw(); };
@@ -255,9 +270,10 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     while (used.has(String(n))) n++;
     const t = { id: --lastNew, label: String(n), seats: NEW_SEATS[shape], room: name === DEFAULT_ROOM ? null : name, isNew: true };
     const here = plan.filter((x) => (x.room || DEFAULT_ROOM) === name).map((x) => ({ ...draft.get(x.id), seats: x.seats }));
-    const spot = freeSpot(here, shape, t.seats);
+    const scale = scaleNow(name);
+    const spot = freeSpot(here, shape, t.seats, scale);
     plan = [...plan, t];
-    draft.set(t.id, { x: spot.x, y: spot.y, shape, rotation: 0 });
+    draft.set(t.id, { x: spot.x, y: spot.y, shape, rotation: 0, scale });
     selectedId = t.id;
     rooms.show(t.id);
     renderStage();
@@ -269,6 +285,22 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     draft.delete(t.id);
     if (!t.isNew) removed = [...removed, t];
     selectedId = null;
+    renderStage();
+    renderMenu();
+  }
+
+  const scaleNow = (name) => scales.get(name) ?? 1;
+
+  function resize(dir) {
+    const { name, tables: list } = rooms.current();
+    const from = scaleNow(name);
+    const to = dir > 0 ? ROOM_SCALES.find((x) => x > from) : ROOM_SCALES.findLast((x) => x < from);
+    if (!to) return;
+    const spots = resizeRoom(list.map((t) => ({ ...draft.get(t.id), id: t.id, seats: t.seats })), from, to);
+    status.textContent = spots ? '' : 'Mniejsza sala nie pomieści tych stolików. Zsuń je bliżej siebie albo usuń któryś.';
+    if (!spots) return;
+    scales.set(name, to);
+    for (const [id, p] of spots) Object.assign(draft.get(id), p, { scale: to });
     renderStage();
     renderMenu();
   }
@@ -325,7 +357,7 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
       const d = draft.get(t.id);
       const x = ((e.clientX - drag.offX - drag.rect.left) / drag.rect.width) * 100;
       const y = ((e.clientY - drag.offY - drag.rect.top) / drag.rect.height) * 100;
-      Object.assign(d, clampCenter(x, y, d.shape, t.seats));
+      Object.assign(d, clampCenter(x, y, d.shape, t.seats, d.scale));
       applyOne(t);
     });
     const end = (e) => {
@@ -344,7 +376,7 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
       if (!dx && !dy) return;
       e.preventDefault();
       const d = draft.get(t.id);
-      Object.assign(d, clampCenter(d.x + dx, d.y + dy, d.shape, t.seats));
+      Object.assign(d, clampCenter(d.x + dx, d.y + dy, d.shape, t.seats, d.scale));
       applyOne(t);
     });
   }
@@ -367,6 +399,8 @@ export function createFloor({ api, tables, settings, isOwner, getRows, getDate, 
     }
     plan = tables.map((t) => ({ id: t.id, label: t.label, seats: t.seats, room: t.room ?? null, isNew: false }));
     draft = new Map(roomsOf(tables).flatMap((r) => [...effectiveLayout(r.tables)].map(([id, d]) => [id, { ...d }])));
+    scales.clear();
+    for (const r of roomsOf(tables)) scales.set(r.name, scaleOf(r.tables));
     removed = [];
     touched = false;
     selectedId = null;
@@ -496,7 +530,7 @@ export function createPlanPicker({ tables, getState, onChange, multi = true }) {
   const rooms = createRooms(() => tables, () => draw());
   const stage = stageFrame('Plan sali: wybierz stolik');
   const node = h('div', { class: 'pn-picker' }, [
-    rooms.node, stage, legend([['free', 'Wolny o tej godzinie'], ...(multi ? [['small', 'Wolny, ale za mały (można zsunąć)']] : []), ['busy', 'Zajęty']]),
+    rooms.node, stageScroll(stage), legend([['free', 'Wolny o tej godzinie'], ...(multi ? [['small', 'Wolny, ale za mały (można zsunąć)']] : []), ['busy', 'Zajęty']]),
   ]);
   let ids = [];
 
@@ -514,6 +548,7 @@ export function createPlanPicker({ tables, getState, onChange, multi = true }) {
     const s = getState();
     const open = s ? new Set(openTables(tables, s.rows, s).map((t) => t.id)) : null;
     const layout = effectiveLayout(room.tables);
+    setScale(stage, scaleOf(room.tables));
     const hadFocus = stage.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     stage.replaceChildren(...room.tables.map((t) => {
       const busy = open !== null && !open.has(t.id);

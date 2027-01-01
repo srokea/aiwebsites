@@ -255,7 +255,7 @@ export function mountPanel(root, api) {
     let picking = null;                                 // { picker, pickerSlot, inline }: formularz, w którym wybiera się stolik
     let form = null;
 
-    const floor = createFloor({ api, tables, settings, isOwner, getRows: () => shown.rows, getDate: () => shown.date, getToday: todayInWarsaw, onTable: openTable, onTables: refreshConfig, toast: (text) => toast(text) });
+    const floor = createFloor({ api, tables, settings, isOwner, canResize: (config.version ?? 0) >= 12, getRows: () => shown.rows, getDate: () => shown.date, getToday: todayInWarsaw, onTable: openTable, onTables: refreshConfig, toast: (text) => toast(text) });
 
     function placeFloor() {
       const pane = wide.matches && Boolean(picking?.inline);      // okno otwarte na telefonie trzyma plan u siebie, także po obrocie ekranu

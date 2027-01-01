@@ -94,7 +94,7 @@ export function homeView({ api, body, settings, tables, v10, setHash, onStop, op
     const people = visible.filter((r) => isSeated(r) && stateOf(r) === 'seated').reduce((n, r) => n + r.party_size, 0);
     const jobs = [
       inquiries.length ? todo('chat', `Zapytania bez odpowiedzi: ${inquiries.length}`, 'Odpisz', () => open('zapytania')) : null,
-      waiting.length ? todo('people', `Czekają na stolik: ${waiting.length}`, 'Pokaż', () => open('dzien', { view: 'lista', waiting: true })) : null,
+      waiting.length ? todo('people', `Lista rezerwowa: ${waiting.length}`, 'Pokaż', () => open('dzien', { view: 'lista', waiting: true })) : null,
       ...closures.map((c) => todo('ban', `Dziś zablokowane: ${closureOnDay(c, data.date)}${c.reason ? `, ${c.reason}` : ''}`, 'Zmień', () => open('blokady'))),
     ].filter(Boolean);
     stage.replaceChildren(

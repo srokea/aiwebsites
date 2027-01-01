@@ -34,6 +34,11 @@ Dane są zmyślone i każdego dnia zaczynają się od nowa. Poza godzinami otwar
 Zmiana, która wymaga nowej funkcji w bazie, działa w kopii po dopisaniu w `rsaas/client/demo-api.js`.
 Na produkcję potrzebuje jeszcze migracji w `rsaas/supabase/migrations/`.
 
+Czego brakuje w prawdziwej bazie, zanim ta wersja panelu tam trafi:
+
+- **Wielkość sali** (`dining_tables.room_scale`, liczba 0,75-2, domyślnie 1). Migracja 0012: kolumna, zapis w `staff_set_table_layout`,
+  odczyt w `staff_config` i tam `version` 12. Bez niej panel działa, tylko nie pokazuje przycisków wielkości.
+
 ## Łączenie z wersją Nikodema
 
 Pobranie jego nowości: `git fetch nikodem && git merge nikodem/main` (najpierw `git pull` w `../aiwebsites`).

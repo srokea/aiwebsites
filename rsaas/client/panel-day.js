@@ -254,7 +254,7 @@ export function dayView(ctx, { date: initialDate, view: initialView = null, wait
     stage.replaceChildren(agenda);
     earlierToggle.hidden = !(from > full.from || showEarlier);
     earlierToggle.textContent = showEarlier ? 'Schowaj wcześniejsze godziny' : `Wcześniej dziś${hidden ? `: ${formatReservations(hidden)}` : ''}`;
-    agenda.scrollLeft = scroll;
+    agenda.querySelector('.pn-ag').scrollLeft = scroll;
   }
 
   function drawWeek() {
@@ -270,7 +270,7 @@ export function dayView(ctx, { date: initialDate, view: initialView = null, wait
         : reservations.list(`${formatShortDate(day)}, godzina ${tile.hour % 24}`, tile.rows,
           h('div', { class: 'pn-actions' }, h('button', { type: 'button', class: 'pn-btn', text: 'Pokaż cały dzień', onclick: () => { reservations.close(); showDay(day); } })))),
     });
-    stage.replaceChildren(node);
+    stage.replaceChildren(h('p', { class: 'pn-hint pn-week-hint', text: 'Ile osób przychodzi o której godzinie. Im ciemniejsze pole, tym większy ruch. Kliknij pole, żeby zobaczyć, kto to, albo dzień u góry, żeby go otworzyć.' }), node);
     if (old) node.scrollLeft = old.scrollLeft;
     else {
       const col = node.querySelectorAll('.pn-ag-col')[isoWeekday(date) - 1];
@@ -304,8 +304,8 @@ export function dayView(ctx, { date: initialDate, view: initialView = null, wait
     const ready = [...offers.values()].filter(Boolean).length;
     // Zwinięte do jednej linii, żeby nie spychać rezerwacji; zielony znaczek mówi, że jest komu oddzwonić.
     waitBox.replaceChildren(h('details', { class: 'pn-closure pn-wait', open: showWaiting, ontoggle: (e) => { showWaiting = e.currentTarget.open; } }, [
-      h('summary', { 'data-focus': 'wait' }, [h('strong', { text: `Czekają na stolik: ${waiting.length}` }), ready ? h('span', { class: 'pn-badge pn-badge-ok', text: 'jest wolny stolik' }) : null]),
-      h('p', { class: 'pn-hint', text: 'Dzwonili, ale nie było miejsca. Gdy coś się zwolni, oddzwoń i kliknij „Zarezerwuj”.' }),
+      h('summary', { 'data-focus': 'wait' }, [h('strong', { text: `Lista rezerwowa: ${waiting.length}` }), ready ? h('span', { class: 'pn-badge pn-badge-ok', text: `oddzwoń do ${ready}` }) : null]),
+      h('p', { class: 'pn-hint', text: 'Te osoby chciały stolik, ale wszystko było zajęte. Na zielono: miejsce już się zwolniło, zadzwoń i kliknij „Zarezerwuj”.' }),
       h('ul', { class: 'pn-lines' }, waiting.map((w) => {
         const time = offers.get(w.id);
         return h('li', { class: `pn-wait-row${time ? ' is-free' : ''}` }, [
@@ -316,7 +316,7 @@ export function dayView(ctx, { date: initialDate, view: initialView = null, wait
           ]),
           h('div', { class: 'pn-actions' }, [
             h('button', { type: 'button', class: 'pn-btn', text: time ? 'Zarezerwuj' : 'Inna godzina', onclick: () => ctx.openForm('phone', { preset: { date, time: time ?? w.time ?? '', party: w.party_size, name: w.guest_name, phone: w.guest_phone ?? '', comment: w.note ?? '', waitId: w.id } }) }),
-            h('button', { type: 'button', class: 'pn-link', text: 'Usuń', 'aria-label': `Usuń z oczekujących: ${w.guest_name}`, onclick: async (e) => {
+            h('button', { type: 'button', class: 'pn-link', text: 'Usuń', 'aria-label': `Usuń z listy rezerwowej: ${w.guest_name}`, onclick: async (e) => {
               e.currentTarget.disabled = true;
               try { await api.waitlistRemove(w.id); } catch (err) { console.error('Panel: oczekujący', err); ctx.toast('Nie udało się usunąć.', true); }
               load();

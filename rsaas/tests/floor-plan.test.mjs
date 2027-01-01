@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf, matchRoom, etaOptions, freeSpot,
+  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf, matchRoom, etaOptions, freeSpot, resizeRoom,
 } from '../client/floor-plan.js';
 
 const T = (id, label, seats = 4, extra = {}) => ({ id, label, seats, pos_x: null, pos_y: null, shape: 'square', rotation: 0, ...extra });
@@ -117,7 +117,7 @@ test('stan: najpoważniejszy stan wygrywa, gdy stolik ma kilka rezerwacji', () =
 
 test('payload do bazy: wszystkie stoliki, liczby zaokrąglone do 0,01', () => {
   const p = layoutPayload(new Map([[3, { x: 12.3456, y: 40, shape: 'round', rotation: 45, auto: true }]]));
-  assert.deepEqual(p, [{ id: 3, x: 12.35, y: 40, shape: 'round', rotation: 45 }]);
+  assert.deepEqual(p, [{ id: 3, x: 12.35, y: 40, shape: 'round', rotation: 45, room_scale: 1 }]);
 });
 
 test('matchRoom: ta sama sala mimo wielkości liter i spacji, nowa zostaje', () => {
@@ -150,4 +150,17 @@ test('nowy stolik: staje na wolnym miejscu, a na pełnej sali i tak mieści się
     assert.deepEqual(clampCenter(t.x, t.y, 'rect', 6), { x: t.x, y: t.y });
     placed.push(t);
   }
+});
+
+test('wielkość sali: powiększenie zostawia odstępy i da się cofnąć, za ciasna sala oddaje null', () => {
+  const two = [{ id: 1, x: 20, y: 20, shape: 'square', seats: 4, rotation: 0 }, { id: 2, x: 80, y: 80, shape: 'rect', seats: 6, rotation: 0 }];
+  const big = resizeRoom(two, 1, 2);
+  assert.deepEqual(big.get(1), { x: 10, y: 10 });
+  const back = resizeRoom(two.map((t) => ({ ...t, ...big.get(t.id) })), 2, 1);
+  assert.deepEqual([back.get(1), back.get(2)], [{ x: 20, y: 20 }, { x: 80, y: 80 }]);
+  const tight = resizeRoom(two, 1, 0.75);
+  const s = tableSize('rect', 6, 0.75);
+  assert.ok(tight.get(2).x + s.w / 2 <= 100 && tight.get(2).y + s.h / 2 <= 100);
+  const full = Array.from({ length: 16 }, (_, i) => ({ id: i, x: 12 + (i % 4) * 25, y: 12 + Math.floor(i / 4) * 25, shape: 'square', seats: 4, rotation: 0 }));
+  assert.equal(resizeRoom(full, 1, 0.75), null);
 });

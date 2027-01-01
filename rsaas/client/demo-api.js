@@ -73,7 +73,7 @@ function seed(at) {
       reminders: true, daily_digest: true, digest_hour: 9, rules_text: 'Stolik trzymamy 15 minut.', rules_translations: {},
     },
     hours: HOURS.map((x) => ({ ...x })),
-    tables: TABLES.map(([seats, min_party, room, x, y, shape], i) => ({ id: i + 1, label: String(i + 1), seats, min_party, active: true, room, pos_x: x, pos_y: y, shape, rotation: 0, sort: i + 1 })),
+    tables: TABLES.map(([seats, min_party, room, x, y, shape], i) => ({ id: i + 1, label: String(i + 1), seats, min_party, active: true, room, pos_x: x, pos_y: y, shape, rotation: 0, room_scale: 1, sort: i + 1 })),
     reservations: [], guests: [], closures: [], inquiries: [], waitlist: [], history: [],
   };
   const id = (p) => `${p}-${++state.seq}`;
@@ -321,7 +321,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null, extend =
     async config() {
       const s = state.settings;
       return copy({
-        version: 10, role: 'owner',
+        version: 12, role: 'owner',
         restaurant: { name: state.restaurant.name, active: state.restaurant.online_booking, notify_email: state.restaurant.notify_email },
         settings: s,
         tables: sorted().filter((t) => t.active).map(({ sort, active, min_party, ...t }) => t),
@@ -626,7 +626,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null, extend =
       if (state.tables.some((x) => x.label.toLowerCase() === label.toLowerCase())) return refuse('label_taken', `Stolik „${label}” już jest na liście (także wyłączony). Wybierz inne oznaczenie.`, { field: 'label' });
       if (state.tables.length >= 60) return refuse('too_many_tables', 'Można mieć najwyżej 60 stolików.', { field: 'tables' });
       const last = state.tables.reduce((n, x) => Math.max(n, x.id), 0);
-      state.tables.push({ id: last + 1, label, seats: t.seats, min_party: min, active: true, room: t.room?.trim() || null, pos_x: null, pos_y: null, shape: 'square', rotation: 0, sort: last + 1 });
+      state.tables.push({ id: last + 1, label, seats: t.seats, min_party: min, active: true, room: t.room?.trim() || null, pos_x: null, pos_y: null, shape: 'square', rotation: 0, room_scale: 1, sort: last + 1 });
       changed('reservations');
       return ok(settingsJson());
     },
@@ -657,6 +657,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null, extend =
         if (x.x !== undefined) Object.assign(t, { pos_x: x.x, pos_y: x.y });
         if (x.shape) t.shape = x.shape;
         if (x.rotation !== undefined) t.rotation = x.rotation;
+        if (x.room_scale !== undefined) t.room_scale = x.room_scale;
       }
       changed();
       return ok({ tables: sorted().map(({ id, pos_x, pos_y, shape, rotation }) => ({ id, pos_x, pos_y, shape, rotation })) });
