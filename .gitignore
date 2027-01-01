@@ -75,7 +75,5 @@ __pycache__/
 leads/*
 !leads/README.md
 
-# Resztki po GTA clipperze (filmy, klucze YouTube). Kod jest w osobnym repo jarvis.
-/gta-clipper/
 # Podręczne pliki programu Supabase
 /supabase/.temp/
