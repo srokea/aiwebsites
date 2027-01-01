@@ -549,6 +549,8 @@
   .pn-seat { display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: var(--surface); }
   .pn-seat-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .pn-seat-nums .pn-btn { min-height: 52px; padding: 0; font-size: 1.2rem; }
+  .pn-seat-nums .pn-btn[aria-pressed="true"] { border-color: var(--red); background: var(--red); color: #fff; }
+  .pn-seat-list { display: grid; gap: 2px; }
   .pn-seat .pn-hint { font-size: .9rem; }
   .pn-seat .pn-link { min-height: 36px; }
 

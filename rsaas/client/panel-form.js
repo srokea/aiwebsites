@@ -33,10 +33,10 @@ const TITLES = { phone: 'Rezerwacja telefoniczna', walk_in: 'Gość z ulicy, od 
 
 /**
  * @param {object} ctx  { api, tables, settings, v10, toast, mountForm }
- * @param {{ kind: 'phone'|'walk_in'|'edit'|'move', r?: object, preset?: object, onSaved: (date: string) => void, onClose?: () => void }} opts
+ * @param {{ kind: 'phone'|'walk_in'|'edit'|'move', r?: object, preset?: object, top?: Node, onSaved: (date: string) => void, onClose?: () => void }} opts
  *        r = zmieniana rezerwacja (+ pole date), preset = { date, time, party, tableIds }
  */
-export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved, onClose }) {
+export function openReservationForm(ctx, { kind, r = null, preset = {}, top = null, onSaved, onClose }) {
   const { api, tables, settings, v10, toast } = ctx;
   const walkIn = kind === 'walk_in';
   const move = kind === 'move';
@@ -385,7 +385,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     h('strong', { text: r.guest_name }), ` · ${formatShortDate(r.date)}, ${r.start_time}-${r.end_time} · ${formatPeople(r.party_size)} · stolik ${r.table_label}`,
   ]) : null;
   const node = h('form', { class: 'pn-modal-form', novalidate: true }, [
-    who,
+    top, who,
     move ? null : h('div', { class: 'pn-grid pn-grid-2' }, [...(walkIn ? [] : [dateF.node]), partyF.node, durF.node, ...(walkIn ? [] : [timeF.node])]),
     h('div', { class: 'pn-field' }, [timed && !seated ? slotBox : null, slotNote]),
     shortBtn,

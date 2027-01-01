@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hourRange, dayBlocks, hourTiles, rowState, endsAt, closureTouches, tableRows, slotAt, listGroups } from '../client/agenda.js';
-import { openTables, freeTables, daySlots, freeUntil, hhmm, walkInOptions } from '../client/phone-slots.js';
+import { openTables, freeTables, daySlots, freeUntil, hhmm, walkInOptions, seatSlot, seatOptions } from '../client/phone-slots.js';
 import { roomsOf, tableStates, atTable } from '../client/floor-plan.js';
 import { nowMinutes, formatReservations } from '../client/format.js';
 
@@ -158,4 +158,18 @@ test('grupa większa niż każdy stolik: godzina wolna, gdy wolne stoliki mają 
   const list = [{ id: 1, label: '1', seats: 4 }, { id: 2, label: '2', seats: 6 }];
   const slots = daySlots(list, [row([1], '18:00', '19:00')], { opens_min: 1020, closes_min: 1200 }, { duration: 60, party: 10, together: true });
   assert.deepEqual(slots.map((x) => [x.time, x.free]), [['17:00', 1], ['17:30', 0], ['18:00', 0], ['18:30', 0], ['19:00', 1]]);
+});
+
+test('ktoś siada od zaraz: pełny czas albo do następnej rezerwacji, najmniejszy pasujący stolik pierwszy', () => {
+  const t = (n, seats) => ({ id: n, label: String(n), seats });
+  const list = [t(1, 8), t(2, 4), t(3, 2), t(4, 4), t(5, 4)];
+  const rows = [row([2], '19:00', '21:00'), row([4], '17:00', '19:00'), row([5], '18:10', '20:00')];
+  const when = { now: 1080, duration: 120 };
+  assert.deepEqual(seatSlot(list[0], rows, when), { minutes: 120, end: '20:00' });
+  assert.deepEqual(seatSlot(list[1], rows, when), { minutes: 55, end: '18:55' });
+  assert.equal(seatSlot(list[3], rows, when), null, 'zajęty');
+  assert.equal(seatSlot(list[4], rows, when), null, 'za 10 minut ktoś przychodzi');
+  assert.deepEqual(seatOptions(list, rows, { ...when, party: 2 }).map((x) => [x.table.id, x.short]), [[3, false], [2, true], [1, false]], 'ósemka dla pary na końcu');
+  assert.deepEqual(seatOptions(list, rows, { ...when, party: 9 }), []);
+  assert.equal(seatSlot(list[0], [], { now: 1410, duration: 60 }).end, '00:30', 'po północy');
 });

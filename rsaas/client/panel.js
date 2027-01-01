@@ -3,7 +3,7 @@
 // Panel jest tylko po polsku.
 
 import { h } from './dom.js';
-import { todayInWarsaw, nowMinutes, formatShortDate, formatPeople, formatMoment } from './format.js';
+import { todayInWarsaw, formatShortDate, formatPeople, formatMoment } from './format.js';
 import { prettyPhone } from './phone.js';
 import { flagElement } from './flags.js';
 import { settingsView } from './panel-settings.js';
@@ -16,11 +16,11 @@ import { createNav } from './panel-nav.js';
 import { createSearch } from './panel-search.js';
 import { icon } from './icons.js';
 import { createReservations } from './panel-reservation.js';
+import { createWalkIn } from './panel-walkin.js';
 import { openReservationForm, guestBadges } from './panel-form.js';
 import { statsView } from './panel-stats.js';
 import { openModal } from './modal.js';
 import { closureRange } from './closure-format.js';
-import { minutesOf } from './floor-plan.js';
 import { hhmm, freeUntil } from './phone-slots.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -235,7 +235,10 @@ export function mountPanel(root, api) {
     const topBar = h('header', { class: 'pn-top' }, [
       title, offline, search.node,
       h('button', { type: 'button', class: 'pn-icon-btn pn-search-open', 'aria-label': 'Szukaj', onclick: () => { topBar.classList.add('is-searching'); search.focus(); } }, icon('search', 22)),
-      h('div', { class: 'pn-top-add' }, h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Nowa rezerwacja', onclick: newBooking })),
+      h('div', { class: 'pn-top-add' }, [
+        h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => walkIn.open() }),
+        h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Nowa rezerwacja', onclick: newBooking }),
+      ]),
     ]);
     search.node.addEventListener('pn-search-done', () => topBar.classList.remove('is-searching'));
 
@@ -339,44 +342,15 @@ export function mountPanel(root, api) {
       form = mine;
     }
 
-    function newBooking() { openForm('phone', { preset: { date: current === 'dzien' ? shown.date : undefined } }); }
+    /** Na telefonie nie ma przycisku „+ Gość z ulicy” u góry, więc wejście do niego jest w tym oknie. */
+    function newBooking() {
+      const top = wide.matches ? null : h('button', { type: 'button', class: 'pn-btn', text: 'To gość z ulicy, już tu jest', onclick: () => { form?.close(); walkIn.open(); } });
+      openForm('phone', { top, preset: { date: current === 'dzien' ? shown.date : undefined } });
+    }
 
     const reservations = createReservations({ api, settings, v10, toast, open: (...a) => open(...a), openForm, changed });
 
-    /**
-     * Ktoś z ulicy usiadł: jedno stuknięcie w liczbę osób i stolik jest zajęty, bez formularza.
-     * Zaznaczanie jest dobrowolne; zysk z niego taki, że strona nie da tego stolika komuś innemu.
-     */
-    function seatNow(t) {
-      const now = nowMinutes();
-      const until = freeUntil(t, shown.rows, now);      // undefined = ktoś już przy nim jest
-      if (until === undefined) return null;
-      const gap = until ? (minutesOf(until) - now + 1440) % 1440 : Infinity;
-      const minutes = gap > settings.default_duration_min ? settings.default_duration_min : Math.floor((gap - 1) / 5) * 5;
-      if (minutes < 15) return null;
-      const end = hhmm(now + minutes);
-      const sit = async (party) => {
-        reservations.close();
-        let res = null;
-        try {
-          res = await api.createReservation({ requestId: crypto.randomUUID(), source: 'walk_in', date: null, time: null, party, duration: minutes, name: null, phone: null, email: null, comment: null, tableIds: [t.id], lang: 'pl' });
-        } catch (err) { console.error('Panel: gość z ulicy', err); }
-        const undo = async () => {
-          let back = null;
-          try { back = await api.cancel(res.reservation.id); } catch (err) { console.error('Panel: cofnięcie gościa z ulicy', err); }
-          toast(back?.ok ? `Stolik ${t.label} znów jest wolny.` : 'Nie udało się cofnąć.', !back?.ok);
-          changed();
-        };
-        toast(res?.ok ? `Stolik ${t.label}: ${formatPeople(party)}, zajęty do ${end}.` : res?.error === 'table_taken' ? 'Ten stolik jest już zajęty.' : 'Nie udało się. Sprawdź połączenie i spróbuj ponownie.', !res?.ok, res?.ok ? undo : null);
-        changed();
-      };
-      return h('div', { class: 'pn-seat' }, [
-        h('p', { class: 'pn-label', text: 'Usiadł ktoś bez rezerwacji? Ilu gości:' }),
-        h('div', { class: 'pn-seat-nums' }, Array.from({ length: Math.min(t.seats, 8) }, (_, i) => h('button', { type: 'button', class: 'pn-btn', text: String(i + 1), 'aria-label': `${formatPeople(i + 1)}, stolik zajęty do ${end}`, onclick: () => sit(i + 1) }))),
-        h('p', { class: 'pn-hint', text: `Stolik będzie zajęty do ${end}. Nie musisz tego zaznaczać, ale wtedy ktoś może go zarezerwować przez stronę.` }),
-        h('button', { type: 'button', class: 'pn-link', text: 'Większa grupa albo inny czas', onclick: () => { reservations.close(); openForm('walk_in', { preset: { tableIds: [t.id] } }); } }),
-      ]);
-    }
+    const walkIn = createWalkIn({ api, tables, settings, reservations, toast, changed, openForm });
 
     /** Stuknięty stolik: kto przy nim jest, kto będzie i co można zrobić. */
     function openTable(t, { next, rows, live, at }) {
@@ -384,7 +358,7 @@ export function mountPanel(root, api) {
       const until = next ? null : freeUntil(t, rows, at);
       reservations.showModal(`Stolik ${t.label}, ${formatSeats(t.seats)}`, [
         next ? reservations.card(next, { withName: true }) : h('p', { text: `${live ? 'Teraz nie ma tu rezerwacji.' : `O ${hhmm(at)} wolny.`}${until ? ` Najbliższa o ${until}.` : ''}` }),
-        live ? seatNow(t) : null,
+        live ? walkIn.forTable(t, shown.rows) : null,
         others.length ? h('div', {}, [h('h3', { class: 'pn-label', text: next ? 'Poza tym tego dnia' : 'Tego dnia' }), h('ul', { class: 'pn-lines' }, others.map(reservations.line))]) : null,
         h('div', { class: 'pn-actions' }, h('button', { type: 'button', class: 'pn-btn', text: '+ Rezerwacja na ten stolik', onclick: () => { reservations.close(); openForm('phone', { preset: { date: shown.date, tableIds: [t.id], time: live ? '' : hhmm(at) } }); } })),
       ].filter(Boolean));

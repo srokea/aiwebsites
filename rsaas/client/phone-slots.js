@@ -53,6 +53,33 @@ export function freeUntil(table, rows, at) {
   return next === null ? null : hhmm(next);
 }
 
+const SHORTEST_SEAT = 15;
+/** Ktoś siada od zaraz: { minutes, end: 'GG:MM' } na pełny czas albo do następnej rezerwacji. null = zajęty albo zaraz będzie. */
+export function seatSlot(table, rows, { now, duration }) {
+  const until = freeUntil(table, rows, now);
+  if (until === undefined) return null;
+  let minutes = duration;
+  if (until) {
+    const [hh, mm] = until.split(':').map(Number);
+    const gap = (hh * 60 + mm - (now % 1440) + 1440) % 1440;
+    if (gap <= duration) minutes = Math.floor((gap - 1) / 5) * 5;       // minuta zapasu: zanim obsługa kliknie, zegar może przeskoczyć
+  }
+  return minutes < SHORTEST_SEAT ? null : { minutes, end: hhmm(now + minutes) };
+}
+
+/**
+ * Stoliki dla kogoś z ulicy: [{ table, minutes, end, short }]. Najpierw dopasowane wielkością i wolne przez cały czas,
+ * potem dopasowane, ale wolne krócej (short), na końcu za duże: te lepiej trzymać dla większych grup.
+ */
+export function seatOptions(tables, rows, { now, party, duration }) {
+  const rank = (x) => (x.table.seats > party + 2 ? 2 : x.short ? 1 : 0);
+  return tables.filter((t) => t.seats >= party)
+    .map((table) => ({ table, ...seatSlot(table, rows, { now, duration }) }))
+    .filter((x) => x.minutes)
+    .map((x) => ({ ...x, short: x.minutes < duration }))
+    .sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 ? b.minutes - a.minutes : 0) || a.table.seats - b.table.seats);
+}
+
 /**
  * Gość z ulicy, a na cały czas nic nie ma. Co mu powiedzieć:
  *   partial: stolik wolny od teraz, ale krócej: { table, until: 'GG:MM', minutes } (najdłużej wolny, co najmniej 20 min)
