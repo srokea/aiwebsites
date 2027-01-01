@@ -173,8 +173,10 @@ export function createFloor({ api, tables, settings, isOwner, v13, getRows, getD
   const legendThen = legend([['free', 'Wolny o tej godzinie'], ['reserved', 'Rezerwacja od tej godziny']]);      // inny dzień albo godzina: nikt nie przyjdzie „niedługo”
   const legendBox = h('div', { class: 'pn-floor-key' }, [legendNow, legendThen, h('p', { class: 'pn-meta pn-floor-help', text: 'Zamalowane krzesła to liczba gości. Czerwony bez godziny albo z „od” to goście bez rezerwacji. Kliknij stolik, żeby zobaczyć, kto przy nim jest, albo zaznaczyć gości bez rezerwacji.' })]);
 
+  // Stoi w nagłówku dnia, w jednej linii z datą (panel-day.js).
+  const tools = h('div', { class: 'pn-floor-head' }, [timeBox, isOwner ? editBtn : null]);
   const node = h('div', { class: 'pn-floor' }, [
-    h('div', { class: 'pn-floor-head' }, [rooms.node, timeBox, isOwner ? editBtn : null]),
+    rooms.node,
     toolbar, status, elsewhere,
     h('div', { class: 'pn-floor-work' }, [stageScroll(stage), menu]),
     legendBox,
@@ -535,7 +537,7 @@ export function createFloor({ api, tables, settings, isOwner, v13, getRows, getD
   saveBtn.addEventListener('click', save);
 
   return {
-    node, update: () => update(),
+    node, tools, update: () => update(),
     /** Ktoś wychodzi z planu w trakcie edycji: niezapisane zmiany przepadają, więc pytamy. */
     leave() {
       if (!editing) return true;

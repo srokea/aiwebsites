@@ -154,6 +154,8 @@ export function createPanelApi() {
     // Ustawienia (tylko właściciel; baza odmawia komukolwiek innemu). Odpowiedź: { ok, … } albo { ok: false, error, message }.
     getSettings: () => rpc('staff_get_settings', { p_slug: S }),
     updateSettings: (patch) => rpc('staff_update_settings', { p_slug: S, p_patch: patch }),
+    /** Próg żółtego stolika: może każdy z obsługi (0014). { ok, settings: { soon_min } } */
+    setSoonMin: (minutes) => rpc('staff_set_soon_min', { p_slug: S, p_minutes: minutes }),
     setOpeningHours: (hours) => rpc('staff_set_opening_hours', { p_slug: S, p_hours: hours }),
     addTable: (t) => rpc('staff_add_table', { p_slug: S, p_label: t.label, p_seats: t.seats, p_min_party: t.min_party ?? 1, ...(t.room !== undefined && { p_room: t.room }) }),
     updateTable: (id, t) => rpc('staff_update_table', {

@@ -91,7 +91,7 @@ W panelu są dwa przyciski:
 
 **Zmiana rezerwacji przez obsługę:** „Zmień stolik” (przesadzenie, w kalendarzu zostaje ślad „przeniesieni z 4 na 7”), „Zmień rezerwację” (dzień, godzina, liczba osób, czas), „Anuluj” i „Przywróć”. Jeśli gość podał e-mail, dostaje wiadomość o zmianie albo anulowaniu (ptaszek przy zapisie), a jeśli nie, panel podpowiada telefon.
 
-**Lista oczekujących:** gdy nie ma miejsca, dopisujesz imię, telefon i godzinę. Kiedy coś się zwolni, wpis robi się zielony („wolne 19:00”) i jednym przyciskiem zamienia się w rezerwację. Lista znika dzień po.
+**Lista oczekujących (na życzenie, teraz wyłączona w panelu):** gdy nie ma miejsca, dopisujesz imię, telefon i godzinę. Kiedy coś się zwolni, wpis robi się zielony („wolne 19:00”) i jednym przyciskiem zamienia się w rezerwację. Lista znika dzień po.
 
 Dzięki temu kalendarz online wie, że stolik jest zajęty, i nikt go nie zarezerwuje drugi raz.
 
@@ -187,7 +187,7 @@ Na telefonie i komputerze, logowanie e-mailem i hasłem.
 - **Zapytania:** z licznikiem nowych.
 - **Goście:** wyszukiwanie, liczniki, notatki.
 - **Blokady:** dodaje i usuwa każdy z obsługi.
-- **Ustawienia (tylko właściciel, zakładka niewidoczna dla obsługi):** rezerwacje online jednym przełącznikiem, godziny otwarcia każdego dnia (także „zamknięte”), stoliki (dodanie, liczba miejsc, „od ilu osób”, wyłączenie; bez usuwania), zasady (największa grupa online, czasy przy stoliku, wyprzedzenie, jak daleko naprzód, limit na numer, termin odwołania z maila, próg „nie przyszedł”, przypomnienia, poranny mail i jego godzina, skrzynka restauracji, treść zasad PL/EN/DE/UK).
+- **Ustawienia (tylko właściciel; obsługa widzi w tej zakładce jedno: ile minut przed rezerwacją stolik robi się żółty):** rezerwacje online jednym przełącznikiem, godziny otwarcia każdego dnia (także „zamknięte”), stoliki (dodanie, liczba miejsc, „od ilu osób”, wyłączenie; bez usuwania), zasady (największa grupa online, czasy przy stoliku, wyprzedzenie, jak daleko naprzód, limit na numer, termin odwołania z maila, próg „nie przyszedł”, przypomnienia, poranny mail i jego godzina, skrzynka restauracji, treść zasad PL/EN/DE/UK).
 
 Nowa rezerwacja pojawia się w panelu bez odświeżania strony.
 
@@ -196,7 +196,7 @@ Nowa rezerwacja pojawia się w panelu bez odświeżania strony.
 | Właściwość | Domyślnie | Zmiana |
 |---|---|---|
 | Liczba kont obsługi | bez limitu (każde konto przypisane do jednej restauracji) | zakładamy w Supabase |
-| Role | `owner` (właściciel: ustawienia, usuwanie gości) i `staff` (rezerwacje, goście bez usuwania, blokady). Istniejące konta = owner, nowe = staff. Egzekwuje baza, nie tylko ukrycie w panelu | ⚙️ kolumna `staff.role`, zmiana w SQL Editor (README) |
+| Role | `owner` (właściciel: ustawienia, usuwanie gości) i `staff` (rezerwacje, goście bez usuwania, blokady, próg żółtego stolika). Istniejące konta = owner, nowe = staff. Egzekwuje baza, nie tylko ukrycie w panelu | ⚙️ kolumna `staff.role`, zmiana w SQL Editor (README) |
 | Każda restauracja widzi tylko swoje dane | tak (sprawdzone testami) | 🔒 |
 | Zmiana godzin, stolików i zasad przez samą restaurację | tak, właściciel w zakładce „Ustawienia”. Baza nie przepuści: największej grupy online większej niż największy włączony stolik ani zmiany, która unieważniłaby przyszłą potwierdzoną rezerwację (pokazuje, które rezerwacje trzeba najpierw przenieść) | ⚙️ |
 | Wyłączenie rezerwacji online | przełącznik w „Ustawieniach” (`restaurants.active`); gość widzi „Rezerwacje online są chwilowo wyłączone. Zadzwoń…” z telefonem w pl/en/de/uk, obsługa dalej wpisuje rezerwacje telefoniczne | ⚙️ |

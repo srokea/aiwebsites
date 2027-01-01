@@ -1,4 +1,4 @@
-// Zakładka „Ustawienia” panelu (tylko właściciel): rezerwacje online, godziny otwarcia, stoliki, zasady i maile.
+// Zakładka „Ustawienia” panelu. Obsługa widzi tylko „Stolik czeka na rezerwację”, właściciel wszystko: rezerwacje online, godziny otwarcia, stoliki, zasady i maile.
 // Panel jest tylko po polsku. Walidacja w settings-validate.js to wygoda — ostatnie słowo ma baza
 // (migracja 0007): odmawia z gotowym komunikatem, który pokazujemy w całości.
 import { h } from './dom.js';
@@ -6,7 +6,7 @@ import { formatDuration } from './format.js';
 import { openModal } from './modal.js';
 import { matchRoom } from './floor-plan.js';
 import {
-  hoursToRows, validateHours, validateRulesPart, rulesForm, validateTable, settingsErrorMessage, minutesToHoursText,
+  hoursToRows, validateHours, validateRulesPart, validateSoon, rulesForm, validateTable, settingsErrorMessage, minutesToHoursText,
   toInputTime, closeFromInput, COMMON_DURATIONS, LIMITS,
 } from './settings-validate.js';
 
@@ -50,7 +50,7 @@ function saveButton(label) {
  * @param {object} api  panel-api (getSettings, updateSettings, setOpeningHours, addTable, updateTable)
  * @param {{ onSaved?: () => void }} [opts]  wołane po każdym udanym zapisie (panel odświeża swoją konfigurację)
  */
-export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
+export function settingsView({ body, setHash, onStop, isOwner, settings }, api, { onSaved } = {}) {
   setHash({ widok: 'ustawienia' });
   let state = null;
   let modal = null;             // otwarte okno (stolik albo grupa zasad)
@@ -62,7 +62,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
   const rulesBox = h('section', { class: 'pn-set', 'aria-labelledby': 'pn-set-rules' });
 
   body.replaceChildren(
-    h('p', { class: 'pn-hint', text: 'Widzi i zmienia je tylko właściciel. Zmiany działają od razu u gości. Baza nie pozwoli zapisać zmiany, która unieważniłaby rezerwację na przyszłość - pokaże, które rezerwacje trzeba najpierw przenieść albo anulować.' }),
+    h('p', { class: 'pn-hint', text: !isOwner ? 'Resztę ustawień zmienia właściciel.' : 'Widzi i zmienia je tylko właściciel, oprócz „Stolik czeka na rezerwację”: to może zmienić też obsługa. Zmiany działają od razu u gości. Baza nie pozwoli zapisać zmiany, która unieważniłaby rezerwację na przyszłość - pokaże, które rezerwacje trzeba najpierw przenieść albo anulować.' }),
     loadStatus, onlineBox, hoursBox, tablesBox, rulesBox,
   );
 
@@ -306,11 +306,11 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
 
   function ruleGroups() {
     const s = state.settings;
-    const mail = state.restaurant.notify_email;
+    const mail = state.restaurant?.notify_email;
     const digest = `${String(s.digest_hour).padStart(2, '0')}:00`;
     const langs = ['en', 'de', 'uk'].filter((l) => s.rules_translations?.[l]).map((l) => l.toUpperCase());
-    return [
-      {
+    const groups = [
+      isOwner && {
         title: 'Kto może zarezerwować online',
         now: [`Grupy do ${s.max_party} os., ${hoursText(s.min_lead_min)}, do ${s.booking_horizon_days} dni naprzód.`],
         keys: ['max_party', 'min_lead_min', 'booking_horizon_days', 'max_active_per_phone'],
@@ -321,7 +321,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
           input('perPhone', 'Ile rezerwacji naraz na jeden numer', { type: 'number', inputmode: 'numeric', min: '1', max: '20' }),
         ],
       },
-      {
+      isOwner && {
         title: 'Czas przy stoliku',
         now: [`Gość wybiera: ${s.durations_min.map((m) => formatDuration(m).replace(' godz.', '')).join(' / ')} godz. Na start zaznaczone: ${formatDuration(s.default_duration_min)}`],
         keys: ['durations_min', 'default_duration_min'],
@@ -335,7 +335,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
           input('soonMin', 'Ile minut przed rezerwacją', { type: 'number', inputmode: 'numeric', min: '15', max: '240', step: '5' }, 'Tyle, ile goście zwykle siedzą przy stoliku, np. 90.'),
         ],
       },
-      {
+      isOwner && {
         title: 'Odwołania i spóźnienia',
         now: [
           s.guest_cancel_min_before === 0
@@ -349,7 +349,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
           input('graceMin', 'Ile minut czekamy na spóźnionych', { type: 'number', inputmode: 'numeric', min: '0', max: '120' }),
         ],
       },
-      {
+      isOwner && {
         title: 'Maile',
         now: [
           mail ? `Skrzynka restauracji: ${mail}.` : 'Brak skrzynki restauracji, więc zapytania o grupy i poranny mail nie działają.',
@@ -364,7 +364,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
           hourSelect('digestHour', 'Poranny mail o godzinie'),
         ],
       },
-      {
+      isOwner && {
         title: 'Zasady, które czyta gość',
         now: [s.rules_text ? `Po polsku${langs.length ? ` i w tłumaczeniach: ${langs.join(', ')}` : ', bez tłumaczeń'}.` : 'Brak treści.'],
         keys: ['rules_text', 'rules_translations', 'rules_en', 'rules_de', 'rules_uk'],
@@ -377,12 +377,13 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
           ]),
         ],
       },
-    ].filter(Boolean);
+    ];
+    return groups.filter(Boolean);
   }
 
   function renderRules() {
     const result = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
-    rulesBox.replaceChildren(...section('pn-set-rules', 'Zasady rezerwacji i maile', null, [
+    rulesBox.replaceChildren(...section('pn-set-rules', isOwner ? 'Zasady rezerwacji i maile' : 'Plan sali', null, [
       h('ul', { class: 'pn-list' }, ruleGroups().map((g) => h('li', { class: 'pn-row pn-row-compact' }, [
         h('div', { class: 'pn-who' }, [h('p', { class: 'pn-name', text: g.title }), ...g.now.map((text) => h('p', { class: 'pn-meta', text }))]),
         h('div', { class: 'pn-row-actions' }, h('button', { type: 'button', class: 'pn-btn', text: 'Zmień', 'aria-label': `Zmień: ${g.title}`, onclick: () => editGroup(g) })),
@@ -392,7 +393,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
   }
 
   function editGroup(group) {
-    const values = rulesForm(state);
+    const values = isOwner ? rulesForm(state) : { soonMin: String(state.settings.soon_min) };
     const read = {};              // pole → funkcja oddająca wartość z formularza
     const field = (label, el, hint) => h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: label }), el, hint ? h('span', { class: 'pn-hint', text: hint }) : null]);
     const make = {
@@ -440,9 +441,9 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
       e.preventDefault();
       const edits = Object.fromEntries(Object.entries(read).map(([k, get]) => [k, get()]));
       if ('en' in edits) edits.translations = { en: edits.en, de: edits.de, uk: edits.uk };
-      const check = validateRulesPart(state, edits, group.keys);
+      const check = isOwner ? validateRulesPart(state, edits, group.keys) : validateSoon(edits.soonMin);
       if (!check.ok) { errors.className = 'pn-status'; errors.replaceChildren(...Object.values(check.errors).map((m) => h('p', { text: m }))); return; }
-      const res = await call(() => api.updateSettings(check.patch), errors, submit);
+      const res = await call(() => (isOwner ? api.updateSettings(check.patch) : api.setSoonMin(check.patch.soon_min)), errors, submit);
       if (!res) return;
       modal?.close();
       apply(res, ['rules']);
@@ -454,6 +455,13 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
   // ——— Start ———
 
   async function load() {
+    if (!isOwner) {       // pozostałych ustawień baza obsłudze nie oddaje
+      loadStatus.textContent = '';
+      state = { settings: { ...settings } };
+      body.replaceChildren(rulesBox, body.firstChild);
+      renderRules();
+      return;
+    }
     let res;
     try {
       res = await api.getSettings();

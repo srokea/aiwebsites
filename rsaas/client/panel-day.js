@@ -7,7 +7,6 @@ import { hourRange, rowState, closureTouches } from './agenda.js';
 import { renderTables, renderList, renderWeek } from './panel-agenda.js';
 import { DAY_VIEWS } from './panel-nav.js';
 import { createCalendar } from './panel-calendar.js';
-import { dayNumbers, kpis } from './panel-home.js';
 import { closureOnDay } from './closure-format.js';
 
 const HIGHLIGHT_MS = 8000;
@@ -18,7 +17,7 @@ const savedView = () => { try { const v = localStorage.getItem(VIEW_KEY); return
 const mondayOf = (date) => addDays(date, 1 - isoWeekday(date));
 
 /**
- * @param {object} ctx  z panel.js: { api, body, settings, tables, setHash, onStop, open, openForm, showDay(date, rows), floor,
+ * @param {object} ctx  z panel.js: { api, body, settings, tables, setHash, onStop, open, openForm, showDay(date, rows), floor, floorTools,
  *                      isWide(), onView(view), reservations, toast, lostAccess() }
  * view: 'siatka' | 'lista' | 'plan' | 'tydzien'; bez niego ostatnio wybrany (pierwszy raz: siatka, na telefonie lista).
  */
@@ -58,7 +57,6 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
   const arrow = (dir, text) => h('button', { type: 'button', class: 'pn-round', text, onclick: () => go(addDays(date, isWeek() ? 7 * dir : dir)) });
   const prevBtn = arrow(-1, '‹');
   const nextBtn = arrow(1, '›');
-  const numbers = h('div', { class: 'pn-day-kpis' });
   // Kto odwołał i kto nie przyszedł: krótka lista w oknie, bez szukania przekreślonych bloków na osi.
   const listBtn = (status, title) => h('button', { type: 'button', class: 'pn-link', hidden: true, onclick: () => reservations.list(title, rows.filter((r) => r.status === status)) });
   const cancelledBtn = listBtn('cancelled', 'Anulowane');
@@ -74,12 +72,14 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
   body.replaceChildren(
     h('div', { class: 'pn-dayhead' }, [
       viewBox,
-      h('div', { class: 'pn-nav' }, [
-        prevBtn,
-        h('div', { class: 'pn-date-wrap' }, [h('h2', { class: 'pn-date', 'aria-live': 'polite' }, h('span', { class: 'pn-cal-wrap' }, [calBtn])), todayBtn]),
-        nextBtn, monthBox,
+      h('div', { class: 'pn-dayline' }, [
+        h('div', { class: 'pn-nav' }, [
+          prevBtn,
+          h('div', { class: 'pn-date-wrap' }, [h('h2', { class: 'pn-date', 'aria-live': 'polite' }, h('span', { class: 'pn-cal-wrap' }, [calBtn])), todayBtn]),
+          nextBtn, monthBox,
+        ]),
+        ctx.floorTools,
       ]),
-      numbers,
     ]),
     closureBox, status,
     earlierToggle, stage, ctx.floor,
@@ -126,7 +126,7 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
   async function load() {
     const seq = ++loadSeq;
     const first = isWeek() ? weekDays === null : knownIds === null;
-    if (first) { rows = []; closures = []; stage.replaceChildren(); numbers.replaceChildren(); status.textContent = 'Wczytuję…'; }
+    if (first) { rows = []; closures = []; stage.replaceChildren(); status.textContent = 'Wczytuję…'; }
     renderHead();
     try {
       hours ??= await api.openingHours();
@@ -198,22 +198,20 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
     renderHead();
     const week = isWeek();
     const plan = view === 'plan';
-    ctx.floor.hidden = !plan;
+    ctx.floor.hidden = ctx.floorTools.hidden = !plan;
     stage.hidden = plan;
     earlierToggle.hidden = true;      // włącza go drawDay, gdy coś jest schowane
     closureBox.hidden = week;
     if (week ? !weekDays : knownIds === null) return;
-    renderNumbers(week ? weekDays.flatMap((d) => d.rows) : rows);
+    renderFoot();
     if (week) { drawWeek(); return; }
     renderClosures();
     if (!plan) drawDay();
   }
 
-  function renderNumbers(list) {
-    const noShows = list.filter((r) => r.status === 'no_show').length;
-    const cancelled = list.filter((r) => r.status === 'cancelled').length;
-    const now = !isWeek() && date === todayInWarsaw() ? nowMinutes() : null;
-    numbers.replaceChildren(kpis(dayNumbers(list, now)));
+  function renderFoot() {
+    const noShows = rows.filter((r) => r.status === 'no_show').length;
+    const cancelled = rows.filter((r) => r.status === 'cancelled').length;
     cancelledBtn.hidden = cancelled === 0 || isWeek();
     cancelledBtn.textContent = `Anulowane: ${cancelled}`;
     noShowBtn.hidden = noShows === 0 || isWeek();

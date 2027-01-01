@@ -152,6 +152,14 @@ export function validateRulesPart(state, edits, keys) {
   return Object.keys(bad).length ? { ok: false, errors: bad } : { ok: true, patch: mine(patch) };
 }
 
+/** Próg żółtego stolika: jedyne ustawienie, które zmienia też obsługa. Ta sama postać odpowiedzi co validateRulesPart. */
+export function validateSoon(value) {
+  const soon = parseInteger(value);
+  return inRange(soon, LIMITS.soonMin)
+    ? { ok: true, patch: { soon_min: soon } }
+    : { ok: false, errors: { soon_min: `Ile minut przed rezerwacją: od ${LIMITS.soonMin[0]} do ${LIMITS.soonMin[1]}.` } };
+}
+
 function checkRules(form) {
   const errors = {};
   const patch = {};
@@ -185,9 +193,8 @@ function checkRules(form) {
   else patch.noshow_grace_min = grace;
 
   if (form.soonMin !== undefined) {       // pole jest tylko wtedy, gdy baza je zna
-    const soon = parseInteger(form.soonMin);
-    if (!inRange(soon, LIMITS.soonMin)) errors.soon_min = `Ile minut przed rezerwacją: od ${LIMITS.soonMin[0]} do ${LIMITS.soonMin[1]}.`;
-    else patch.soon_min = soon;
+    const soon = validateSoon(form.soonMin);
+    Object.assign(soon.ok ? patch : errors, soon.patch ?? soon.errors);
   }
 
   patch.reminders = Boolean(form.reminders);

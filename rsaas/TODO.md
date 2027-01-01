@@ -88,7 +88,7 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 - ~~Dni wyjątkowe~~ — zrobione jako „Blokady” (pkt 0).
 - **Przy okazji:** godziny na stronie (tabela i JSON-LD) wczytywane z bazy. Znika wtedy problem „godziny w dwóch miejscach”.
 
-**Ustalone:** ustawienia i usuwanie gości tylko `owner`, blokady każdy z obsługi.
+**Ustalone:** ustawienia (oprócz progu żółtego stolika, 0014) i usuwanie gości tylko `owner`, blokady każdy z obsługi.
 
 ## 2. Maile nie w spamie — kod gotowy, czeka na domenę
 
@@ -182,6 +182,10 @@ Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), ź
 
 **Do ustalenia:** cena pakietu, kto pisze treści kampanii (my czy restauracja), umowa powierzenia obejmująca marketing.
 
+## Co mówić przy sprzedaży (pitch)
+
+- **Lista oczekujących na pełny wieczór: wspomnieć jako dodatek na życzenie.** Gdy nie ma miejsca, obsługa zapisuje imię, telefon i godzinę, a gdy ktoś odwoła, panel podpowiada, do kogo zadzwonić. W panelu jest wyłączona (decyzja z 01.01.2027), baza ją ma (migracja 0010). Gdy restauracja ją zechce: przywrócić przycisk i pasek w panelu, ok. 1 zadanie, bez migracji. Nie obiecywać jako gotowej od ręki.
+
 ## Wycena Alticcio (pierwszy klient)
 
 - [ ] **Cena partnerska na start:** zniżka w zamian za zgodę na case study (opis wdrożenia, zrzuty panelu, liczby z „Statystyk”) i referencję (cytat właściciela, logo na naszej stronie, ewentualnie telefon do polecenia). Zgoda na piśmie w umowie, razem z tym, co wolno pokazać.
@@ -206,7 +210,7 @@ Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), ź
 
 ## Panel Sylwka: czego brakuje w bazie (od 01.01.2027)
 
-Kiedy stolik robi się żółty (`soon_min`), restauracja ustawia już sama (migracja 0013). Reszta czeka na informacje od restauracji o jej sali. Wtedy jedna migracja, po której `staff_config` ma oddawać `version` 13:
+Kiedy stolik robi się żółty (`soon_min`), restauracja ustawia już sama (migracja 0013), także zwykła obsługa (0014). Reszta czeka na informacje od restauracji o jej sali. Wtedy jedna migracja, po której `staff_config` ma oddawać `version` 13:
 
 - wielkość sali: `dining_tables.room_scale` (0,75-2, domyślnie 1), zapis w `staff_set_table_layout`, odczyt w `staff_config`
 - kształt stolika `booth` (kanapa): warunek kolumny `shape` i sprawdzanie w `staff_set_table_layout`

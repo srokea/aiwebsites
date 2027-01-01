@@ -191,7 +191,7 @@ function seed(at) {
 // ——— „Baza” ———
 
 /** extend(api, wnętrze) pozwala dołożyć własne funkcje na tych samych danych (kopia lokalna: lokalnie/baza.mjs). */
-export function createDemoApi({ now = () => Date.now(), storage = null, extend = null } = {}) {
+export function createDemoApi({ now = () => Date.now(), storage = null, extend = null, role = 'owner' } = {}) {
   let state = load() ?? seed(now());
   const listeners = { reservations: new Set(), waitlist: new Set(), inquiries: new Set() };
   const requests = new Map();       // requestId → id rezerwacji
@@ -320,7 +320,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null, extend =
     async config() {
       const s = state.settings;
       return copy({
-        version: 13, role: 'owner',
+        version: 13, role,
         restaurant: { name: state.restaurant.name, active: state.restaurant.online_booking, notify_email: state.restaurant.notify_email },
         settings: s,
         tables: sorted().filter((t) => t.active).map(({ sort, active, min_party, ...t }) => t),
@@ -599,6 +599,11 @@ export function createDemoApi({ now = () => Date.now(), storage = null, extend =
       if (email !== undefined) state.restaurant.notify_email = email;
       changed();
       return ok(settingsJson());
+    },
+    async setSoonMin(minutes) {
+      state.settings.soon_min = minutes;
+      changed();
+      return ok({ settings: { soon_min: minutes } });
     },
     async setOpeningHours(hours) {
       if (!Array.isArray(hours) || hours.length !== 7) return refuse('invalid', 'Podaj godziny dla wszystkich 7 dni tygodnia (albo „zamknięte”).', { field: 'hours' });

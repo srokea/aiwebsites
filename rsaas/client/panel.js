@@ -214,11 +214,13 @@ export function mountPanel(root, api) {
     const { settings, tables } = config;
     // Rolę nadaje agencja w tabeli staff; brak roli w odpowiedzi (stara baza) = zwykła obsługa, bez ustawień.
     const isOwner = config.role === 'owner';
+    // Obsługa ma w ustawieniach jedną rzecz: kiedy stolik robi się żółty (migracja 0014).
+    const hasSettings = isOwner || 'soon_min' in settings;
     // Nowe przyciski (zmiana, przywracanie, „wyszli”…) wymagają migracji 0010. Bez niej ich nie ma, reszta działa.
     const v10 = (config.version ?? 0) >= 10;
 
     const nav = createNav({
-      logo: root.dataset.logo, name: config.restaurant?.name ?? 'Panel', role: isOwner ? 'Właściciel' : 'Obsługa', isOwner,
+      logo: root.dataset.logo, name: config.restaurant?.name ?? 'Panel', role: isOwner ? 'Właściciel' : 'Obsługa', hasSettings,
       open: (tab, opts = {}) => { if (tab === 'dzien' && day && opts.view) { form?.close(); day.setView(opts.view); } else open(tab, opts); },
       add: newBooking,
       logout: () => api.signOut(),
@@ -423,7 +425,7 @@ export function mountPanel(root, api) {
           h('p', { class: 'pn-push-none', text: 'Na tym urządzeniu powiadomienia na telefon nie są dostępne. Otwórz panel na telefonie, ze skrótu na ekranie głównym.' }),
           ...(isOwner ? [digestBar(api, { onSettings: () => open('ustawienia') })] : []));
       }
-      else if (tab === 'ustawienia' && isOwner) settingsView(ctx, api, { onSaved: refreshConfig });
+      else if (tab === 'ustawienia' && hasSettings) settingsView(ctx, api, { onSaved: refreshConfig });
       else if (tab === 'goscie') guestsView(ctx, opts);
       else if (tab === 'blokady') closuresView(ctx);
       else if (tab === 'statystyki') statsView({ ...ctx, hashParams }, api);
@@ -433,7 +435,7 @@ export function mountPanel(root, api) {
         const date = opts.date ?? (DATE_RE.test(fromHash) ? fromHash : todayInWarsaw());
         const hashView = hashParams().get('uklad');
         day = dayView({
-          ...ctx, floor: floor.node, leaveFloor: floor.leave, reservations, toast, openForm, isWide: () => wide.matches, lostAccess: () => showMessage('To konto straciło dostęp do panelu.'),
+          ...ctx, floor: floor.node, floorTools: floor.tools, leaveFloor: floor.leave, reservations, toast, openForm, isWide: () => wide.matches, lostAccess: () => showMessage('To konto straciło dostęp do panelu.'),
           onView: (view) => nav.setCurrent('dzien', view), showDay: showFrom, openNow,
         }, { date, view: opts.view ?? (!opts.date && isDayView(hashView) ? hashView : null) });
         return;

@@ -7,15 +7,15 @@ export const DAY_VIEWS = [['siatka', 'Siatka'], ['plan', 'Plan sali'], ['lista',
 
 const MAIN = [['pulpit', 'Pulpit', 'home'], ['dzien', 'Rezerwacje', 'book'], ['zapytania', 'Zapytania', 'chat'], ['goscie', 'Goście', 'people'], ['statystyki', 'Statystyki', 'chart'], ['blokady', 'Blokady', 'ban']];
 const EXTRA = [['powiadomienia', 'Powiadomienia', 'bell']];
-const OWNER = [['ustawienia', 'Ustawienia', 'sliders']];
+const SETTINGS = [['ustawienia', 'Ustawienia', 'sliders']];
 const FOLD_KEY = 'pn-menu-zwiniete';
 const ROOMY = '(min-width: 1200px)';      // od tej szerokości menu jest domyślnie rozwinięte
 
 /**
- * @param {{ logo?: string, name: string, role: string, isOwner: boolean, open(tab, opts?): void, add(): void, logout(): void }} opts
+ * @param {{ logo?: string, name: string, role: string, hasSettings: boolean, open(tab, opts?): void, add(): void, logout(): void }} opts
  */
-export function createNav({ logo, name, role, isOwner, open, add, logout }) {
-  const items = [...MAIN, ...EXTRA, ...(isOwner ? OWNER : [])];
+export function createNav({ logo, name, role, hasSettings, open, add, logout }) {
+  const items = [...MAIN, ...EXTRA, ...(hasSettings ? SETTINGS : [])];
   const counts = [];
   const links = new Map();        // id → element w menu po lewej
   const bottom = new Map();       // id → element w pasku telefonu
@@ -40,7 +40,7 @@ export function createNav({ logo, name, role, isOwner, open, add, logout }) {
   const node = h('nav', { class: 'pn-nav-side', id: 'pn-nav', 'aria-label': 'Menu panelu' }, [
     h('div', { class: 'pn-nav-brand' }, [brand, fold]),
     h('div', { class: 'pn-nav-list' }, MAIN.flatMap((x) => (x[0] === 'dzien' ? [link(x), submenu] : [link(x)]))),
-    h('div', { class: 'pn-nav-list pn-nav-extra' }, [...EXTRA, ...(isOwner ? OWNER : [])].map(link)),
+    h('div', { class: 'pn-nav-list pn-nav-extra' }, [...EXTRA, ...(hasSettings ? SETTINGS : [])].map(link)),
     h('div', { class: 'pn-nav-user' }, [
       h('span', { class: 'pn-nav-avatar', 'aria-hidden': 'true', text: name.slice(0, 1).toUpperCase() }),
       h('span', { class: 'pn-nav-who' }, [h('strong', { text: name }), h('small', { text: role })]),

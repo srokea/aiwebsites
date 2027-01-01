@@ -75,10 +75,11 @@ HTML
 cat > .rsaas/probny-start.js <<'JS'
   let storage = null;
   try { storage = window.sessionStorage; } catch { /* zablokowane: dane trzymają się do odświeżenia */ }
-  const api = createDemoApi({ storage });
+  // /probny/?obsluga pokazuje panel tak, jak widzi go zwykła obsługa (bez uprawnień właściciela).
+  const api = createDemoApi({ storage, role: new URLSearchParams(location.search).has('obsluga') ? 'staff' : 'owner' });
   document.getElementById('pn-demo-reset').addEventListener('click', () => {
     api.reset();
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', location.pathname + location.search);
     location.reload();
   });
   mountPanel(document.getElementById('panel'), api);
