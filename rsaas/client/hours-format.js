@@ -49,3 +49,27 @@ export function openingSpec(week) {
     closes: clock(entry[1]),
   }));
 }
+
+const DAYS_SHORT = {
+  pl: ['Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob', 'Niedz'],
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+  uk: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
+};
+
+/** Skrót do stopki, sąsiednie dni o tych samych godzinach razem: ["Pon-sob 12-23", "Niedz 12-21"]. */
+export function shortLines(week, lang = 'pl') {
+  const key = DAYS_SHORT[lang] ? lang : 'pl';
+  const names = DAYS_SHORT[key];
+  const hour = (min) => (min % 60 ? clock(min) : String(min / 60));
+  const text = (entry) => (entry ? `${hour(entry[0])}-${hour(entry[1])}` : CLOSED_WORD[key].toLowerCase());
+  const groups = [];
+  week.forEach((entry, i) => {
+    const last = groups.at(-1);
+    if (last && last.text === text(entry)) last.to = i;
+    else groups.push({ from: i, to: i, text: text(entry) });
+  });
+  // po polsku i ukraińsku drugi dzień małą literą, jak w treści strony
+  const second = (name) => (key === 'pl' || key === 'uk' ? name.toLowerCase() : name);
+  return groups.map((g) => `${names[g.from]}${g.to > g.from ? `-${second(names[g.to])}` : ''} ${g.text}`);
+}

@@ -2,7 +2,7 @@
 // Uruchom: node --test rsaas/tests/hours.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clock, weekFromHours, rangeText, openingSpec } from '../client/hours-format.js';
+import { clock, weekFromHours, rangeText, openingSpec, shortLines } from '../client/hours-format.js';
 
 const row = (weekday, o, c) => ({ weekday, opens_min: o, closes_min: c });
 // Alticcio: pn–czw 12–23, pt–sb 12–24, nd 12–22
@@ -49,4 +49,17 @@ test('openingSpec: zamknięty dzień jest pominięty', () => {
   const spec = openingSpec(weekFromHours([row(2, 600, 1200)]));
   assert.equal(spec.length, 1);
   assert.equal(spec[0].dayOfWeek, 'Tuesday');
+});
+
+test('shortLines: stopka w czterech językach, sąsiednie dni razem', () => {
+  const week = weekFromHours([1, 2, 3, 4, 5, 6].map((d) => row(d, 720, 1380)).concat(row(7, 720, 1260)));
+  assert.deepEqual(shortLines(week, 'pl'), ['Pon-sob 12-23', 'Niedz 12-21']);
+  assert.deepEqual(shortLines(week, 'en'), ['Mon-Sat 12-23', 'Sun 12-21']);
+  assert.deepEqual(shortLines(week, 'de'), ['Mo-Sa 12-23', 'So 12-21']);
+  assert.deepEqual(shortLines(week, 'uk'), ['Пн-сб 12-23', 'Нд 12-21']);
+});
+
+test('shortLines: zamknięty dzień, połówki godzin, północ', () => {
+  const week = weekFromHours([2, 3, 4].map((d) => row(d, 720, 1350)).concat([5, 6].map((d) => row(d, 720, 1440)), row(7, 720, 1350)));
+  assert.deepEqual(shortLines(week), ['Pon zamknięte', 'Wt-czw 12-22:30', 'Pt-sob 12-24', 'Niedz 12-22:30']);
 });

@@ -31,7 +31,7 @@ function ts(date, min) {
 
 // ——— Dane startowe ———
 
-const HOURS = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, opens_min: 720, closes_min: weekday === 5 || weekday === 6 ? 1440 : weekday === 7 ? 1320 : 1380 }));
+const HOURS = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, opens_min: 720, closes_min: weekday === 7 ? 1260 : 1380 }));
 
 // [miejsca, od ilu osób, sala (null = główna), x, y, kształt]
 const TABLES = [

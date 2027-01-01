@@ -53,7 +53,7 @@ cat > .rsaas/probny-head.html <<'HTML'
     new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Warsaw', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(new Real()).forEach(function (x) { p[x.type] = x.value; });
     var min = Number(p.hour) * 60 + Number(p.minute);
-    if (min >= 720 && min < ({ Fri: 1440, Sat: 1440, Sun: 1320 }[p.weekday] || 1380)) return;
+    if (min >= 720 && min < (p.weekday === 'Sun' ? 1260 : 1380)) return;
     var off = (1090 - min) * 60000;
     window.Date = class extends Real {
       constructor(...a) { if (a.length) super(...a); else super(Real.now() + off); }

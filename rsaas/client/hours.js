@@ -2,11 +2,11 @@
 // zmieniała tekst na stronie. Godziny wpisane w HTML zostają jako zapas (SEO, brak JS, błąd sieci):
 // przy jakimkolwiek problemie ten skrypt nic nie zmienia. Tylko odczyt, bez danych osobowych.
 //
-// Podmienia: komórki tabeli (tr[data-day] > td), JSON-LD (openingHoursSpecification)
+// Podmienia: komórki tabeli (tr[data-day] > td), skrót w stopce ([data-hours-short]), JSON-LD (openingHoursSpecification)
 // i wysyła na document zdarzenie „rsaas:hours” z detail = week (7 × [opens, closes] | null, minuty),
 // na które nasłuchuje wiersz „otwarte teraz” na stronie.
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, RESTAURANT_SLUG } from '../config.js';
-import { weekFromHours, rangeText, openingSpec } from './hours-format.js';
+import { weekFromHours, rangeText, openingSpec, shortLines } from './hours-format.js';
 
 const TIMEOUT_MS = 8000;
 
@@ -27,6 +27,10 @@ function applyWeek(week, lang) {
     const i = Number(row.dataset.day);
     const cell = row.querySelector('td');
     if (cell && i >= 0 && i < 7) cell.textContent = rangeText(week[i], lang);
+  });
+
+  document.querySelectorAll('[data-hours-short]').forEach((el) => {
+    el.replaceChildren(...shortLines(week, lang).flatMap((line, i) => (i ? [document.createElement('br'), line] : [line])));
   });
 
   const ld = document.querySelector('script[type="application/ld+json"]');

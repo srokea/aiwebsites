@@ -970,6 +970,8 @@
 
 <!-- ============================== GALERIA (v2) ==============================
      Pasek zdjęć między kartą a rezerwacją: przerwa w tekście, apetyt przed kliknięciem „rezerwuj”. -->
+<!-- UKRYTE do czasu zdjęć od klienta (img/v2/pizza.jpg, pasta.jpg, aperitivo.jpg, wino.jpg, wnetrze.jpg, bar.jpg).
+     Po wgraniu zdjęć usuń tę linię, poprzednią i znacznik zamykający pod sekcją.
 <section class="v2-gal" aria-label="Photos of Alticcio">
   <figure class="ph"><img src="../img/v2/pizza.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Pizza with mozzarella Fior di latte, straight from the oven" onerror="this.remove()"><figcaption aria-hidden="true"><b>pizza.jpg</b>Pizza close up, from above or at an angle</figcaption></figure>
   <figure class="ph"><img src="../img/v2/pasta.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="Fresh tagliolini with truffle on a plate" onerror="this.remove()"><figcaption aria-hidden="true"><b>pasta.jpg</b>Pasta made on site, e.g. tagliolini with truffle</figcaption></figure>
@@ -978,6 +980,7 @@
   <figure class="ph"><img src="../img/v2/wnetrze.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="The Alticcio dining room in the Hala Targowa market hall in Gdańsk" onerror="this.remove()"><figcaption aria-hidden="true"><b>wnetrze.jpg</b>Dining room in red velvet, view of the hall</figcaption></figure>
   <figure class="ph"><img src="../img/v2/bar.jpg" width="900" height="1125" loading="lazy" decoding="async" alt="The Alticcio bar with its neon sign" onerror="this.remove()"><figcaption aria-hidden="true"><b>bar.jpg</b>The bar in the evening, ALTICCIO neon</figcaption></figure>
 </section>
+-->
 
 <!-- ============================== REZERWACJA ============================== -->
 <!-- System rezerwacji RSaaS (wspólny dla restauracji): js/rsaas/booking.js (UI) + js/rsaas/booking-api.js
@@ -1274,7 +1277,7 @@
         <a href="https://www.facebook.com/profile.php?id=61575473254882" target="_blank" rel="noopener" class="inline-block py-1 hover:text-red">Facebook</a>
       </p>
       <p>
-        Mon-Sat 12-23<br>Sun 12-21<br>
+        <span data-hours-short>Mon-Sat 12-23<br>Sun 12-21</span><br>
         <a href="privacy.html" class="mt-3 inline-block py-1 text-cream/80 hover:text-red">Privacy policy</a>
         &middot; <a href="../panel/" class="inline-block py-1 text-cream/80 hover:text-red">Staff panel</a>
       </p>
