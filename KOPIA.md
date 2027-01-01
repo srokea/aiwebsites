@@ -51,8 +51,8 @@ Rezerwacje to mała część ruchu, a obsługa nie ma czasu klikać. Dlatego pan
 
 | Sytuacja | Co pokazuje panel | Czy trzeba klikać |
 |---|---|---|
-| Rezerwacja daleko (ponad 90 minut, czas z ustawień) | biały, bez podpisu: można sadzać gości | nie |
-| Rezerwacja za mniej niż 90 minut | żółty, „rezerwacja 19:00”: kto teraz usiądzie, raczej nie zdąży wyjść | nie |
+| Rezerwacja daleko (ponad 90 minut, czas z ustawień) | biały, „wolny”: można sadzać gości | nie |
+| Rezerwacja za mniej niż 90 minut | żółty, „rezerwacja od 19:00”: kto teraz usiądzie, raczej nie zdąży wyjść | nie |
 | Ktoś teraz siedzi | zielony, „zajęty do 20:30” | nie |
 | Goście nie przyszli po 15 minutach (czas z ustawień) | „Powinni już być, +20 min”: Przyszli czy Nie przyszli | warto, bo „Nie przyszli” zwalnia stolik |
 | Nikt nie odpowiedział przez kolejne 30 minut | zielony, przyjmujemy, że siedzą | nie, a „Nie przyszli” dalej działa |
@@ -60,7 +60,7 @@ Rezerwacje to mała część ruchu, a obsługa nie ma czasu klikać. Dlatego pan
 | Dwie osoby przy stoliku na cztery | cały stolik zajęty, zamalowane dwa krzesła z czterech | nie |
 | Ktoś usiadł bez rezerwacji | nic, dopóki obsługa nie zaznaczy | nie. Kto chce: „+ Gość”, liczba osób i stuknięcie w stolik na planie. Nie pytamy, na ile: panel pisze „zajęty od 16:05”, a stolik zwalnia się sam po 90 minutach albo po „Goście wyszli”. Zaznaczonego stolika strona nie odda komuś innemu |
 
-Stolik biały znaczy „nie ma tu rezerwacji”, a nie „na pewno pusty”. Dlatego panel nie pokazuje liczby wolnych stolików ani procentu zajętości.
+„Wolny” znaczy „nic o nim nie wiadomo”, a nie „na pewno pusty”: ktoś mógł usiąść bez wpisania. Dlatego panel nie pokazuje liczby wolnych stolików ani procentu zajętości.
 Zasady są w `rsaas/client/floor-plan.js` (`presence`, `ASK_MIN`).
 
 ## Łączenie z wersją Nikodema

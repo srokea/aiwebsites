@@ -32,8 +32,6 @@ const PATHS = {
   print: '<path d="M7 9V4h10v5M7 17H4.5V9.5h15V17H17"/><rect x="7" y="14" width="10" height="6"/>',
 };
 
-export const hasIcon = (name) => Object.hasOwn(PATHS, name);
-
 export function icon(name, size = 20) {
   const box = document.createElement('span');
   box.className = 'pn-ico';

@@ -3,7 +3,7 @@
 // Logika bez DOM-u: floor-plan.js.
 
 import { h } from './dom.js';
-import { icon, hasIcon } from './icons.js';
+import { icon } from './icons.js';
 import { openModal } from './modal.js';
 import { nowMinutes, formatPeople } from './format.js';
 import {
@@ -43,14 +43,14 @@ function placeTable(el, d, seats) {
 
 /**
  * Jeden stolik jako przycisk: numer na blacie, krzesła dookoła, pod spodem krótki dopisek (sub), gdy jest co powiedzieć.
- * word: słowo przed dopiskiem, chowane pod małym stolikiem na telefonie.
+ * word: pierwsza linijka podpisu, sub: druga.
  * state: klucz STATE_LABEL, 'busy', 'small', 'unknown' (wybór: zajęty, za mały, nie ma jeszcze godziny) albo null (tryb edycji).
  * taken = ile osób siedzi albo przyjdzie; info = do czytnika.
  */
 function tableButton(t, d, { state, word, sub, info, selected, taken = 0 }) {
   const inner = h('span', { class: 'pn-ft-in' }, [
     h('strong', { class: 'pn-ft-label', text: t.label }),
-    sub ? h('span', { class: 'pn-ft-cap' }, [state && hasIcon(state) ? icon(state, 14) : null, word ? h('span', { class: 'pn-ft-word', text: word }) : null, h('span', { text: sub })]) : null,
+    word || sub ? h('span', { class: 'pn-ft-cap' }, [word, sub].filter(Boolean).map((text) => h('span', { text }))) : null,
   ]);
   const el = h('button', {
     type: 'button', class: `pn-ft${selected ? ' is-selected' : ''}`, 'data-id': String(t.id), 'data-state': state ?? 'edit',
@@ -61,11 +61,12 @@ function tableButton(t, d, { state, word, sub, info, selected, taken = 0 }) {
   return el;
 }
 
-/** Dopisek pod stolikiem: „rezerwacja 19:00”, „zajęty do 20:30”, „+20 min”. Bez dopisku = nie trzeba się nim przejmować. */
+/** Podpis pod stolikiem w dwóch linijkach: „wolny”, „rezerwacja / od 16:30”, „zajęty / do 17:15”, „spóźnieni / +20 min”. */
 function caption({ state, next }, at) {
-  if (state === 'reserved') return { word: 'rezerwacja', sub: next.start_time };
-  if (state === 'late') return { sub: `+${at - spanOf(next).start} min` };
-  return state === 'seated' ? { word: 'zajęty', sub: next.source === 'walk_in' ? stayText(next) : `do ${next.end_time}` } : {};
+  if (state === 'reserved') return { word: 'rezerwacja', sub: `od ${next.start_time}` };
+  if (state === 'late') return { word: 'spóźnieni', sub: `+${at - spanOf(next).start} min` };
+  if (state === 'seated') return { word: 'zajęty', sub: next.source === 'walk_in' ? stayText(next) : `do ${next.end_time}` };
+  return { word: 'wolny' };
 }
 
 export function formatSeats(n) {
@@ -105,7 +106,7 @@ function createRooms(getTables, onChange) {
 
 function legend(items) {
   return h('ul', { class: 'pn-legend', 'aria-label': 'Legenda kolorów' }, items.map(([state, text]) => h('li', { class: 'pn-legend-item' }, [
-    h('span', { class: 'pn-legend-sw', 'data-state': state, 'aria-hidden': 'true' }, hasIcon(state) ? icon(state, 14) : null),
+    h('span', { class: 'pn-legend-sw', 'data-state': state, 'aria-hidden': 'true' }),
     h('span', { text }),
   ])));
 }
@@ -167,7 +168,7 @@ export function createFloor({ api, tables, settings, isOwner, v12, getRows, getD
   const elsewhere = h('div', { class: 'pn-floor-else', role: 'status', hidden: true });       // na kogo czekamy w salach, których teraz nie widać
   const status = h('p', { class: 'pn-status', role: 'alert' });
   const menu = h('div', { class: 'pn-floor-menu' });
-  const legendNow = legend([['free', 'Bez rezerwacji'], ['reserved', 'Niedługo rezerwacja'], ['seated', 'Ktoś siedzi']]);
+  const legendNow = legend([['free', 'Wolny'], ['reserved', 'Niedługo rezerwacja'], ['seated', 'Zajęty']]);
   const legendThen = legend([['free', 'Wolny o tej godzinie'], ['reserved', 'Zarezerwowany']]);      // inny dzień albo godzina: nikt nie przyjdzie „niedługo”
   const legendBox = h('div', { class: 'pn-floor-key' }, [legendNow, legendThen, h('p', { class: 'pn-meta', text: 'Zamalowane krzesła to liczba gości. Kliknij stolik, żeby zobaczyć, kto przy nim jest, albo zaznaczyć gości bez rezerwacji.' })]);
 
@@ -221,7 +222,7 @@ export function createFloor({ api, tables, settings, isOwner, v12, getRows, getD
       const { word, sub } = s ? caption(s, currentAt()) : { sub: seatsText(t.seats) };
       const taken = s?.next ? seatsUsed(s.next, t, tables) : 0;
       const el = tableButton(t, layout.get(t.id), {
-        state: s?.state ?? null, word, sub, taken, info: s ? [STATE_LABEL[s.state], sub, taken ? formatPeople(taken) : null].filter(Boolean).join(', ') : null, selected: editing && t.id === selectedId,
+        state: s?.state ?? null, word, sub, taken, info: s ? [word ?? STATE_LABEL[s.state], sub, taken ? formatPeople(taken) : null].filter(Boolean).join(', ') : null, selected: editing && t.id === selectedId,
       });
       els.set(t.id, el);
       if (editing) attachDrag(el, t);
@@ -619,10 +620,10 @@ export function createSeatPicker({ tables, getState, onPick }) {
       const now = states?.get(t.id);
       const slot = s ? seatSlot(t, s.rows, s) : null;
       const small = s && t.seats < s.party;
-      const { word, sub } = now ? caption(now, s.now) : {};
+      const { word, sub } = !now ? {} : now.state === 'free' && small ? { word: 'za mały' } : caption(now, s.now);
       const el = tableButton(t, layout.get(t.id), {
         state: now?.state === 'free' && small ? 'small' : now?.state ?? 'unknown', word, sub, taken: now?.next ? seatsUsed(now.next, t, tables) : 0,
-        info: !now ? null : [STATE_LABEL[now.state], sub, small ? 'za mały' : null].filter(Boolean).join(', '),
+        info: !now ? null : [word ?? STATE_LABEL[now.state], sub].filter(Boolean).join(', '),
       });
       el.removeAttribute('aria-pressed');
       el.disabled = !slot || small;

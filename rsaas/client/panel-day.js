@@ -2,15 +2,15 @@
 // Składa panel-agenda.js, panel-reservation.js i panel-form.js.
 import { h } from './dom.js';
 import { todayInWarsaw, addDays, isoWeekday, dayTitle, formatDayRange, formatShortDate, formatReservations, nowMinutes } from './format.js';
-import { spanOf, soonMin } from './floor-plan.js';
+import { spanOf, soonMin, minutesOf } from './floor-plan.js';
 import { hourRange, rowState, closureTouches } from './agenda.js';
 import { renderTables, renderList, renderWeek } from './panel-agenda.js';
 import { DAY_VIEWS } from './panel-nav.js';
+import { createCalendar } from './panel-calendar.js';
 import { dayNumbers, kpis } from './panel-home.js';
 import { icon } from './icons.js';
 import { closureOnDay } from './closure-format.js';
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HIGHLIGHT_MS = 8000;
 const TICK_MS = 60000;
 const VIEW_KEY = location.pathname.startsWith('/probny') ? 'pn-widok-dnia-probny' : 'pn-widok-dnia';     // wybór zostaje na tym urządzeniu; panel próbny ma swój
@@ -41,14 +41,21 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
 
   const dateText = h('span');
   const todayBtn = h('button', { type: 'button', class: 'pn-date-today', text: 'dziś', onclick: () => go(todayInWarsaw()) });
-  const dateInput = h('input', { type: 'date', class: 'pn-date-picker', tabindex: '-1', 'aria-hidden': 'true' });
   // Cały napis z datą + ikona to jeden przycisk otwierający kalendarz.
-  const calBtn = h('button', { type: 'button', class: 'pn-cal', title: 'Wybierz dzień z kalendarza' }, [dateText]);
+  const calBtn = h('button', { type: 'button', class: 'pn-cal', title: 'Wybierz dzień z kalendarza', 'aria-expanded': 'false' }, [dateText]);
   calBtn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>');
-  calBtn.addEventListener('click', () => {
-    try { dateInput.showPicker(); } catch { dateInput.focus(); dateInput.click(); }
-  });
-  dateInput.addEventListener('change', () => { if (DATE_RE.test(dateInput.value)) go(dateInput.value); });
+  const month = createCalendar({ getValue: () => date, isClosed: (iso) => hours !== null && !hoursOf(iso), onPick: (iso) => { toggleCalendar(false); calBtn.focus(); go(iso); } });
+  const monthBox = h('div', { class: 'pn-datepop', hidden: true }, month.node);
+  function toggleCalendar(open) {
+    monthBox.hidden = !open;
+    calBtn.setAttribute('aria-expanded', String(open));
+    if (open) month.show();
+  }
+  calBtn.addEventListener('click', () => toggleCalendar(monthBox.hidden));
+  const outside = (e) => { if (!monthBox.hidden && !monthBox.contains(e.target) && !calBtn.contains(e.target)) toggleCalendar(false); };
+  const onEsc = (e) => { if (e.key === 'Escape' && !monthBox.hidden) { toggleCalendar(false); calBtn.focus(); } };
+  document.addEventListener('pointerdown', outside);
+  document.addEventListener('keydown', onEsc);
   const arrow = (dir, text) => h('button', { type: 'button', class: 'pn-round', text, onclick: () => go(addDays(date, isWeek() ? 7 * dir : dir)) });
   const prevBtn = arrow(-1, '‹');
   const nextBtn = arrow(1, '›');
@@ -71,8 +78,8 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
       viewBox,
       h('div', { class: 'pn-nav' }, [
         prevBtn,
-        h('div', { class: 'pn-date-wrap' }, [h('h2', { class: 'pn-date', 'aria-live': 'polite' }, h('span', { class: 'pn-cal-wrap' }, [calBtn, dateInput])), todayBtn]),
-        nextBtn,
+        h('div', { class: 'pn-date-wrap' }, [h('h2', { class: 'pn-date', 'aria-live': 'polite' }, h('span', { class: 'pn-cal-wrap' }, [calBtn])), todayBtn]),
+        nextBtn, monthBox,
       ]),
       numbers,
     ]),
@@ -87,6 +94,8 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
   const tick = setInterval(render, TICK_MS);       // linia „teraz”, „powinni już być”
   onStop(() => {
     stopped = true;
+    document.removeEventListener('pointerdown', outside);
+    document.removeEventListener('keydown', onEsc);
     clearInterval(tick);
     clearTimeout(refreshTimer);
     body.removeEventListener('pn-refresh', onRefresh);
@@ -165,7 +174,6 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
     const from = mondayOf(date);
     const { weekday, day } = dayTitle(date);
     dateText.replaceChildren(...(week ? [h('strong', { text: formatDayRange(from, addDays(from, 6)) })] : [h('strong', { text: weekday }), `, ${day}`]));
-    dateInput.value = date;
     todayBtn.hidden = week ? today >= from && today <= addDays(from, 6) : date === today;
     todayBtn.setAttribute('aria-label', 'Wróć na dziś');
     prevBtn.setAttribute('aria-label', week ? 'Poprzedni tydzień' : 'Poprzedni dzień');
@@ -242,7 +250,8 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
     const hidden = visible.length - drawn.length;
     const agenda = renderTables({
       ...shared, rows: drawn, tables, range: { from, to: full.to }, hours: dayHours, closures,
-      onSlot: (time, nextDay, table) => ctx.openForm('phone', { preset: { date: nextDay ? addDays(date, 1) : date, time, ...(table && { tableIds: [table.id] }) } }),
+      // Pole na teraz albo wcześniej: ktoś właśnie usiadł. Później: rezerwacja.
+      onSlot: (time, nextDay, table) => (table && now !== null && !nextDay && minutesOf(time) <= now ? ctx.openNow(table) : ctx.openForm('phone', { preset: { date: nextDay ? addDays(date, 1) : date, time, ...(table && { tableIds: [table.id] }) } })),
     });
     const old = stage.querySelector('.pn-ag');
     const scroll = old?.scrollLeft ?? 0;

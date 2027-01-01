@@ -3,7 +3,7 @@
 // Panel jest tylko po polsku.
 
 import { h } from './dom.js';
-import { todayInWarsaw, formatShortDate, formatPeople, formatMoment } from './format.js';
+import { todayInWarsaw, formatShortDate, formatPeople, formatMoment, nowMinutes } from './format.js';
 import { prettyPhone } from './phone.js';
 import { flagElement } from './flags.js';
 import { settingsView } from './panel-settings.js';
@@ -15,6 +15,8 @@ import { homeView } from './panel-home.js';
 import { createNav } from './panel-nav.js';
 import { createSearch } from './panel-search.js';
 import { icon } from './icons.js';
+import { tableStates, soonMin } from './floor-plan.js';
+import { dateField } from './panel-calendar.js';
 import { createReservations, tableTitle } from './panel-reservation.js';
 import { createWalkIn } from './panel-walkin.js';
 import { openReservationForm, guestBadges } from './panel-form.js';
@@ -358,12 +360,18 @@ export function mountPanel(root, api) {
       const until = next ? null : freeUntil(t, rows, at);
       const seat = live ? walkIn.forTable(t, shown.rows) : null;
       reservations.showModal(tableTitle(t.label, t.seats), [
-        next ? reservations.card(next) : h('p', { class: 'pn-state', text: `${live ? 'Bez rezerwacji' : `O ${hhmm(at)} wolny`}${until ? ` do ${until}` : ''}` }),
+        next ? reservations.card(next) : h('p', { class: 'pn-state', text: `${live ? 'Wolny' : `O ${hhmm(at)} wolny`}${until ? ` do ${until}` : ''}` }),
         // Stolik na kogoś czeka: sadzanie innych to wyjątek, więc jest schowane.
         next && seat ? h('details', { class: 'pn-more' }, [h('summary', { text: 'Usiadł tu ktoś inny?' }), seat]) : seat,
         others.length ? h('div', {}, [h('h3', { class: 'pn-label', text: 'Inne rezerwacje tego dnia' }), h('ul', { class: 'pn-lines' }, others.map(reservations.line))]) : null,
         h('div', { class: 'pn-minis' }, h('button', { type: 'button', class: 'pn-mini', text: '+ Rezerwacja na ten stolik', onclick: () => { reservations.close(); openForm('phone', { preset: { date: shown.date, tableIds: [t.id], time: live ? '' : hhmm(at) } }); } })),
       ].filter(Boolean));
+    }
+
+    /** Stuknięte w siatce „teraz”: to samo okno, co po stuknięciu stolika na planie. */
+    function openNow(t) {
+      const at = nowMinutes();
+      openTable(t, { ...tableStates([t], shown.rows, { at, live: true, graceMin: settings.noshow_grace_min, soon: soonMin(settings) }).get(t.id), live: true, at });
     }
 
     function setHash(params) {
@@ -404,7 +412,7 @@ export function mountPanel(root, api) {
         const hashView = hashParams().get('uklad');
         day = dayView({
           ...ctx, floor: floor.node, leaveFloor: floor.leave, reservations, toast, openForm, isWide: () => wide.matches, lostAccess: () => showMessage('To konto straciło dostęp do panelu.'),
-          onView: (view) => nav.setCurrent('dzien', view), showDay: showFrom,
+          onView: (view) => nav.setCurrent('dzien', view), showDay: showFrom, openNow,
         }, { date, view: opts.view ?? (!opts.date && isDayView(hashView) ? hashView : null) });
         return;
       }
@@ -668,8 +676,9 @@ export function mountPanel(root, api) {
         const input = h('input', { class: 'pn-input', ...attrs });
         return { input, node: h('label', { class: 'pn-field' }, [h('span', { class: 'pn-label', text: label }), input]) };
       };
-      const from = mk(mode === 'days' ? 'Od dnia' : 'Dzień', { type: 'date', min: today, value: today, required: true });
-      const to = mk('Do dnia (włącznie)', { type: 'date', min: today, value: today });
+      const from = dateField(mode === 'days' ? 'Od dnia' : 'Dzień', { min: today, value: today });
+      const to = dateField('Do dnia (włącznie)', { min: today, value: today });
+      for (const x of [from, to]) x.node.append(x.calendar);
       const start = mk('Od godziny', { type: 'time', step: '900', value: '12:00' });
       const end = mk('Do godziny', { type: 'time', step: '900', value: '16:00' });
       const reason = mk('Powód (widzi tylko obsługa)', { type: 'text', maxlength: '120', placeholder: 'np. Wigilia, awaria kuchni' });

@@ -126,7 +126,7 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
   const colors = now === null ? [] : [['seated', 'siedzą'], ['soon', 'niedługo przyjdą'], ['planned', 'później']];
   return h('div', { class: 'pn-tt' }, [head, grid, h('p', { class: 'pn-tt-note' }, [
     ...colors.map(([state, text]) => h('span', { class: 'pn-tt-key' }, [h('i', { class: 'pn-ag-block', 'data-state': state, 'aria-hidden': 'true' }), text])),
-    h('span', { text: 'Kliknij puste miejsce, żeby dodać rezerwację.' }),
+    h('span', { text: now === null ? 'Kliknij puste miejsce, żeby dodać rezerwację.' : 'Kliknij puste miejsce: na teraz wpiszesz gościa, na później rezerwację.' }),
   ])]);
 }
 
