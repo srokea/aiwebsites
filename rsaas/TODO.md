@@ -185,6 +185,26 @@ Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), ź
 ## Co mówić przy sprzedaży (pitch)
 
 - **Lista oczekujących na pełny wieczór: wspomnieć jako dodatek na życzenie.** Gdy nie ma miejsca, obsługa zapisuje imię, telefon i godzinę, a gdy ktoś odwoła, panel podpowiada, do kogo zadzwonić. W panelu jest wyłączona (decyzja z 01.01.2027), baza ją ma (migracja 0010). Gdy restauracja ją zechce: przywrócić przycisk i pasek w panelu, ok. 1 zadanie, bez migracji. Nie obiecywać jako gotowej od ręki.
+- [ ] **Kto co może w panelu: pokazać w pitchu, a najlepiej jako slajd w prezentacji oferty.** Sens dla klienta: obsługa robi swoją pracę, a niczego ważnego nie przestawi ani nie skasuje. Pilnuje tego baza, nie tylko ukryte przyciski.
+
+  | | Właściciel | Obsługa |
+  |---|---|---|
+  | Rezerwacje: dodać, zmienić, przesadzić, anulować, przywrócić | tak | tak |
+  | „Przyszli”, „Wyszli”, „Nie przyszedł”, gość z ulicy | tak | tak |
+  | Zapytania o duże grupy | tak | tak |
+  | Goście: historia i notatki | tak | tak |
+  | Blokady (zamknięty dzień albo godziny) | tak | tak |
+  | Statystyki | tak | tak |
+  | Powiadomienia na swoim telefonie | tak | tak |
+  | Kiedy stolik robi się żółty | tak | tak |
+  | Usunięcie gościa z bazy | tak | nie |
+  | „Edytuj salę” i stoliki | tak | nie |
+  | Włączanie i wyłączanie rezerwacji online | tak | nie |
+  | Godziny otwarcia | tak | nie |
+  | Zasady: największa grupa, czas przy stoliku, odwołania, spóźnienia | tak | nie |
+  | Maile: skrzynka restauracji, przypomnienia, poranny mail | tak | nie |
+
+  Na żywo do pokazania: `/probny/` (właściciel) i `/probny/?obsluga` (obsługa). Przy wdrożeniu obsługa dostaje osobne konto.
 
 ## Wycena Alticcio (pierwszy klient)
 
