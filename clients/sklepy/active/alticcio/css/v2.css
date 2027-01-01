@@ -136,3 +136,12 @@
   .book-cta-w{font-size:3.75rem}
   .book-tel{font-size:2.7rem}
 }
+
+/* Karta: od tabletu w górę jedzenie w pierwszej linijce, napoje w drugiej. Na telefonie jeden pasek do przewijania. */
+.tabs-br { display: none; }
+@media (min-width: 640px) { .tabs-br { display: block; flex: 0 0 100%; height: 0; } }
+/* Tablet: ciaśniejsze zakładki, żeby każda grupa zmieściła się w jednej linijce. */
+@media (min-width: 640px) and (max-width: 959px) {
+  #karta [role="tablist"] { column-gap: 5px; }
+  #karta .tab { padding-left: 10px; padding-right: 10px; font-size: .76rem; letter-spacing: .04em; }
+}

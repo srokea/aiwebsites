@@ -196,6 +196,7 @@ Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), ź
   - bio Instagrama → `https://<domena>/?ref=instagram#rezerwacja`, Facebook → `?ref=facebook`,
   - ulotki / kody QR → `?ref=ulotka` (albo inna nazwa). Szczegóły: README, „Przycisk Zarezerwuj”.
 
+- **Alticcio, pokazać przy domknięciu:** formularz rezerwacji na stronie ma teraz ostre rogi. Pokazać też wersję zaokrągloną (`git show a129768:clients/sklepy/active/alticcio/css/booking.css`) i niech wybiorą.
 - **Alticcio:** prawdziwa lista stolików i domena. Wtedy: maile z `@alticcio.pl` przez Resend (sekcja maili wyżej), `new_restaurant.sql` z prawdziwą salą, domena w Cloudflare Pages, zdjęcie `noindex` (też w `en/` i `de/`), pełne adresy w `hreflang` i `og:`, domena w Turnstile i w Supabase (`site_url` oraz adresy powrotne panelu), `RSAAS_SITES` na nową domenę, link w wizytówce Google i w bio Instagrama (README, „Przycisk Zarezerwuj…”).
 - **Alticcio:** `notify_email` i decyzja o porannym mailu; treść zasad (PL/EN/DE).
 
