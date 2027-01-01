@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizzeria Tina, Piotrków Trybunalski: pizza na miejscu, na wynos i z dowozem</title>
+<meta name="description" content="Pizzeria Tina, ul. Słowackiego 107 w Piotrkowie Trybunalskim. 56 pizz, shoarma, makarony i sałatki. Zamów online albo zarezerwuj stolik.">
+<!-- Wersja pokazowa: poza wyszukiwarkami. Przy uruchomieniu usuń noindex i dodaj canonical, og:url i zmień domenę w og:image (docelowa domena czeka na decyzję). -->
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content="Pizzeria Tina, Piotrków Trybunalski">
+<meta property="og:description" content="Pizza, shoarma i makarony przy Słowackiego 107. Zamów online albo zarezerwuj stolik.">
+<meta property="og:image" content="https://pizzeria-tina.project6osss.workers.dev/img/og.jpg">
+<meta name="theme-color" content="#17383C">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/strona.css">
+<link rel="stylesheet" href="css/booking.css">
+<link rel="stylesheet" href="css/zamowienie.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Restaurant",
+  "name": "Pizzeria Tina",
+  "servesCuisine": ["Pizza", "Shoarma", "Makarony"],
+  "telephone": "+48446480833",
+  "priceRange": "28-110 zł",
+  "acceptsReservations": "True",
+  "hasMenu": "#menu",
+  "address": { "@type": "PostalAddress", "streetAddress": "ul. J. Słowackiego 107", "postalCode": "97-300", "addressLocality": "Piotrków Trybunalski", "addressCountry": "PL" },
+  "hasMap": "https://www.google.com/maps?cid=3505874228292720098",
+  "openingHoursSpecification": [
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Sunday"], "opens": "12:00", "closes": "22:00" },
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday", "Saturday"], "opens": "12:00", "closes": "23:00" }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#tresc">Przejdź do treści</a>
+<p class="pokaz" id="pokaz">Wersja pokazowa. Zamówienia i rezerwacje z tej strony nigdzie nie trafiają.</p>
+
+<header class="head">
+  <div class="head-in">
+    <a class="logo" href="#tresc" aria-label="Pizzeria Tina, początek strony"><img src="logo/tina-nav.svg" alt="" width="128" height="45"></a>
+    <nav class="nav scroller" aria-label="Sekcje strony">
+      <a class="navlink" href="#menu">Menu</a>
+      <a class="navlink" href="#rezerwacja">Stolik</a>
+      <a class="navlink" href="#lokal">Lokal</a>
+      <a class="navlink" href="#opinie">Opinie</a>
+      <a class="navlink" href="#kontakt">Kontakt</a>
+    </nav>
+    <a class="btn tel" href="tel:+48446480833" aria-label="Zadzwoń: 44 648 08 33">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+      <span>44 648 08 33</span>
+    </a>
+  </div>
+</header>
+
+<main id="tresc">
+<div class="hero">
+  <picture class="hero-photo">
+    <source media="(max-width: 639px)" srcset="img/hero-m.webp" width="900" height="1000">
+    <img src="img/hero-1400.webp" srcset="img/hero-900.webp 900w, img/hero-1400.webp 1400w, img/hero-1999.webp 1999w" sizes="100vw" width="1999" height="946" fetchpriority="high"
+         alt="Sala Pizzerii Tina: rattanowe lampy nad stolikami, morskie kanapy i drewniany sufit">
+  </picture>
+  <div class="hero-card">
+    <h1>Pizzeria Tina</h1>
+    <p class="hero-text">Wypiekamy pizzę od ponad 30 lat, z sosami własnej receptury. Słowackiego 107, obok Focus Mall.</p>
+    <div class="hero-cta">
+      <a class="btn" href="#menu">Zamów pizzę</a>
+      <a class="btn btn-line" href="#rezerwacja">Zarezerwuj stolik</a>
+    </div>
+    <p class="hero-facts"><a href="#opinie">4,3 w Google, <span data-opinie>1154</span> opinii</a><span id="otwarte"></span></p>
+  </div>
+</div>
+
+<section id="menu" class="block" aria-labelledby="h-menu">
+  <div class="wrap menu-top">
+    <div>
+      <h2 id="h-menu">Menu i zamówienia</h2>
+      <p class="lead">Kliknij plus przy daniu, potem wybierz odbiór albo dowóz. Płacisz dopiero przy odbiorze.</p>
+    </div>
+    <div class="sizes">
+      <fieldset class="sizes-pick">
+        <legend>Jak duża pizza? Koła są w skali.</legend>
+        <label class="size" style="--cm:26"><input type="radio" name="rozmiar" value="26" data-size-pick><i>26 cm</i></label>
+        <label class="size" style="--cm:32"><input type="radio" name="rozmiar" value="32" data-size-pick checked><i>32 cm</i></label>
+        <label class="size" style="--cm:50"><input type="radio" name="rozmiar" value="50" data-size-pick><i>50 cm</i></label>
+      </fieldset>
+    </div>
+  </div>
+  <div id="karta" data-size="32">
+    <div class="menu-bar">
+      <div class="wrap menu-bar-in">
+        <nav class="chips scroller" aria-label="Kategorie menu">
+<!-- MENU:KATEGORIE -->
+        </nav>
+        <fieldset class="mini" aria-label="Rozmiar pizzy w centymetrach">
+          <label><input type="radio" name="rozmiar-mini" value="26" data-size-pick aria-label="26 cm">26</label>
+          <label><input type="radio" name="rozmiar-mini" value="32" data-size-pick aria-label="32 cm" checked>32</label>
+          <label><input type="radio" name="rozmiar-mini" value="50" data-size-pick aria-label="50 cm">50</label>
+        </fieldset>
+      </div>
+    </div>
+    <div class="wrap" data-menu>
+<!-- MENU:KARTA -->
+    </div>
+  </div>
+  <div class="wrap">
+    <p class="menu-end">Masz alergię albo nietolerancję? Zadzwoń przed zamówieniem: <a href="tel:+48446480833">44&nbsp;648&nbsp;08&nbsp;33</a>. Powiemy, co jest w daniu.</p>
+  </div>
+</section>
+
+<section id="rezerwacja" class="block tint" aria-labelledby="h-rez">
+  <div class="wrap">
+    <h2 id="h-rez">Zarezerwuj stolik</h2>
+    <p class="lead">Wybierz dzień, liczbę osób i godzinę. Wolisz zadzwonić? <a href="tel:+48446480833">44&nbsp;648&nbsp;08&nbsp;33</a></p>
+    <div id="booking-app" class="bk">
+      <noscript><p>Rezerwacja online wymaga włączonego JavaScriptu. Zadzwoń, a zarezerwujemy stolik: <a href="tel:+48446480833">44&nbsp;648&nbsp;08&nbsp;33</a>.</p></noscript>
+    </div>
+  </div>
+</section>
+
+<section id="lokal" class="block" aria-labelledby="h-lokal">
+  <div class="wrap place">
+    <div>
+      <h2 id="h-lokal">Usiądź pod lampami</h2>
+    </div>
+    <div>
+      <p class="lead">Znajdziesz nas w nowej części miasta, obok Focus Mall. Są kanapy na większe spotkania i małe stoliki dla dwojga.</p>
+      <p class="lead">Pizzę zjesz na miejscu, odbierzesz po drodze albo zamówisz do domu.</p>
+    </div>
+  </div>
+  <div class="tiles" id="zdjecia">
+    <button type="button" data-full="img/stoliki-2.webp" aria-label="Powiększ: stoliki przy kanapach"><img src="img/stoliki-2-3x2-900.webp" srcset="img/stoliki-2-3x2-900.webp 900w, img/stoliki-2-3x2.webp 1600w" sizes="(min-width: 700px) 54vw, 165vw" width="900" height="600" loading="lazy" alt="Stoliki przy długiej kanapie pod lustrem"></button>
+    <button type="button" data-full="img/sala-lampy.webp" aria-label="Powiększ: sala z lampami"><img src="img/sala-lampy-3x2-900.webp" srcset="img/sala-lampy-3x2-900.webp 900w, img/sala-lampy-3x2.webp 1419w" sizes="(min-width: 700px) 27vw, 165vw" width="900" height="600" loading="lazy" alt="Rattanowe lampy nad stolikami"></button>
+    <button type="button" data-full="img/okno.webp" aria-label="Powiększ: stoliki przy wejściu"><img src="img/okno-3x2-900.webp" srcset="img/okno-3x2-900.webp 900w, img/okno-3x2.webp 1600w" sizes="(min-width: 700px) 27vw, 165vw" width="900" height="600" loading="lazy" alt="Stoliki przy ceglanym filarze i wejściu"></button>
+    <button type="button" data-full="img/stoliki-1.webp" aria-label="Powiększ: kanapa i stolik"><img src="img/stoliki-1-3x2-900.webp" srcset="img/stoliki-1-3x2-900.webp 900w, img/stoliki-1-3x2.webp 1600w" sizes="(min-width: 700px) 27vw, 165vw" width="900" height="600" loading="lazy" alt="Morska kanapa i drewniane stoliki"></button>
+    <button type="button" data-full="img/sala-wejscie.webp" aria-label="Powiększ: sala od strony okien"><img src="img/sala-wejscie-3x2-900.webp" srcset="img/sala-wejscie-3x2-900.webp 900w, img/sala-wejscie-3x2.webp 1419w" sizes="(min-width: 700px) 27vw, 165vw" width="900" height="600" loading="lazy" alt="Sala widziana od strony okien"></button>
+    <button type="button" data-full="img/sala-bar.webp" aria-label="Powiększ: sala i bar"><img src="img/sala-bar-3x2-900.webp" srcset="img/sala-bar-3x2-900.webp 900w, img/sala-bar-3x2.webp 1419w" sizes="(min-width: 700px) 54vw, 165vw" width="900" height="600" loading="lazy" alt="Sala z barem po prawej stronie"></button>
+    <span hidden data-full="img/kanapa.webp" data-alt="Stoliki i kanapa pod rattanowymi lampami"></span>
+  </div>
+</section>
+
+<section id="opinie" class="block tint" aria-labelledby="h-opinie">
+  <div class="wrap">
+    <h2 id="h-opinie">Co mówią goście</h2>
+    <p class="score"><b>4,3</b> <span>na 5 w Google, <span data-opinie>1154</span> opinii</span></p>
+    <!-- Cytaty z kopii opinii Google (brief.md). Przed publikacją odszukać je w wizytówce albo wymienić na nowsze. -->
+    <div class="quotes">
+      <figure><blockquote>„Miła obsługa i pizza jaką lubię. Ponad dwadzieścia lat i nic się nie zmieniło.”</blockquote><figcaption>Krzysztof, Google, 2022</figcaption></figure>
+      <figure><blockquote>„Bardzo dobra i bezkonkurencyjna pizza w Piotrkowie. Profesjonalna i sympatyczna obsługa. Ciasto pyszne i cienkie, świeże i dobrej jakości składniki.”</blockquote><figcaption>Martyna, Google, 2022</figcaption></figure>
+      <figure><blockquote>„Pizza z dowozem bardzo dobra. Składników nie żałowali.”</blockquote><figcaption>Piotr, Google, 2020</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="kontakt" aria-labelledby="h-kontakt">
+  <div class="wrap block">
+    <h2 id="h-kontakt">Jak nas znaleźć</h2>
+    <div class="contact">
+      <div>
+        <address>ul. J. Słowackiego 107<br>97-300 Piotrków Trybunalski</address>
+        <a class="big" href="tel:+48446480833">44&nbsp;648&nbsp;08&nbsp;33</a>
+        <div class="contact-cta">
+          <a class="btn btn-line" href="https://www.google.com/maps/dir/?api=1&amp;destination=Pizzeria+Tina%2C+S%C5%82owackiego+107%2C+Piotrk%C3%B3w+Trybunalski" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7m0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5"/></svg>
+            Wyznacz trasę</a>
+        </div>
+      </div>
+      <table class="hours">
+        <caption class="bk-sr">Godziny otwarcia</caption>
+        <tbody>
+        <tr data-day="0"><th scope="row">Poniedziałek</th><td>12:00 - 22:00</td></tr>
+        <tr data-day="1"><th scope="row">Wtorek</th><td>12:00 - 22:00</td></tr>
+        <tr data-day="2"><th scope="row">Środa</th><td>12:00 - 22:00</td></tr>
+        <tr data-day="3"><th scope="row">Czwartek</th><td>12:00 - 22:00</td></tr>
+        <tr data-day="4"><th scope="row">Piątek</th><td>12:00 - 23:00</td></tr>
+        <tr data-day="5"><th scope="row">Sobota</th><td>12:00 - 23:00</td></tr>
+        <tr data-day="6"><th scope="row">Niedziela</th><td>12:00 - 22:00</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <iframe class="map" src="https://www.google.com/maps?q=Pizzeria%20Tina%2C%20S%C5%82owackiego%20107%2C%20Piotrk%C3%B3w%20Trybunalski&amp;z=16&amp;output=embed" title="Mapa: Pizzeria Tina, Słowackiego 107" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Pizzeria Tina, ul. J. Słowackiego 107, Piotrków Trybunalski</p>
+    <ul>
+      <li><a href="regulamin.html">Regulamin zamówień</a></li>
+      <li><a href="privacy.html">Polityka prywatności</a></li>
+    </ul>
+  </div>
+</footer>
+
+<dialog class="lightbox" id="lightbox" aria-label="Zdjęcia lokalu">
+  <button type="button" data-close aria-label="Zamknij"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button type="button" data-prev aria-label="Poprzednie zdjęcie"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <img src="data:," alt="">
+  <button type="button" data-next aria-label="Następne zdjęcie"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <p data-count aria-live="polite"></p>
+</dialog>
+
+<script type="module" src="js/strona.js"></script>
+</body>
+</html>

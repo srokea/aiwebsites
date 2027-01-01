@@ -1,0 +1,21 @@
+# Nagłówki Cloudflare Pages dla plików statycznych (nie dotyczą functions/api/*).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# Strony z tokenem w adresie: poza wyszukiwarkami, bez cache i bez osadzania.
+/odwolaj/*
+  X-Robots-Tag: noindex, nofollow
+  Content-Security-Policy: frame-ancestors 'none'
+  Cache-Control: no-store
+
+# TYMCZASOWO 'self' zamiast 'none': podglad/ pokazuje stronę w ramce telefonu i komputera.
+/zamowienie/*
+  X-Robots-Tag: noindex, nofollow
+  Content-Security-Policy: frame-ancestors 'self'
+  Cache-Control: no-store
+
+/podglad/*
+  X-Robots-Tag: noindex, nofollow

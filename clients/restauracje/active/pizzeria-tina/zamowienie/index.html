@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twoje zamówienie | Pizzeria Tina</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/strona.css">
+<link rel="stylesheet" href="../css/booking.css">
+<link rel="stylesheet" href="../css/zamowienie.css">
+</head>
+<body>
+<header class="head"><div class="head-in"><a class="logo" href="../" aria-label="Pizzeria Tina, strona główna"><img src="../logo/tina-nav.svg" alt="" width="128" height="45"></a></div></header>
+<main class="wrap st" id="zamowienie">
+  <p>Wczytuję zamówienie…</p>
+  <noscript><p>Ta strona wymaga JavaScriptu. Zadzwoń: <a href="tel:+48446480833">44&nbsp;648&nbsp;08&nbsp;33</a>.</p></noscript>
+</main>
+<script type="module">
+  const root = document.getElementById('zamowienie');
+  try {
+    const { DEMO } = await import('../js/config.js');
+    const { mountOrderStatus } = await import('../js/rsaas/order-status.js');
+    const api = DEMO
+      ? (await import('../js/rsaas/guest-demo-api.js')).createDemoStatusApi(await import('../js/demo.js'))
+      : (await import('../js/rsaas/order-api.js')).createOrderStatusApi();
+    mountOrderStatus(root, api, location.hash.slice(1));
+  } catch (err) {
+    console.error('Zamówienie: nie wczytano skryptów', err);
+    root.innerHTML = '<div class="st-card"><p>Strona nie wczytała się do końca. Odśwież ją albo zadzwoń: <a href="tel:+48446480833">44&nbsp;648&nbsp;08&nbsp;33</a>.</p></div>';
+  }
+</script>
+</body>
+</html>

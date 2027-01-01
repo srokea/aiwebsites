@@ -1,0 +1,1855 @@
+{
+ "version": "2026-12-31",
+ "categories": [
+  {
+   "id": "wegetarianskie",
+   "name": "Wegetariańskie",
+   "kind": "pizza",
+   "items": [
+    {
+     "id": "p-serowa",
+     "name": "Serowa",
+     "desc": "ser",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 2800
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 3500
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 7000
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-margherita",
+     "name": "Margherita",
+     "desc": "sos pomidorowy, mozzarella fior di latte, bazylia",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3050
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 3700
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 7400
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-pepe-rosso",
+     "name": "Pepe Rosso",
+     "desc": "papryka czerwona, kapary, cebula",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3500
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4100
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8200
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-wegetarianska",
+     "name": "Wegetariańska",
+     "desc": "pieczarki, groszek",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3200
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 3800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 7600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-rucola",
+     "name": "Rucola",
+     "desc": "rukola, grana padano",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3700
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4350
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8700
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-torino",
+     "name": "Torino",
+     "desc": "pieczarki, cebula, oliwki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3400
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4000
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8000
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-greco",
+     "name": "Greco",
+     "desc": "pomidory, czarne oliwki, cebula, czosnek, ser Favita",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3650
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4300
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-jarska",
+     "name": "Jarska",
+     "desc": "mieszanka warzywna",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3500
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4150
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8300
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-bruschetta",
+     "name": "Bruschetta",
+     "desc": "rukola, pomidorki koktajlowe",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3300
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4100
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8200
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-tomasso",
+     "name": "Tomasso",
+     "desc": "ser pleśniowy, suszone pomidory, czarne oliwki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3750
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-quattro-formaggi",
+     "name": "Quattro Formaggi",
+     "desc": "mozzarella, cheddar, ser pleśniowy, ser wędzony",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3900
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4650
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9300
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-trio-formaggi",
+     "name": "Trio Formaggi",
+     "desc": "mozzarella, cheddar, gorgonzola, cebulki konserwowe, suszone pomidory",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3900
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4550
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9100
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "z-boczkiem",
+   "name": "Z boczkiem",
+   "kind": "pizza",
+   "items": [
+    {
+     "id": "p-dunska",
+     "name": "Duńska",
+     "desc": "boczek, pieczarki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3650
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4300
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-neapolitanska",
+     "name": "Neapolitańska",
+     "desc": "boczek, cebula duszona z ziołami",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3750
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-wiejska",
+     "name": "Wiejska",
+     "desc": "podsmażany boczek i kiełbasa, pieczarki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3950
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4700
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9400
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-po-polsku",
+     "name": "Po Polsku",
+     "desc": "boczek, pomidory, jajko sadzone, tymianek",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-cztery-pory-roku",
+     "name": "Cztery pory roku",
+     "desc": "każda ćwiartka inna: boczek, szynka, pieczarki, cebula",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3600
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4250
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8500
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-carbonara",
+     "name": "Carbonara",
+     "desc": "podsmażany boczek i kiełbasa, cebula",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3950
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4650
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9300
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-pompei",
+     "name": "Pompei",
+     "desc": "boczek, cebula, czosnek",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3650
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4300
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "z-szynka",
+   "name": "Z szynką",
+   "kind": "pizza",
+   "items": [
+    {
+     "id": "p-vesuvio",
+     "name": "Vesuvio",
+     "desc": "szynka",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3400
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4000
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8000
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-prosciutto",
+     "name": "Prosciutto",
+     "desc": "szynka włoska prosciutto",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-capricciosa",
+     "name": "Capricciosa",
+     "desc": "szynka, pieczarki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3800
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4500
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9000
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-hiszpanska",
+     "name": "Hiszpańska",
+     "desc": "szynka, pieczarki, papryka, kukurydza",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-romantica",
+     "name": "Romantica",
+     "desc": "szynka, pieczarki, dodatkowy ser mozzarella",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4400
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 5200
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9900
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-tina",
+     "name": "Tina",
+     "desc": "szynka, pomidory",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3750
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-extra",
+     "name": "Extra",
+     "desc": "szynka, kiełbasa i boczek pokrojone w kostkę, korniszon",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3950
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4650
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9300
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-crudo",
+     "name": "Crudo",
+     "desc": "szynka włoska, rukola, pomidorki koktajlowe",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4600
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 5400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 10800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-bianca",
+     "name": "Bianca",
+     "desc": "szynka włoska, oliwa z oliwek, rukola, parmezan, pomidorki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4700
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 5500
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 11000
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-princessa",
+     "name": "Princessa",
+     "desc": "szynka, pieczarki, cebula, pomidory",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3750
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-pomodoro-secchi",
+     "name": "Pomodoro Secchi",
+     "desc": "szynka, suszone pomidory, oliwki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-prima",
+     "name": "Prima",
+     "desc": "szynka, mieszanka warzywna, dodatkowy ser mozzarella",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 5100
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 10200
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-hawaii",
+     "name": "Hawaii",
+     "desc": "szynka, ananas",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3500
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4150
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8300
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-la-bella",
+     "name": "La Bella",
+     "desc": "szynka, kabanosy, papryka",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4000
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4700
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9400
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-hawajska",
+     "name": "Hawajska",
+     "desc": "szynka, ananas, brzoskwinie, kiwi, bazylia",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3700
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4300
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "z-salami",
+   "name": "Z salami",
+   "kind": "pizza",
+   "items": [
+    {
+     "id": "p-salami",
+     "name": "Salami",
+     "desc": "salami",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3500
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4150
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8300
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-salami-pepperoni",
+     "name": "Salami Pepperoni",
+     "desc": "pepperoni",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3600
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4250
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8500
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-milano",
+     "name": "Milano",
+     "desc": "salami, papryka",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3750
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-wegierska",
+     "name": "Węgierska",
+     "desc": "salami, pieczarki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3650
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4300
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-primavera",
+     "name": "Primavera",
+     "desc": "salami, szynka, cebulki konserwowe",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-romana",
+     "name": "Romana",
+     "desc": "salami, szynka, pieczarki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4000
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4700
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9400
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-calzone-pierog",
+     "name": "Calzone (pieróg)",
+     "desc": "salami, szynka, mieszanka warzywna",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3150
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 3600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-ufo",
+     "name": "UFO",
+     "desc": "salami, szynka, boczek, mieszanka warzywna",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4400
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 5200
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-piccante",
+     "name": "Piccante",
+     "desc": "salami, papryka pepperoni, tabasco",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-pepperoni",
+     "name": "Pepperoni",
+     "desc": "kiełbasa pepperoni, pieczarki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3750
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-positano",
+     "name": "Positano",
+     "desc": "salami, suszone pomidory, ser pleśniowy, oliwki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4200
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4900
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "z-poledwica",
+   "name": "Z polędwicą",
+   "kind": "pizza",
+   "items": [
+    {
+     "id": "p-venezia",
+     "name": "Venezia",
+     "desc": "polędwica, pieczarki, oliwki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3750
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-delica",
+     "name": "Delica",
+     "desc": "polędwica, jajko gotowane, papryka",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 3750
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 8800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-belwederska",
+     "name": "Belwederska",
+     "desc": "polędwica, pomidory, dodatkowy ser mozzarella",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4250
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 5000
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 10000
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "z-ryba",
+   "name": "Z tuńczykiem i owocami morza",
+   "short": "Rybne",
+   "kind": "pizza",
+   "items": [
+    {
+     "id": "p-al-tonno",
+     "name": "Al Tonno",
+     "desc": "tuńczyk, cebula, majonez",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4000
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4700
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9400
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-morska",
+     "name": "Morska",
+     "desc": "tuńczyk, pomidory, oliwki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-amigo",
+     "name": "Amigo",
+     "desc": "tuńczyk, anchois, oliwki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-marinara",
+     "name": "Marinara",
+     "desc": "krewetki, małże",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4150
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4900
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-frutti-di-mare",
+     "name": "Frutti di mare",
+     "desc": "krewetki, tuńczyk, małże, anchois",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4600
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 5400
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 10800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "inne-pizze",
+   "name": "Inne i własna",
+   "short": "Skomponuj sam",
+   "kind": "pizza",
+   "items": [
+    {
+     "id": "p-fantazja",
+     "name": "Fantazja",
+     "desc": "skomponuj pizzę sam: wybierz rozmiar, a potem składniki",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 2800
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 3500
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 7000
+      }
+     ],
+     "groups": [
+      "skladniki",
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-po-bolonsku",
+     "name": "Po Bolońsku",
+     "desc": "ragout: potrawka z mięsa wołowego z nutą czerwonego wina",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4150
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4900
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9800
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    },
+    {
+     "id": "p-shoarma-pizza",
+     "name": "Shoarma (pizza)",
+     "desc": "opiekane mięso drobiowe aromatycznie przyprawione",
+     "sizes": [
+      {
+       "id": "26",
+       "label": "26 cm",
+       "price": 4100
+      },
+      {
+       "id": "32",
+       "label": "32 cm",
+       "price": 4800
+      },
+      {
+       "id": "50",
+       "label": "50 cm",
+       "price": 9600
+      }
+     ],
+     "groups": [
+      "sosy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shoarma",
+   "name": "Shoarma",
+   "note": "Do każdej shoarmy podajemy świeżo wypiekaną bułkę pitę, sosy i zestaw surówek.",
+   "items": [
+    {
+     "id": "s-shoarma-klasyczna",
+     "name": "Shoarma klasyczna",
+     "desc": "opiekane mięso drobiowe lub wieprzowe, frytki lub ryż",
+     "price": 4250,
+     "groups": [
+      "mieso",
+      "dodatek"
+     ]
+    },
+    {
+     "id": "s-shoarma-z-warzywami",
+     "name": "Shoarma z warzywami",
+     "desc": "opiekane mięso drobiowe lub wieprzowe z farszem warzywnym, frytki lub ryż",
+     "price": 4650,
+     "groups": [
+      "mieso",
+      "dodatek"
+     ]
+    },
+    {
+     "id": "s-shoarma-zapiekana-serem",
+     "name": "Shoarma zapiekana serem",
+     "desc": "opiekane mięso drobiowe lub wieprzowe zapiekane z serem, frytki lub ryż",
+     "price": 4800,
+     "groups": [
+      "mieso",
+      "dodatek"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "makarony",
+   "name": "Makarony",
+   "items": [
+    {
+     "id": "m-tagliatelle-colorate",
+     "name": "Tagliatelle Colorate",
+     "desc": "z kurczakiem i borowikami w sosie śmietanowym",
+     "price": 3850,
+     "groups": []
+    },
+    {
+     "id": "m-tagliatelle",
+     "name": "Tagliatelle",
+     "desc": "z łososiem wędzonym lub szynką parmeńską w sosie truflowym",
+     "price": 4350,
+     "groups": [
+      "tagliatelle"
+     ]
+    },
+    {
+     "id": "m-tagliatelle-w-sosie-serowym",
+     "name": "Tagliatelle w sosie serowym",
+     "desc": "sos z gorgonzoli i parmezanu, brokuły",
+     "price": 3850,
+     "groups": []
+    },
+    {
+     "id": "m-spaghetti-aglio-e-olio",
+     "name": "Spaghetti Aglio e Olio",
+     "desc": "oliwa, ostre papryczki, czosnek, parmezan",
+     "price": 3300,
+     "groups": []
+    },
+    {
+     "id": "m-spaghetti-alla-bolognese",
+     "name": "Spaghetti alla Bolognese",
+     "desc": "",
+     "price": 4100,
+     "groups": []
+    },
+    {
+     "id": "m-spaghetti-alla-carbonara",
+     "name": "Spaghetti alla Carbonara",
+     "desc": "",
+     "price": 3600,
+     "groups": []
+    },
+    {
+     "id": "m-penne-z-pesto-szpinakowym",
+     "name": "Penne z pesto szpinakowym",
+     "desc": "groszek, cukinia, parmezan",
+     "price": 3700,
+     "groups": []
+    },
+    {
+     "id": "m-linguine-z-malzami-i-krewetkami",
+     "name": "Linguine z małżami i krewetkami",
+     "desc": "sos śmietanowy z dodatkiem wina, prażony słonecznik",
+     "price": 4400,
+     "groups": []
+    }
+   ]
+  },
+  {
+   "id": "salatki",
+   "name": "Sałatki",
+   "items": [
+    {
+     "id": "l-salatka-z-chorizo-i-jajkiem-poche",
+     "name": "Sałatka z chorizo i jajkiem poche",
+     "desc": "mix sałat, chorizo, boczek, pomidorki koktajlowe, ogórek kiszony, sos winegret",
+     "price": 3200,
+     "groups": []
+    },
+    {
+     "id": "l-salatka-z-burakiem",
+     "name": "Sałatka z burakiem",
+     "desc": "ser Favita, burak, rukola, orzechy",
+     "price": 3200,
+     "groups": []
+    },
+    {
+     "id": "l-salatka-grecka",
+     "name": "Sałatka grecka",
+     "desc": "sałata, pomidor, ogórek, papryka, cebula, oliwki, oliwa z oliwek, ser Favita",
+     "price": 3500,
+     "groups": []
+    },
+    {
+     "id": "l-salatka-z-rukola",
+     "name": "Sałatka z rukolą",
+     "desc": "rukola, szynka prosciutto, pomidory, mozzarella, oliwa z oliwek",
+     "price": 3600,
+     "groups": []
+    },
+    {
+     "id": "l-salatka-z-tunczykiem",
+     "name": "Sałatka z tuńczykiem",
+     "desc": "sałata, tuńczyk, papryka, cebulka perłowa, jajko, pomidorki koktajlowe",
+     "price": 3600,
+     "groups": []
+    },
+    {
+     "id": "l-wloska-salatka-cezara",
+     "name": "Włoska sałatka Cezara",
+     "desc": "mix sałat, podsmażony kurczak, pomidorki koktajlowe, grzanki, sos vinaigrette",
+     "price": 3700,
+     "groups": []
+    }
+   ]
+  },
+  {
+   "id": "desery",
+   "name": "Desery",
+   "note": "Desery podajemy na miejscu.",
+   "items": [
+    {
+     "id": "d-szarlotka",
+     "name": "Szarlotka",
+     "desc": "na gorąco, z gałką lodów waniliowych",
+     "price": 2300,
+     "groups": [],
+     "dine": true
+    },
+    {
+     "id": "d-bita-smietana",
+     "name": "Bita śmietana",
+     "desc": "z czekoladą i rodzynkami lub owocami",
+     "price": 1350,
+     "groups": [],
+     "dine": true
+    },
+    {
+     "id": "d-confetti-waniliowe",
+     "name": "Confetti waniliowe",
+     "desc": "lody waniliowe z bezą i polewą czekoladową",
+     "price": 1900,
+     "groups": [],
+     "dine": true
+    },
+    {
+     "id": "d-confetti-orzechowe",
+     "name": "Confetti orzechowe",
+     "desc": "lody orzechowe z bezą i polewą toffi",
+     "price": 1900,
+     "groups": [],
+     "dine": true
+    },
+    {
+     "id": "d-confetti-straciatella",
+     "name": "Confetti straciatella",
+     "desc": "lody straciatella z bezą i polewą karmelową",
+     "price": 1900,
+     "groups": [],
+     "dine": true
+    },
+    {
+     "id": "d-confetti-truskawkowe",
+     "name": "Confetti truskawkowe",
+     "desc": "lody truskawkowe z bezą i polewą owocową",
+     "price": 1900,
+     "groups": [],
+     "dine": true
+    },
+    {
+     "id": "d-dzien-i-noc",
+     "name": "Dzień i noc",
+     "desc": "lody czekoladowo-waniliowe z orzechami, rodzynkami, bitą śmietaną i polewą czekoladową",
+     "price": 2150,
+     "groups": [],
+     "dine": true
+    },
+    {
+     "id": "d-melba",
+     "name": "Melba",
+     "desc": "lody waniliowe z ananasem, brzoskwiniami, bitą śmietaną i rodzynkami",
+     "price": 2200,
+     "groups": [],
+     "dine": true
+    },
+    {
+     "id": "d-wyborny",
+     "name": "Wyborny",
+     "desc": "trio lodowe z ananasem, brzoskwiniami, bitą śmietaną i bakaliami",
+     "price": 2400,
+     "groups": [],
+     "dine": true
+    },
+    {
+     "id": "d-ambrozja",
+     "name": "Ambrozja",
+     "desc": "lody waniliowo-truskawkowe z owocami, bitą śmietaną, bakaliami i advocatem",
+     "price": 2600,
+     "groups": [],
+     "dine": true
+    }
+   ]
+  }
+ ],
+ "groups": {
+  "skladniki": {
+   "name": "Składniki",
+   "min": 0,
+   "max": 10,
+   "options": [
+    {
+     "id": "ser",
+     "name": "ser",
+     "prices": {
+      "26": 700,
+      "32": 850,
+      "50": 1500
+     }
+    },
+    {
+     "id": "tunczyk",
+     "name": "tuńczyk",
+     "prices": {
+      "26": 750,
+      "32": 800,
+      "50": 1450
+     }
+    },
+    {
+     "id": "wedliny",
+     "name": "wędliny",
+     "prices": {
+      "26": 700,
+      "32": 900,
+      "50": 1500
+     }
+    },
+    {
+     "id": "warzywa-owoce",
+     "name": "warzywa / owoce",
+     "prices": {
+      "26": 500,
+      "32": 700,
+      "50": 1150
+     }
+    },
+    {
+     "id": "kukurydza-groszek-cebula",
+     "name": "kukurydza / groszek / cebula",
+     "prices": {
+      "26": 400,
+      "32": 550,
+      "50": 900
+     }
+    },
+    {
+     "id": "szynka-wloska",
+     "name": "szynka włoska",
+     "prices": {
+      "26": 800,
+      "32": 1050,
+      "50": 2000
+     }
+    },
+    {
+     "id": "potrawka-po-bolonsku",
+     "name": "potrawka po bolońsku",
+     "prices": {
+      "26": 1100,
+      "32": 1700,
+      "50": 2300
+     }
+    },
+    {
+     "id": "kurczak",
+     "name": "kurczak",
+     "prices": {
+      "26": 750,
+      "32": 1000,
+      "50": 1700
+     }
+    },
+    {
+     "id": "owoce-morza",
+     "name": "owoce morza",
+     "prices": {
+      "26": 1000,
+      "32": 1250,
+      "50": 2200
+     }
+    },
+    {
+     "id": "pomidory-suszone",
+     "name": "pomidory suszone",
+     "prices": {
+      "26": 750,
+      "32": 950,
+      "50": 1500
+     }
+    }
+   ]
+  },
+  "sosy": {
+   "name": "Dodatkowe sosy",
+   "min": 0,
+   "max": 3,
+   "options": [
+    {
+     "id": "sos-pomidorowy",
+     "name": "pomidorowy",
+     "price": 300
+    },
+    {
+     "id": "sos-czosnkowy",
+     "name": "czosnkowy",
+     "price": 300
+    },
+    {
+     "id": "sos-pikantny",
+     "name": "pikantny pomidorowo-cebulowy",
+     "price": 300
+    }
+   ]
+  },
+  "mieso": {
+   "name": "Mięso",
+   "min": 1,
+   "max": 1,
+   "options": [
+    {
+     "id": "mieso-drobiowe",
+     "name": "drobiowe",
+     "price": 0
+    },
+    {
+     "id": "mieso-wieprzowe",
+     "name": "wieprzowe",
+     "price": 0
+    }
+   ]
+  },
+  "dodatek": {
+   "name": "Dodatek",
+   "min": 1,
+   "max": 1,
+   "options": [
+    {
+     "id": "frytki",
+     "name": "frytki",
+     "price": 0
+    },
+    {
+     "id": "ryz",
+     "name": "ryż",
+     "price": 0
+    }
+   ]
+  },
+  "tagliatelle": {
+   "name": "Do wyboru",
+   "min": 1,
+   "max": 1,
+   "options": [
+    {
+     "id": "losos",
+     "name": "łosoś wędzony",
+     "price": 0
+    },
+    {
+     "id": "szynka-parmenska",
+     "name": "szynka parmeńska",
+     "price": 0
+    }
+   ]
+  }
+ }
+}

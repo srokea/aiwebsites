@@ -74,3 +74,8 @@ __pycache__/
 # surowe wyniki scrapera leadow: numery i nazwiska, a repo jest publiczne
 leads/*
 !leads/README.md
+
+# Resztki po GTA clipperze (filmy, klucze YouTube). Kod jest w osobnym repo jarvis.
+/gta-clipper/
+# Podręczne pliki programu Supabase
+/supabase/.temp/

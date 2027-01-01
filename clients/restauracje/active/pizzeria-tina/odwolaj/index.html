@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twoja rezerwacja | Pizzeria Tina</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/strona.css">
+<link rel="stylesheet" href="../css/booking.css">
+<link rel="stylesheet" href="../css/zamowienie.css">
+<style>
+  /* Układ jak w Alticcio (rsaas/client/cancel.js), barwy Tiny. */
+  :root { --red-deep: #8F1815; --cream: #fff; --border: #CFDBDC; --card: #fff; --ui: inherit; }
+  .od { max-width: 32rem; margin: 0 auto; padding: 24px 16px 64px; }
+  .od-brand { display: inline-flex; align-items: center; min-height: 44px; }
+  .od-brand img { display: block; width: 132px; height: auto; }
+
+  .od-card {
+    display: grid; gap: 16px; margin-top: 24px; padding: 28px 22px;
+    background: var(--card); border: 1px solid var(--border);
+  }
+  .od-center { padding: 48px 0; text-align: center; color: var(--muted); }
+  .od-label { font-family: var(--ui); font-size: .78rem; font-weight: 700;  color: var(--muted); }
+  .od-title { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+  .od-title:focus { outline: none; }
+
+  .od-details { padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .od-when { font-size: 1.2rem; font-weight: 700; }
+  .od-when::first-letter { text-transform: uppercase; }
+  .od-hours { font-family: var(--ui); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .od-muted { color: var(--muted); }
+  .od-note { font-size: .95rem; color: var(--muted); }
+  .od-status { color: var(--red); }
+  .od-status:empty { display: none; }
+
+  .od-actions { display: grid; gap: 8px; }
+  .od-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 20px;
+    border: 1px solid var(--red); background: var(--red); color: var(--cream); cursor: pointer;
+    font-family: var(--ui); font-size: 1rem; font-weight: 700;  text-decoration: none;
+  }
+  .od-btn:hover { background: var(--red-deep); border-color: var(--red-deep); }
+  .od-btn[aria-disabled="true"] { opacity: .6; cursor: default; }
+  .od-btn-ghost { background: transparent; border-color: var(--ink); color: var(--ink); }
+  .od-btn-ghost:hover { background: var(--ink); border-color: var(--ink); color: var(--cream); }
+  .od-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 999px; animation: od-spin .8s linear infinite; }
+  @keyframes od-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .od-spinner { animation-duration: 2.4s; } }
+  .od-phone { font-family: var(--ui); font-weight: 700; white-space: nowrap; }
+
+  /* ——— Zmiana terminu ——— */
+  .od-field { display: grid; gap: 8px; }
+  .od-input {
+    width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid var(--border);
+    background: #fff; color: var(--ink); font: inherit; font-size: 1.05rem;
+  }
+  .od-input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .od-stepper { display: flex; align-items: center; gap: 12px; }
+  .od-round {
+    width: 48px; height: 48px; border: 1px solid var(--border); background: #fff; cursor: pointer;
+    font-size: 1.4rem; line-height: 1;
+  }
+  .od-round:hover:not(:disabled) { border-color: var(--ink); }
+  .od-round:disabled { opacity: .4; cursor: default; }
+  .od-count { min-width: 56px; text-align: center; font-family: var(--ui); font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .od-pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .od-pill {
+    min-height: 48px; padding: 0 10px; border: 1px solid var(--border); background: #fff; cursor: pointer;
+    font-family: var(--ui); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .od-pill:hover:not([aria-pressed="true"]) { border-color: var(--ink); }
+  .od-pill[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--cream); font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="head"><div class="head-in"><a class="logo" href="../" aria-label="Pizzeria Tina, strona główna"><img src="../logo/tina-nav.svg" alt="" width="128" height="45"></a></div></header>
+<main class="od">
+  <div id="cancel-app">
+    <p class="od-center">Wczytuję rezerwację…</p>
+    <noscript><p class="od-center">Ta strona wymaga JavaScriptu. Żeby zmienić albo odwołać rezerwację, zadzwoń: <a class="od-phone" href="tel:+48446480833">44&nbsp;648&nbsp;08&nbsp;33</a>.</p></noscript>
+  </div>
+</main>
+<script type="module">
+  const root = document.getElementById('cancel-app');
+  const phone = '<a class="od-phone" href="tel:+48446480833">44&nbsp;648&nbsp;08&nbsp;33</a>';
+  try {
+    const { DEMO } = await import('../js/config.js');
+    if (DEMO) {
+      root.innerHTML = `<div class="od-card"><h1 class="od-title">Zmiana rezerwacji</h1><p>Tu trafia gość z linku w mailu: może zmienić termin albo odwołać stolik. W wersji pokazowej maile nie wychodzą.</p></div>`;
+    } else {
+      const [{ mountCancel }, { createCancelApi }] = await Promise.all([import('../js/rsaas/cancel.js'), import('../js/rsaas/cancel-api.js')]);
+      mountCancel(root, createCancelApi(), location.hash.slice(1));
+    }
+  } catch (err) {
+    console.error('Rezerwacja: nie wczytano skryptów', err);
+    root.innerHTML = `<div class="od-card"><p>Strona nie wczytała się do końca. Odśwież ją albo zadzwoń: ${phone}.</p></div>`;
+  }
+</script>
+</body>
+</html>

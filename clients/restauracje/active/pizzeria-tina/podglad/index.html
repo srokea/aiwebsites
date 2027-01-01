@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Podgląd: telefon, tablet i komputer · Pizzeria Tina</title>
+<link rel="icon" href="../favicon.svg">
+<!-- TYMCZASOWE: podgląd strony w ramce iPhone'a 16 (ekran 393 × 852 pt) obok tabletu (iPad 10,9″, 1180 × 820 pt); strzałki na dole przesuwają rząd urządzeń o jedno: dalej MacBook Pro 14 (1512 × 982 pt), tablet pionowo i monitor 24″ (1920 × 1080). Usuwanie: ten folder, wpis w build.sh; w _headers przywróć dla /zamowienie frame-ancestors 'none'. Przełącznik „Panel” jak w Alticcio dojdzie razem z panelem. -->
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{position:relative;overflow:hidden;background:#D5E0E0;color:#17383C;font-family:system-ui,sans-serif}
+  .back{position:absolute;left:24px;top:12px;display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;text-underline-offset:4px}
+  .phone{position:relative;width:427px;height:886px;padding:17px;border-radius:72px;background:#0B0B0C;
+    box-shadow:inset 0 0 0 4px #4A4D52,inset 0 0 0 6px #17181A,0 40px 80px -20px rgba(15,40,45,.45),0 12px 28px rgba(15,40,45,.2)}
+  .key{position:absolute;width:4px;border-radius:2px;background:#3A3D41}
+  .key.l{left:-3px}.key.r{right:-3px}
+  .screen{position:relative;display:flex;flex-direction:column;width:393px;height:852px;overflow:hidden;border-radius:55px;background:#FFFFFF}
+  .status{position:relative;flex:0 0 59px;display:flex;justify-content:space-between;align-items:center;padding:6px 32px 0 52px;font-size:17px;font-weight:600}
+  .island{position:absolute;left:50%;top:11px;width:126px;height:37px;margin-left:-63px;border-radius:20px;background:#000}
+  .icons{display:flex;align-items:center;gap:6px}
+  iframe{flex:1;display:block;width:100%;min-height:0;border:0;background:#FFFFFF}
+  .safari{flex:0 0 84px;padding:8px 16px 0;background:#F1F1F3;border-top:1px solid #D5D5D8}
+  .url{display:grid;place-items:center;height:42px;border-radius:12px;background:#fff;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+  .home{width:139px;height:5px;margin:16px auto 0;border-radius:3px;background:#000}
+  /* Rząd urządzeń: widać dwa, reszta czeka poza ekranem. Miejsca i skalę liczy skrypt (place). */
+  .dev{position:absolute;left:0;top:0;width:calc(var(--w) * 1px);height:calc(var(--h) * 1px);transform-origin:0 0;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .3s,visibility 0s}
+  .dev.off{visibility:hidden;opacity:0;transition-delay:0s,.1s,.5s}
+  .dev.now{transition:none}
+  .dev>div{position:relative}
+  .dev>.pad{width:100%;height:100%}
+  @media (prefers-reduced-motion:reduce){.dev,.dev.off{transition:none}}
+  .pad{padding:26px;border-radius:50px;background:#0B0B0C;box-shadow:inset 0 0 0 4px #8E9196,0 40px 80px -20px rgba(0,0,0,.35)}
+  .pad .desk{width:100%;height:100%;border-radius:26px}
+  .padbar{flex:0 0 28px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;background:#F1F1F3;font-size:14px;font-weight:600}
+  .monitor .desk{position:absolute;left:20px;top:20px;width:1920px;height:1080px;border-radius:4px}
+  .monitor::before{content:"";position:absolute;left:0;top:0;width:1960px;height:1130px;border-radius:16px;background:#0B0B0C;box-shadow:0 40px 80px -20px rgba(0,0,0,.35)}
+  .monitor::after{content:"";position:absolute;left:680px;top:1130px;width:600px;height:110px;background:linear-gradient(#7C7F84,#A9ACB1);clip-path:polygon(38% 0,62% 0,62% 78%,100% 78%,100% 100%,0 100%,0 78%,38% 78%)}
+  .pick{position:fixed;left:50%;bottom:16px;z-index:5;display:flex;align-items:center;gap:4px;padding:4px;transform:translateX(-50%);border-radius:999px;background:#14110F;color:#fff}
+  .pick button{display:grid;place-items:center;width:48px;height:44px;border:0;border-radius:999px;background:none;color:inherit;cursor:pointer}
+  .pick button:hover{background:rgba(255,255,255,.16)}
+  .pick button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+  .pick span{width:min(280px,calc(100vw - 130px));font-weight:600;line-height:1.2;text-align:center}
+  .lid{position:absolute;left:110px;top:0;width:1556px;height:1032px;padding:22px 22px 28px;border-radius:38px 38px 0 0;background:#0B0B0C;box-shadow:inset 0 0 0 4px #8E9196,0 40px 80px -20px rgba(15,40,45,.4)}
+  .desk{position:relative;display:flex;flex-direction:column;width:1512px;height:982px;overflow:hidden;border-radius:18px 18px 0 0;background:#FFFFFF}
+  .notch{position:absolute;left:50%;top:0;width:190px;height:34px;margin-left:-95px;border-radius:0 0 12px 12px;background:#0B0B0C}
+  .menubar{flex:0 0 38px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;background:#C3D2D2;font-size:15px}
+  .menubar b{margin-right:22px}
+  .bar{flex:0 0 56px;display:flex;align-items:center;gap:10px;padding:0 20px;background:#F1F1F3;border-bottom:1px solid #D5D5D8}
+  .bar i{width:14px;height:14px;border-radius:50%;background:#FF5F57}.bar i:nth-child(2){background:#FEBC2E}.bar i:nth-child(3){background:#28C840}
+  .bar span{width:560px;margin:0 auto;padding:7px;border-radius:9px;background:#fff;font-size:15px;text-align:center;transform:translateX(-36px)}
+  .base{position:absolute;left:0;top:1032px;width:1776px;height:34px;border-radius:4px 4px 26px 26px;background:linear-gradient(#D3D5D8,#A9ACB1 55%,#7C7F84)}
+  .base::before{content:"";position:absolute;left:50%;top:0;width:250px;height:13px;margin-left:-125px;border-radius:0 0 13px 13px;background:#8E9196}
+  @media (max-width:899px){html,body{height:auto}body{overflow:hidden auto}}
+</style>
+</head>
+<body>
+<a class="back" href="../">← Sama strona</a>
+<div class="dev" data-key="telefon" data-name="Telefon" style="--w:427;--h:886">
+  <div class="phone">
+    <i class="key l" style="top:170px;height:32px"></i><i class="key l" style="top:232px;height:62px"></i><i class="key l" style="top:308px;height:62px"></i>
+    <i class="key r" style="top:262px;height:100px"></i>
+    <div class="screen">
+      <div class="status" aria-hidden="true"><span data-time>9:41</span><span class="island"></span>
+        <span class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg>
+          <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#14110F" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/><path d="M25 4.5v4c.8-.3 1.3-1.100 1.300-2s-.5-1.700-1.300-2z" opacity=".5"/></svg>
+        </span>
+      </div>
+      <iframe title="Widok na telefonie"></iframe>
+      <div class="safari" aria-hidden="true"><div class="url" data-url>Pizzeria Tina</div><div class="home"></div></div>
+    </div>
+  </div>
+</div>
+<div class="dev" data-key="tablet" data-name="Tablet" style="--w:1232;--h:872">
+  <div class="pad">
+    <div class="desk">
+      <div class="padbar" aria-hidden="true"><span data-time>9:41</span><span>100%</span></div>
+      <div class="bar" aria-hidden="true"><span data-url style="transform:none">Pizzeria Tina</span></div>
+      <iframe title="Widok: Tablet"></iframe>
+    </div>
+  </div>
+</div>
+<div class="dev" data-key="macbook" data-name="MacBook" style="--w:1776;--h:1066">
+  <div class="mac">
+    <div class="lid">
+      <div class="desk">
+        <div class="menubar" aria-hidden="true"><span><b>Safari</b>Plik&ensp; Edycja&ensp; Widok</span><span data-time>9:41</span><span class="notch"></span></div>
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span data-url>Pizzeria Tina</span></div>
+        <iframe title="Widok na komputerze"></iframe>
+      </div>
+    </div>
+    <div class="base"></div>
+  </div>
+</div>
+<div class="dev" data-key="tablet-pion" data-name="Tablet pionowo" style="--w:872;--h:1232">
+  <div class="pad">
+    <div class="desk">
+      <div class="padbar" aria-hidden="true"><span data-time>9:41</span><span>100%</span></div>
+      <div class="bar" aria-hidden="true"><span data-url style="transform:none">Pizzeria Tina</span></div>
+      <iframe title="Widok: Tablet pionowo"></iframe>
+    </div>
+  </div>
+</div>
+<div class="dev" data-key="monitor" data-name="Duży monitor" style="--w:1960;--h:1240">
+  <div class="monitor">
+    <div class="desk">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span data-url>Pizzeria Tina</span></div>
+      <iframe title="Widok: Duży monitor"></iframe>
+    </div>
+  </div>
+</div>
+<div class="pick" role="group" aria-label="Urządzenia na ekranie">
+  <button type="button" data-step="-1" aria-label="Poprzednie urządzenie"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span aria-live="polite"></span>
+  <button type="button" data-step="1" aria-label="Następne urządzenie"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<script>
+  // Rząd urządzeń w kółko: telefon, tablet, MacBook, tablet pionowo, monitor. Widać dwa; strzałka przesuwa rząd o jedno.
+  // at = urządzenie po lewej. Można wejść od razu na inne: #tablet, #macbook, #tablet-pion, #monitor.
+  var devs = [].slice.call(document.querySelectorAll('.dev')), at = Math.max(0, devs.findIndex(function (d) { return '#' + d.dataset.key === location.hash; }));
+  function size(d) { return { w: +d.style.getPropertyValue('--w'), h: +d.style.getPropertyValue('--h') }; }
+  function put(d, x, y, s, off) { d.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')'; d.classList.toggle('off', !!off); }
+  // dir: 1 = następne (rząd jedzie w lewo), -1 = poprzednie, 0 = bez ruchu (start, zmiana okna). W wąskim oknie stoją jedno pod drugim.
+  function place(dir) {
+    var W = document.documentElement.clientWidth, H = innerHeight - 148, side = W >= 900, gap = side ? Math.round(W * .025) : 40;
+    var L = devs[at], R = devs[(at + 1) % devs.length], l = size(L), r = size(R), sl, sr;
+    if (side) {
+      var room = W - 48 - gap;
+      sl = Math.min(1, H / l.h); sr = Math.min(1, H / r.h);
+      // Telefon zostaje duży, resztę szerokości bierze drugie urządzenie. Dwa szerokie zmniejszają się po równo.
+      if (L === devs[0]) { sl = Math.min(sl, W * .25 / l.w); sr = Math.min(sr, (room - l.w * sl) / r.w); }
+      else if (R === devs[0]) { sr = Math.min(sr, W * .25 / r.w); sl = Math.min(sl, (room - r.w * sr) / l.w); }
+      else { var k = Math.min(1, room / (l.w * sl + r.w * sr)); sl *= k; sr *= k; }
+    } else { sl = Math.min(1, (W - 48) / l.w); sr = Math.min(1, (W - 48) / r.w); }
+    var total = l.w * sl + gap + r.w * sr, x = (W - total) / 2, mid = 64 + H / 2;
+    var posL = side ? [x, mid - l.h * sl / 2] : [(W - l.w * sl) / 2, 64], posR = side ? [x + l.w * sl + gap, mid - r.h * sr / 2] : [(W - r.w * sr) / 2, 64 + l.h * sl + gap];
+    if (!side) document.body.style.minHeight = 64 + l.h * sl + gap + r.h * sr + 84 + 'px'; else document.body.style.minHeight = '';
+    function outside(d, before) { var z = size(d), s = side ? Math.min(1, H / z.h, (W - 48) * .5 / z.w) : Math.min(1, (W - 48) / z.w); put(d, before ? -z.w * s - 60 : W + 60, side ? mid - z.h * s / 2 : 64, s, true); }
+    // Nowe urządzenie najpierw staje za krawędzią, z której ma wjechać.
+    var enter = dir > 0 ? R : L;
+    devs.forEach(function (d) { d.classList.toggle('now', !dir || d === enter); });
+    if (dir) { outside(enter, dir < 0); enter.getBoundingClientRect(); enter.classList.remove('now'); }
+    devs.forEach(function (d) { if (d !== L && d !== R) outside(d, dir > 0); });
+    put(L, posL[0], posL[1], sl); put(R, posR[0], posR[1], sr);
+  }
+  addEventListener('resize', function () { place(0); });
+  var n = new Date(), t = n.getHours() + ':' + String(n.getMinutes()).padStart(2, '0');
+  document.querySelectorAll('[data-time]').forEach(function (x) { x.textContent = t; });
+  // iPhone, iPad i Mac nie mają stałego paska przewijania, a w Windows zabierałby szerokość.
+  function noBar(f) { try { var d = f.contentDocument, s = d.createElement('style'); s.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}'; d.head.appendChild(s); } catch (e) {} }
+  // Strzałki: ← → przewijają urządzenie po lewej (góra / dół), ↑ ↓ to po prawej. Przytrzymanie przewija płynnie dalej.
+  var frames = [null, null], held = {}, speed = [0, 0], last = 0, running = false;
+  var KEYS = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, -1], ArrowDown: [1, 1] };
+  function step(now) {
+    var dt = Math.max(0, Math.min(.05, (now - last) / 1000)), moving = false; last = now;
+    [0, 1].forEach(function (i) {
+      var dir = 0;
+      for (var k in held) if (KEYS[k][0] === i) dir += KEYS[k][1];
+      speed[i] += (dir * (i ? 1500 : 1100) - speed[i]) * Math.min(1, dt * 10);
+      if (!dir && Math.abs(speed[i]) < 40) { speed[i] = 0; return; }
+      moving = true;
+      try { frames[i].contentWindow.scrollBy({ top: speed[i] * dt, behavior: 'instant' }); } catch (e) {}
+    });
+    running = moving;
+    if (moving) requestAnimationFrame(step);
+  }
+  function down(e) {
+    if (!KEYS[e.key] || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || innerWidth < 900) return;
+    // W polach formularza i w otwartym oknie (np. zdjęcie z galerii) strzałki działają po swojemu.
+    if (e.target.closest && e.target.closest('input,select,textarea,[contenteditable],dialog[open]')) return;
+    e.preventDefault(); held[e.key] = true;
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+  }
+  function up(e) { delete held[e.key]; }
+  function keys(win) { win.addEventListener('keydown', down); win.addEventListener('keyup', up); win.addEventListener('blur', function () { held = {}; }); }
+  keys(window);
+  // Strona w urządzeniu ładuje się dopiero, gdy je pokażemy.
+  function load(f) {
+    if (f.src) return;
+    f.addEventListener('load', function () { noBar(f); try { keys(f.contentWindow); } catch (e) {} });
+    f.src = '../';
+  }
+  function show(i, dir) {
+    at = (i + devs.length) % devs.length;
+    var two = [devs[at], devs[(at + 1) % devs.length]];
+    document.querySelector('.pick span').textContent = two.map(function (d) { return d.dataset.name; }).join(' + ');
+    frames = two.map(function (d) { return d.querySelector('iframe'); }); held = {}; speed = [0, 0];
+    place(dir); frames.forEach(load);
+  }
+  document.querySelectorAll('.pick button').forEach(function (b) { b.addEventListener('click', function () { var d = Number(b.dataset.step); show(at + d, d); }); });
+  show(at, 0);
+</script>
+</body>
+</html>
