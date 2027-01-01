@@ -6,7 +6,7 @@ Kolejność = priorytet. Przy każdym punkcie: po co, zakres, co trzeba ustalić
 
 Zanim wejdą dane prawdziwych gości:
 - [ ] **Umowa powierzenia danych** podpisana: restauracja (administrator) ↔ agencja (przetwarza w jej imieniu), z listą podprzetwarzających: Supabase, Cloudflare, Resend, GitHub. Wzór sprawdzony przez prawnika. Szczegóły: „RODO: do konsultacji” w pkt 0.
-- [ ] **Supabase Pro** (od 25 $/mies., jeden projekt na wszystkie restauracje), gdy restauracja zaczyna płacić
+- **Supabase: zostajemy na Free** (decyzja 1.01.2027), dopóki mieścimy się w limitach. Baza 16 MB z 500 MB. Usypianie po 7 dniach małego ruchu nam nie grozi, dopóki działa codzienny ping i kopia (`rsaas-backup.yml`). Pro, gdy Jarvis ostrzeże o limicie
 - [ ] Żadnych danych kart płatniczych w bazie (regulamin Supabase zabrania bez pisemnej zgody); płatności online tylko przez operatora
 
 ## Panel 2.0 (30.12.2026): wdrożone, zostaje próba na prawdziwym telefonie
@@ -248,7 +248,7 @@ Połowa fundamentu już jest: baza gości z historią wizyt (numer telefonu), ź
 
 ## Kiedy będą płacący klienci
 
-- **Supabase Pro (~100 zł/mies.):** dzienne backupy z przywracaniem jednym kliknięciem i brak usypiania. Patrz README, sekcja „Kiedy Pro”.
+- **Supabase Pro (~100 zł/mies.), dopiero gdy zabraknie limitów Free:** dzienne backupy z przywracaniem jednym kliknięciem i brak usypiania. Patrz README, sekcja „Kiedy Pro”.
 
 ## Panel Sylwka: czego brakuje w bazie (od 01.01.2027)
 
