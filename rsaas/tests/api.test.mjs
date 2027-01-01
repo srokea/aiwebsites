@@ -1,10 +1,9 @@
-// Testy /api/change, /api/inquiry, /api/confirm-mail, /api/cron, routera, .ics, wysyłki (Resend) i tłumaczeń.
+// Testy /api/change, /api/inquiry, /api/confirm-mail, /api/cron, routera, wysyłki (Resend) i tłumaczeń.
 // Bez sieci: fetch do Turnstile, Supabase i Resend jest podmieniony, maile trafiają do atrapy.
 // Uruchom: node --test rsaas/tests/api.test.mjs
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleApi } from '../server/api.js';
-import { buildIcs, foldLine, icsText } from '../server/ics.js';
 import { createMailer } from '../server/mailer.js';
 import { buildMessage } from '../server/smtp.js';
 import { confirmationEmail, changeUrlFrom, digestEmail, inquiryRestaurantEmail, inquiryGuestEmail } from '../server/confirmation-email.js';
@@ -76,7 +75,7 @@ test('router: nieznana ścieżka → 404, GET → 405', async () => {
 
 const change = () => ({ token: TOKEN, date: '2026-12-04', time: '19:30', party: 2, duration: 120 });
 
-test('zmiana: RPC z tokenem, mail „nowy termin” w języku gościa z .ics, ten sam link', async () => {
+test('zmiana: RPC z tokenem, mail „nowy termin” w języku gościa, bez pliku do kalendarza, ten sam link', async () => {
   rpc.change_reservation_by_token = { ok: true, reservation: RES, restaurant: RESTAURANT, to: 'hans@example.de', lang: 'de', cancel_min_before: 120, cancellable: true };
   const { status, body } = await api(post('/api/change', change()));
   assert.equal(status, 200);
@@ -87,9 +86,8 @@ test('zmiana: RPC z tokenem, mail „nowy termin” w języku gościa z .ics, te
   assert.equal(m.to, 'hans@example.de');
   assert.match(m.subject, /^Neuer Termin im Alticcio/);
   assert.ok(m.text.includes(`${ORIGIN}/odwolaj/#${TOKEN}`), 'link z tym samym tokenem');
-  assert.equal(m.attachments.length, 1);
-  assert.match(m.attachments[0].content, /SEQUENCE:1\r\n/);
-  assert.match(m.attachments[0].content, /UID:11111111-2222-4333-8444-555555555555@alticcio\.pl/);
+  assert.ok(!m.attachments?.length, 'bez pliku do kalendarza');
+  assert.doesNotMatch(m.text + m.html, /kalend|calendar/i);
 });
 
 test('zmiana: błędy z bazy i złe dane', async () => {
@@ -172,13 +170,13 @@ test('staff-mail: zmiana i odwołanie przez restaurację; nieudana wysyłka odda
   const claim = (kind, lang) => ({ ok: true, kind, reservation: { ...RES, lang }, restaurant: RESTAURANT, to: 'mail@example.com', lang, cancel_min_before: 120, cancellable: true });
   rpc.claim_notice_mail = claim('changed', 'pl');
   assert.deepEqual((await api(post('/api/staff-mail', { token: TOKEN }))).body, { ok: true, email: 'sent' });
-  assert.ok(mails[0].text.includes(`/odwolaj/#${TOKEN}`) && mails[0].attachments.length === 1);
+  assert.ok(mails[0].text.includes(`/odwolaj/#${TOKEN}`) && !mails[0].attachments?.length);
 
   for (const lang of ['pl', 'en', 'de', 'uk']) {
     mails = [];
     rpc.claim_notice_mail = claim('cancelled', lang);
     await api(post('/api/staff-mail', { token: TOKEN }));
-    assert.equal(mails[0].attachments.length, 0, 'odwołana rezerwacja bez .ics');
+    assert.ok(!mails[0].attachments?.length, 'bez załącznika');
     assert.ok(!mails[0].text.includes('/odwolaj/') && !mails[0].html.includes('/odwolaj/'), 'nie ma czego odwoływać');
     assert.ok(mails[0].text.includes(`${ORIGIN}/#rezerwacja`));
   }
@@ -210,7 +208,7 @@ test('cron: zły albo brak sekretu → 401, krótki sekret w env → 500', async
   assert.equal(calls.length, 0);
 });
 
-test('cron: przypomnienia (bez .ics, nowy token w linku), nieudane wracają do kolejki; poranny mail', async () => {
+test('cron: przypomnienia (nowy token w linku), nieudane wracają do kolejki; poranny mail', async () => {
   const item = (id, to, token) => ({ reservation: { ...RES, id }, restaurant: RESTAURANT, to, lang: 'de', token, cancel_min_before: 120, cancellable: true });
   rpc.claim_reminders = { ok: true, items: [item('r1', 'a@example.com', 'cd'.repeat(32)), item('r2', 'b@example.com', 'ef'.repeat(32))] };
   rpc.claim_digest = { ok: true, due: true, to: 'szef@alticcio.pl', date: '2026-12-04', restaurant: RESTAURANT, new_inquiries: 2,
@@ -226,7 +224,7 @@ test('cron: przypomnienia (bez .ics, nowy token w linku), nieudane wracają do k
   const reminder = mails.find((m) => m.to === 'a@example.com');
   assert.match(reminder.subject, /^Morgen bei uns/);
   assert.ok(reminder.text.includes(`${ORIGIN}/odwolaj/#${'cd'.repeat(32)}`));
-  assert.equal(reminder.attachments.length, 0, 'przypomnienie bez .ics');
+  assert.ok(!reminder.attachments?.length, 'bez załącznika');
   const released = calls.filter((c) => c.url.endsWith('/release_reminder')).map((c) => JSON.parse(c.init.body));
   assert.deepEqual(released, [{ p_slug: 'alticcio', p_id: 'r2' }]);
   const digest = mails.find((m) => m.to === 'szef@alticcio.pl');
@@ -242,21 +240,6 @@ test('cron: poranny mail nie wyszedł → release_digest', async () => {
   const { body } = await quiet(() => api(cronReq()));
   assert.equal(body.digest, 'failed');
   assert.ok(calls.some((c) => c.url.endsWith('/release_digest')));
-});
-
-// ——— .ics ———
-
-test('ics: UTC, escapowanie, zawijanie linii ≤ 75 bajtów bez rozcinania UTF-8', () => {
-  const ics = buildIcs({ uid: 'r1@x.pl', start: '2026-12-04T18:30:00+00:00', end: '2026-12-04T20:30:00Z', sequence: 2,
-    summary: 'Stolik: Zażółć; gęślą, jaźń', location: 'Hala Targowa, ' + 'ąę'.repeat(40), stamp: new Date('2026-11-28T10:00:00Z') });
-  assert.match(ics, /DTSTART:20261204T183000Z\r\n/);
-  assert.match(ics, /DTEND:20261204T203000Z\r\n/);
-  assert.match(ics, /SEQUENCE:2\r\n/);
-  assert.ok(ics.includes('SUMMARY:Stolik: Zażółć\\; gęślą\\, jaźń'));
-  for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, `linia ≤ 75 bajtów: ${line}`);
-  assert.equal(foldLine('a'.repeat(80)).split('\r\n ').join(''), 'a'.repeat(80));
-  assert.equal(icsText('a\nb'), 'a\\nb');
-  assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
 });
 
 // ——— wysyłka ———

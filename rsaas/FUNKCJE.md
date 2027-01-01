@@ -32,9 +32,9 @@ Gość wybiera dzień, liczbę osób, czas przy stoliku i godzinę, potem podaje
 
 Na prezentację: „Gość rezerwuje w 30 sekund, o 23:00 też. Rano macie to w panelu, nikt nie musi oddzwaniać.”
 
-## 2. Mail z potwierdzeniem i plik do kalendarza
+## 2. Mail z potwierdzeniem
 
-Gość od razu dostaje mail: dzień, godzina, liczba osób, adres, przyciski **„Zmień termin”** i **„Odwołaj”**. W załączniku jest plik `.ics`: jedno kliknięcie dodaje wizytę do kalendarza w telefonie. Po zmianie terminu kalendarz **podmienia** wydarzenie zamiast dodawać drugie.
+Gość od razu dostaje mail: dzień, godzina, liczba osób, adres, przyciski **„Zmień termin”** i **„Odwołaj”**.
 
 | Właściwość | Domyślnie | Zmiana |
 |---|---|---|
@@ -45,7 +45,7 @@ Gość od razu dostaje mail: dzień, godzina, liczba osób, adres, przyciski **�
 
 ## 3. Zmiana terminu i odwołanie przez gościa (z linku w mailu)
 
-Gość sam zmienia dzień, godzinę, liczbę osób albo czas przy stoliku. Rezerwacja zostaje ta sama, a gość dostaje nowy mail z nowym plikiem do kalendarza. Odwołanie to jedno kliknięcie, stolik od razu wraca do puli.
+Gość sam zmienia dzień, godzinę, liczbę osób albo czas przy stoliku. Rezerwacja zostaje ta sama, a gość dostaje nowy mail. Odwołanie to jedno kliknięcie, stolik od razu wraca do puli.
 
 | Właściwość | Domyślnie | Zmiana |
 |---|---|---|

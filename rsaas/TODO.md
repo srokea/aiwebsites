@@ -48,7 +48,7 @@ Ustalenia z rozmowy: status „oczekuje” tylko dla zapytań grupowych (reszta 
 - [x] Zmiana terminu przez gościa z linku w mailu (`/odwolaj/?zmien#token`), nowy mail z .ics
 - [x] Formularz zapytania: grupa ponad limit online i lokal na wyłączność (mail do restauracji z Reply-To gościa, potwierdzenie dla gościa)
 - [x] Baza gości z historią wizyt, usuwana po 24 mies. od ostatniej wizyty; usuwanie gościa w panelu
-- [x] Plik .ics w potwierdzeniu i po zmianie, przypomnienie dzień przed, poranny mail (`/api/cron` + `.github/workflows/rsaas-cron.yml`)
+- [x] Plik .ics w potwierdzeniu i po zmianie (usunięty 1.01.2027, decyzja Nikodema), przypomnienie dzień przed, poranny mail (`/api/cron` + `.github/workflows/rsaas-cron.yml`)
 - [x] Linki ze źródłem `?ref=google` / `?ref=instagram`, opis w README („Przycisk Zarezerwuj…”)
 - [x] Widget, zapytanie, strona zmiany/odwołania i maile po polsku, angielsku i niemiecku; Alticcio: `en/`, `de/`, przełącznik języka, hreflang
 - [x] Wysyłka przez Resend gotowa w kodzie (`server/mailer.js`), Gmail SMTP zostaje jako zapas

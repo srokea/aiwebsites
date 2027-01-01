@@ -12,11 +12,11 @@ gość ── strona restauracji (/, /en/, /de/, /uk/ · #booking-app) ── js
           └─ POST /api/inquiry ─┴── functions/api/[[path]].js strony → rsaas/server/api.js
                                      ├─ Turnstile (czy to człowiek)
                                      ├─ Supabase RPC (klucz secret, slug ze zmiennej RESTAURANT_SLUG)
-                                     └─ mail (+ .ics) ─ rsaas/server/mailer.js: Resend albo Gmail SMTP
+                                     └─ mail ─ rsaas/server/mailer.js: Resend albo Gmail SMTP
 gość zamawia jedzenie (domyślnie wyłączone) ── POST /api/order ── te same funkcje ── mail i push do restauracji, mail do gościa
                     (odwołanie z /zamowienie/#<token>) └─ POST /api/order-cancel ── mail „ANULOWANE” i push
 gość z maila ── /odwolaj/#<token> ── js/rsaas/cancel.js ── Supabase (publishable, RPC po tokenie)
-                    (zmiana terminu) └─ POST /api/change ── mail z nowym terminem i .ics
+                    (zmiana terminu) └─ POST /api/change ── mail z nowym terminem
 obsługa ── /panel/ ── js/rsaas/panel.js ─── Supabase (logowanie; widzi tylko swoje restauracje: tabela staff + RLS)
                     (rezerwacja tel. z e-mailem) └─ POST /api/confirm-mail ── mail z potwierdzeniem
                     (zmiana / anulowanie przez obsługę) └─ POST /api/staff-mail ── mail do gościa
@@ -44,8 +44,7 @@ Pełna ściąga z wartościami domyślnymi i kartą ustawień do domknięcia kli
 | Funkcja | Gdzie | Uwagi |
 |---|---|---|
 | Rezerwacja online, potwierdzona od razu | widget na stronie | język strony (pl/en/de/uk) zapisuje się przy rezerwacji, w nim wychodzą maile |
-| Zmiana terminu i odwołanie z maila | `/odwolaj/#token` (`?zmien` = od razu zmiana) | do `guest_cancel_min_before` przed wizytą; ta sama rezerwacja, nowy mail z .ics |
-| Plik .ics w potwierdzeniu | załącznik maila | po zmianie terminu kalendarz podmienia wydarzenie (UID + SEQUENCE) |
+| Zmiana terminu i odwołanie z maila | `/odwolaj/#token` (`?zmien` = od razu zmiana) | do `guest_cancel_min_before` przed wizytą; ta sama rezerwacja, nowy mail |
 | Przypomnienie dzień przed | `/api/cron` | 3–30 godz. przed, tylko gdy rezerwacja zrobiona ≥ dobę wcześniej, wysyłka 9:00–21:00; `settings.reminders` |
 | Poranny mail z listą dnia | `/api/cron` → `restaurants.notify_email` | `settings.daily_digest` (domyślnie włączony, działa przy ustawionym `notify_email`), `digest_hour` |
 | Rezerwacja telefoniczna, gość z ulicy | panel → „Rezerwacje” | bez limitów gościa; z e-mailem → potwierdzenie mailem |
@@ -85,7 +84,7 @@ Projekt Pages bez *watch paths* buduje się przy **każdym** commicie w repo —
 | `supabase/new_restaurant.sql` | szablon dodania restauracji (idempotentny) |
 | `supabase/tests/booking_test.sql`, `features_test.sql` | testy logiki i izolacji, kończą się `rollback` |
 | `client/` | kod przeglądarki: widget, zapytanie, panel, zmiana/odwołanie, teksty pl/en/de/uk (`i18n.js`). `build.sh` strony kopiuje go do `dist/js/rsaas/`. Importuje `../config.js` strony |
-| `server/` | `/api/*` (`api.js`), wysyłka (`mailer.js`: Resend / SMTP), treści maili, `.ics`, powiadomienia push (`push.js`, `push-messages.js`, `webpush.js` na WebCrypto). `build.sh` kopiuje go do `.rsaas/` strony |
+| `server/` | `/api/*` (`api.js`), wysyłka (`mailer.js`: Resend / SMTP), treści maili, powiadomienia push (`push.js`, `push-messages.js`, `webpush.js` na WebCrypto). `build.sh` kopiuje go do `.rsaas/` strony |
 | `client/panel.js` | logowanie, układ ekranu (od 768 px menu po lewej, na telefonie pasek na dole; przy rezerwacji obok formularza plan do wyboru stolika), zapytania, goście, blokady |
 | `client/panel-nav.js`, `panel-home.js`, `panel-search.js`, `icons.js` | menu boczne i dolny pasek, pulpit, wyszukiwarka, ikony |
 | `client/panel-day.js`, `panel-agenda.js`, `agenda.js` | „Rezerwacje”: dzień i tydzień jako kalendarz, lista oczekujących; rysowanie; logika bez DOM-u |
@@ -193,7 +192,7 @@ Nowa rezerwacja online i nowe zapytanie (grupa / lokal na wyłączność) wysył
 
 - [ ] Sekcja Rezerwacja: kalendarz się wczytuje, są wolne godziny
 - [ ] Rezerwacja testowa → „Potwierdzenie wysłaliśmy na …”, mail dochodzi (sprawdź spam), w mailu nazwa i adres **tej** restauracji
-- [ ] W mailu jest załącznik `rezerwacja.ics` i otwiera się w kalendarzu telefonu z dobrą godziną
+- [ ] Mail nie ma załącznika i nie proponuje dodania do kalendarza (usunięte 1.01.2027)
 - [ ] Link „Zmień termin” → `/odwolaj/?zmien` → nowa godzina → „Zapisz” → przychodzi mail „Nowy termin”, w panelu nowa godzina i „zmieniona przez gościa”
 - [ ] Link „Odwołaj” → „Odwołaj rezerwację” → „Tak, odwołaj” → godzina wraca, w panelu „Odwołana przez gościa”
 - [ ] `/en/`, `/de/`, `/uk/`: widget po angielsku/niemiecku/ukraińsku, rezerwacja testowa → mail w tym języku (cyrylica w ładnym foncie)

@@ -3,7 +3,7 @@
  * podaje tylko to, co jej własne: wygląd maili (brand) i gniazda TCP (cloudflare:sockets, dla SMTP).
  *
  *   POST /api/reserve       rezerwacja online (Turnstile)                         → reserve-handler.js
- *   POST /api/change        zmiana terminu przez gościa (token z maila)             + mail z nowym terminem i .ics
+ *   POST /api/change        zmiana terminu przez gościa (token z maila)             + mail z nowym terminem
  *   POST /api/inquiry       zapytanie o grupę / lokal na wyłączność (Turnstile)     + mail do restauracji i do gościa
  *   POST /api/confirm-mail  potwierdzenie rezerwacji dodanej w panelu z e-mailem    (token zna tylko obsługa)
  *   POST /api/staff-mail    mail o zmianie / anulowaniu / przywróceniu przez obsługę  (jednorazowy token z panelu)
@@ -20,7 +20,7 @@ import { handleReserve, UNAVAILABLE } from './reserve-handler.js';
 import { handleOrder, handleOrderCancel } from './order-handler.js';
 import { reply, readJson, verifyTurnstile, captchaKey, callRpc, safeEqual, methodNotAllowed, optionalText, cleanName, DATE_RE, TIME_RE, TOKEN_RE, UUID_RE, LANG_RE } from './http.js';
 import { createMailer } from './mailer.js';
-import { confirmationEmail, reservationIcs, inquiryGuestEmail, inquiryRestaurantEmail, digestEmail } from './confirmation-email.js';
+import { confirmationEmail, inquiryGuestEmail, inquiryRestaurantEmail, digestEmail } from './confirmation-email.js';
 import { pushEnabled, notifyNewReservation, notifyChanged, notifyCancelled, notifyNewInquiry, inBackground } from './push.js';
 import { normalizePhone } from '../client/phone.js';
 import { normalizeEmail } from '../client/email.js';
@@ -32,11 +32,10 @@ function baseEnvOk(env) {
   return Boolean(env.RESTAURANT_SLUG && env.SUPABASE_URL && env.SUPABASE_SECRET_KEY);
 }
 
-/** Mail do gościa o rezerwacji (potwierdzenie / zmiana / przypomnienie / odwołanie przez restaurację); .ics tylko przy dwóch pierwszych. */
+/** Mail do gościa o rezerwacji (potwierdzenie / zmiana / przypomnienie / odwołanie przez restaurację). */
 export async function sendReservationMail(mailer, brand, { kind, to, lang, reservation, restaurant, cancelUrl, cancelMinBefore, cancellable, confirmable }) {
   const { subject, text, html } = confirmationEmail({ reservation, restaurant, brand, cancelUrl, cancelMinBefore, cancellable, confirmable, lang, kind });
-  const attachments = kind === 'reminder' || kind === 'cancelled' ? [] : [reservationIcs({ reservation, restaurant, cancelUrl, lang, host: new URL(cancelUrl).host })];
-  await mailer.send({ fromName: restaurant.name, to, subject, text, html, attachments });
+  await mailer.send({ fromName: restaurant.name, to, subject, text, html });
 }
 
 // ——— /api/change ———

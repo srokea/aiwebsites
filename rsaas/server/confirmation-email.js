@@ -13,7 +13,6 @@
 
 import { formatDuration, formatLongDate, formatPeople, formatShortDate, pickLang } from '../client/format.js';
 import { t } from '../client/i18n.js';
-import { buildIcs } from './ics.js';
 
 export const DEFAULT_BRAND = { accent: '#14110F', background: '#F5EFE3', tagline: '' };
 
@@ -107,7 +106,6 @@ export function confirmationEmail({ reservation: r, restaurant, brand = {}, canc
   const lead = { confirmed: 'mailConfirmed', changed: 'mailChanged', reminder: 'mailReminder', cancelled: 'mailCancelled' }[kind];
   const headline = { confirmed: 'mailConfirmedH1', changed: 'mailChangedH1', reminder: 'mailReminderH1', cancelled: 'mailCancelledH1' }[kind];
   const cancelled = kind === 'cancelled';
-  const withIcs = kind !== 'reminder' && !cancelled;
   const askConfirm = kind === 'reminder' && confirmable;
   const confirmUrl = confirmUrlFrom(cancelUrl);
   const bookUrl = `${new URL(cancelUrl).origin}/#rezerwacja`;
@@ -127,7 +125,6 @@ export function confirmationEmail({ reservation: r, restaurant, brand = {}, canc
       : [t(lang, 'mailCallInstead', PHONE)]),
     '',
     t(lang, 'mailQuestions', PHONE),
-    ...(withIcs ? ['', t(lang, 'mailIcs')] : []),
     '',
     ...(cancelled ? [] : [t(lang, 'mailBye')]),
     NAME,
@@ -155,8 +152,7 @@ export function confirmationEmail({ reservation: r, restaurant, brand = {}, canc
           </tr>
         </table>
         <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#5F5349;">${e(rule)}</p>` : `<p style="margin:0 0 24px;font-size:16px;line-height:1.5;">${e(t(lang, 'mailCallInsteadHtml'))}<a href="${e(PHONE_HREF)}" style="color:${b.accent};white-space:nowrap;">${e(PHONE)}</a>${e(t(lang, 'mailCallInsteadEnd'))}</p>`}
-        <p style="margin:0;font-size:16px;line-height:1.5;">${e(t(lang, 'mailQuestionsHtml'))}<a href="${e(PHONE_HREF)}" style="color:${b.accent};white-space:nowrap;">${e(PHONE)}</a>.</p>
-        ${withIcs ? `<p style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#5F5349;">${e(t(lang, 'mailIcs'))}</p>` : ''}`;
+        <p style="margin:0;font-size:16px;line-height:1.5;">${e(t(lang, 'mailQuestionsHtml'))}<a href="${e(PHONE_HREF)}" style="color:${b.accent};white-space:nowrap;">${e(PHONE)}</a>.</p>`;
 
   const html = layout({
     lang, subject, preheader: `${when}, ${hours} · ${people}`, name: NAME, brand: b, inner,
@@ -166,27 +162,6 @@ export function confirmationEmail({ reservation: r, restaurant, brand = {}, canc
 
   return { subject, text, html };
 }
-
-/**
- * Załącznik .ics z terminem. UID oparty na id rezerwacji i domenie strony.
- * @returns {{ filename: string, contentType: string, content: string }}
- */
-export function reservationIcs({ reservation: r, restaurant, cancelUrl, lang = 'pl', host }) {
-  lang = pickLang(lang);
-  const content = buildIcs({
-    uid: `${r.id}@${host || 'rsaas'}`,
-    start: r.starts_at,
-    end: r.ends_at,
-    sequence: r.revision ?? 0,
-    summary: t(lang, 'icsTitle', restaurant.name),
-    location: [restaurant.name, restaurant.address].filter(Boolean).join(', '),
-    description: [`${formatPeople(r.party_size, lang)} · ${r.guest_name}`, restaurant.phone, cancelUrl ? `${t(lang, 'icsManage')}: ${cancelUrl}` : '']
-      .filter(Boolean).join('\n'),
-    url: cancelUrl,
-  });
-  return { filename: 'rezerwacja.ics', contentType: 'text/calendar; charset=UTF-8; method=PUBLISH', content };
-}
-
 
 // ——— zapytania o grupy ———
 
