@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 
 /** Widoki w „Rezerwacje”: te same w menu i w pigułkach nad dniem. */
-export const DAY_VIEWS = [['siatka', 'Siatka'], ['lista', 'Lista'], ['plan', 'Plan sali'], ['tydzien', 'Tydzień']];
+export const DAY_VIEWS = [['siatka', 'Siatka'], ['plan', 'Plan sali'], ['lista', 'Lista'], ['tydzien', 'Tydzień']];
 
 const MAIN = [['pulpit', 'Pulpit', 'home'], ['dzien', 'Rezerwacje', 'book'], ['zapytania', 'Zapytania', 'chat'], ['goscie', 'Goście', 'people'], ['statystyki', 'Statystyki', 'chart'], ['blokady', 'Blokady', 'ban']];
 const EXTRA = [['powiadomienia', 'Powiadomienia', 'bell']];
@@ -33,7 +33,8 @@ export function createNav({ logo, name, role, isOwner, open, add, logout }) {
     subs.set(view, el);
     return el;
   }));
-  const brand = logo ? h('img', { src: logo, alt: name, class: 'pn-nav-logo' }) : h('strong', { text: name });
+  const brand = h('button', { type: 'button', class: 'pn-nav-home', title: 'Pulpit', 'aria-label': `${name}, przejdź na pulpit`, onclick: () => go('pulpit') },
+    logo ? h('img', { src: logo, alt: '', class: 'pn-nav-logo' }) : h('strong', { text: name }));
   const fold = h('button', { type: 'button', class: 'pn-nav-fold', onclick: () => setFolded(!node.classList.contains('is-folded'), true) }, icon('left', 16));
 
   const node = h('nav', { class: 'pn-nav-side', id: 'pn-nav', 'aria-label': 'Menu panelu' }, [

@@ -51,6 +51,7 @@
 
   .pn-nav-side { display: flex; flex-direction: column; background: #fff; overflow-y: auto; overscroll-behavior: contain; }
   .pn-nav-brand { position: relative; display: flex; align-items: center; min-height: 88px; padding: 20px 24px; border-bottom: 1px solid var(--border); }
+  .pn-nav-home { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
   .pn-nav-logo { display: block; width: 148px; height: auto; }
   .pn-nav-fold { display: none; }
   .pn-nav-list { display: grid; gap: 4px; padding: 16px 14px; }
@@ -96,7 +97,7 @@
     .pn-nav-fold::after { content: ''; position: absolute; inset: -6px; }
     .pn-nav-side.is-folded { width: 76px; }
     .is-folded .pn-nav-brand { justify-content: center; padding: 20px 8px; }
-    .is-folded .pn-nav-logo, .is-folded .pn-nav-text, .is-folded .pn-nav-sub, .is-folded .pn-nav-who, .is-folded .pn-nav-avatar { display: none; }
+    .is-folded .pn-nav-home, .is-folded .pn-nav-text, .is-folded .pn-nav-sub, .is-folded .pn-nav-who, .is-folded .pn-nav-avatar { display: none; }
     .is-folded .pn-nav-fold { position: relative; right: auto; top: auto; margin: 0; transform: rotate(180deg); }
     .is-folded .pn-nav-link { position: relative; justify-content: center; padding: 0; }
     .is-folded .pn-nav-link .pn-count { position: absolute; top: 2px; right: 4px; min-width: 18px; padding: 0 5px; background: var(--red); color: #fff; font-size: .7rem; line-height: 18px; }
