@@ -544,7 +544,7 @@
   .pn-modal .pn-ft:disabled { cursor: default; }
   .pn-modal .pn-ft[data-state="small"] { opacity: .45; }
   .pn-seat { display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: var(--surface); }
-  .pn-seat-nums { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+  .pn-seat-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(32px, 1fr)); gap: 6px; }
   .pn-seat-nums .pn-btn { min-height: 44px; padding: 0; font-size: 1.05rem; }
   .pn-seat-nums .pn-btn[aria-pressed="true"] { border-color: var(--red); background: var(--red); color: #fff; }
   .pn-seat-warn { padding: 8px 12px; border-radius: 8px; background: #FFE9AE; font-weight: 600; }
@@ -678,11 +678,34 @@
 
   /* ——— Karta rezerwacji, wiersze w oknach, dymek ——— */
   .pn-card { display: grid; gap: 12px; }
-  .pn-card-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  /* Nagłówek okna: numer stolika w kółku, z boku liczba miejsc */
+  .pn-modal-head .pn-form-title { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; min-width: 0; }
+  .pn-tt-title { display: inline-flex; align-items: center; gap: 10px; }
+  .pn-num { display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 1.35rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pn-tt-seats { color: var(--muted); font-size: .92rem; font-weight: 400; }
+  /* Karta: stan, ilu i o której, kto, jeden główny przycisk, reszta małymi */
+  .pn-state { padding: 8px 12px; border-radius: 8px; background: var(--surface); font-weight: 600; }
+  .pn-state[data-state="soon"] { background: #FFE9AE; }
+  .pn-state[data-state="late"] { background: #FFCF70; }
+  .pn-state[data-state="seated"] { background: #BFE3CA; }
+  .pn-facts { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 20px; }
+  .pn-fact { font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .pn-person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .pn-person-name { display: flex; align-items: center; gap: 8px; font-size: 1.1rem; font-weight: 600; }
+  .pn-person .pn-guest { flex: 0 0 100%; gap: 4px 10px; }
+  .pn-person .pn-phone { font-size: 1.05rem; }
+  .pn-person .pn-mail { font-size: .92rem; font-weight: 400; }
+  .pn-minis { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pn-mini { min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); font-size: .88rem; font-weight: 500; cursor: pointer; }
+  .pn-mini[aria-expanded="true"] { background: var(--ink); color: #fff; }
+  .pn-mini.is-danger { color: var(--red); }
+  @media (hover: hover) { .pn-mini:not([aria-expanded="true"]):hover { background: #E6E6EB; } }
+  .pn-more > summary { min-height: 40px; display: flex; align-items: center; color: var(--muted); font-size: .92rem; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+  .pn-card .pn-created { font-size: .85rem; }
   .pn-card .pn-guest { align-items: center; }
   .pn-card .pn-guest:empty { display: none; }
-  .pn-card .pn-guest .pn-link { min-height: 36px; margin-left: 4px; }
-  .pn-card-main .pn-btn { flex: 1 1 auto; min-height: 52px; }
+  .pn-card .pn-guest .pn-link { min-height: 36px; }
+  .pn-card-main .pn-btn { flex: 1 1 0; min-height: 46px; }
   .pn-badge-ok { background: #23703B; color: #fff; }
   .pn-eta .pn-pills { margin: 6px 0 0; }
   .pn-pill { min-height: 44px; }
@@ -707,7 +730,7 @@
     .pn-pill { padding: 0 14px; }
     .pn-round, .pn-cal { height: 38px; min-height: 38px; }
     .pn-li-main { min-height: 46px; }
-    .pn-li .pn-btn { min-height: 34px; }
+    .pn-li .pn-btn, .pn-mini { min-height: 34px; }
   }
   @media (pointer: coarse) { .pn-input, .pn-search-input { font-size: 16px; } }
 

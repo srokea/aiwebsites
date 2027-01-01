@@ -9,13 +9,13 @@ import { flagElement } from './flags.js';
 import { settingsView } from './panel-settings.js';
 import { mountPushBar } from './panel-push.js';
 import { digestBar } from './panel-digest.js';
-import { createFloor, formatSeats } from './panel-floor.js';
+import { createFloor } from './panel-floor.js';
 import { dayView, isDayView } from './panel-day.js';
 import { homeView } from './panel-home.js';
 import { createNav } from './panel-nav.js';
 import { createSearch } from './panel-search.js';
 import { icon } from './icons.js';
-import { createReservations } from './panel-reservation.js';
+import { createReservations, tableTitle } from './panel-reservation.js';
 import { createWalkIn } from './panel-walkin.js';
 import { openReservationForm, guestBadges } from './panel-form.js';
 import { statsView } from './panel-stats.js';
@@ -348,7 +348,7 @@ export function mountPanel(root, api) {
       openForm('phone', { top, preset: { date: current === 'dzien' ? shown.date : undefined } });
     }
 
-    const reservations = createReservations({ api, settings, v10, toast, open: (...a) => open(...a), openForm, changed });
+    const reservations = createReservations({ api, tables, settings, v10, toast, open: (...a) => open(...a), openForm, changed });
 
     const walkIn = createWalkIn({ api, tables, settings, reservations, toast, changed, openForm });
 
@@ -356,11 +356,13 @@ export function mountPanel(root, api) {
     function openTable(t, { next, rows, live, at }) {
       const others = rows.filter((r) => r !== next);
       const until = next ? null : freeUntil(t, rows, at);
-      reservations.showModal(`Stolik ${t.label}, ${formatSeats(t.seats)}`, [
-        next ? reservations.card(next, { withName: true }) : h('p', { text: `${live ? 'Teraz nie ma tu rezerwacji.' : `O ${hhmm(at)} wolny.`}${until ? ` Najbliższa o ${until}.` : ''}` }),
-        live ? walkIn.forTable(t, shown.rows) : null,
-        others.length ? h('div', {}, [h('h3', { class: 'pn-label', text: next ? 'Poza tym tego dnia' : 'Tego dnia' }), h('ul', { class: 'pn-lines' }, others.map(reservations.line))]) : null,
-        h('div', { class: 'pn-actions' }, h('button', { type: 'button', class: 'pn-btn', text: '+ Rezerwacja na ten stolik', onclick: () => { reservations.close(); openForm('phone', { preset: { date: shown.date, tableIds: [t.id], time: live ? '' : hhmm(at) } }); } })),
+      const seat = live ? walkIn.forTable(t, shown.rows) : null;
+      reservations.showModal(tableTitle(t.label, t.seats), [
+        next ? reservations.card(next) : h('p', { class: 'pn-state', text: `${live ? 'Bez rezerwacji' : `O ${hhmm(at)} wolny`}${until ? ` do ${until}` : ''}` }),
+        // Stolik na kogoś czeka: sadzanie innych to wyjątek, więc jest schowane.
+        next && seat ? h('details', { class: 'pn-more' }, [h('summary', { text: 'Usiadł tu ktoś inny?' }), seat]) : seat,
+        others.length ? h('div', {}, [h('h3', { class: 'pn-label', text: 'Inne rezerwacje tego dnia' }), h('ul', { class: 'pn-lines' }, others.map(reservations.line))]) : null,
+        h('div', { class: 'pn-minis' }, h('button', { type: 'button', class: 'pn-mini', text: '+ Rezerwacja na ten stolik', onclick: () => { reservations.close(); openForm('phone', { preset: { date: shown.date, tableIds: [t.id], time: live ? '' : hhmm(at) } }); } })),
       ].filter(Boolean));
     }
 

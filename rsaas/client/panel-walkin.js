@@ -27,7 +27,7 @@ export function createWalkIn({ api, tables, settings, reservations, toast, chang
       toast(back?.ok ? `Stolik ${table.label} znów jest wolny.` : 'Nie udało się cofnąć.', !back?.ok);
       changed();
     };
-    toast(res?.ok ? `Stolik ${table.label}: ${formatPeople(party)}.${next ? ` O ${next} jest tu rezerwacja.` : ''}` : res?.error === 'table_taken' ? 'Ten stolik jest już zajęty.' : 'Nie udało się. Sprawdź połączenie i spróbuj ponownie.', !res?.ok, res?.ok ? undo : null);
+    toast(res?.ok ? `Stolik ${table.label} · ${formatPeople(party)}${next ? `. O ${next} jest tu rezerwacja.` : ''}` : res?.error === 'table_taken' ? 'Ten stolik jest już zajęty.' : 'Nie udało się. Sprawdź połączenie i spróbuj ponownie.', !res?.ok, res?.ok ? undo : null);
     changed();
   }
 
@@ -40,7 +40,7 @@ export function createWalkIn({ api, tables, settings, reservations, toast, chang
       const slot = seatSlot(table, rows, when());
       if (!slot) return null;
       return h('div', { class: 'pn-seat' }, [
-        h('p', { class: 'pn-label', text: 'Ktoś tu usiadł bez rezerwacji? Ilu gości:' }),
+        h('p', { class: 'pn-label', text: 'Ktoś tu usiadł? Ilu gości:' }),
         slot.next ? h('p', { class: 'pn-seat-warn', text: `O ${slot.next} jest tu rezerwacja. Uprzedź gości.` }) : null,
         numbers(table.seats, (n) => sit(table, n, slot), (n) => ({ 'aria-label': `Usiedli: ${formatPeople(n)}` })),
       ]);

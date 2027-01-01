@@ -1,27 +1,31 @@
 // Jedna rezerwacja w panelu: karta ze szczegółami i wszystkim, co obsługa może z nią zrobić.
 // Przyciski oznaczone w kodzie jako v10 wymagają migracji 0010; bez niej ich nie pokazujemy.
 import { h } from './dom.js';
-import { formatPeople, formatShortDate, formatMoment, todayInWarsaw } from './format.js';
+import { formatPeople, formatShortDate, formatMoment, todayInWarsaw, dayTitle } from './format.js';
+import { formatSeats } from './panel-floor.js';
 import { prettyPhone } from './phone.js';
 import { flagElement } from './flags.js';
 import { openModal } from './modal.js';
 import { guestBadges, sendNotice } from './panel-form.js';
-import { minutesOf, etaOptions, isSeated, stayText } from './floor-plan.js';
+import { minutesOf, etaOptions, isSeated, stayText, soonMin } from './floor-plan.js';
 import { hhmm } from './phone-slots.js';
 import { rowState, endsAt } from './agenda.js';
 
-const SOURCE_LABEL = { phone: 'telefon', walk_in: 'bez rezerwacji' };
+const SOURCE_LABEL = { phone: 'przez telefon' };
 const REF_LABEL = { google: 'z Google', instagram: 'z Instagrama', facebook: 'z Facebooka' };
 
 export const dateOf = (r) => todayInWarsaw(new Date(r.starts_at));
+/** Nagłówek okna: „Stolik ⑤” i z boku, ile ma miejsc (to nie to samo, co ilu jest gości). */
+export const tableTitle = (label, seats) => [h('span', { class: 'pn-tt-title' }, [String(label).includes('+') ? 'Stoliki ' : 'Stolik ', h('b', { class: 'pn-num', text: label })]), seats ? h('span', { class: 'pn-tt-seats', text: formatSeats(seats) }) : null];
+
 export const minutesLate = (r) => (Date.now() - new Date(r.starts_at).getTime()) / 60000;
 
 /**
- * @param {object} ctx { api, settings, v10, toast, open(tab, opts), openForm(kind, opts), changed() }
+ * @param {object} ctx { api, tables, settings, v10, toast, open(tab, opts), openForm(kind, opts), changed() }
  * @returns {{ card(r): Node, show(r): void, list(title, rows, extra?): void, line(r): Node, quick(r): Node|null, close(): void }}
  */
 export function createReservations(ctx) {
-  const { api, settings, v10, toast, changed } = ctx;
+  const { api, tables, settings, v10, toast, changed } = ctx;
   let modal = null;
 
   function showModal(title, content, wide) {
@@ -30,7 +34,7 @@ export function createReservations(ctx) {
     modal = mine;
   }
   const close = () => modal?.close();
-  const show = (r) => showModal(r.guest_name, card(r));
+  const show = (r) => showModal(tableTitle(r.table_label, tables.filter((t) => r.table_ids?.includes(t.id)).reduce((sum, t) => sum + t.seats, 0)), card(r));
 
   /** Wykonuje zmianę; okno zamyka się, a wynik mówi dymek. errors: kod z bazy → zdanie; undo: jak cofnąć (przycisk w dymku). */
   let quickLock = 0;      // po odhaczeniu lista podjeżdża i pod palcem ląduje następny gość: drugie szybkie stuknięcie pomijamy
@@ -57,26 +61,37 @@ export function createReservations(ctx) {
     }
   }
 
+  const mini = (text, onclick, attrs = {}) => h('button', { type: 'button', class: 'pn-mini', text, ...attrs, onclick: (e) => onclick(e.currentTarget) });
   const btn = (text, onclick, cls = '') => h('button', { type: 'button', class: `pn-btn${cls ? ` ${cls}` : ''}`, text, onclick: (e) => onclick(e.currentTarget) });
 
-  function badges(r) {
+  /** Jedno zdanie na górze karty: co się teraz dzieje. Kolor jak na planie sali. */
+  function statusLine(r) {
     const state = rowState(r, { graceMin: settings.noshow_grace_min });
-    const b = (text, cls = 'pn-badge-muted') => h('span', { class: `pn-badge ${cls}`, text });
-    const waiting = state === 'planned' || state === 'late';
+    const day = dateOf(r);
+    const eta = r.eta_min ? `będą ok. ${hhmm(minutesOf(r.start_time) + r.eta_min)}` : null;
+    const soon = -minutesLate(r) <= soonMin(settings);
+    const { weekday, day: date } = dayTitle(day);
+    const text = {
+      planned: day !== todayInWarsaw() ? `${weekday}, ${date}` : eta ? `Spóźnią się, ${eta}` : `Przyjdą o ${r.start_time}`,
+      late: `Powinni już być, +${Math.floor(minutesLate(r))} min${eta ? `, ${eta}` : ''}`,
+      seated: r.source === 'walk_in' ? `Siedzą ${stayText(r)}` : isSeated(r) ? 'Siedzą' : 'Pewnie już siedzą',
+      left: 'Wyszli', ended: 'Zakończona', no_show: 'Nie przyszli',
+      cancelled: r.cancelled_via === 'guest' ? 'Odwołana przez gościa' : 'Anulowana',
+    }[state];
+    return h('p', { class: 'pn-state', 'data-state': state === 'planned' && soon ? 'soon' : state, text });
+  }
+
+  /** Drobiazgi, które rzadko są potrzebne: jedna szara linijka na dole karty. */
+  function small(r) {
+    const state = rowState(r, { graceMin: settings.noshow_grace_min });
     return [
-      state === 'late' ? b(`powinni już być, +${Math.floor(minutesLate(r))} min`, 'pn-badge-warn') : null,
-      waiting && r.eta_min ? b(`będą ok. ${hhmm(minutesOf(r.start_time) + r.eta_min)}`, 'pn-badge-warn') : null,
-      state === 'seated' ? b(isSeated(r) ? 'siedzą' : 'przyjmujemy, że siedzą', 'pn-badge-ok') : null,
-      state === 'left' ? b('wyszli') : null,
-      state === 'no_show' ? b('nie przyszli', 'pn-badge-warn') : null,
-      state === 'cancelled' ? b(r.cancelled_via === 'guest' ? 'odwołana przez gościa' : 'anulowana') : null,
-      waiting && r.guest_confirmed_at ? b('potwierdził, że będzie', 'pn-badge-ok') : null,
-      r.moved_from ? b(`przeniesieni z ${r.moved_from} na ${r.table_label}`) : r.staff_changed_at ? b('zmieniona przez obsługę') : null,
-      r.revision > 0 ? b('zmieniona przez gościa') : null,
-      SOURCE_LABEL[r.source] ? b(SOURCE_LABEL[r.source]) : null,
-      r.ref ? b(Object.hasOwn(REF_LABEL, r.ref) ? REF_LABEL[r.ref] : `źródło: ${r.ref}`) : null,
-      r.lang && r.lang !== 'pl' ? flagElement(r.lang, { className: 'pn-flag' }) : null,
-    ].filter(Boolean);
+      ['planned', 'late'].includes(state) && r.guest_confirmed_at ? 'potwierdził, że będzie' : null,
+      r.moved_from ? `przeniesieni z ${r.moved_from} na ${r.table_label}` : r.staff_changed_at ? 'zmieniona przez obsługę' : null,
+      r.revision > 0 ? 'zmieniona przez gościa' : null,
+      r.source === 'walk_in' ? null : `przyjęta ${formatMoment(r.created_at)}`,
+      SOURCE_LABEL[r.source],
+      r.ref ? (Object.hasOwn(REF_LABEL, r.ref) ? REF_LABEL[r.ref] : `źródło: ${r.ref}`) : null,
+    ].filter(Boolean).join(' · ');
   }
 
   const arrivedBtn = (r, cls) => btn('Przyszli', (b) => run(b, () => api.markArrived(r.id, true), `${r.guest_name}: na miejscu.`, { too_early: 'To więcej niż godzina przed rezerwacją.' }, () => api.markArrived(r.id, false)), cls);
@@ -126,22 +141,22 @@ export function createReservations(ctx) {
     if (!seated && late >= -60) main.push(arrivedBtn(r, 'pn-btn-primary'));
     if (seated && v10 && late >= 0 && sinceEnd < 180) {
       if (!ended) main.push(leftBtn(r, 'pn-btn-primary'));
-      main.push(btn('Siedzą dłużej: +30 min', (b) => run(b, () => api.extend(r.id, 30), (res) => `${r.guest_name}: stolik do ${res.end_time}.`,
-        (res) => (res?.error === 'table_taken' && res.next_time ? `O ${res.next_time} jest tu następna rezerwacja. Możesz przesadzić gości: „Zmień stolik”.` : undefined))));
+      more.push(mini('+30 min', (b) => run(b, () => api.extend(r.id, 30), (res) => `${r.guest_name}: stolik do ${res.end_time}.`,
+        (res) => (res?.error === 'table_taken' && res.next_time ? `O ${res.next_time} jest tu następna rezerwacja. Możesz przesadzić gości: „Zmień stolik”.` : undefined)), { title: 'Siedzą dłużej', 'aria-label': 'Siedzą dłużej: +30 min' }));
     }
     if (!arrived && !walkIn && late >= grace) main.push(noShowBtn(r, 'pn-btn-warn'));
-    if (arrived) more.push(btn('Cofnij „przyszli”', (b) => run(b, () => api.markArrived(r.id, false), `Cofnięto. ${r.guest_name}: jeszcze nie ma na miejscu.`)));
+    if (arrived) more.push(mini('Cofnij „przyszli”', (b) => run(b, () => api.markArrived(r.id, false), `Cofnięto. ${r.guest_name}: jeszcze nie ma na miejscu.`)));
     if (v10 && !ended) {
       const withDate = { ...r, date: dateOf(r) };
-      more.push(btn('Zmień stolik', () => { close(); ctx.openForm('move', { r: withDate }); }));
-      more.push(btn(walkIn ? 'Zmień osoby albo czas' : 'Zmień rezerwację', () => { close(); ctx.openForm('edit', { r: withDate }); }));
+      more.push(mini('Zmień stolik', () => { close(); ctx.openForm('move', { r: withDate }); }));
+      more.push(mini(walkIn ? 'Zmień osoby albo czas' : 'Zmień rezerwację', () => { close(); ctx.openForm('edit', { r: withDate }); }));
     }
-    if (!seated) more.push(btn('Anuluj rezerwację', () => askCancel(r), 'pn-btn-danger'));
+    if (!seated) more.push(mini('Anuluj', () => askCancel(r), { class: 'pn-mini is-danger', 'aria-label': 'Anuluj rezerwację' }));
 
     let eta = null;
     const etas = v10 && !seated && !ended && late >= -180 ? etaOptions(minutesOf(r.start_time), late) : [];
     if (etas.length || (r.eta_min && !seated && !ended)) {
-      eta = h('div', { class: 'pn-eta' }, [
+      eta = h('div', { class: 'pn-eta', hidden: true }, [
         h('p', { class: 'pn-label', text: late > 0 ? 'Dzwonią, że będą za' : 'Dzwonią, że się spóźnią o' }),
         h('div', { class: 'pn-pills' }, [
           ...etas.map(({ step, eta: m, at }) => h('button', { type: 'button', class: 'pn-pill', 'aria-pressed': String(r.eta_min === m),
@@ -149,30 +164,43 @@ export function createReservations(ctx) {
           r.eta_min ? h('button', { type: 'button', class: 'pn-link', text: 'Cofnij', onclick: (e) => run(e.currentTarget, () => api.setEta(r.id, null), 'Cofnięto spóźnienie.') }) : null,
         ]),
       ]);
+      const box = eta;
+      more.unshift(mini('Spóźnią się', (b) => { box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden)); }, { 'aria-expanded': 'false' }));
     }
     return { main, more, eta };
   }
 
-  /** Szczegóły i przyciski (okno rezerwacji albo okno stolika). */
-  function card(r, { withName = false } = {}) {
+  /**
+   * Szczegóły i przyciski (okno rezerwacji albo okno stolika). Od góry: co się dzieje, kto i jak zadzwonić, ilu i o której,
+   * jeden główny przycisk. Reszta jest mała, bo rzadko potrzebna.
+   */
+  function card(r) {
     const { main, more, eta } = actions(r);
+    const walkIn = r.source === 'walk_in';
     const phone = r.guest_phone ? h('a', { class: 'pn-phone', href: `tel:${r.guest_phone}`, text: prettyPhone(r.guest_phone) }) : null;
     const mail = r.guest_email ? h('a', { class: 'pn-mail', href: `mailto:${r.guest_email}`, text: r.guest_email }) : null;
     const stats = r.guest_id ? guestBadges({ visits: r.guest_visits, no_shows: r.guest_no_shows, lates: r.guest_lates }) : [];
+    const info = small(r);
     return h('div', { class: 'pn-card' }, [
-      withName ? h('p', { class: 'pn-name', text: r.guest_name }) : null,
-      h('p', { class: 'pn-card-when' }, [h('strong', { class: 'pn-time', text: stayText(r) }), h('span', { text: `${formatPeople(r.party_size)} · stolik ${r.table_label}` })]),
-      h('div', { class: 'pn-guest' }, badges(r)),
-      stats.length || r.guest_id ? h('div', { class: 'pn-guest' }, [
-        ...stats, h('button', { type: 'button', class: 'pn-link', text: 'Karta gościa', onclick: () => { close(); ctx.open('goscie', { guestId: r.guest_id }); } }),
-      ]) : null,
+      statusLine(r),
+      h('div', { class: 'pn-facts' }, [
+        h('strong', { class: 'pn-fact', text: formatPeople(r.party_size) }),
+        walkIn ? null : h('strong', { class: 'pn-fact', text: stayText(r) }),
+      ]),
+      h('div', { class: 'pn-person' }, [
+        h('p', { class: 'pn-person-name' }, [walkIn && r.guest_name.startsWith('Gość') ? 'Gość bez rezerwacji' : r.guest_name, r.lang && r.lang !== 'pl' ? flagElement(r.lang, { className: 'pn-flag' }) : null]),
+        phone,
+        r.guest_id || mail ? h('div', { class: 'pn-guest' }, [
+          r.guest_id ? h('button', { type: 'button', class: 'pn-link', text: 'Karta gościa', onclick: () => { close(); ctx.open('goscie', { guestId: r.guest_id }); } }) : null,
+          ...stats, mail,
+        ]) : null,
+      ]),
       r.guest_note ? h('p', { class: 'pn-note', text: `Notatka: ${r.guest_note}` }) : null,
       r.comment ? h('p', { class: 'pn-comment', text: `„${r.comment}”` }) : null,
-      phone || mail ? h('p', { class: 'pn-contact' }, [phone, mail]) : null,
       main.length ? h('div', { class: 'pn-actions pn-card-main' }, main) : null,
+      more.length ? h('div', { class: 'pn-minis' }, more) : null,
       eta,
-      more.length ? h('div', { class: 'pn-actions' }, more) : null,
-      r.source === 'walk_in' ? null : h('p', { class: 'pn-created', text: `przyjęta ${formatMoment(r.created_at)}` }),
+      info ? h('p', { class: 'pn-created', text: info }) : null,
     ]);
   }
 
