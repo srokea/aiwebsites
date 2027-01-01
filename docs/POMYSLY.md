@@ -135,6 +135,10 @@ Rzeczy, do których warto wrócić. Każdy wpis: co to, po co nam, co blokuje.
   karta sama wyskakuje na ekranie blokady w pobliżu lokalu (lokalizacje zapisane w karcie Wallet).
   Działa, ale iOS pokazuje ją według własnych zasad, nie zawsze; „50 m” to marketing.
   Wymaga konta Apple Developer (99 $/rok) albo platformy typu PassKit/Passcreator.
+- **Dopisek (1.01.2027), Android:** działa przez Google Wallet: karta lojalnościowa z API, do 3 powiadomień
+  na dobę na kartę, podpowiedź w pobliżu lokalu (zasięg i treść ustala Google). Aplikacja dla klienta
+  niepotrzebna, ale backend tak: pieczątki, karty w dwóch formatach, skaner dla obsługi. Najpierw próba
+  u jednego klienta na gotowej platformie. Źródło: rolka DhibWN4BNvt (detailing, QR na dywanikach).
 
 ## Wizytówka firmy w ChatGPT (Business Hub) — pomysł na luty 2027
 
@@ -387,3 +391,13 @@ Dlatego pomysł 30 przed większym dzwonieniem.
 - **Co blokuje:** rozmowa z salonem (Nikodem dzwoni), konto Stripe na firmę salonu, kwoty, mail na zamówienia,
   regulamin ze zwrotem w 14 dni, ważność (dziś 3 miesiące, proponujemy 6–12), rozliczenie u księgowej.
 - **Stan:** pomysł, nic niezbudowane. Nie zaczynać przed rozmową z salonem.
+
+## Nudne automatyzacje dla produkcji i magazynów (rolka 1.01.2027, sprzedaż na przyszłość)
+
+- **Co to:** zamiast chatbotów i recepcjonistek sprzedawać firmom produkcyjnym i magazynom usunięcie ręcznej
+  roboty, np. ktoś przepisuje te same dane do kilku systemów. Źródło: rolka DhjXXpWhe-d (Steven Law).
+- **Po co nam:** mniejsza konkurencja i większe budżety niż przy stronach. Kwoty z rolki (13 000 $ + 3 200 $/mies.)
+  są bez dowodu.
+- **Pytanie do rozmowy:** „co u was ktoś przepisuje ręcznie z jednego programu do drugiego?”.
+- **Dlaczego nie teraz:** integracje z cudzymi systemami, dane firmowe, umowa i stałe utrzymanie.
+- **Stan:** pomysł.
