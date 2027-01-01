@@ -38,6 +38,26 @@ Czego brakuje w prawdziwej bazie, zanim ta wersja panelu tam trafi:
 
 - **Wielkość sali** (`dining_tables.room_scale`, liczba 0,75-2, domyślnie 1). Migracja 0012: kolumna, zapis w `staff_set_table_layout`,
   odczyt w `staff_config` i tam `version` 12. Bez niej panel działa, tylko nie pokazuje przycisków wielkości.
+- **Kanapa** jako kształt stolika (`dining_tables.shape`, wartość `booth`). Ta sama migracja 0012: dopisać do warunku kolumny i do sprawdzania
+  w `staff_set_table_layout`. Bez niej panel nie pokazuje przycisku „Kanapa”.
+
+Lista oczekujących zniknęła z panelu. Funkcje w bazie (`staff_waitlist*`) i w `panel-api.js` zostały nietknięte.
+
+## Jak panel rozumie salę
+
+Rezerwacje to mała część ruchu, a obsługa nie ma czasu klikać. Dlatego panel działa też wtedy, gdy nikt niczego nie zaznacza.
+
+| Sytuacja | Co pokazuje panel | Czy trzeba klikać |
+|---|---|---|
+| Rezerwacja za mniej niż godzinę | żółty, godzina przyjścia | nie |
+| Goście nie przyszli po 15 minutach (czas z ustawień) | „Powinni już być, +20 min”: Przyszli czy Nie przyszli | warto, bo „Nie przyszli” zwalnia stolik |
+| Nikt nie odpowiedział przez kolejne 30 minut | zielony, przyjmujemy, że siedzą | nie, a „Nie przyszli” dalej działa |
+| Minął koniec rezerwacji | stolik zwalnia się sam | nie, chyba że siedzą dłużej: „+30 min” |
+| Dwie osoby przy stoliku na cztery | cały stolik zajęty, zamalowane dwa krzesła z czterech | nie |
+| Ktoś usiadł z ulicy | nic, dopóki obsługa nie zaznaczy | nie, ale zaznaczonego stolika strona nie odda komuś innemu |
+
+Stolik biały znaczy „nie ma tu rezerwacji”, a nie „na pewno pusty”. Dlatego panel nie pokazuje liczby wolnych stolików ani procentu zajętości.
+Zasady są w `rsaas/client/floor-plan.js` (`presence`, `ASK_MIN`).
 
 ## Łączenie z wersją Nikodema
 

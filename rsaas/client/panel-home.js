@@ -2,33 +2,35 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { todayInWarsaw, nowMinutes, isoWeekday, formatLongDate, formatPeople, formatReservations } from './format.js';
-import { rowState, hourTiles, hourRange, listGroups } from './agenda.js';
-import { tableStates, isSeated } from './floor-plan.js';
+import { rowState, hourTiles, hourRange } from './agenda.js';
+import { spanOf, SOON_MIN } from './floor-plan.js';
 import { renderList } from './panel-agenda.js';
 import { closureOnDay } from './closure-format.js';
 import { hhmm } from './phone-slots.js';
 
 const TICK_MS = 60000;
 
-/** Liczby dnia: rezerwacje, goście, procent zajętych stolików (null, gdy to nie dziś). */
-export function dayNumbers(rows, tables, { now, graceMin }) {
-  const active = rows.filter((r) => r.status === 'confirmed');
-  let busy = null;
-  if (now !== null && tables.length) {
-    const taken = [...tableStates(tables, rows, { at: now, live: true, graceMin }).values()].filter((s) => s.state === 'seated').length;
-    busy = Math.round((taken / tables.length) * 100);
-  }
-  return { bookings: active.length, guests: active.reduce((n, r) => n + r.party_size, 0), busy };
+/** Ile rezerwacji przyjdzie jeszcze na pulpicie, gdy w ciągu godziny jest ich mało. */
+const NEXT_ROWS = 6;
+
+/** Goście z ulicy to nie rezerwacje, a obsługa nie musi ich zaznaczać: liczymy tylko to, co panel wie na pewno. */
+const booked = (rows) => rows.filter((r) => r.status === 'confirmed' && r.source !== 'walk_in');
+
+/** Liczby dnia: rezerwacje, osoby i godzina najbliższej rezerwacji (null, gdy to nie dziś albo nikt już nie przyjdzie). */
+export function dayNumbers(rows, now) {
+  const active = booked(rows);
+  const next = now === null ? null : active.filter((r) => spanOf(r).start >= now).sort((a, b) => spanOf(a).start - spanOf(b).start)[0];
+  return { bookings: active.length, guests: active.reduce((n, r) => n + r.party_size, 0), next: next?.start_time ?? null };
 }
 
-export function kpis({ bookings, guests, busy }) {
-  return h('dl', { class: 'pn-kpis' }, [['Rezerwacje', bookings], ['Goście', guests], ...(busy === null ? [] : [['Zajęte stoliki', `${busy}%`]])]
+export function kpis({ bookings, guests, next }) {
+  return h('dl', { class: 'pn-kpis' }, [['Rezerwacje', bookings], ['Osoby', guests], ...(next === null ? [] : [['Najbliższa', next]])]
     .map(([label, value]) => h('div', { class: 'pn-kpi' }, [h('dt', { text: label }), h('dd', { text: String(value) })])));
 }
 
 /** Goście według godziny przyjścia. Jedna seria: minione godziny szare, reszta w kolorze restauracji. */
 function hoursChart(rows, hours, now) {
-  const active = rows.filter((r) => r.status === 'confirmed');
+  const active = booked(rows);
   const range = hourRange(hours ? [hours] : [], active);
   if (!range || !active.length) return h('p', { class: 'pn-empty', text: 'Nie ma rezerwacji na dziś.' });
   const tiles = new Map(hourTiles(active).map((t) => [t.hour, t]));
@@ -48,7 +50,7 @@ function hoursChart(rows, hours, now) {
   }));
 }
 
-export function homeView({ api, body, settings, tables, v10, setHash, onStop, open, showDay }, { reservations }) {
+export function homeView({ api, body, settings, setHash, onStop, open, showDay }, { reservations }) {
   setHash({ widok: 'pulpit' });
   const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite', text: 'Wczytuję…' });
   const stage = h('div');
@@ -63,11 +65,11 @@ export function homeView({ api, body, settings, tables, v10, setHash, onStop, op
     const s = ++seq;
     const date = todayInWarsaw();
     try {
-      const [rows, hours, closures, waiting, inquiries] = await Promise.all([
-        api.dayReservations(date), api.openingHours(), api.closures(date), v10 ? api.waitlist(date) : [], api.inquiries(),
+      const [rows, hours, closures, inquiries] = await Promise.all([
+        api.dayReservations(date), api.openingHours(), api.closures(date), api.inquiries(),
       ]);
       if (s !== seq || stopped) return;
-      data = { date, rows, closures, waiting, hours: hours.find((x) => x.weekday === isoWeekday(date)) ?? null, inquiries: inquiries.filter((q) => q.status === 'new') };
+      data = { date, rows, closures, hours: hours.find((x) => x.weekday === isoWeekday(date)) ?? null, inquiries: inquiries.filter((q) => q.status === 'new') };
       showDay(date, rows);
       status.textContent = '';
       draw();
@@ -86,29 +88,28 @@ export function homeView({ api, body, settings, tables, v10, setHash, onStop, op
     if (data.date !== todayInWarsaw()) { load(); return; }
     const focus = stage.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
     const now = nowMinutes();
-    const { rows, closures, waiting, inquiries } = data;
+    const { rows, closures, inquiries } = data;
     const stateOf = (r) => rowState(r, { graceMin: settings.noshow_grace_min });
-    const visible = rows.filter((r) => r.status === 'confirmed');
-    const g = listGroups(visible, { now, stateOf });
-    const arriving = [...g.late, ...g.soon];
-    const people = visible.filter((r) => isSeated(r) && stateOf(r) === 'seated').reduce((n, r) => n + r.party_size, 0);
+    // Wszyscy, którzy powinni już być albo przyjdą w ciągu godziny, a gdy to mało, także następni.
+    const waiting = booked(rows).filter((r) => ['planned', 'late'].includes(stateOf(r))).sort((a, b) => spanOf(a).start - spanOf(b).start);
+    const near = waiting.filter((r) => spanOf(r).start - now <= SOON_MIN).length;
+    const arriving = waiting.slice(0, Math.max(near, NEXT_ROWS));
     const jobs = [
       inquiries.length ? todo('chat', `Zapytania bez odpowiedzi: ${inquiries.length}`, 'Odpisz', () => open('zapytania')) : null,
-      waiting.length ? todo('people', `Lista rezerwowa: ${waiting.length}`, 'Pokaż', () => open('dzien', { view: 'lista', waiting: true })) : null,
       ...closures.map((c) => todo('ban', `Dziś zablokowane: ${closureOnDay(c, data.date)}${c.reason ? `, ${c.reason}` : ''}`, 'Zmień', () => open('blokady'))),
     ].filter(Boolean);
     stage.replaceChildren(
       h('div', { class: 'pn-homehead' }, [
         h('p', { class: 'pn-date' }, formatLongDate(data.date)),
-        kpis(dayNumbers(rows, tables, { now, graceMin: settings.noshow_grace_min })),
+        kpis(dayNumbers(rows, now)),
       ]),
       h('div', { class: 'pn-home' }, [
         card('Kto przychodzi', arriving.length
           ? renderList({ rows: arriving, now, stateOf, isNew: () => false, onOpen: reservations.show, quick: reservations.quick, opened })
-          : h('p', { class: 'pn-empty', text: 'W ciągu godziny nikt nie przychodzi.' })),
+          : h('p', { class: 'pn-empty', text: 'Dziś nie ma już więcej rezerwacji.' })),
         h('div', { class: 'pn-homeside' }, [
           card('Do załatwienia', jobs.length ? h('ul', { class: 'pn-todos' }, jobs) : h('p', { class: 'pn-meta', text: 'Nic nie czeka.' })),
-          card('O której przychodzą goście', [h('p', { class: 'pn-meta', text: people ? `Teraz na sali: ${formatPeople(people)}` : 'Teraz na sali nikogo nie ma' }), hoursChart(rows, data.hours, now)]),
+          card('O której przychodzą goście z rezerwacją', hoursChart(rows, data.hours, now)),
         ]),
       ]),
     );

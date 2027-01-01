@@ -9,7 +9,7 @@ const rows = [
   row({ guest_name: 'Łucja K.' }),
   row({ guest_name: 'Adam B.', guest_phone: '+48999104171', table_label: '6 + 7', table_ids: [6, 7], party_size: 8 }),
   row({ guest_name: 'Adam C.', status: 'cancelled', table_label: '6', table_ids: [6] }),
-  row({ guest_name: 'Gość z ulicy', guest_phone: null, table_label: '12', table_ids: [12] }),
+  row({ guest_name: 'Gość z ulicy', source: 'walk_in', start_time: '20:00', guest_phone: null, table_label: '12', table_ids: [12] }),
 ];
 const names = (q) => matchRows(rows, q).map((r) => r.guest_name);
 
@@ -25,7 +25,10 @@ test('wyszukiwarka: krótka liczba to stolik (także w zestawie), dłuższa to t
   assert.deepEqual(names('104 171'), ['Adam B.']);
 });
 
-test('liczby dnia: anulowane się nie liczą, zajętość tylko dla dzisiaj', () => {
-  const n = dayNumbers(rows, [{ id: 1 }], { now: null, graceMin: 15 });
-  assert.deepEqual(n, { bookings: 3, guests: 12, busy: null });
+test('liczby dnia: bez anulowanych i gości z ulicy, najbliższa rezerwacja tylko dziś', () => {
+  const list = [...rows, row({ guest_name: 'Ewa', start_time: '19:15' })];
+  assert.deepEqual(dayNumbers(list, null), { bookings: 3, guests: 12, next: null });
+  assert.equal(dayNumbers(list, 17 * 60).next, '18:00');
+  assert.equal(dayNumbers(list, 18 * 60 + 1).next, '19:15');
+  assert.equal(dayNumbers(list, 19 * 60 + 30).next, null);
 });

@@ -1,6 +1,6 @@
 // Kalendarz dnia i tygodnia w panelu: czysta logika bez DOM-u (zakres godzin, układ bloków obok siebie, kafelki tygodnia).
 // Rysuje panel-agenda.js. Minuty liczone od północy; rezerwacja po północy ma koniec > 1440.
-import { spanOf, isSeated, lateAfter, atTable, roomsOf, LATE_WINDOW_MIN, SOON_MIN } from './floor-plan.js';
+import { spanOf, presence, atTable, roomsOf, SOON_MIN } from './floor-plan.js';
 
 /** Od której do której pełnej godziny rysować: godziny otwarcia rozszerzone o rezerwacje spoza nich. null = nic do pokazania. */
 export function hourRange(hours, rows) {
@@ -65,10 +65,8 @@ export function rowState(r, { now = Date.now(), graceMin }) {
   if (r.status !== 'confirmed') return r.status;
   if (r.left_at) return 'left';
   if (now >= endsAt(r)) return 'ended';
-  if (isSeated(r)) return 'seated';
-  const after = (now - new Date(r.starts_at).getTime()) / 60000;
-  const wait = lateAfter(r, graceMin);
-  return after >= wait && after < wait + LATE_WINDOW_MIN ? 'late' : 'planned';
+  const state = presence(r, (now - new Date(r.starts_at).getTime()) / 60000, graceMin);
+  return state === 'waiting' ? 'planned' : state;
 }
 
 /** Czy blokada obejmuje choć część tego dnia (koniec jest wyłączny). */
@@ -124,7 +122,6 @@ export function listGroups(rows, { now, stateOf }) {
     const state = stateOf(r);
     if (state === 'late' || state === 'seated') by[state].push(r);
     else if (state !== 'planned') by.done.push(r);
-    else if (now - spanOf(r).start > LATE_WINDOW_MIN) by.late.push(r);      // nikt nic nie kliknął od godzin: to nie „zaraz przyjdą”
     else by[spanOf(r).start - now <= SOON_MIN ? 'soon' : 'later'].push(r);
   }
   by.seated.sort((a, b) => spanOf(a).end - spanOf(b).end);      // kto pierwszy zwolni stolik

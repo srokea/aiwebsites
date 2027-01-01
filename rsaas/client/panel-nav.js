@@ -59,7 +59,7 @@ export function createNav({ logo, name, role, isOwner, open, add, logout }) {
   const bar = h('div', { class: 'pn-tabbar', role: 'group', 'aria-label': 'Najczęstsze widoki' }, [
     tab('pulpit', 'Pulpit', 'home', () => go('pulpit')),
     tab('lista', 'Rezerwacje', 'book', () => go('dzien', { view: 'lista' })),
-    h('button', { type: 'button', class: 'pn-tab-add', 'aria-label': 'Dodaj rezerwację albo gościa z ulicy', onclick: () => { toggleDrawer(false); add(); } }, icon('plus', 26)),
+    h('button', { type: 'button', class: 'pn-tab-add', 'aria-label': 'Nowa rezerwacja', onclick: () => { toggleDrawer(false); add(); } }, icon('plus', 26)),
     tab('plan', 'Sala', 'sofa', () => go('dzien', { view: 'plan' })),
     moreBtn,
   ]);

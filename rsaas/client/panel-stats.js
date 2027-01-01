@@ -29,7 +29,7 @@ const REF = {
 /** Nazwa i opis źródła rezerwacji. c = { source: 'online' | 'phone' | 'walk_in', ref } */
 export function channelInfo(c) {
   if (c.source === 'phone') return { label: 'Telefon', about: 'Gość zadzwonił, a obsługa wpisała rezerwację w panelu.' };
-  if (c.source === 'walk_in') return { label: 'Z ulicy', about: 'Gość przyszedł bez rezerwacji, a obsługa posadziła go przyciskiem „Gość z ulicy”.' };
+  if (c.source === 'walk_in') return { label: 'Z ulicy', about: 'Gość przyszedł bez rezerwacji, a obsługa zaznaczyła go na planie sali. Niezaznaczonych tu nie widać.' };
   if (!c.ref) {
     return {
       label: 'Strona',

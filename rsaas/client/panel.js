@@ -3,7 +3,7 @@
 // Panel jest tylko po polsku.
 
 import { h } from './dom.js';
-import { todayInWarsaw, formatShortDate, formatPeople, formatMoment } from './format.js';
+import { todayInWarsaw, nowMinutes, formatShortDate, formatPeople, formatMoment } from './format.js';
 import { prettyPhone } from './phone.js';
 import { flagElement } from './flags.js';
 import { settingsView } from './panel-settings.js';
@@ -20,7 +20,8 @@ import { openReservationForm, guestBadges } from './panel-form.js';
 import { statsView } from './panel-stats.js';
 import { openModal } from './modal.js';
 import { closureRange } from './closure-format.js';
-import { hhmm } from './phone-slots.js';
+import { minutesOf } from './floor-plan.js';
+import { hhmm, freeUntil } from './phone-slots.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TICK_MS = 60000;
@@ -211,13 +212,13 @@ export function mountPanel(root, api) {
     const { settings, tables } = config;
     // Rolę nadaje agencja w tabeli staff; brak roli w odpowiedzi (stara baza) = zwykła obsługa, bez ustawień.
     const isOwner = config.role === 'owner';
-    // Nowe przyciski (zmiana, przywracanie, „wyszli”, oczekujący…) wymagają migracji 0010. Bez niej ich nie ma, reszta działa.
+    // Nowe przyciski (zmiana, przywracanie, „wyszli”…) wymagają migracji 0010. Bez niej ich nie ma, reszta działa.
     const v10 = (config.version ?? 0) >= 10;
 
     const nav = createNav({
       logo: root.dataset.logo, name: config.restaurant?.name ?? 'Panel', role: isOwner ? 'Właściciel' : 'Obsługa', isOwner,
       open: (tab, opts = {}) => { if (tab === 'dzien' && day && opts.view) { form?.close(); day.setView(opts.view); } else open(tab, opts); },
-      add: openAdd,
+      add: newBooking,
       logout: () => api.signOut(),
     });
     const pushBar = mountPushBar(api);
@@ -234,10 +235,7 @@ export function mountPanel(root, api) {
     const topBar = h('header', { class: 'pn-top' }, [
       title, offline, search.node,
       h('button', { type: 'button', class: 'pn-icon-btn pn-search-open', 'aria-label': 'Szukaj', onclick: () => { topBar.classList.add('is-searching'); search.focus(); } }, icon('search', 22)),
-      h('div', { class: 'pn-top-add' }, [
-        h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => openForm('walk_in') }),
-        h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Nowa rezerwacja', onclick: newBooking }),
-      ]),
+      h('div', { class: 'pn-top-add' }, h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Nowa rezerwacja', onclick: newBooking })),
     ]);
     search.node.addEventListener('pn-search-done', () => topBar.classList.remove('is-searching'));
 
@@ -255,7 +253,7 @@ export function mountPanel(root, api) {
     let picking = null;                                 // { picker, pickerSlot, inline }: formularz, w którym wybiera się stolik
     let form = null;
 
-    const floor = createFloor({ api, tables, settings, isOwner, canResize: (config.version ?? 0) >= 12, getRows: () => shown.rows, getDate: () => shown.date, getToday: todayInWarsaw, onTable: openTable, onTables: refreshConfig, toast: (text) => toast(text) });
+    const floor = createFloor({ api, tables, settings, isOwner, v12: (config.version ?? 0) >= 12, getRows: () => shown.rows, getDate: () => shown.date, getToday: todayInWarsaw, onTable: openTable, onTables: refreshConfig, toast: (text) => toast(text) });
 
     function placeFloor() {
       const pane = wide.matches && Boolean(picking?.inline);      // okno otwarte na telefonie trzyma plan u siebie, także po obrocie ekranu
@@ -342,28 +340,53 @@ export function mountPanel(root, api) {
     }
 
     function newBooking() { openForm('phone', { preset: { date: current === 'dzien' ? shown.date : undefined } }); }
-    /** „+” na telefonie: dwa duże przyciski zamiast dwóch stałych na ekranie. */
-    function openAdd() {
-      const pick = (ico, label, text, fn) => h('button', { type: 'button', class: 'pn-choice', onclick: () => { reservations.close(); fn(); } }, [icon(ico, 26), h('span', {}, [h('strong', { text: label }), h('small', { text })])]);
-      reservations.showModal('Dodaj', [
-        pick('phone', 'Nowa rezerwacja', 'Ktoś dzwoni i chce stolik', newBooking),
-        pick('walk', 'Gość z ulicy', 'Stoi przy wejściu, sadzasz go teraz', () => openForm('walk_in')),
-      ]);
-    }
 
     const reservations = createReservations({ api, settings, v10, toast, open: (...a) => open(...a), openForm, changed });
 
+    /**
+     * Ktoś z ulicy usiadł: jedno stuknięcie w liczbę osób i stolik jest zajęty, bez formularza.
+     * Zaznaczanie jest dobrowolne; zysk z niego taki, że strona nie da tego stolika komuś innemu.
+     */
+    function seatNow(t) {
+      const now = nowMinutes();
+      const until = freeUntil(t, shown.rows, now);      // undefined = ktoś już przy nim jest
+      if (until === undefined) return null;
+      const gap = until ? (minutesOf(until) - now + 1440) % 1440 : Infinity;
+      const minutes = gap > settings.default_duration_min ? settings.default_duration_min : Math.floor((gap - 1) / 5) * 5;
+      if (minutes < 15) return null;
+      const end = hhmm(now + minutes);
+      const sit = async (party) => {
+        reservations.close();
+        let res = null;
+        try {
+          res = await api.createReservation({ requestId: crypto.randomUUID(), source: 'walk_in', date: null, time: null, party, duration: minutes, name: null, phone: null, email: null, comment: null, tableIds: [t.id], lang: 'pl' });
+        } catch (err) { console.error('Panel: gość z ulicy', err); }
+        const undo = async () => {
+          let back = null;
+          try { back = await api.cancel(res.reservation.id); } catch (err) { console.error('Panel: cofnięcie gościa z ulicy', err); }
+          toast(back?.ok ? `Stolik ${t.label} znów jest wolny.` : 'Nie udało się cofnąć.', !back?.ok);
+          changed();
+        };
+        toast(res?.ok ? `Stolik ${t.label}: ${formatPeople(party)}, zajęty do ${end}.` : res?.error === 'table_taken' ? 'Ten stolik jest już zajęty.' : 'Nie udało się. Sprawdź połączenie i spróbuj ponownie.', !res?.ok, res?.ok ? undo : null);
+        changed();
+      };
+      return h('div', { class: 'pn-seat' }, [
+        h('p', { class: 'pn-label', text: 'Usiadł ktoś bez rezerwacji? Ilu gości:' }),
+        h('div', { class: 'pn-seat-nums' }, Array.from({ length: Math.min(t.seats, 8) }, (_, i) => h('button', { type: 'button', class: 'pn-btn', text: String(i + 1), 'aria-label': `${formatPeople(i + 1)}, stolik zajęty do ${end}`, onclick: () => sit(i + 1) }))),
+        h('p', { class: 'pn-hint', text: `Stolik będzie zajęty do ${end}. Nie musisz tego zaznaczać, ale wtedy ktoś może go zarezerwować przez stronę.` }),
+        h('button', { type: 'button', class: 'pn-link', text: 'Większa grupa albo inny czas', onclick: () => { reservations.close(); openForm('walk_in', { preset: { tableIds: [t.id] } }); } }),
+      ]);
+    }
+
     /** Stuknięty stolik: kto przy nim jest, kto będzie i co można zrobić. */
-    function openTable(t, { state, next, rows, live, at }) {
+    function openTable(t, { next, rows, live, at }) {
       const others = rows.filter((r) => r !== next);
-      const add = (text, onclick, cls = '') => h('button', { type: 'button', class: `pn-btn${cls}`, text, onclick: () => { reservations.close(); onclick(); } });
+      const until = next ? null : freeUntil(t, rows, at);
       reservations.showModal(`Stolik ${t.label}, ${formatSeats(t.seats)}`, [
-        next ? reservations.card(next, { withName: true }) : h('p', { text: live ? 'Teraz wolny.' : `O ${hhmm(at)} wolny.` }),
+        next ? reservations.card(next, { withName: true }) : h('p', { text: `${live ? 'Teraz nie ma tu rezerwacji.' : `O ${hhmm(at)} wolny.`}${until ? ` Najbliższa o ${until}.` : ''}` }),
+        live ? seatNow(t) : null,
         others.length ? h('div', {}, [h('h3', { class: 'pn-label', text: next ? 'Poza tym tego dnia' : 'Tego dnia' }), h('ul', { class: 'pn-lines' }, others.map(reservations.line))]) : null,
-        h('div', { class: 'pn-actions' }, [
-          live && state !== 'seated' && state !== 'late' ? add('+ Posadź teraz', () => openForm('walk_in', { preset: { tableIds: [t.id] } }), next ? '' : ' pn-btn-primary') : null,
-          add('+ Rezerwacja', () => openForm('phone', { preset: { date: shown.date, tableIds: [t.id], time: live ? '' : hhmm(at) } })),
-        ]),
+        h('div', { class: 'pn-actions' }, h('button', { type: 'button', class: 'pn-btn', text: '+ Rezerwacja na ten stolik', onclick: () => { reservations.close(); openForm('phone', { preset: { date: shown.date, tableIds: [t.id], time: live ? '' : hhmm(at) } }); } })),
       ].filter(Boolean));
     }
 
@@ -406,7 +429,7 @@ export function mountPanel(root, api) {
         day = dayView({
           ...ctx, floor: floor.node, leaveFloor: floor.leave, reservations, toast, openForm, isWide: () => wide.matches, lostAccess: () => showMessage('To konto straciło dostęp do panelu.'),
           onView: (view) => nav.setCurrent('dzien', view), showDay: showFrom,
-        }, { date, view: opts.view ?? (!opts.date && isDayView(hashView) ? hashView : null), waiting: opts.waiting });
+        }, { date, view: opts.view ?? (!opts.date && isDayView(hashView) ? hashView : null) });
         return;
       }
       dayShown = false;
@@ -441,7 +464,7 @@ export function mountPanel(root, api) {
     open(nav.knows(start) ? start : 'pulpit');
     refreshInquiryCount();
 
-    // Co minutę: „spóźniają się”, „zaraz ktoś przyjdzie”, a po północy nowy dzień na planie.
+    // Co minutę: „zaraz ktoś przyjdzie”, „powinni już być”, a po północy nowy dzień na planie.
     const minute = setInterval(() => (!dayShown && shown.date !== todayInWarsaw() ? showDay(null) : floor.update()), TICK_MS);
 
     // Kliknięcie w powiadomienie przy otwartym panelu: service worker przysyła wiadomość z zakładką.
@@ -464,7 +487,6 @@ export function mountPanel(root, api) {
         wide.removeEventListener('change', placeFloor);
         floor.dispose();
       },
-      v10 ? api.onWaitlistChange(() => ['dzien', 'pulpit'].includes(current) && body.dispatchEvent(new CustomEvent('pn-refresh'))) : null,
       api.onReservationsChange(
         changed,
         (live) => { offline.hidden = live; },

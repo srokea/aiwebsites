@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createDemoApi } from '../client/demo-api.js';
+import { rowState } from '../client/agenda.js';
 
 const DAY = '2027-01-13';     // środa, zima: Warszawa = UTC+1
 const at = (time, day = DAY) => Date.parse(`${day}T${time}:00+01:00`);
@@ -40,8 +41,7 @@ test('dane startowe: bez nakładania o każdej porze, kilka różnych dni', asyn
             assert.ok(a.ends_at <= b.starts_at || b.ends_at <= a.starts_at, `${date} ${time}: stolik ${a.table_label} ${a.start_time}-${a.end_time} i ${b.start_time}-${b.end_time}`);
           }
         }
-        if (d < 2) assert.ok(all.length >= 45 && all.length <= 60, `${date}: ${all.length} rezerwacji`);
-        else assert.ok(all.length < 45, `${date}: ${all.length}`);
+        assert.ok(all.length >= 3 && all.length <= 24, `${date}: ${all.length} rezerwacji`);      // zwykły dzień, a nie tłok
       }
     }
   }
@@ -52,14 +52,16 @@ test('o 18:10 jest co robić', async () => {
   const rows = await api.dayReservations(DAY);
   const now = at('18:10');
   const live = rows.filter((r) => r.status === 'confirmed' && !r.left_at);
-  const late = live.filter((r) => !r.arrived_at && r.source !== 'walk_in' && Date.parse(r.starts_at) <= now - 15 * 60000 && Date.parse(r.ends_at) > now);
-  assert.equal(late.length, 2);
-  assert.ok(live.filter((r) => r.arrived_at && Date.parse(r.ends_at) > now).length >= 6, 'siedzą');
-  assert.ok(live.filter((r) => Date.parse(r.starts_at) > now && Date.parse(r.starts_at) <= now + 3600000).length >= 3, 'zaraz przyjdą');
-  assert.equal(rows.filter((r) => r.status === 'cancelled').length, 2);
+  const states = live.map((r) => rowState(r, { now, graceMin: 15 }));
+  const count = (state) => states.filter((x) => x === state).length;
+  assert.ok(count('late') >= 1, 'powinni już być');
+  assert.ok(count('seated') >= 3, 'siedzą');
+  assert.ok(live.filter((r) => Date.parse(r.starts_at) > now && Date.parse(r.starts_at) <= now + 3600000).length >= 1, 'zaraz przyjdą');
+  assert.ok(live.some((r) => r.source === 'walk_in' && r.party_size === 2 && ['5', '8', '12'].includes(r.table_label)), 'dwie osoby przy stoliku na cztery');
+  assert.ok(rows.some((r) => r.status === 'cancelled'), 'odwołana');
   assert.equal(rows.filter((r) => r.status === 'no_show').length, 1);
   assert.ok(rows.some((r) => r.table_ids.length === 2), 'zsunięte stoliki');
-  assert.equal((await api.waitlist(DAY)).length, 2);
+  assert.equal((await api.waitlist(DAY)).length, 0);
   assert.equal((await api.inquiries()).length, 2);
   assert.equal((await api.closures()).length, 1);
   const config = await api.config();
@@ -156,9 +158,9 @@ test('oczekujący, blokady, ustawienia, godziny, stoliki, układ sali', async ()
   let waits = 0;
   api.onWaitlistChange(() => waits++);
   const w = await api.waitlistAdd({ date: DAY, time: '20:00', party: 3, name: 'Czeka C.' });
-  assert.equal((await api.waitlist(DAY)).length, 3);
+  assert.equal((await api.waitlist(DAY)).length, 1);
   assert.equal((await api.waitlistRemove(w.id)).ok, true);
-  assert.equal((await api.waitlist(DAY)).length, 2);
+  assert.equal((await api.waitlist(DAY)).length, 0);
   await tick();
   assert.equal(waits, 2);
 
