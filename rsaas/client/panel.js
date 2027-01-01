@@ -236,7 +236,7 @@ export function mountPanel(root, api) {
       title, offline, search.node,
       h('button', { type: 'button', class: 'pn-icon-btn pn-search-open', 'aria-label': 'Szukaj', onclick: () => { topBar.classList.add('is-searching'); search.focus(); } }, icon('search', 22)),
       h('div', { class: 'pn-top-add' }, [
-        h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => walkIn.open() }),
+        h('button', { type: 'button', class: 'pn-btn', text: '+ Gość', onclick: () => walkIn.open() }),
         h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Nowa rezerwacja', onclick: newBooking }),
       ]),
     ]);
@@ -342,9 +342,9 @@ export function mountPanel(root, api) {
       form = mine;
     }
 
-    /** Na telefonie nie ma przycisku „+ Gość z ulicy” u góry, więc wejście do niego jest w tym oknie. */
+    /** Na telefonie nie ma przycisku „+ Gość” u góry, więc wejście do niego jest w tym oknie. */
     function newBooking() {
-      const top = wide.matches ? null : h('button', { type: 'button', class: 'pn-btn', text: 'To gość z ulicy, już tu jest', onclick: () => { form?.close(); walkIn.open(); } });
+      const top = wide.matches ? null : h('button', { type: 'button', class: 'pn-btn', text: 'Gość bez rezerwacji, już tu jest', onclick: () => { form?.close(); walkIn.open(); } });
       openForm('phone', { top, preset: { date: current === 'dzien' ? shown.date : undefined } });
     }
 

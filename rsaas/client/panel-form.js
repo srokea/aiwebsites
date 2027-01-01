@@ -1,4 +1,4 @@
-// Formularz rezerwacji w panelu: telefoniczna, gość z ulicy, zmiana istniejącej i samo przesadzenie do innego stolika.
+// Formularz rezerwacji w panelu: telefoniczna, gość bez rezerwacji, zmiana istniejącej i samo przesadzenie do innego stolika.
 // Stoliki wybiera się na planie sali: na szerokim ekranie leży po lewej (tam, gdzie zwykle stan sali), na telefonie w formularzu.
 import { h } from './dom.js';
 import { todayInWarsaw, isoWeekday, formatShortDate, formatPeople, formatDuration, nowMinutes } from './format.js';
@@ -29,7 +29,7 @@ export async function sendNotice(api, res) {
   return mail?.ok && mail.email === 'sent' ? ' Gość dostał maila.' : ' Mail do gościa nie wyszedł, zadzwoń do niego.';
 }
 
-const TITLES = { phone: 'Rezerwacja telefoniczna', walk_in: 'Gość z ulicy, od teraz', edit: 'Zmiana rezerwacji', move: 'Zmiana stolika' };
+const TITLES = { phone: 'Rezerwacja telefoniczna', walk_in: 'Gość bez rezerwacji, od teraz', edit: 'Zmiana rezerwacji', move: 'Zmiana stolika' };
 
 /**
  * @param {object} ctx  { api, tables, settings, v10, toast, mountForm }
@@ -318,7 +318,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, top = nu
       res = isNew
         ? await api.createReservation({
           requestId, source: kind, date: walkIn ? null : dateF.input.value, time: walkIn ? null : timeF.input.value,
-          party: party(), duration: duration(), name: c.name || null, phone: c.phone, email,
+          party: party(), duration: duration(), name: c.name || (walkIn ? 'Gość' : null), phone: c.phone, email,
           comment: commentF.input.value.trim() || null, tableIds: picked ?? [], lang: walkIn ? 'pl' : langF.input.value,
         })
         : await api.updateReservation(r.id, {

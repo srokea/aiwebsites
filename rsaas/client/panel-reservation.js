@@ -6,11 +6,11 @@ import { prettyPhone } from './phone.js';
 import { flagElement } from './flags.js';
 import { openModal } from './modal.js';
 import { guestBadges, sendNotice } from './panel-form.js';
-import { minutesOf, etaOptions, isSeated } from './floor-plan.js';
+import { minutesOf, etaOptions, isSeated, stayText } from './floor-plan.js';
 import { hhmm } from './phone-slots.js';
 import { rowState, endsAt } from './agenda.js';
 
-const SOURCE_LABEL = { phone: 'telefon', walk_in: 'z ulicy' };
+const SOURCE_LABEL = { phone: 'telefon', walk_in: 'bez rezerwacji' };
 const REF_LABEL = { google: 'z Google', instagram: 'z Instagrama', facebook: 'z Facebooka' };
 
 export const dateOf = (r) => todayInWarsaw(new Date(r.starts_at));
@@ -161,7 +161,7 @@ export function createReservations(ctx) {
     const stats = r.guest_id ? guestBadges({ visits: r.guest_visits, no_shows: r.guest_no_shows, lates: r.guest_lates }) : [];
     return h('div', { class: 'pn-card' }, [
       withName ? h('p', { class: 'pn-name', text: r.guest_name }) : null,
-      h('p', { class: 'pn-card-when' }, [h('strong', { class: 'pn-time', text: `${r.start_time}-${r.end_time}` }), h('span', { text: `${formatPeople(r.party_size)} · stolik ${r.table_label}` })]),
+      h('p', { class: 'pn-card-when' }, [h('strong', { class: 'pn-time', text: stayText(r) }), h('span', { text: `${formatPeople(r.party_size)} · stolik ${r.table_label}` })]),
       h('div', { class: 'pn-guest' }, badges(r)),
       stats.length || r.guest_id ? h('div', { class: 'pn-guest' }, [
         ...stats, h('button', { type: 'button', class: 'pn-link', text: 'Karta gościa', onclick: () => { close(); ctx.open('goscie', { guestId: r.guest_id }); } }),
@@ -180,7 +180,7 @@ export function createReservations(ctx) {
   function line(r) {
     const state = rowState(r, { graceMin: settings.noshow_grace_min });
     return h('li', {}, h('button', { type: 'button', class: 'pn-line', 'data-state': state, onclick: () => show(r) }, [
-      h('strong', { class: 'pn-stat-num', text: `${r.start_time}-${r.end_time}` }),
+      h('strong', { class: 'pn-stat-num', text: stayText(r) }),
       h('span', { class: 'pn-line-who', text: r.guest_name }),
       h('span', { class: 'pn-meta', text: `${r.party_size} os. · st. ${r.table_label}` }),
     ]));

@@ -1,7 +1,7 @@
 // Widok „Rezerwacje”: dzień jako siatka (stoliki × godziny), lista albo plan sali, tydzień jako kafelki godzin.
 // Składa panel-agenda.js, panel-reservation.js i panel-form.js.
 import { h } from './dom.js';
-import { todayInWarsaw, addDays, isoWeekday, formatLongDate, formatDayRange, formatShortDate, formatReservations, nowMinutes } from './format.js';
+import { todayInWarsaw, addDays, isoWeekday, dayTitle, formatDayRange, formatShortDate, formatReservations, nowMinutes } from './format.js';
 import { spanOf, soonMin } from './floor-plan.js';
 import { hourRange, rowState, closureTouches } from './agenda.js';
 import { renderTables, renderList, renderWeek } from './panel-agenda.js';
@@ -44,7 +44,7 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
   const dateInput = h('input', { type: 'date', class: 'pn-date-picker', tabindex: '-1', 'aria-hidden': 'true' });
   // Cały napis z datą + ikona to jeden przycisk otwierający kalendarz.
   const calBtn = h('button', { type: 'button', class: 'pn-cal', title: 'Wybierz dzień z kalendarza' }, [dateText]);
-  calBtn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>');
+  calBtn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>');
   calBtn.addEventListener('click', () => {
     try { dateInput.showPicker(); } catch { dateInput.focus(); dateInput.click(); }
   });
@@ -163,7 +163,8 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
     const week = isWeek();
     const today = todayInWarsaw();
     const from = mondayOf(date);
-    dateText.textContent = week ? formatDayRange(from, addDays(from, 6)) : formatLongDate(date);
+    const { weekday, day } = dayTitle(date);
+    dateText.replaceChildren(...(week ? [h('strong', { text: formatDayRange(from, addDays(from, 6)) })] : [h('strong', { text: weekday }), `, ${day}`]));
     dateInput.value = date;
     todayBtn.hidden = week ? today >= from && today <= addDays(from, 6) : date === today;
     todayBtn.setAttribute('aria-label', 'Wróć na dziś');

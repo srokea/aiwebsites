@@ -219,7 +219,10 @@ export function spanOf(r) {
 /** Czy rezerwacja zajmuje ten stolik (także jako jeden z kilku zsuniętych). Baza bez 0010 nie zna table_ids. */
 export const atTable = (r, t) => (Array.isArray(r.table_ids) ? r.table_ids.includes(t.id) : r.table_label === t.label);
 
-/** Obsługa zaznaczyła, że siedzą: „Przyszli” albo ktoś z ulicy, i nie kliknięto „Goście wyszli”. */
+/** Kto wszedł bez rezerwacji, nie mówi, na ile: koniec znamy tylko my (szacunek dla strony), więc piszemy, od kiedy siedzi. */
+export const stayText = (r) => (r.source === 'walk_in' ? `od ${r.start_time}` : `${r.start_time}-${r.end_time}`);
+
+/** Obsługa zaznaczyła, że siedzą: „Przyszli” albo ktoś bez rezerwacji, i nie kliknięto „Goście wyszli”. */
 export const isSeated = (r) => r.status === 'confirmed' && !r.left_at && (Boolean(r.arrived_at) || r.source === 'walk_in');
 
 /** Po ilu minutach od startu goście powinni już być (z zapowiedzianym spóźnieniem włącznie). */

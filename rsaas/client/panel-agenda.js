@@ -2,14 +2,14 @@
 // układ liczy agenda.js, a co się dzieje po kliknięciu, decyduje panel-day.js.
 import { h } from './dom.js';
 import { WEEKDAYS, isoWeekday, parseDate, formatLongDate, formatPeople, formatReservations } from './format.js';
-import { minutesOf, spanOf, atTable } from './floor-plan.js';
+import { minutesOf, spanOf, atTable, stayText } from './floor-plan.js';
 import { hourTiles, tableRows, slotAt, listGroups } from './agenda.js';
 import { hhmm } from './phone-slots.js';
 
 const WEEK_HOUR_PX = 48;
 const DAY_PX = 100;
-const ROW_PX = 56;           // wiersz stolika: dwie linijki tekstu i łatwo trafić palcem
-const ROOM_PX = 36;          // pasek z nazwą sali
+const ROW_PX = 50;           // wiersz stolika: dwie linijki tekstu i łatwo trafić palcem
+const ROOM_PX = 30;          // pasek z nazwą sali
 const COL_PX = 76;           // najwęższa godzina; półtorej godziny mieści imię
 const STATE_TEXT = { planned: '', late: 'powinni już być', seated: 'siedzą', left: 'wyszli', ended: 'zakończona', cancelled: 'anulowana', no_show: 'nie przyszli' };
 
@@ -40,7 +40,7 @@ const shades = (range, hours, closures, date, sideways) => closedSpans(range, ho
 /** Kolor jak na planie sali: żółty tylko dla tych, którzy niedługo przyjdą (soon = ile minut przed). */
 const isSoon = (r, state, now, soon) => now !== null && state === 'planned' && spanOf(r).start - now <= soon;
 
-const blockLabel = (r, state) => `${r.start_time}-${r.end_time}, ${r.guest_name}, ${formatPeople(r.party_size)}, stolik ${r.table_label}${STATE_TEXT[state] ? `, ${STATE_TEXT[state]}` : ''}`;
+const blockLabel = (r, state) => `${stayText(r)}, ${r.guest_name}, ${formatPeople(r.party_size)}, stolik ${r.table_label}${STATE_TEXT[state] ? `, ${STATE_TEXT[state]}` : ''}`;
 
 /**
  * Siatka dnia: każdy stolik ma swój wiersz, godziny idą z lewej do prawej, sale są pod sobą.
@@ -51,6 +51,7 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
   const zero = range.from * 60;
   const count = range.to - range.from;
   const total = count * 60;
+  const hoursRow = () => Array.from({ length: count }, (_, i) => zero + i * 60).map((min) => h('span', { style: `left:${pct(min)}%`, text: hhmm(min) }));
   const pct = (min) => (Math.min(Math.max(min - zero, 0), total) / total) * 100;
   const lines = tableRows(tables, rows);
   const manyRooms = new Set(lines.map((l) => l.room)).size > 1;
@@ -63,9 +64,9 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
   for (const line of lines) {
     if (manyRooms && line.room !== room) {
       room = line.room;
-      const ids = new Set(lines.filter((l) => l.room === room).flatMap((l) => l.blocks.filter((b) => b.r.status === 'confirmed' && b.r.source !== 'walk_in').map((b) => b.r.id)));
-      heads.push(h('div', { class: 'pn-tt-room', style: `top:${y}px;height:${ROOM_PX}px` }, [h('strong', { text: room ?? 'Inne' }), h('span', { text: ids.size ? formatReservations(ids.size) : 'bez rezerwacji' })]));
-      stripes.push(h('div', { class: 'pn-tt-gap', style: `top:${y}px;height:${ROOM_PX}px` }));
+      heads.push(h('div', { class: 'pn-tt-room', style: `top:${y}px;height:${ROOM_PX}px` }, h('strong', { text: room ?? 'Inne' })));
+      // Każda następna sala ma na pasku godziny jeszcze raz, żeby nie szukać ich na samej górze.
+      stripes.push(h('div', { class: 'pn-tt-gap', 'aria-hidden': 'true', style: `top:${y}px;height:${ROOM_PX}px` }, y > 0 ? hoursRow() : []));
       y += ROOM_PX;
     }
     const height = line.lanes * ROW_PX;
@@ -86,7 +87,7 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
       const left = pct(start);
       const joined = r.table_ids?.length > 1;
       blocks.push(h('button', {
-        type: 'button', class: `pn-ag-block pn-tt-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now, soon) ? 'soon' : state, 'data-id': r.id, title: `${r.guest_name}, ${r.start_time}-${r.end_time}`,
+        type: 'button', class: `pn-ag-block pn-tt-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now, soon) ? 'soon' : state, 'data-id': r.id, 'data-open': r.source === 'walk_in' && state === 'seated', title: `${r.guest_name}, ${stayText(r)}`,
         style: `top:${y + lane * ROW_PX}px;height:${span * ROW_PX - 7}px;left:${left}%;width:calc(${pct(end) - left}% - 4px)`,
         'aria-label': blockLabel(r, state), onclick: () => onOpen(r),
       }, [
@@ -107,7 +108,7 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
   const head = h('div', { class: `pn-tt-top${showNow ? ' has-now' : ''}`, 'aria-hidden': 'true' }, [
     h('div', { class: 'pn-tt-corner', text: 'Stolik' }),
     h('div', { class: 'pn-tt-hours', style: width }, [
-      ...Array.from({ length: count }, (_, i) => zero + i * 60).map((min) => h('span', { style: `left:${pct(min)}%`, text: hhmm(min) })),
+      ...hoursRow(),
       showNow ? h('strong', { style: `left:clamp(24px, ${pct(now)}%, calc(100% - 24px))`, text: hhmm(now) }) : null,
     ]),
   ]);
@@ -142,7 +143,7 @@ export function renderList({ rows, now, soon, stateOf, isNew, onOpen, quick, ope
     const state = stateOf(r);
     return h('li', { class: `pn-li${isNew(r) ? ' is-new' : ''}`, 'data-state': state }, [
       h('button', { type: 'button', class: 'pn-li-main', 'data-id': r.id, onclick: () => onOpen(r) }, [
-        h('strong', { class: 'pn-li-time', text: state === 'seated' ? `do ${r.end_time}` : r.start_time }),
+        h('strong', { class: 'pn-li-time', text: state !== 'seated' ? r.start_time : r.source === 'walk_in' ? stayText(r) : `do ${r.end_time}` }),
         h('span', { class: 'pn-li-who' }, [
           h('span', { class: 'pn-li-name', text: r.guest_name }),
           h('span', { class: 'pn-meta' }, [`${r.party_size} os. · st. ${r.table_label}${r.eta_min && state === 'planned' ? ` · będą ok. ${hhmm(minutesOf(r.start_time) + r.eta_min)}` : ''}${state === 'no_show' ? ` · ${STATE_TEXT.no_show}` : ''}`, state === 'late' ? h('b', { class: 'pn-late', text: ` · +${Math.floor(now - spanOf(r).start)} min` }) : null]),
@@ -153,7 +154,7 @@ export function renderList({ rows, now, soon, stateOf, isNew, onOpen, quick, ope
     ]);
   };
   const list = (items, withQuick) => h('ul', { class: 'pn-li-list' }, items.map((r) => item(r, withQuick)));
-  // Goście z ulicy to nie rezerwacje: przy siedzących liczymy stoliki.
+  // Goście bez rezerwacji to nie rezerwacje: przy siedzących liczymy stoliki.
   const sum = (items) => `${items.some((r) => r.source === 'walk_in') ? formatTables(items.length) : formatReservations(items.length)} · ${formatPeople(guests(items))}`;
   const section = (title, items, { cls = '', withQuick = false } = {}) => (items.length ? h('section', { class: `pn-li-group${cls}` }, [
     h('h2', { class: 'pn-li-title' }, [h('span', { text: title }), h('span', { class: 'pn-meta', text: sum(items) })]), list(items, withQuick),

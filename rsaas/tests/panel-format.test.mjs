@@ -1,7 +1,7 @@
 // Napisy i logika panelu bez DOM-u: blokady, zakres dni, wolne godziny przy telefonie, zapis części zasad.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDayRange } from '../client/format.js';
+import { dayTitle, formatDayRange } from '../client/format.js';
 import { closureOnDay, closureRange } from '../client/closure-format.js';
 import { daySlots, freeTables } from '../client/phone-slots.js';
 import { validateRulesPart, rulesForm, validateRules } from '../client/settings-validate.js';
@@ -53,6 +53,11 @@ test('wolne godziny: zajętość, wielkość stolika, styk godzin, statusy', () 
 
 test('rezerwacja po północy blokuje do końca wieczoru', () => {
   assert.deepEqual(freeTables(tables, [row('2', '22:30', '00:30')], { start: 23 * 60, duration: 60, party: 4 }), []);
+});
+
+test('nagłówek dnia: dzień tygodnia osobno, rok tylko inny niż bieżący', () => {
+  assert.deepEqual(dayTitle('2027-01-01', '2027-03-01'), { weekday: 'Piątek', day: '1 stycznia' });
+  assert.deepEqual(dayTitle('2026-12-31', '2027-01-01'), { weekday: 'Czwartek', day: '31 grudnia 2026' });
 });
 
 const state = {

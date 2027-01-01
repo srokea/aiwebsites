@@ -1,7 +1,7 @@
 // „Pulpit”: dzisiejszy dzień na jednym ekranie. Kto przychodzi, co czeka na załatwienie, o której będzie tłok.
 import { h } from './dom.js';
 import { icon } from './icons.js';
-import { todayInWarsaw, nowMinutes, isoWeekday, formatLongDate, formatPeople, formatReservations } from './format.js';
+import { todayInWarsaw, nowMinutes, isoWeekday, dayTitle, formatPeople, formatReservations } from './format.js';
 import { rowState, hourTiles, hourRange } from './agenda.js';
 import { spanOf, soonMin } from './floor-plan.js';
 import { renderList } from './panel-agenda.js';
@@ -89,6 +89,7 @@ export function homeView({ api, body, settings, setHash, onStop, open, showDay }
     const focus = stage.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
     const now = nowMinutes();
     const { rows, closures, inquiries } = data;
+    const { weekday, day } = dayTitle(data.date);
     const stateOf = (r) => rowState(r, { graceMin: settings.noshow_grace_min });
     // Wszyscy, którzy powinni już być albo niedługo przyjdą, a gdy to mało, także następni.
     const waiting = booked(rows).filter((r) => ['planned', 'late'].includes(stateOf(r))).sort((a, b) => spanOf(a).start - spanOf(b).start);
@@ -101,7 +102,7 @@ export function homeView({ api, body, settings, setHash, onStop, open, showDay }
     ].filter(Boolean);
     stage.replaceChildren(
       h('div', { class: 'pn-homehead' }, [
-        h('p', { class: 'pn-date' }, formatLongDate(data.date)),
+        h('p', { class: 'pn-date' }, [h('strong', { text: weekday }), `, ${day}`]),
         kpis(dayNumbers(rows, now)),
       ]),
       h('div', { class: 'pn-home' }, [

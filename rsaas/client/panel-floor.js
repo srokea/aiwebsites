@@ -8,9 +8,9 @@ import { openModal } from './modal.js';
 import { nowMinutes, formatPeople } from './format.js';
 import {
   SHAPES, SHAPE_LABEL, SHAPE_RATIO, STATE_LABEL, STAGE_ASPECT, tableSize, tableDrawing, seatsUsed, spanOf, effectiveLayout, freeSpot, resizeRoom, scaleOf, ROOM_SCALES, tableStates, rotateBy, clampCenter,
-  layoutPayload, soonMin, minutesOf, roomsOf, DEFAULT_ROOM,
+  layoutPayload, soonMin, stayText, minutesOf, roomsOf, DEFAULT_ROOM,
 } from './floor-plan.js';
-import { openTables, freeUntil, hhmm } from './phone-slots.js';
+import { openTables, freeUntil, seatSlot, hhmm } from './phone-slots.js';
 
 const seatsText = (n) => `${n} os.`;
 
@@ -59,6 +59,13 @@ function tableButton(t, d, { state, word, sub, info, selected, taken = 0 }) {
   }, [drawTable(d.shape, t.seats, taken), inner]);
   placeTable(el, d, t.seats);
   return el;
+}
+
+/** Dopisek pod stolikiem: „rezerwacja 19:00”, „zajęty do 20:30”, „+20 min”. Bez dopisku = nie trzeba się nim przejmować. */
+function caption({ state, next }, at) {
+  if (state === 'reserved') return { word: 'rezerwacja', sub: next.start_time };
+  if (state === 'late') return { sub: `+${at - spanOf(next).start} min` };
+  return state === 'seated' ? { word: 'zajęty', sub: next.source === 'walk_in' ? stayText(next) : `do ${next.end_time}` } : {};
 }
 
 export function formatSeats(n) {
@@ -211,7 +218,7 @@ export function createFloor({ api, tables, settings, isOwner, v12, getRows, getD
     const st = editing ? null : states(room.tables);
     stage.replaceChildren(...room.tables.map((t) => {
       const s = st?.get(t.id);
-      const { word, sub } = s ? caption(s) : { sub: seatsText(t.seats) };
+      const { word, sub } = s ? caption(s, currentAt()) : { sub: seatsText(t.seats) };
       const taken = s?.next ? seatsUsed(s.next, t, tables) : 0;
       const el = tableButton(t, layout.get(t.id), {
         state: s?.state ?? null, word, sub, taken, info: s ? [STATE_LABEL[s.state], sub, taken ? formatPeople(taken) : null].filter(Boolean).join(', ') : null, selected: editing && t.id === selectedId,
@@ -223,12 +230,6 @@ export function createFloor({ api, tables, settings, isOwner, v12, getRows, getD
     }));
   }
 
-  /** Dopisek pod stolikiem: „rezerwacja 19:00”, „zajęty do 20:30”, „+20 min”. Bez dopisku = nie trzeba się nim przejmować. */
-  function caption({ state, next }) {
-    if (state === 'reserved') return { word: 'rezerwacja', sub: next.start_time };
-    if (state === 'late') return { sub: `+${currentAt() - spanOf(next).start} min` };
-    return state === 'seated' ? { word: 'zajęty', sub: `do ${next.end_time}` } : {};
-  }
 
   /** Na kogo czekamy w innych salach: „Ogródek: sprawdź stolik 9”. Kliknięcie pokazuje tę salę. */
   function renderElsewhere(room) {
@@ -550,7 +551,7 @@ export function createFloor({ api, tables, settings, isOwner, v12, getRows, getD
 /**
  * getState() → { rows, start, duration, party, ignoreId, showUntil } albo null, gdy termin jeszcze nieznany (wtedy bez kolorów).
  * multi: czy wolno zsunąć kilka stolików (baza od migracji 0010).
- * showUntil: pod wolnym stolikiem pisze, do której jest wolny (gość z ulicy, przesiadka).
+ * showUntil: pod wolnym stolikiem pisze, do której jest wolny (gość bez rezerwacji, przesiadka).
  */
 export function createPlanPicker({ tables, getState, onChange, multi = true }) {
   const rooms = createRooms(() => tables, () => draw());
@@ -597,4 +598,38 @@ export function createPlanPicker({ tables, getState, onChange, multi = true }) {
     set(next) { ids = [...next]; if (ids.length) rooms.show(ids[0]); draw(); },
     redraw: draw,
   };
+}
+
+// =====================================================================
+// „Gdzie usiedli?”: sala taka, jaka jest teraz. Jedno stuknięcie w stolik i gotowe.
+// =====================================================================
+/** getState() → { rows, party, now, duration, soon, graceMin } albo null (jeszcze się wczytuje). onPick(stolik, slot z seatSlot). */
+export function createSeatPicker({ tables, getState, onPick }) {
+  const rooms = createRooms(() => tables, () => draw());
+  const stage = stageFrame('Plan sali: gdzie usiedli goście');
+  const node = h('div', { class: 'pn-picker' }, [rooms.node, stageScroll(stage)]);
+
+  function draw() {
+    const room = rooms.current();
+    const s = getState();
+    const layout = effectiveLayout(room.tables);
+    const states = s ? tableStates(room.tables, s.rows, { at: s.now, live: true, graceMin: s.graceMin, soon: s.soon }) : null;
+    setScale(stage, scaleOf(room.tables));
+    stage.replaceChildren(...room.tables.map((t) => {
+      const now = states?.get(t.id);
+      const slot = s ? seatSlot(t, s.rows, s) : null;
+      const small = s && t.seats < s.party;
+      const { word, sub } = now ? caption(now, s.now) : {};
+      const el = tableButton(t, layout.get(t.id), {
+        state: now?.state === 'free' && small ? 'small' : now?.state ?? 'unknown', word, sub, taken: now?.next ? seatsUsed(now.next, t, tables) : 0,
+        info: !now ? null : [STATE_LABEL[now.state], sub, small ? 'za mały' : null].filter(Boolean).join(', '),
+      });
+      el.removeAttribute('aria-pressed');
+      el.disabled = !slot || small;
+      el.addEventListener('click', () => onPick(t, slot));
+      return el;
+    }));
+  }
+  draw();
+  return { node, redraw: draw };
 }

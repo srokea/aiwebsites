@@ -58,7 +58,7 @@ Rezerwacje to mała część ruchu, a obsługa nie ma czasu klikać. Dlatego pan
 | Nikt nie odpowiedział przez kolejne 30 minut | zielony, przyjmujemy, że siedzą | nie, a „Nie przyszli” dalej działa |
 | Minął koniec rezerwacji | stolik zwalnia się sam | nie, chyba że siedzą dłużej: „+30 min” |
 | Dwie osoby przy stoliku na cztery | cały stolik zajęty, zamalowane dwa krzesła z czterech | nie |
-| Ktoś usiadł z ulicy | nic, dopóki obsługa nie zaznaczy | nie. Kto chce: „+ Gość z ulicy” albo kliknięcie stolika i liczba osób. Zaznaczonego stolika strona nie odda komuś innemu |
+| Ktoś usiadł bez rezerwacji | nic, dopóki obsługa nie zaznaczy | nie. Kto chce: „+ Gość”, liczba osób i stuknięcie w stolik na planie. Nie pytamy, na ile: panel pisze „zajęty od 16:05”, a stolik zwalnia się sam po 90 minutach albo po „Goście wyszli”. Zaznaczonego stolika strona nie odda komuś innemu |
 
 Stolik biały znaczy „nie ma tu rezerwacji”, a nie „na pewno pusty”. Dlatego panel nie pokazuje liczby wolnych stolików ani procentu zajętości.
 Zasady są w `rsaas/client/floor-plan.js` (`presence`, `ASK_MIN`).

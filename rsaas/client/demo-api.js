@@ -3,7 +3,7 @@
 import { todayInWarsaw, nowMinutes, addDays, isoWeekday } from './format.js';
 
 const KEY = 'rsaas-probny';
-const VERSION = 3;
+const VERSION = 4;
 const MIN = 60000;
 const HOUR = 60 * MIN;
 
@@ -127,7 +127,7 @@ function seed(at) {
   const late = place([5, 8, 12, 2, 3, 4], quarter(clockMin - 16), 90, 2);      // 16–30 min po czasie, nikt nic nie kliknął
   place([1, 2, 3, 4, 11], quarter(clockMin) + 30, 90, 2);                       // ktoś zaraz przyjdzie
   // Dwa stoliki z ulicy, które obsługa zaznaczyła na planie; w tym dwie osoby przy stoliku na cztery.
-  const walkIn = { source: 'walk_in', ref: null, guest_id: null, guest_name: 'Gość z ulicy', guest_phone: null, guest_email: null };
+  const walkIn = { source: 'walk_in', ref: null, guest_id: null, guest_name: 'Gość', guest_phone: null, guest_email: null };
   for (const [ids, ago, party] of [[[8, 5, 12], 52, 2], [[12, 11, 3], 21, 3]]) {
     const r = place(ids, clockMin - ago, 120, party, walkIn);
     if (r) r.created_at = iso(r.start);
