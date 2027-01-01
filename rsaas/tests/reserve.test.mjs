@@ -9,7 +9,7 @@ const ENV = {
   RESTAURANT_SLUG: 'alticcio',
   SUPABASE_URL: 'https://proj.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_test',
-  TURNSTILE_SECRET_KEY: 'turnstile-secret',
+  TURNSTILE_SECRET_KEY: 'turnstile-secret', // sekret-ok
 };
 
 const valid = () => ({
@@ -23,7 +23,7 @@ const valid = () => ({
   email: ' Anna@Example.com ',
   comment: 'przy oknie',
   acceptedRules: true,
-  turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+  turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', // sekret-ok
 });
 
 function request(body, { origin = ORIGIN, contentType = 'application/json', raw } = {}) {

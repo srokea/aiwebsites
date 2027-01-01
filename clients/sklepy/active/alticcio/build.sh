@@ -39,8 +39,6 @@ need '<title>'
 need '<meta name="robots" content="noindex'
 need 'rel="manifest"'
 need 'rel="apple-touch-icon"'
-need '<div class="pn-preview">'
-need "querySelector('.pn-preview')"
 need '</main>'
 need "import { createPanelApi } from '../js/rsaas/panel-api.js';"
 need "mountPanel(document.getElementById('panel'), createPanelApi());"
@@ -53,7 +51,7 @@ cat > .rsaas/probny-head.html <<'HTML'
     new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Warsaw', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(new Real()).forEach(function (x) { p[x.type] = x.value; });
     var min = Number(p.hour) * 60 + Number(p.minute);
-    if (min >= 720 && min < ({ Fri: 1440, Sat: 1440, Sun: 1320 }[p.weekday] || 1380)) return;
+    if (min >= 720 && min < (p.weekday === 'Sun' ? 1260 : 1380)) return;
     var off = (1090 - min) * 60000;
     window.Date = class extends Real {
       constructor(...a) { if (a.length) super(...a); else super(Real.now() + off); }
@@ -71,8 +69,6 @@ cat > .rsaas/probny-bar.html <<'HTML'
   /* Pasek niczego nie zasłania: miejsce pod treścią, a przyklejone elementy stają nad nim. */
   body { padding-bottom: var(--pn-demo); }
   .pn-inline .pn-modal-foot { bottom: var(--pn-demo); }
-  .pn-toast { bottom: calc(var(--pn-demo) + 12px); }
-  @media (min-width: 768px) { .pn-side { max-height: calc(100dvh - var(--pn-demo)); } }
 </style>
 <div class="pn-demo"><p>Panel próbny. Dane są zmyślone, nic nie wychodzi na zewnątrz.</p><button type="button" class="pn-btn" id="pn-demo-reset">Zacznij od nowa</button></div>
 HTML
@@ -90,13 +86,12 @@ JS
 mkdir dist/probny
 sed -e 's|<title>.*</title>|<title>Panel próbny</title>|' \
   -e '/rel="manifest"/d' -e '/rel="apple-touch-icon"/d' \
-  -e '/<div class="pn-preview">/d' -e "/querySelector('\.pn-preview')/d" \
   -e '/<meta charset="UTF-8">/r .rsaas/probny-head.html' \
   -e '/<\/main>/r .rsaas/probny-bar.html' \
   -e "s|import { createPanelApi } from '../js/rsaas/panel-api.js';|import { createDemoApi } from '../js/rsaas/demo-api.js';|" \
   -e "/mountPanel(document.getElementById('panel'), createPanelApi());/{" -e 'r .rsaas/probny-start.js' -e 'd' -e '}' \
   panel/index.html > dist/probny/index.html
-if grep -qE 'createPanelApi|class="pn-preview"|serviceWorker\.register' dist/probny/index.html; then
+if grep -qE 'createPanelApi|serviceWorker\.register' dist/probny/index.html; then
   echo "BŁĄD: dist/probny/index.html ma nadal coś z prawdziwego panelu." >&2
   exit 1
 fi

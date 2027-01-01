@@ -12,7 +12,7 @@ export function openModal({ title, content, wide = false, onClose }) {
   const titleId = `pn-modal-${++seq}`;
   const closeBtn = h('button', { type: 'button', class: 'pn-modal-x', 'aria-label': 'Zamknij', text: '×', onclick: () => close() });
   const box = h('div', { class: 'pn-modal-box' }, [
-    h('header', { class: 'pn-modal-head' }, [h('h2', { class: 'pn-form-title', id: titleId, text: title }), closeBtn]),
+    h('header', { class: 'pn-modal-head' }, [h('h2', { class: 'pn-form-title', id: titleId }, title), closeBtn]),
     ...[].concat(content),
   ]);
   const node = h('dialog', { class: `pn-modal${wide ? ' is-wide' : ''}`, 'aria-labelledby': titleId }, box);

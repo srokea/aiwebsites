@@ -1,39 +1,38 @@
-// Widok „Rezerwacje”: dzień w jednym z trzech układów (stoliki, lista, kalendarz), tydzień jako kafelki godzin, na telefonie także plan sali,
-// lista oczekujących i dodawanie rezerwacji. Składa panel-agenda.js, panel-reservation.js i panel-form.js.
+// Widok „Rezerwacje”: dzień jako siatka (stoliki × godziny), lista albo plan sali, tydzień jako kafelki godzin.
+// Składa panel-agenda.js, panel-reservation.js i panel-form.js.
 import { h } from './dom.js';
-import { todayInWarsaw, addDays, isoWeekday, formatLongDate, formatDayRange, formatShortDate, formatPeople, formatReservations, nowMinutes } from './format.js';
-import { prettyPhone } from './phone.js';
-import { minutesOf, spanOf } from './floor-plan.js';
+import { todayInWarsaw, addDays, isoWeekday, dayTitle, formatDayRange, formatShortDate, formatReservations, nowMinutes } from './format.js';
+import { spanOf, soonMin, minutesOf } from './floor-plan.js';
 import { hourRange, rowState, closureTouches } from './agenda.js';
-import { renderDay, renderTables, renderList, renderWeek } from './panel-agenda.js';
-import { daySlots } from './phone-slots.js';
+import { renderTables, renderList, renderWeek } from './panel-agenda.js';
+import { DAY_VIEWS } from './panel-nav.js';
+import { createCalendar } from './panel-calendar.js';
+import { dayNumbers, kpis } from './panel-home.js';
 import { closureOnDay } from './closure-format.js';
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HIGHLIGHT_MS = 8000;
 const TICK_MS = 60000;
-const LAYOUTS = [['tables', 'Stoliki'], ['list', 'Lista'], ['calendar', 'Kalendarz']];
-const LAYOUT_KEY = location.pathname.startsWith('/probny') ? 'pn-uklad-dnia-probny' : 'pn-uklad-dnia';     // wybór zostaje na tym urządzeniu; panel próbny ma swój
-const savedLayout = () => { try { const v = localStorage.getItem(LAYOUT_KEY); return LAYOUTS.some(([id]) => id === v) ? v : null; } catch { return null; } };
+const VIEW_KEY = location.pathname.startsWith('/probny') ? 'pn-widok-dnia-probny' : 'pn-widok-dnia';     // wybór zostaje na tym urządzeniu; panel próbny ma swój
+export const isDayView = (v) => DAY_VIEWS.some(([id]) => id === v);
+const savedView = () => { try { const v = localStorage.getItem(VIEW_KEY); return isDayView(v) ? v : null; } catch { return null; } };
 const mondayOf = (date) => addDays(date, 1 - isoWeekday(date));
 
 /**
- * @param {object} ctx  z panel.js: { api, body, settings, tables, v10, setHash, onStop, open, openForm, showDay(date, rows), floorSlot,
- *                      isWide(), reservations, toast, lostAccess() }
+ * @param {object} ctx  z panel.js: { api, body, settings, tables, setHash, onStop, open, openForm, showDay(date, rows), floor,
+ *                      isWide(), onView(view), reservations, toast, lostAccess() }
+ * view: 'siatka' | 'lista' | 'plan' | 'tydzien'; bez niego ostatnio wybrany (pierwszy raz: siatka, na telefonie lista).
  */
-export function dayView(ctx, { date: initialDate, week = false }) {
-  const { api, body, settings, tables, v10, setHash, onStop, open, reservations } = ctx;
+export function dayView(ctx, { date: initialDate, view: initialView = null }) {
+  const { api, body, settings, tables, setHash, onStop, open, reservations } = ctx;
   let date = initialDate;
-  let mode = week ? 'week' : 'day';     // 'day' | 'week' | 'floor' (tylko telefon; na szerokim ekranie sala jest po lewej)
+  let view = initialView ?? savedView() ?? (ctx.isWide() ? 'siatka' : 'lista');
+  const isWeek = () => view === 'tydzien';
   let rows = [];
   let closures = [];
-  let waiting = [];
   let weekDays = null;
   let hours = null;
   let knownIds = null;                  // null = pierwsze wczytanie, bez podświetlania
   const fresh = new Map();              // id → timeout podświetlenia
-  let layout = savedLayout();           // null = nikt nie wybierał: stoliki na szerokim ekranie, lista na telefonie
-  let showWaiting = false;
   const openedGroups = new Set();
   let showEarlier = false;
   let loadSeq = 0;
@@ -41,18 +40,25 @@ export function dayView(ctx, { date: initialDate, week = false }) {
 
   const dateText = h('span');
   const todayBtn = h('button', { type: 'button', class: 'pn-date-today', text: 'dziś', onclick: () => go(todayInWarsaw()) });
-  const dateInput = h('input', { type: 'date', class: 'pn-date-picker', tabindex: '-1', 'aria-hidden': 'true' });
   // Cały napis z datą + ikona to jeden przycisk otwierający kalendarz.
-  const calBtn = h('button', { type: 'button', class: 'pn-cal', title: 'Wybierz dzień z kalendarza' }, [dateText]);
-  calBtn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>');
-  calBtn.addEventListener('click', () => {
-    try { dateInput.showPicker(); } catch { dateInput.focus(); dateInput.click(); }
-  });
-  dateInput.addEventListener('change', () => { if (DATE_RE.test(dateInput.value)) go(dateInput.value); });
-  const arrow = (dir, text) => h('button', { type: 'button', class: 'pn-round', text, onclick: () => go(addDays(date, mode === 'week' ? 7 * dir : dir)) });
+  const calBtn = h('button', { type: 'button', class: 'pn-cal', title: 'Wybierz dzień z kalendarza', 'aria-expanded': 'false' }, [dateText]);
+  calBtn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>');
+  const month = createCalendar({ getValue: () => date, isClosed: (iso) => hours !== null && !hoursOf(iso), onPick: (iso) => { toggleCalendar(false); calBtn.focus(); go(iso); } });
+  const monthBox = h('div', { class: 'pn-datepop', hidden: true }, month.node);
+  function toggleCalendar(open) {
+    monthBox.hidden = !open;
+    calBtn.setAttribute('aria-expanded', String(open));
+    if (open) month.show();
+  }
+  calBtn.addEventListener('click', () => toggleCalendar(monthBox.hidden));
+  const outside = (e) => { if (!monthBox.hidden && !monthBox.contains(e.target) && !calBtn.contains(e.target)) toggleCalendar(false); };
+  const onEsc = (e) => { if (e.key === 'Escape' && !monthBox.hidden) { toggleCalendar(false); calBtn.focus(); } };
+  document.addEventListener('pointerdown', outside);
+  document.addEventListener('keydown', onEsc);
+  const arrow = (dir, text) => h('button', { type: 'button', class: 'pn-round', text, onclick: () => go(addDays(date, isWeek() ? 7 * dir : dir)) });
   const prevBtn = arrow(-1, '‹');
   const nextBtn = arrow(1, '›');
-  const counters = h('p', { class: 'pn-counters' });
+  const numbers = h('div', { class: 'pn-day-kpis' });
   // Kto odwołał i kto nie przyszedł: krótka lista w oknie, bez szukania przekreślonych bloków na osi.
   const listBtn = (status, title) => h('button', { type: 'button', class: 'pn-link', hidden: true, onclick: () => reservations.list(title, rows.filter((r) => r.status === status)) });
   const cancelledBtn = listBtn('cancelled', 'Anulowane');
@@ -60,65 +66,55 @@ export function dayView(ctx, { date: initialDate, week = false }) {
   const earlierToggle = h('button', { type: 'button', class: 'pn-link', hidden: true, onclick: () => { showEarlier = !showEarlier; render(); } });
   const status = h('p', { class: 'pn-status', role: 'status', 'aria-live': 'polite' });
   const closureBox = h('div');
-  const waitBox = h('div');
-  const modeBox = h('div', { class: 'pn-segment pn-viewmode', role: 'group', 'aria-label': 'Widok' });
-  const layoutBox = h('div', { class: 'pn-segment pn-viewmode pn-layout', role: 'group', 'aria-label': 'Układ dnia' });
+  const viewBox = h('div', { class: 'pn-pills pn-views', role: 'group', 'aria-label': 'Widok' }, DAY_VIEWS.map(([id, label]) => h('button', {
+    type: 'button', class: 'pn-pill', text: label, 'data-view': id, onclick: () => setView(id),
+  })));
   const stage = h('div');
 
   body.replaceChildren(
-    h('div', { class: 'pn-nav' }, [
-      prevBtn,
-      h('div', { class: 'pn-date-wrap' }, [h('h1', { class: 'pn-date', 'aria-live': 'polite' }, h('span', { class: 'pn-cal-wrap' }, [calBtn, dateInput])), todayBtn]),
-      nextBtn,
+    h('div', { class: 'pn-dayhead' }, [
+      viewBox,
+      h('div', { class: 'pn-nav' }, [
+        prevBtn,
+        h('div', { class: 'pn-date-wrap' }, [h('h2', { class: 'pn-date', 'aria-live': 'polite' }, h('span', { class: 'pn-cal-wrap' }, [calBtn])), todayBtn]),
+        nextBtn, monthBox,
+      ]),
+      numbers,
     ]),
-    h('div', { class: 'pn-add' }, [
-      h('button', { type: 'button', class: 'pn-btn pn-btn-primary', text: '+ Rezerwacja telefoniczna', onclick: () => ctx.openForm('phone', { preset: { date: mode === 'week' ? undefined : date } }) }),
-      h('button', { type: 'button', class: 'pn-btn', text: '+ Gość z ulicy', onclick: () => ctx.openForm('walk_in') }),
-    ]),
-    // Przełączniki zawsze w tym samym miejscu: blokady i oczekujący pojawiają się dopiero pod nimi.
-    h('div', { class: 'pn-summary' }, [modeBox, layoutBox, counters, earlierToggle, noShowBtn, cancelledBtn]),
-    closureBox, waitBox,
-    status, stage, ctx.floorSlot,
+    closureBox, status,
+    earlierToggle, stage, ctx.floor,
+    h('div', { class: 'pn-foot' }, [noShowBtn, cancelledBtn]),
   );
 
   let refreshTimer = null;
-  const onRefresh = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(load, mode === 'week' ? 400 : 60); };   // seria zmian = jedno wczytanie
-  const onLayout = () => { if (ctx.isWide() && mode === 'floor') mode = 'day'; render(); };
+  const onRefresh = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(load, isWeek() ? 400 : 60); };   // seria zmian = jedno wczytanie
   body.addEventListener('pn-refresh', onRefresh);
-  body.addEventListener('pn-layout', onLayout);
-  const tick = setInterval(render, TICK_MS);       // linia „teraz”, „spóźniają się”
+  const tick = setInterval(render, TICK_MS);       // linia „teraz”, „powinni już być”
   onStop(() => {
     stopped = true;
+    document.removeEventListener('pointerdown', outside);
+    document.removeEventListener('keydown', onEsc);
     clearInterval(tick);
     clearTimeout(refreshTimer);
     body.removeEventListener('pn-refresh', onRefresh);
-    body.removeEventListener('pn-layout', onLayout);
     for (const t of fresh.values()) clearTimeout(t);
   });
 
-  function remember() { setHash({ widok: 'dzien', dzien: date, ...(mode === 'week' && { uklad: 'tydzien' }) }); }
+  function remember() { setHash({ widok: 'dzien', dzien: date, uklad: view }); ctx.onView(view); }
 
-  function setMode(next) {
-    if (next === mode) return;
-    const reload = (next === 'week') !== (mode === 'week');
-    mode = next;
+  function setView(next) {
+    if (next === view || !ctx.leaveFloor()) return;
+    const reload = (next === 'tydzien') !== isWeek();
+    view = next;
+    try { localStorage.setItem(VIEW_KEY, next); } catch { /* tryb prywatny: wybór działa do odświeżenia */ }
     remember();
     if (reload) { reset(); load(); } else render();
-  }
-
-  const currentLayout = () => layout ?? (ctx.isWide() ? 'tables' : 'list');
-
-  function setLayout(next) {
-    if (next === currentLayout()) return;
-    layout = next;
-    try { localStorage.setItem(LAYOUT_KEY, next); } catch { /* tryb prywatny: wybór działa do odświeżenia */ }
-    render();
   }
 
   function reset() { knownIds = null; weekDays = null; showEarlier = false; }
 
   function go(next) {
-    if (next === date) return;
+    if (next === date || !ctx.leaveFloor()) return;
     date = next;
     reset();
     remember();
@@ -129,12 +125,12 @@ export function dayView(ctx, { date: initialDate, week = false }) {
 
   async function load() {
     const seq = ++loadSeq;
-    const first = mode === 'week' ? weekDays === null : knownIds === null;
-    if (first) { rows = []; closures = []; waiting = []; stage.replaceChildren(); counters.textContent = ''; status.textContent = 'Wczytuję…'; }
+    const first = isWeek() ? weekDays === null : knownIds === null;
+    if (first) { rows = []; closures = []; stage.replaceChildren(); numbers.replaceChildren(); status.textContent = 'Wczytuję…'; }
     renderHead();
     try {
       hours ??= await api.openingHours();
-      if (mode === 'week') {
+      if (isWeek()) {
         const from = mondayOf(date);
         const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
         const [all, ...perDay] = await Promise.all([api.closures(), ...days.map((d) => api.dayReservations(d))]);
@@ -142,15 +138,16 @@ export function dayView(ctx, { date: initialDate, week = false }) {
         weekDays = days.map((d, i) => ({ date: d, rows: perDay[i], hours: hoursOf(d), closures: all.filter((c) => closureTouches(c, d)) }));
         ctx.showDay(null);
       } else {
-        const [data, dayClosures, wait] = await Promise.all([api.dayReservations(date), api.closures(date), v10 ? api.waitlist(date) : []]);
+        const [all, dayClosures] = await Promise.all([api.dayReservations(date), api.closures(date)]);
         if (seq !== loadSeq || stopped) return;
+        const data = all.filter((r) => r.source !== 'walk_in' || r.status !== 'cancelled');      // cofnięte „usiadł ktoś z ulicy” to nie odwołana rezerwacja
         if (knownIds !== null) {
           for (const r of data) {
             if (!knownIds.has(r.id) && !fresh.has(r.id)) fresh.set(r.id, setTimeout(() => { fresh.delete(r.id); render(); }, HIGHLIGHT_MS));
           }
         }
         knownIds = new Set(data.map((r) => r.id));
-        rows = data; closures = dayClosures; waiting = wait;
+        rows = data; closures = dayClosures;
         ctx.showDay(date, rows);
       }
     } catch (err) {
@@ -170,25 +167,16 @@ export function dayView(ctx, { date: initialDate, week = false }) {
   // ——— Rysowanie ———
 
   function renderHead() {
-    const isWeek = mode === 'week';
+    const week = isWeek();
     const today = todayInWarsaw();
     const from = mondayOf(date);
-    dateText.textContent = isWeek ? formatDayRange(from, addDays(from, 6)) : formatLongDate(date);
-    dateInput.value = date;
-    const current = isWeek ? today >= from && today <= addDays(from, 6) : date === today;
-    todayBtn.classList.toggle('is-today', current);
-    todayBtn.setAttribute('aria-label', current ? 'Dziś (pokazane)' : 'Wróć na dziś');
-    prevBtn.setAttribute('aria-label', isWeek ? 'Poprzedni tydzień' : 'Poprzedni dzień');
-    nextBtn.setAttribute('aria-label', isWeek ? 'Następny tydzień' : 'Następny dzień');
-    const restore = keepFocus();
-    modeBox.replaceChildren(...[['day', 'Dzień'], ['week', 'Tydzień'], ...(ctx.isWide() ? [] : [['floor', 'Sala']])].map(([id, label]) => h('button', {
-      type: 'button', class: 'pn-btn', text: label, 'data-focus': `mode:${id}`, 'aria-pressed': String(id === mode), onclick: () => setMode(id),
-    })));
-    layoutBox.hidden = mode !== 'day';
-    layoutBox.replaceChildren(...LAYOUTS.map(([id, label]) => h('button', {
-      type: 'button', class: 'pn-btn', text: label, 'data-focus': `layout:${id}`, 'aria-pressed': String(id === currentLayout()), onclick: () => setLayout(id),
-    })));
-    restore();
+    const { weekday, day } = dayTitle(date);
+    dateText.replaceChildren(...(week ? [h('strong', { text: formatDayRange(from, addDays(from, 6)) })] : [h('strong', { text: weekday }), `, ${day}`]));
+    todayBtn.hidden = week ? today >= from && today <= addDays(from, 6) : date === today;
+    todayBtn.setAttribute('aria-label', 'Wróć na dziś');
+    prevBtn.setAttribute('aria-label', week ? 'Poprzedni tydzień' : 'Poprzedni dzień');
+    nextBtn.setAttribute('aria-label', week ? 'Następny tydzień' : 'Następny dzień');
+    for (const b of viewBox.children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
   }
 
   /** Rysujemy od nowa co minutę i przy każdej zmianie: fokus wraca na ten sam przycisk, a nie na początek strony. */
@@ -208,29 +196,27 @@ export function dayView(ctx, { date: initialDate, week = false }) {
 
   function draw() {
     renderHead();
-    const isWeek = mode === 'week';
-    ctx.floorSlot.hidden = mode !== 'floor';
+    const week = isWeek();
+    const plan = view === 'plan';
+    ctx.floor.hidden = !plan;
+    stage.hidden = plan;
     earlierToggle.hidden = true;      // włącza go drawDay, gdy coś jest schowane
-    stage.hidden = mode === 'floor';
-    closureBox.hidden = waitBox.hidden = isWeek;
-    if (isWeek ? !weekDays : knownIds === null) return;
-    renderCounters(isWeek ? weekDays.flatMap((d) => d.rows) : rows);
-    if (isWeek) { drawWeek(); return; }
+    closureBox.hidden = week;
+    if (week ? !weekDays : knownIds === null) return;
+    renderNumbers(week ? weekDays.flatMap((d) => d.rows) : rows);
+    if (week) { drawWeek(); return; }
     renderClosures();
-    renderWaiting();
-    drawDay();
+    if (!plan) drawDay();
   }
 
-  function renderCounters(list) {
-    const active = list.filter((r) => r.status === 'confirmed');
+  function renderNumbers(list) {
     const noShows = list.filter((r) => r.status === 'no_show').length;
     const cancelled = list.filter((r) => r.status === 'cancelled').length;
-    counters.textContent = active.length === 0
-      ? 'Brak rezerwacji'
-      : `${formatReservations(active.length)} · ${formatPeople(active.reduce((sum, r) => sum + r.party_size, 0))}`;
-    cancelledBtn.hidden = cancelled === 0 || mode !== 'day';
+    const now = !isWeek() && date === todayInWarsaw() ? nowMinutes() : null;
+    numbers.replaceChildren(kpis(dayNumbers(list, now)));
+    cancelledBtn.hidden = cancelled === 0 || isWeek();
     cancelledBtn.textContent = `Anulowane: ${cancelled}`;
-    noShowBtn.hidden = noShows === 0 || mode !== 'day';
+    noShowBtn.hidden = noShows === 0 || isWeek();
     noShowBtn.textContent = `Nie przyszli: ${noShows}`;
   }
 
@@ -244,8 +230,8 @@ export function dayView(ctx, { date: initialDate, week = false }) {
     }
     const today = date === todayInWarsaw();
     const now = today ? nowMinutes() : null;
-    const shared = { date, now, stateOf, isNew: (r) => fresh.has(r.id), onOpen: reservations.show };
-    if (currentLayout() === 'list') {
+    const shared = { date, now, soon: soonMin(settings), stateOf, isNew: (r) => fresh.has(r.id), onOpen: reservations.show };
+    if (view === 'lista') {
       stage.replaceChildren(visible.length
         ? renderList({ ...shared, rows: visible, quick: reservations.quick, opened: openedGroups })
         : h('p', { class: 'pn-empty', text: 'Tego dnia nie ma jeszcze rezerwacji.' }));
@@ -259,16 +245,17 @@ export function dayView(ctx, { date: initialDate, week = false }) {
     }
     const drawn = visible.filter((r) => spanOf(r).start >= from * 60);      // wcześniejsze są już zakończone
     const hidden = visible.length - drawn.length;
-    const agenda = (currentLayout() === 'tables' ? renderTables : renderDay)({
+    const agenda = renderTables({
       ...shared, rows: drawn, tables, range: { from, to: full.to }, hours: dayHours, closures,
-      onSlot: (time, nextDay, table) => ctx.openForm('phone', { preset: { date: nextDay ? addDays(date, 1) : date, time, ...(table && { tableIds: [table.id] }) } }),
+      // Pole na teraz albo wcześniej: ktoś właśnie usiadł. Później: rezerwacja.
+      onSlot: (time, nextDay, table) => (table && now !== null && !nextDay && minutesOf(time) <= now ? ctx.openNow(table) : ctx.openForm('phone', { preset: { date: nextDay ? addDays(date, 1) : date, time, ...(table && { tableIds: [table.id] }) } })),
     });
     const old = stage.querySelector('.pn-ag');
     const scroll = old?.scrollLeft ?? 0;
     stage.replaceChildren(agenda);
-    earlierToggle.hidden = mode !== 'day' || !(from > full.from || showEarlier);
+    earlierToggle.hidden = !(from > full.from || showEarlier);
     earlierToggle.textContent = showEarlier ? 'Schowaj wcześniejsze godziny' : `Wcześniej dziś${hidden ? `: ${formatReservations(hidden)}` : ''}`;
-    agenda.scrollLeft = scroll;
+    agenda.querySelector('.pn-ag').scrollLeft = scroll;
   }
 
   function drawWeek() {
@@ -284,7 +271,7 @@ export function dayView(ctx, { date: initialDate, week = false }) {
         : reservations.list(`${formatShortDate(day)}, godzina ${tile.hour % 24}`, tile.rows,
           h('div', { class: 'pn-actions' }, h('button', { type: 'button', class: 'pn-btn', text: 'Pokaż cały dzień', onclick: () => { reservations.close(); showDay(day); } })))),
     });
-    stage.replaceChildren(node);
+    stage.replaceChildren(h('p', { class: 'pn-hint pn-week-hint', text: 'Ile osób z rezerwacją przychodzi o której godzinie. Im ciemniejsze pole, tym większy ruch. Kliknij pole, żeby zobaczyć, kto to, albo dzień u góry, żeby go otworzyć.' }), node);
     if (old) node.scrollLeft = old.scrollLeft;
     else {
       const col = node.querySelectorAll('.pn-ag-col')[isoWeekday(date) - 1];
@@ -292,7 +279,7 @@ export function dayView(ctx, { date: initialDate, week = false }) {
     }
   }
 
-  function showDay(day) { date = day; mode = 'day'; reset(); remember(); load(); }
+  function showDay(day) { date = day; view = savedView() ?? 'lista'; if (isWeek()) view = ctx.isWide() ? 'siatka' : 'lista'; reset(); remember(); load(); }
 
   function renderClosures() {
     closureBox.replaceChildren(...closures.map((c) => h('div', { class: 'pn-closure pn-closure-day' }, [
@@ -301,50 +288,11 @@ export function dayView(ctx, { date: initialDate, week = false }) {
     ])));
   }
 
-  // ——— Lista oczekujących ———
-
-  /** Co można zaproponować: „19:00” (gdy ta godzina się zwolniła), pierwsza wolna przy braku życzenia, albo null. */
-  function offer(w) {
-    const duration = settings.default_duration_min;
-    const notBefore = date === todayInWarsaw() ? nowMinutes() : 0;
-    const together = w.party_size > Math.max(0, ...tables.map((t) => t.seats));       // grupa na zsunięte stoliki
-    if (w.time) return daySlots(tables, rows, { opens_min: minutesOf(w.time), closes_min: minutesOf(w.time) + duration }, { duration, party: w.party_size, notBefore, together })[0]?.free ? w.time : null;
-    return daySlots(tables, rows, hoursOf(date), { duration, party: w.party_size, notBefore, together }).find((s) => s.free)?.time ?? null;
-  }
-
-  function renderWaiting() {
-    if (!waiting.length) { waitBox.replaceChildren(); return; }
-    const offers = new Map(waiting.map((w) => [w.id, offer(w)]));
-    const ready = [...offers.values()].filter(Boolean).length;
-    // Zwinięte do jednej linii, żeby nie spychać rezerwacji; zielony znaczek mówi, że jest komu oddzwonić.
-    waitBox.replaceChildren(h('details', { class: 'pn-closure pn-wait', open: showWaiting, ontoggle: (e) => { showWaiting = e.currentTarget.open; } }, [
-      h('summary', { 'data-focus': 'wait' }, [h('strong', { text: `Czekają na stolik: ${waiting.length}` }), ready ? h('span', { class: 'pn-badge pn-badge-ok', text: 'jest wolny stolik' }) : null]),
-      h('p', { class: 'pn-hint', text: 'Dzwonili, ale nie było miejsca. Gdy coś się zwolni, oddzwoń i kliknij „Zarezerwuj”.' }),
-      h('ul', { class: 'pn-lines' }, waiting.map((w) => {
-        const time = offers.get(w.id);
-        return h('li', { class: `pn-wait-row${time ? ' is-free' : ''}` }, [
-          h('div', {}, [
-            h('p', {}, [h('strong', { text: w.guest_name }), ` · ${formatPeople(w.party_size)}${w.time ? ` · na ${w.time}` : ''}`]),
-            w.note ? h('p', { class: 'pn-meta', text: w.note }) : null,
-            h('p', { class: 'pn-contact' }, [w.guest_phone ? h('a', { class: 'pn-phone', href: `tel:${w.guest_phone}`, text: prettyPhone(w.guest_phone) }) : null, h('span', { class: `pn-badge ${time ? 'pn-badge-ok' : 'pn-badge-muted'}`, text: time ? `${time} jest wolna, zadzwoń` : 'na razie brak miejsca' })]),
-          ]),
-          h('div', { class: 'pn-actions' }, [
-            h('button', { type: 'button', class: 'pn-btn', text: time ? 'Zarezerwuj' : 'Inna godzina', onclick: () => ctx.openForm('phone', { preset: { date, time: time ?? w.time ?? '', party: w.party_size, name: w.guest_name, phone: w.guest_phone ?? '', comment: w.note ?? '', waitId: w.id } }) }),
-            h('button', { type: 'button', class: 'pn-link', text: 'Usuń', 'aria-label': `Usuń z oczekujących: ${w.guest_name}`, onclick: async (e) => {
-              e.currentTarget.disabled = true;
-              try { await api.waitlistRemove(w.id); } catch (err) { console.error('Panel: oczekujący', err); ctx.toast('Nie udało się usunąć.', true); }
-              load();
-            } }),
-          ]),
-        ]);
-      })),
-    ]));
-  }
-
   remember();
   load();
   return {
     /** Zapisano rezerwację na ten dzień: pokaż go (w tygodniu zostajemy, gdzie byliśmy). */
-    saved(day) { if (mode !== 'week') go(day); },
+    saved(day) { if (!isWeek()) go(day); },
+    setView,
   };
 }

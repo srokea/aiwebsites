@@ -3,7 +3,7 @@
 import { todayInWarsaw, nowMinutes, addDays, isoWeekday } from './format.js';
 
 const KEY = 'rsaas-probny';
-const VERSION = 1;
+const VERSION = 4;
 const MIN = 60000;
 const HOUR = 60 * MIN;
 
@@ -31,15 +31,18 @@ function ts(date, min) {
 
 // ——— Dane startowe ———
 
-const HOURS = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, opens_min: 720, closes_min: weekday === 5 || weekday === 6 ? 1440 : weekday === 7 ? 1320 : 1380 }));
+const HOURS = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, opens_min: 720, closes_min: weekday === 7 ? 1260 : 1380 }));
 
-// [miejsca, od ilu osób, sala (null = główna), x, y, kształt]
+// [miejsca, od ilu osób, sala (null = główna), x, y, kształt]. Głównie dwójki i czwórki, pod ścianą kanapy.
 const TABLES = [
   [2, 1, null, 12, 14, 'round'], [2, 1, null, 37, 14, 'round'], [2, 1, null, 63, 14, 'round'], [2, 1, null, 88, 14, 'round'],
-  [4, 2, null, 12, 47, 'square'], [4, 2, null, 37, 47, 'square'], [4, 2, null, 63, 47, 'square'], [4, 2, null, 88, 47, 'square'],
-  [6, 3, null, 27, 81, 'rect'], [8, 5, null, 72, 81, 'rect'],
-  [2, 1, 'Ogródek', 20, 28, 'round'], [4, 2, 'Ogródek', 50, 62, 'round'], [6, 3, 'Ogródek', 79, 30, 'round'],
+  [4, 2, null, 12, 48, 'booth'], [4, 2, null, 37, 48, 'square'], [4, 2, null, 63, 48, 'square'], [4, 2, null, 88, 48, 'booth'],
+  [6, 3, null, 27, 83, 'rect'], [8, 5, null, 72, 83, 'rect'],
+  [2, 1, 'Ogródek', 20, 28, 'round'], [4, 2, 'Ogródek', 50, 62, 'square'], [6, 3, 'Ogródek', 79, 28, 'rect'],
 ];
+// Rezerwacje to mała część ruchu: [ile dziennie] według dnia tygodnia (pn–nd).
+const PER_DAY = [9, 9, 11, 13, 17, 18, 14];
+const PARTIES = [2, 2, 2, 2, 2, 2, 3, 3, 4, 4, 4, 5, 6, 7];
 
 const FIRST = ['Agnieszka', 'Michał', 'Natalia', 'Paweł', 'Julia', 'Krzysztof', 'Zuzanna', 'Łukasz', 'Monika', 'Wojtek', 'Karolina', 'Adam', 'Marta', 'Grzegorz', 'Weronika', 'Kamil', 'Joanna', 'Rafał', 'Patrycja', 'Szymon', 'Dominika', 'Mateusz', 'Iza', 'Damian', 'Gosia', 'Filip', 'Ola', 'Tomek', 'Kasia', 'Marek'];
 const LAST = ['K.', 'M.', 'W.', 'N.', 'Z.', 'S.', 'B.', 'L.', 'P.', 'G.', 'R.', 'J.'];
@@ -69,11 +72,11 @@ function seed(at) {
     restaurant: { name: 'Restauracja próbna', phone: '999 000 000', online_booking: true, notify_email: 'rezerwacje@example.com' },
     settings: {
       timezone: 'Europe/Warsaw', max_party: 8, durations_min: [90, 120, 150, 180], default_duration_min: 120, min_lead_min: 60,
-      booking_horizon_days: 60, max_active_per_phone: 2, guest_cancel_min_before: 120, noshow_grace_min: 15, guest_retention_months: 12,
+      booking_horizon_days: 60, max_active_per_phone: 2, guest_cancel_min_before: 120, noshow_grace_min: 15, soon_min: 90, guest_retention_months: 12,
       reminders: true, daily_digest: true, digest_hour: 9, rules_text: 'Stolik trzymamy 15 minut.', rules_translations: {},
     },
     hours: HOURS.map((x) => ({ ...x })),
-    tables: TABLES.map(([seats, min_party, room, x, y, shape], i) => ({ id: i + 1, label: String(i + 1), seats, min_party, active: true, room, pos_x: x, pos_y: y, shape, rotation: 0, sort: i + 1 })),
+    tables: TABLES.map(([seats, min_party, room, x, y, shape], i) => ({ id: i + 1, label: String(i + 1), seats, min_party, active: true, room, pos_x: x, pos_y: y, shape, rotation: 0, room_scale: 1, sort: i + 1 })),
     reservations: [], guests: [], closures: [], inquiries: [], waitlist: [], history: [],
   };
   const id = (p) => `${p}-${++state.seq}`;
@@ -106,73 +109,69 @@ function seed(at) {
     state.reservations.push(r);
     return r;
   };
-  const partyFor = (t) => Math.max(t.min_party, t.seats - int(t.seats >= 8 ? 4 : 2));
 
-  // Dziś i jutro tłok (ok. 45–60), kolejne 7 dni luźniej.
+  /** Najmniejszy wolny stolik dla tylu osób, jak w bazie; null = nic nie ma. */
+  const smallest = (date, min, duration, party) => state.tables.filter((t) => t.seats >= party && t.min_party <= party)
+    .sort((a, b) => a.seats - b.seats || a.id - b.id).find((t) => !busy(date, t.id, ts(date, min), ts(date, min + duration)));
+
+  // Dziś, blisko bieżącej godziny: ktoś, kto powinien już być, ktoś, kto zaraz przyjdzie, i dwa stoliki z ulicy.
+  const clockMin = nowMinutes(new Date(at));
+  const hoursToday = HOURS[isoWeekday(today) - 1];
+  const fits = (min, duration) => min >= hoursToday.opens_min && min + duration <= hoursToday.closes_min;
+  /** Zdarzenie pod ręką o każdej porze dnia: stolik z listy, który jest wtedy wolny. */
+  const place = (ids, min, duration, party, extra) => {
+    const id = fits(min, duration) && ids.find((x) => !busy(today, x, ts(today, min), ts(today, min + duration)));
+    return id ? add(today, [id], min, duration, party, { comment: null, lang: 'pl', ...extra }) : null;
+  };
+  const quarter = (min) => Math.floor(min / 15) * 15;
+  const late = place([5, 8, 12, 2, 3, 4], quarter(clockMin - 16), 90, 2);      // 16–30 min po czasie, nikt nic nie kliknął
+  place([1, 2, 3, 4, 11], quarter(clockMin) + 30, 90, 2);                       // ktoś zaraz przyjdzie
+  // Dwa stoliki z ulicy, które obsługa zaznaczyła na planie; w tym dwie osoby przy stoliku na cztery.
+  const walkIn = { source: 'walk_in', ref: null, guest_id: null, guest_name: 'Gość', guest_phone: null, guest_email: null };
+  for (const [ids, ago, party] of [[[8, 5, 12], 52, 2], [[12, 11, 3], 21, 3]]) {
+    const r = place(ids, clockMin - ago, 120, party, walkIn);
+    if (r) r.created_at = iso(r.start);
+  }
+
   for (let d = 0; d <= 8; d++) {
     const date = addDays(today, d);
     const hours = HOURS[isoWeekday(date) - 1];
     const opens = d === 3 ? 960 : hours.opens_min;      // tego dnia do 16:00 jest blokada
     if (d === 0) add(date, [6, 7], 1140, 150, 8, { source: 'phone', ref: null, comment: 'Urodziny, zsunięte dwa stoliki' });
-    const [day, evening] = d <= 1 ? [0.5, 0.85] : [0.12, 0.3];
-    const fill = (t, min, duration = t.seats > 4 || rnd() < 0.4 ? 120 : 90) => {
-      if (min < opens || min + duration > hours.closes_min) return 0;
-      const from = ts(date, min);
-      if (busy(date, t.id, from, from + duration * MIN)) return 0;
-      // Kilka stolików dziś wieczorem zostaje wolnych, żeby było gdzie posadzić i na co dzwonić.
-      if (d === 0 && [3, 8, 12].includes(t.id) && overlaps(from, from + duration * MIN, ts(date, 1080), ts(date, 1230))) return 0;
-      add(date, [t.id], min, duration, partyFor(t));
-      return duration;
-    };
-    for (const t of state.tables) {
-      for (let min = opens + 30 * int(4); min < hours.closes_min;) {
-        const used = rnd() < (min >= 1020 ? evening : day) ? fill(t, min) : 0;
-        min += used || 30;
-      }
-    }
-    if (d <= 1) {
-      const count = () => state.reservations.filter((r) => r.date === date).length;
-      // Za luźno: krótsze wizyty w losowych dziurach.
-      const gaps = state.tables.flatMap((t) => Array.from({ length: (hours.closes_min - opens) / 30 }, (_, i) => [t, opens + 30 * i]));
-      while (count() < 50 && gaps.length) fill(...gaps.splice(int(gaps.length), 1)[0], 90);
-      while (count() > 58) {
-        const extra = state.reservations.filter((r) => r.date === date && r.tableIds.length === 1);
-        state.reservations.splice(state.reservations.indexOf(pick(extra)), 1);
-      }
+    const count = Math.round(PER_DAY[isoWeekday(date) - 1] * (d <= 1 ? 1 : 1 - d * 0.08));      // im dalej, tym mniej już zapisanych
+    for (let i = state.reservations.filter((r) => r.date === date).length, tries = 0; i < count && tries < 300; tries++) {
+      // Trzy na cztery rezerwacje są na wieczór, reszta na obiad.
+      const min = rnd() < 0.74 ? 1020 + 15 * int(15) : 720 + 30 * int(9);
+      const party = pick(PARTIES);
+      const duration = party > 4 || rnd() < 0.4 ? 120 : 90;
+      if (min < opens || min + duration > hours.closes_min) continue;
+      const table = smallest(date, min, duration, party);
+      if (!table) continue;
+      add(date, [table.id], min, duration, party);
+      i++;
     }
   }
 
   // ——— Co się dziś już wydarzyło ———
   const mine = state.reservations.filter((r) => r.date === today).sort((a, b) => a.start - b.start || a.tableIds[0] - b.tableIds[0]);
-  const walkIn = (r) => Object.assign(r, { source: 'walk_in', ref: null, lang: 'pl', guest_id: null, guest_name: 'Gość z ulicy', guest_phone: null, guest_email: null, comment: null, created_at: iso(r.start) });
-  for (const r of mine) {
-    if (r.start > at) continue;
-    if (r.end > at && r.start > at - 12 * MIN && rnd() < 0.5) continue;        // właśnie wchodzą
+  const bookedToday = mine.filter((r) => r.source !== 'walk_in' && r !== late && r.tableIds.length === 1);
+  // Obsługa klika tylko czasem: reszta ma się zgadzać sama. Na odpowiedź „są czy nie” czeka tylko jeden stolik.
+  for (const r of bookedToday) {
+    if (r.start > at - 10 * MIN || (r.start < at - 45 * MIN && rnd() < 0.55)) continue;
     r.arrived_at = iso(Math.min(at, r.start + 3 * MIN));
-    if (r.end <= at && rnd() < 0.7) Object.assign(r, { left_at: iso(r.end), planned_end: r.end });
+    if (r.end <= at && rnd() < 0.5) Object.assign(r, { left_at: iso(r.end), planned_end: r.end });
   }
-  const single = (r) => r.tableIds.length === 1;
-  const late = mine.filter((r) => single(r) && r.start <= at - 18 * MIN && r.end > at).reverse().slice(0, 2);
-  for (const r of late) r.arrived_at = null;
-  const seated = mine.filter((r) => r.arrived_at && !r.left_at && r.end > at);
-  seated.filter((r, i) => i % 5 === 2).forEach(walkIn);
-  const moved = seated.find((r) => r.source !== 'walk_in');
-  if (moved) moved.moved_from = String((moved.tableIds[0] % 8) + 1);
-  const gone = mine.find((r) => single(r) && r.start <= at - 45 * MIN && !late.includes(r) && r.source !== 'walk_in' && r.end <= at)
-    ?? mine.find((r) => single(r) && r.start <= at - 45 * MIN && !late.includes(r));
+  const gone = bookedToday.find((r) => r.end <= at) ?? bookedToday.find((r) => r.start <= at - 45 * MIN);
   if (gone) Object.assign(gone, { status: 'no_show', arrived_at: null, left_at: null, planned_end: null });
-  const coming = mine.filter((r) => single(r) && r.start > at);
-  for (const r of coming.slice(0, 8).filter((x, i) => i % 3 === 0)) r.guest_confirmed_at = iso(at - HOUR);
+  const seated = bookedToday.find((r) => r.arrived_at && !r.left_at && r.end > at);
+  if (seated) seated.moved_from = String((seated.tableIds[0] % 8) + 1);
+  const coming = bookedToday.filter((r) => r.start > at);
+  coming.forEach((r, i) => { if (i % 3 === 0) r.guest_confirmed_at = iso(at - HOUR); });
   if (coming[1]) coming[1].eta_min = 15;
-  const cancelled = coming.length >= 6 ? [coming[4], coming[coming.length - 2]] : mine.filter((r) => single(r) && r.status === 'confirmed' && !late.includes(r)).slice(-2);
-  cancelled.forEach((r, i) => Object.assign(r, { status: 'cancelled', cancelled_via: i ? 'staff' : 'guest', arrived_at: null, left_at: null, planned_end: null }));
+  const cancelled = coming.slice(2).slice(-2);
+  cancelled.forEach((r, i) => Object.assign(r, { status: 'cancelled', cancelled_via: i ? 'staff' : 'guest', guest_confirmed_at: null }));
 
-  // ——— Oczekujący, zapytania, blokada, liczby z poprzednich tygodni ———
-  const soon = Math.min(1290, Math.max(720, Math.ceil((dayOf(at) === today ? nowMinutes(new Date(at)) : 1090) / 30) * 30 + 30));
-  state.waitlist = [
-    { id: id('w'), day: today, time: hm(soon), party_size: 2, guest_name: 'Basia', guest_phone: phone(), note: 'Najlepiej przy oknie', created_at: iso(at - HOUR) },
-    { id: id('w'), day: today, time: hm(Math.min(soon + 60, 1290)), party_size: 4, guest_name: 'Karol', guest_phone: phone(), note: null, created_at: iso(at - HOUR / 2) },
-  ];
+  // ——— Zapytania, blokada, liczby z poprzednich tygodni ———
   state.inquiries = [
     { id: id('i'), kind: 'group', date: addDays(today, 9), time: '18:00', party_size: 18, guest_name: 'Monika R.', guest_phone: phone(), guest_email: 'monika@example.com', message: 'Kolacja firmowa, czy da się zsunąć stoły?', lang: 'pl', status: 'new', created_at: iso(at - 5 * HOUR), handled_at: null },
     { id: id('i'), kind: 'exclusive', date: addDays(today, 24), time: '16:00', party_size: 40, guest_name: 'Adam W.', guest_phone: phone(), guest_email: 'adam@example.com', message: 'Chcielibyśmy wynająć cały lokal na urodziny.', lang: 'pl', status: 'new', created_at: iso(at - 26 * HOUR), handled_at: null },
@@ -191,7 +190,8 @@ function seed(at) {
 
 // ——— „Baza” ———
 
-export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
+/** extend(api, wnętrze) pozwala dołożyć własne funkcje na tych samych danych (kopia lokalna: lokalnie/baza.mjs). */
+export function createDemoApi({ now = () => Date.now(), storage = null, extend = null } = {}) {
   let state = load() ?? seed(now());
   const listeners = { reservations: new Set(), waitlist: new Set(), inquiries: new Set() };
   const requests = new Map();       // requestId → id rezerwacji
@@ -320,7 +320,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
     async config() {
       const s = state.settings;
       return copy({
-        version: 10, role: 'owner',
+        version: 13, role: 'owner',
         restaurant: { name: state.restaurant.name, active: state.restaurant.online_booking, notify_email: state.restaurant.notify_email },
         settings: s,
         tables: sorted().filter((t) => t.active).map(({ sort, active, min_party, ...t }) => t),
@@ -516,7 +516,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
     // Maile i powiadomienia: odpowiedź jak z serwera, nic nie wychodzi.
     async sendConfirmation() { return { ok: true, email: 'sent' }; },
     async sendNotice() { return { ok: true, email: 'sent' }; },
-    async pushConfig() { return { enabled: false }; },
+    async pushConfig() { return { enabled: true, demo: true }; },
     async pushSubscribe() { return { ok: true }; },
     async pushUnsubscribe() { return { ok: true }; },
 
@@ -625,7 +625,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
       if (state.tables.some((x) => x.label.toLowerCase() === label.toLowerCase())) return refuse('label_taken', `Stolik „${label}” już jest na liście (także wyłączony). Wybierz inne oznaczenie.`, { field: 'label' });
       if (state.tables.length >= 60) return refuse('too_many_tables', 'Można mieć najwyżej 60 stolików.', { field: 'tables' });
       const last = state.tables.reduce((n, x) => Math.max(n, x.id), 0);
-      state.tables.push({ id: last + 1, label, seats: t.seats, min_party: min, active: true, room: t.room?.trim() || null, pos_x: null, pos_y: null, shape: 'square', rotation: 0, sort: last + 1 });
+      state.tables.push({ id: last + 1, label, seats: t.seats, min_party: min, active: true, room: t.room?.trim() || null, pos_x: null, pos_y: null, shape: 'square', rotation: 0, room_scale: 1, sort: last + 1 });
       changed('reservations');
       return ok(settingsJson());
     },
@@ -656,6 +656,7 @@ export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
         if (x.x !== undefined) Object.assign(t, { pos_x: x.x, pos_y: x.y });
         if (x.shape) t.shape = x.shape;
         if (x.rotation !== undefined) t.rotation = x.rotation;
+        if (x.room_scale !== undefined) t.room_scale = x.room_scale;
       }
       changed();
       return ok({ tables: sorted().map(({ id, pos_x, pos_y, shape, rotation }) => ({ id, pos_x, pos_y, shape, rotation })) });
@@ -721,5 +722,6 @@ export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
     onInquiriesChange(cb) { return listen('inquiries', cb); },
     onWaitlistChange(cb) { return listen('waitlist', cb); },
   };
+  extend?.(api, { get state() { return state; }, now, ts, dayOf, clock, toMin, iso, find, taken, labelOf, guestByPhone, newId, changed, json });
   return api;
 }

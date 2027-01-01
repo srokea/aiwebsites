@@ -83,7 +83,8 @@ Projekt Pages bez *watch paths* buduje się przy **każdym** commicie w repo —
 | `supabase/tests/booking_test.sql`, `features_test.sql` | testy logiki i izolacji, kończą się `rollback` |
 | `client/` | kod przeglądarki: widget, zapytanie, panel, zmiana/odwołanie, teksty pl/en/de/uk (`i18n.js`). `build.sh` strony kopiuje go do `dist/js/rsaas/`. Importuje `../config.js` strony |
 | `server/` | `/api/*` (`api.js`), wysyłka (`mailer.js`: Resend / SMTP), treści maili, `.ics`, powiadomienia push (`push.js`, `push-messages.js`, `webpush.js` na WebCrypto). `build.sh` kopiuje go do `.rsaas/` strony |
-| `client/panel.js` | logowanie, układ ekranu (od 768 px: sala po lewej, reszta po prawej), zakładki, zapytania, goście, blokady |
+| `client/panel.js` | logowanie, układ ekranu (od 768 px menu po lewej, na telefonie pasek na dole; przy rezerwacji obok formularza plan do wyboru stolika), zapytania, goście, blokady |
+| `client/panel-nav.js`, `panel-home.js`, `panel-search.js`, `icons.js` | menu boczne i dolny pasek, pulpit, wyszukiwarka, ikony |
 | `client/panel-day.js`, `panel-agenda.js`, `agenda.js` | „Rezerwacje”: dzień i tydzień jako kalendarz, lista oczekujących; rysowanie; logika bez DOM-u |
 | `client/panel-reservation.js`, `panel-form.js` | karta rezerwacji z przyciskami; formularz (telefon, z ulicy, zmiana, przesadzenie) |
 | `client/floor-plan.js`, `client/panel-floor.js` | plan sali z góry: logika (stany, układ, sale, bez DOM-u) i rysowanie (stan sali, edycja, wybór jednego lub kilku stolików) |

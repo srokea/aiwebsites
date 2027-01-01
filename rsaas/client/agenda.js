@@ -1,6 +1,6 @@
 // Kalendarz dnia i tygodnia w panelu: czysta logika bez DOM-u (zakres godzin, układ bloków obok siebie, kafelki tygodnia).
 // Rysuje panel-agenda.js. Minuty liczone od północy; rezerwacja po północy ma koniec > 1440.
-import { spanOf, isSeated, lateAfter, atTable, roomsOf, LATE_WINDOW_MIN, SOON_MIN } from './floor-plan.js';
+import { spanOf, presence, atTable, roomsOf, SOON_MIN } from './floor-plan.js';
 
 /** Od której do której pełnej godziny rysować: godziny otwarcia rozszerzone o rezerwacje spoza nich. null = nic do pokazania. */
 export function hourRange(hours, rows) {
@@ -65,10 +65,8 @@ export function rowState(r, { now = Date.now(), graceMin }) {
   if (r.status !== 'confirmed') return r.status;
   if (r.left_at) return 'left';
   if (now >= endsAt(r)) return 'ended';
-  if (isSeated(r)) return 'seated';
-  const after = (now - new Date(r.starts_at).getTime()) / 60000;
-  const wait = lateAfter(r, graceMin);
-  return after >= wait && after < wait + LATE_WINDOW_MIN ? 'late' : 'planned';
+  const state = presence(r, (now - new Date(r.starts_at).getTime()) / 60000, graceMin);
+  return state === 'waiting' ? 'planned' : state;
 }
 
 /** Czy blokada obejmuje choć część tego dnia (koniec jest wyłączny). */
@@ -116,7 +114,7 @@ export function slotAt(min, busy) {
  * Widok „Lista”. now = null (inny dzień) → same godziny. Każda rezerwacja jest dokładnie w jednym miejscu:
  * { late, soon, seated, hours: [{ hour, rows, guests }], done }.
  */
-export function listGroups(rows, { now, stateOf }) {
+export function listGroups(rows, { now, stateOf, soon = SOON_MIN }) {
   const sorted = rows.filter(spanOf).sort((a, b) => spanOf(a).start - spanOf(b).start || String(a.table_label).localeCompare(String(b.table_label), 'pl', { numeric: true }));
   if (now === null) return { late: [], soon: [], seated: [], hours: hourTiles(sorted), done: [] };
   const by = { late: [], soon: [], seated: [], later: [], done: [] };
@@ -124,8 +122,7 @@ export function listGroups(rows, { now, stateOf }) {
     const state = stateOf(r);
     if (state === 'late' || state === 'seated') by[state].push(r);
     else if (state !== 'planned') by.done.push(r);
-    else if (now - spanOf(r).start > LATE_WINDOW_MIN) by.late.push(r);      // nikt nic nie kliknął od godzin: to nie „zaraz przyjdą”
-    else by[spanOf(r).start - now <= SOON_MIN ? 'soon' : 'later'].push(r);
+    else by[spanOf(r).start - now <= soon ? 'soon' : 'later'].push(r);
   }
   by.seated.sort((a, b) => spanOf(a).end - spanOf(b).end);      // kto pierwszy zwolni stolik
   const { later, ...rest } = by;

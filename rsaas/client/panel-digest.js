@@ -56,7 +56,7 @@ export function digestBar(api, { onSettings }) {
       draw(res);
     } catch (err) {
       console.error('Panel: brief dnia', err);
-      text.textContent = 'Nie udało się wczytać ustawień briefu dnia. Kliknij „Odśwież” u góry.';
+      text.textContent = 'Nie udało się wczytać ustawień briefu dnia. Odśwież stronę.';
     }
   })();
 

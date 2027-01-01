@@ -62,7 +62,6 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
   const rulesBox = h('section', { class: 'pn-set', 'aria-labelledby': 'pn-set-rules' });
 
   body.replaceChildren(
-    h('h1', { class: 'pn-section-title', text: 'Ustawienia restauracji' }),
     h('p', { class: 'pn-hint', text: 'Widzi i zmienia je tylko właściciel. Zmiany działają od razu u gości. Baza nie pozwoli zapisać zmiany, która unieważniłaby rezerwację na przyszłość - pokaże, które rezerwacje trzeba najpierw przenieść albo anulować.' }),
     loadStatus, onlineBox, hoursBox, tablesBox, rulesBox,
   );
@@ -328,6 +327,14 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
         keys: ['durations_min', 'default_duration_min'],
         fields: ({ durations }) => durations(),
       },
+      'soon_min' in s && {
+        title: 'Stolik czeka na rezerwację',
+        now: [`Stolik robi się żółty ${s.soon_min} min przed rezerwacją. Wcześniej możesz przy nim sadzać gości.`],
+        keys: ['soon_min'],
+        fields: ({ input }) => [
+          input('soonMin', 'Ile minut przed rezerwacją', { type: 'number', inputmode: 'numeric', min: '15', max: '240', step: '5' }, 'Tyle, ile goście zwykle siedzą przy stoliku, np. 90.'),
+        ],
+      },
       {
         title: 'Odwołania i spóźnienia',
         now: [
@@ -370,7 +377,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
           ]),
         ],
       },
-    ];
+    ].filter(Boolean);
   }
 
   function renderRules() {

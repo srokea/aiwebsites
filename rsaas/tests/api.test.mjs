@@ -16,7 +16,7 @@ const ENV = {
   RESTAURANT_SLUG: 'alticcio',
   SUPABASE_URL: 'https://proj.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_test',
-  TURNSTILE_SECRET_KEY: 'turnstile-secret',
+  TURNSTILE_SECRET_KEY: 'turnstile-secret', // sekret-ok
   CRON_SECRET: 'c'.repeat(40),
 };
 const TOKEN = 'ab'.repeat(32);
@@ -111,7 +111,7 @@ test('zmiana: błędy z bazy i złe dane', async () => {
 
 const inquiry = () => ({
   requestId: '3f0b8a4e-1c2d-4e5f-9a6b-7c8d9e0f1a2b', kind: 'group', date: '2026-12-20', time: '19:00', party: 30,
-  name: 'Firma', phone: '600 100 200', email: 'Firma@Example.com', message: 'wigilia firmowa', lang: 'en', turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+  name: 'Firma', phone: '600 100 200', email: 'Firma@Example.com', message: 'wigilia firmowa', lang: 'en', turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', // sekret-ok
 });
 const inquiryOk = () => ({
   ok: true, created: true, notify_email: 'szef@alticcio.pl', restaurant: RESTAURANT,

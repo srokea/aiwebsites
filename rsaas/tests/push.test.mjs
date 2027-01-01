@@ -255,7 +255,7 @@ const post = (path, body) => new Request(`${ORIGIN}${path}`, { method: 'POST', h
 const mailer = { channel: 'test', mails: [], async send(m) { this.mails.push(m); } };
 const reserveBody = () => ({
   requestId: '3f0b8a4e-1c2d-4e5f-9a6b-7c8d9e0f1a2b', date: '2026-12-14', time: '19:00', party: 4, duration: 120,
-  name: 'Zofia Wiśniewska', phone: '601 234 567', email: 'zofia@example.com', comment: 'urodziny', acceptedRules: true, turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+  name: 'Zofia Wiśniewska', phone: '601 234 567', email: 'zofia@example.com', comment: 'urodziny', acceptedRules: true, turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', // sekret-ok
 });
 const reserveOk = (created = true) => ({
   ok: true, created, cancel_token: 'ab'.repeat(32), cancel_min_before: 120,
@@ -344,7 +344,7 @@ test('/api/reserve bez kluczy VAPID: rezerwacja działa, push nie rusza (zero za
 });
 
 test('/api/inquiry: push „Nowe zapytanie o grupę” bez danych gościa; powtórka (created: false) bez push', async () => {
-  const body = { requestId: '3f0b8a4e-1c2d-4e5f-9a6b-7c8d9e0f1a2b', kind: 'group', date: '2026-12-20', time: '19:00', party: 15, name: 'Firma Sekret', phone: '600 100 200', email: 'firma@example.com', message: 'wigilia firmowa', lang: 'pl', turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX' };
+  const body = { requestId: '3f0b8a4e-1c2d-4e5f-9a6b-7c8d9e0f1a2b', kind: 'group', date: '2026-12-20', time: '19:00', party: 15, name: 'Firma Sekret', phone: '600 100 200', email: 'firma@example.com', message: 'wigilia firmowa', lang: 'pl', turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX' }; // sekret-ok
   rpc.create_inquiry = {
     ok: true, created: true, notify_email: 'szef@alticcio.pl', restaurant: { name: 'Alticcio', address: 'x', phone: '1' },
     inquiry: { id: 'i1', kind: 'group', date: '2026-12-20', time: '19:00', party_size: 15, guest_name: 'Firma Sekret', guest_phone: '+48600100200', guest_email: 'firma@example.com', message: 'wigilia firmowa', lang: 'pl' },

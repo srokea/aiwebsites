@@ -25,7 +25,7 @@ const one = (i) =>
       phone: `+4860010${String(1000 + i).slice(-4)}`,   // różne numery, żeby nie trafić w limit
       email: `wyscig${i}@example.com`,                   // uruchamiaj bez SMTP_* w .dev.vars, inaczej wyjdą maile
       acceptedRules: true,
-      turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+      turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', // sekret-ok
     }),
   }).then(async (r) => ({ status: r.status, body: await r.json() }));
 

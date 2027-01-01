@@ -53,6 +53,14 @@ export const formatShortDate = (iso, lang = 'pl') => fmt(lang, 'short').format(p
 /** „środa, 16 września 2026” */
 export const formatLongDate = (iso, lang = 'pl') => fmt(lang, 'long').format(parseDate(iso));
 const dayMonth = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+/** Spóźnienie w panelu: „spóźnia się 32 min”. */
+export const lateText = (min) => `spóźnia się ${Math.floor(min)} min`;
+/** Nagłówek dnia w panelu: { weekday: 'Piątek', day: '1 stycznia' }. Rok tylko wtedy, gdy jest inny niż teraz. */
+export function dayTitle(iso, today = todayInWarsaw()) {
+  const weekday = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', timeZone: 'UTC' }).format(parseDate(iso));
+  const year = iso.slice(0, 4) === today.slice(0, 4) ? '' : ` ${iso.slice(0, 4)}`;
+  return { weekday: weekday[0].toUpperCase() + weekday.slice(1), day: `${dayMonth.format(parseDate(iso))}${year}` };
+}
 /** Zakres dni w panelu (pl): „1-30 listopada” · „24 listopada - 23 grudnia” · „30 grudnia 2026 - 2 stycznia 2027” */
 export function formatDayRange(from, to) {
   const a = dayMonth.format(parseDate(from));

@@ -18,7 +18,7 @@ const ENV = {
   RESTAURANT_SLUG: 'alticcio',
   SUPABASE_URL: 'https://proj.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_test',
-  TURNSTILE_SECRET_KEY: 'turnstile-secret',
+  TURNSTILE_SECRET_KEY: 'turnstile-secret', // sekret-ok
   CRON_SECRET: 'c'.repeat(40),
 };
 const TOKEN = 'ab'.repeat(32);
@@ -27,11 +27,11 @@ const RES = { id: '11111111-2222-4333-8444-555555555555', starts_at: '2026-12-04
 
 const valid = () => ({
   requestId: '3f0b8a4e-1c2d-4e5f-9a6b-7c8d9e0f1a2b', date: '2026-12-04', time: '19:30', party: 2, duration: 120,
-  name: 'Anna', phone: '600 100 200', email: 'anna@example.com', comment: null, acceptedRules: true, turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+  name: 'Anna', phone: '600 100 200', email: 'anna@example.com', comment: null, acceptedRules: true, turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', // sekret-ok
 });
 const validInquiry = () => ({
   requestId: '3f0b8a4e-1c2d-4e5f-9a6b-7c8d9e0f1a2b', kind: 'group', date: '2026-12-20', time: '19:00', party: 30,
-  name: 'Firma', phone: '600 100 200', email: 'firma@example.com', message: 'wigilia', lang: 'pl', turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+  name: 'Firma', phone: '600 100 200', email: 'firma@example.com', message: 'wigilia', lang: 'pl', turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', // sekret-ok
 });
 
 let calls; let rpc; let mails;

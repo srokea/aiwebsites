@@ -1,6 +1,6 @@
 // Wolne stoliki i godziny, zanim obsługa cokolwiek zapisze (rezerwacja telefoniczna, z ulicy, zmiana).
 // Czysta logika bez DOM-u. To podpowiedź: podwójnej rezerwacji i tak pilnuje baza.
-import { spanOf, atTable } from './floor-plan.js';
+import { spanOf, atTable, SOON_MIN } from './floor-plan.js';
 
 const STEP_MIN = 30;
 export const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -51,6 +51,37 @@ export function freeUntil(table, rows, at) {
     if (next === null || span.start < next) next = span.start;
   }
   return next === null ? null : hhmm(next);
+}
+
+const SHORTEST_SEAT = 15;
+/**
+ * Ktoś siada od zaraz: { minutes, end: 'GG:MM', next } na pełny czas albo do następnej rezerwacji. null = zajęty albo zaraz będzie.
+ * next: godzina rezerwacji, która jest za mniej niż `soon` minut (stolik już na nią czeka) albo skraca pobyt; inaczej null.
+ */
+export function seatSlot(table, rows, { now, duration, soon = SOON_MIN }) {
+  const until = freeUntil(table, rows, now);
+  if (until === undefined) return null;
+  let minutes = duration;
+  let next = null;
+  if (until) {
+    const [hh, mm] = until.split(':').map(Number);
+    const gap = (hh * 60 + mm - (now % 1440) + 1440) % 1440;
+    if (gap <= duration) minutes = Math.floor((gap - 1) / 5) * 5;       // minuta zapasu: zanim obsługa kliknie, zegar może przeskoczyć
+    if (gap <= Math.max(duration, soon)) next = until;
+  }
+  return minutes < SHORTEST_SEAT ? null : { minutes, end: hhmm(now + minutes), next };
+}
+
+/**
+ * Stoliki dla kogoś z ulicy: [{ table, minutes, end, next }]. Najpierw dopasowane wielkością, potem za duże (lepiej trzymać je dla
+ * większych grup), na końcu te, które czekają na rezerwację (next): gości nie da się wyprosić, więc to ostateczność.
+ */
+export function seatOptions(tables, rows, { party, ...when }) {
+  const rank = (x) => (x.next ? 2 : x.table.seats > party + 2 ? 1 : 0);
+  return tables.filter((t) => t.seats >= party)
+    .map((table) => ({ table, ...seatSlot(table, rows, when) }))
+    .filter((x) => x.minutes)
+    .sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.minutes - a.minutes : 0) || a.table.seats - b.table.seats);
 }
 
 /**

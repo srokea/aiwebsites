@@ -1,7 +1,7 @@
 // Napisy i logika panelu bez DOM-u: blokady, zakres dni, wolne godziny przy telefonie, zapis części zasad.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDayRange } from '../client/format.js';
+import { dayTitle, formatDayRange } from '../client/format.js';
 import { closureOnDay, closureRange } from '../client/closure-format.js';
 import { daySlots, freeTables } from '../client/phone-slots.js';
 import { validateRulesPart, rulesForm, validateRules } from '../client/settings-validate.js';
@@ -55,6 +55,11 @@ test('rezerwacja po północy blokuje do końca wieczoru', () => {
   assert.deepEqual(freeTables(tables, [row('2', '22:30', '00:30')], { start: 23 * 60, duration: 60, party: 4 }), []);
 });
 
+test('nagłówek dnia: dzień tygodnia osobno, rok tylko inny niż bieżący', () => {
+  assert.deepEqual(dayTitle('2027-01-01', '2027-03-01'), { weekday: 'Piątek', day: '1 stycznia' });
+  assert.deepEqual(dayTitle('2026-12-31', '2027-01-01'), { weekday: 'Czwartek', day: '31 grudnia 2026' });
+});
+
 const state = {
   restaurant: { notify_email: 'a@example.com' },
   settings: {
@@ -70,6 +75,10 @@ test('zasady: niezmieniony formularz oddaje to samo, co w bazie', () => {
 });
 
 test('zasady: zapis grupy wysyła tylko jej pola i nie blokuje go cudzy błąd', () => {
+  const v12 = { ...state, settings: { ...state.settings, soon_min: 90 } };
+  assert.equal(validateRules(rulesForm(v12)).patch.soon_min, 90);
+  assert.deepEqual(validateRulesPart(v12, { soonMin: '60' }, ['soon_min']), { ok: true, patch: { soon_min: 60 } });
+  assert.equal(validateRulesPart(v12, { soonMin: '5' }, ['soon_min']).ok, false);
   const keys = ['guest_cancel_min_before', 'noshow_grace_min'];
   assert.deepEqual(validateRulesPart(state, { cancelHours: '3', graceMin: '20' }, keys), { ok: true, patch: { guest_cancel_min_before: 180, noshow_grace_min: 20 } });
   const broken = { ...state, settings: { ...state.settings, digest_hour: 3 } };

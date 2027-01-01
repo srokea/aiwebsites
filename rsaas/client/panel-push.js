@@ -45,6 +45,7 @@ export function mountPushBar(api) {
   const env = pushEnvironment();
   let disposed = false;
   let publicKey = null;
+  let demo = false;          // panel próbny: przyciski działają, ale nic nie włączają
   let reg = null;
 
   function show(children) {
@@ -86,6 +87,7 @@ export function mountPushBar(api) {
   }
 
   async function enable(btn) {
+    if (demo) { drawOn(); return; }
     btn.disabled = true;
     try {
       const permission = await Notification.requestPermission();
@@ -110,6 +112,7 @@ export function mountPushBar(api) {
   }
 
   async function disable(btn) {
+    if (demo) { drawOff(); return; }
     btn.disabled = true;
     try {
       const sub = await currentSubscription();
@@ -126,6 +129,7 @@ export function mountPushBar(api) {
 
   async function init() {
     const cfg = await api.pushConfig();
+    if (!disposed && cfg?.demo) { demo = true; drawOff(); return; }
     if (disposed || !cfg?.enabled || !cfg.publicKey) return;   // funkcja wyłączona na serwerze: nic nie pokazujemy
     publicKey = cfg.publicKey;
 

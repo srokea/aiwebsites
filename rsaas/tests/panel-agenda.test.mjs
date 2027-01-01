@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hourRange, dayBlocks, hourTiles, rowState, endsAt, closureTouches, tableRows, slotAt, listGroups } from '../client/agenda.js';
-import { openTables, freeTables, daySlots, freeUntil, hhmm, walkInOptions } from '../client/phone-slots.js';
+import { openTables, freeTables, daySlots, freeUntil, hhmm, walkInOptions, seatSlot, seatOptions } from '../client/phone-slots.js';
 import { roomsOf, tableStates, atTable } from '../client/floor-plan.js';
 import { nowMinutes, formatReservations } from '../client/format.js';
 
@@ -37,6 +37,11 @@ test('stan rezerwacji: zapowiedziane spóźnienie, goście wyszli, po czasie, ba
   assert.equal(at(15), 'late');
   assert.equal(at(20, { eta_min: 30 }), 'planned');
   assert.equal(at(45, { eta_min: 30 }), 'late');
+  assert.equal(at(44), 'late');
+  assert.equal(at(45), 'seated', 'nikt nic nie kliknął: przyjmujemy, że siedzą');
+  assert.equal(at(75, { eta_min: 30 }), 'seated');
+  assert.equal(at(119), 'seated');
+  assert.equal(at(120), 'ended', 'po końcu rezerwacji stolik zwalnia się sam');
   assert.equal(at(30, { arrived_at: 'x' }), 'seated');
   assert.equal(at(30, { source: 'walk_in' }), 'seated');
   assert.equal(at(30, { arrived_at: 'x', left_at: 'x' }), 'left');
@@ -81,11 +86,12 @@ test('sale: stolik bez nazwy należy do „Sala 1”, kolejność ze stolików',
   assert.deepEqual(roomsOf(tables).map((r) => [r.name, r.tables.length]), [['Sala 1', 2], ['Ogródek', 1]]);
 });
 
-test('plan: goście, którzy wyszli, zwalniają stolik; zapowiedziane spóźnienie nie świeci na czerwono', () => {
+test('plan: goście, którzy wyszli, zwalniają stolik; zapowiedziane spóźnienie czeka, bez kliknięcia robi się zajęty', () => {
   const state = (r, at) => tableStates(tables, [r], { at, live: true, graceMin: 15 }).get(1).state;
   assert.equal(state(row([1], '17:00', '19:00', { arrived_at: 'x' }), 1050), 'seated');
   assert.equal(state(row([1], '17:00', '19:00', { arrived_at: 'x', left_at: 'x' }), 1050), 'free');
-  assert.equal(state(row([1], '17:00', '19:00'), 1050), 'late');
+  const quiet = row([1], '17:00', '19:00');
+  assert.deepEqual([1019, 1034, 1035, 1064, 1065, 1139, 1140].map((at) => state(quiet, at)), ['reserved', 'reserved', 'late', 'late', 'seated', 'seated', 'free']);
   assert.equal(state(row([1], '17:00', '19:00', { eta_min: 30 }), 1050), 'reserved');
 });
 
@@ -130,10 +136,9 @@ test('lista: każda rezerwacja w jednym miejscu, siedzący od najbliższego koń
   const ids = (l) => l.map((r) => r.id);
   assert.deepEqual([ids(g.late), ids(g.soon), ids(g.seated), g.hours.map((x) => [x.hour, ids(x.rows)]), ids(g.done)],
     [[late.id], [waiting.id, soon.id], [short.id, long.id], [[20, [later.id]]], [gone.id]]);
+  assert.deepEqual(ids(listGroups(rows, { now: 1080, stateOf, soon: 15 }).soon), [waiting.id], 'próg z ustawień');
   const other = listGroups(rows, { now: null, stateOf });
   assert.equal(other.hours.reduce((n, x) => n + x.rows.length, 0), rows.length);
-  const old = mk('13:00', '22:00', 'planned');
-  assert.deepEqual([ids(listGroups([old], { now: 1080, stateOf }).late), listGroups([old], { now: 1080, stateOf }).soon.length], [[old.id], 0]);
   assert.equal(other.late.length + other.soon.length + other.seated.length + other.done.length, 0);
 });
 
@@ -154,4 +159,20 @@ test('grupa większa niż każdy stolik: godzina wolna, gdy wolne stoliki mają 
   const list = [{ id: 1, label: '1', seats: 4 }, { id: 2, label: '2', seats: 6 }];
   const slots = daySlots(list, [row([1], '18:00', '19:00')], { opens_min: 1020, closes_min: 1200 }, { duration: 60, party: 10, together: true });
   assert.deepEqual(slots.map((x) => [x.time, x.free]), [['17:00', 1], ['17:30', 0], ['18:00', 0], ['18:30', 0], ['19:00', 1]]);
+});
+
+test('ktoś siada od zaraz: pełny czas albo do następnej rezerwacji, najmniejszy pasujący stolik pierwszy', () => {
+  const t = (n, seats) => ({ id: n, label: String(n), seats });
+  const list = [t(1, 8), t(2, 4), t(3, 2), t(4, 4), t(5, 4)];
+  const rows = [row([2], '19:00', '21:00'), row([4], '17:00', '19:00'), row([5], '18:10', '20:00')];
+  const when = { now: 1080, duration: 120 };
+  assert.deepEqual(seatSlot(list[0], rows, when), { minutes: 120, end: '20:00', next: null });
+  assert.deepEqual(seatSlot(list[1], rows, when), { minutes: 55, end: '18:55', next: '19:00' });
+  assert.equal(seatSlot(list[3], rows, when), null, 'zajęty');
+  assert.equal(seatSlot(list[4], rows, when), null, 'za 10 minut ktoś przychodzi');
+  assert.deepEqual(seatOptions(list, rows, { ...when, party: 2 }).map((x) => [x.table.id, x.next]), [[3, null], [1, null], [2, '19:00']], 'stolik z bliską rezerwacją na końcu');
+  assert.deepEqual(seatSlot(list[1], rows, { now: 1080, duration: 30, soon: 90 }), { minutes: 30, end: '18:30', next: '19:00' }, 'zdążą wyjść, ale ostrzegamy');
+  assert.equal(seatSlot(list[1], rows, { now: 1080, duration: 30, soon: 45 }).next, null);
+  assert.deepEqual(seatOptions(list, rows, { ...when, party: 9 }), []);
+  assert.equal(seatSlot(list[0], [], { now: 1410, duration: 60 }).end, '00:30', 'po północy');
 });

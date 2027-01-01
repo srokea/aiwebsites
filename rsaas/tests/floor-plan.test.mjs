@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf, matchRoom, etaOptions,
+  tableSize, rotateBy, normRotation, normShape, effectiveLayout, tableStates, clampCenter, layoutPayload, minutesOf, matchRoom, etaOptions, freeSpot, resizeRoom,
+  tableDrawing, seatsUsed, SHAPES,
 } from '../client/floor-plan.js';
 
 const T = (id, label, seats = 4, extra = {}) => ({ id, label, seats, pos_x: null, pos_y: null, shape: 'square', rotation: 0, ...extra });
@@ -72,7 +73,7 @@ test('stan: wolny, zarezerwowany (trwa i w ciągu godziny), spóźnia się, są 
     R('za-pol-godz', '19:30', '21:30'),
     R('za-2h', '21:00', '23:00'),
     R('trwa', '18:55', '20:55'),                       // 5 min po starcie, jeszcze w czasie oczekiwania
-    R('spozniony', '18:30', '20:30'),                  // 30 min po starcie, nikt nie kliknął „Przyszli”
+    R('spozniony', '18:30', '20:30'),                  // 30 min po starcie, nikt nic nie kliknął
     R('siedza', '18:30', '20:30', { arrived_at: '2026-12-09T17:40:00Z' }),
     R('z-ulicy', '19:00', '20:00', { source: 'walk_in' }),
     R('po-nocy', '23:00', '01:00'),
@@ -88,6 +89,8 @@ test('stan: wolny, zarezerwowany (trwa i w ciągu godziny), spóźnia się, są 
   assert.equal(s(7), 'seated');
   assert.equal(s(8), 'free');
   assert.equal(st.get(2).next.start_time, '19:30');
+  assert.equal(tableStates(tables, rows, { ...opts, soon: 15 }).get(2).state, 'free', 'próg z ustawień');
+  assert.equal(tableStates(tables, rows, { ...opts, soon: 120 }).get(3).state, 'reserved', 'próg z ustawień');
 });
 
 test('stan: „nie przyszedł” i anulowane zwalniają stolik; anulowane nie pokazują się w szczegółach', () => {
@@ -117,7 +120,7 @@ test('stan: najpoważniejszy stan wygrywa, gdy stolik ma kilka rezerwacji', () =
 
 test('payload do bazy: wszystkie stoliki, liczby zaokrąglone do 0,01', () => {
   const p = layoutPayload(new Map([[3, { x: 12.3456, y: 40, shape: 'round', rotation: 45, auto: true }]]));
-  assert.deepEqual(p, [{ id: 3, x: 12.35, y: 40, shape: 'round', rotation: 45 }]);
+  assert.deepEqual(p, [{ id: 3, x: 12.35, y: 40, shape: 'round', rotation: 45, room_scale: 1 }]);
 });
 
 test('matchRoom: ta sama sala mimo wielkości liter i spacji, nowa zostaje', () => {
@@ -132,4 +135,59 @@ test('spóźnienie: przed czasem liczone od rezerwacji, po czasie od teraz', () 
   assert.deepEqual(etaOptions(840, -20).map((o) => [o.step, o.eta, o.at]), [[10, 10, 850], [15, 15, 855], [30, 30, 870], [45, 45, 885]]);
   assert.deepEqual(etaOptions(840, 49.3).map((o) => [o.step, o.eta, o.at]), [[10, 60, 900], [15, 65, 905], [30, 80, 920], [45, 95, 935]]);
   assert.deepEqual(etaOptions(840, 160).map((o) => o.eta), [170, 175]);       // baza przyjmuje najwyżej 180 minut
+});
+
+test('nowy stolik: staje na wolnym miejscu, a na pełnej sali i tak mieści się w sali', () => {
+  const hits = (a, b) => {
+    const s = tableSize(a.shape, a.seats), z = tableSize(b.shape, b.seats);
+    return Math.abs(a.x - b.x) < (s.w + z.w) / 2 && Math.abs(a.y - b.y) < (s.h + z.h) / 2;
+  };
+  const placed = [];
+  for (const [shape, seats] of [['rect', 6], ['round', 2], ['square', 4], ['rect', 8], ['round', 2], ['square', 4], ['round', 2]]) {
+    const t = { ...freeSpot(placed, shape, seats), shape, seats, rotation: 0 };
+    assert.ok(!placed.some((p) => hits(p, t)), `${shape} nachodzi na inny stolik`);
+    placed.push(t);
+  }
+  for (let i = 0; i < 20; i++) {
+    const t = { ...freeSpot(placed, 'rect', 6), shape: 'rect', seats: 6, rotation: 0 };
+    assert.deepEqual(clampCenter(t.x, t.y, 'rect', 6), { x: t.x, y: t.y });
+    placed.push(t);
+  }
+});
+
+test('wielkość sali: powiększenie zostawia odstępy i da się cofnąć, za ciasna sala oddaje null', () => {
+  const two = [{ id: 1, x: 20, y: 20, shape: 'square', seats: 4, rotation: 0 }, { id: 2, x: 80, y: 80, shape: 'rect', seats: 6, rotation: 0 }];
+  const big = resizeRoom(two, 1, 2);
+  assert.deepEqual(big.get(1), { x: 10, y: 10 });
+  const back = resizeRoom(two.map((t) => ({ ...t, ...big.get(t.id) })), 2, 1);
+  assert.deepEqual([back.get(1), back.get(2)], [{ x: 20, y: 20 }, { x: 80, y: 80 }]);
+  const tight = resizeRoom(two, 1, 0.75);
+  const s = tableSize('rect', 6, 0.75);
+  assert.ok(tight.get(2).x + s.w / 2 <= 100 && tight.get(2).y + s.h / 2 <= 100);
+  const full = Array.from({ length: 16 }, (_, i) => ({ id: i, x: 12 + (i % 4) * 25, y: 12 + Math.floor(i / 4) * 25, shape: 'square', seats: 4, rotation: 0 }));
+  assert.equal(resizeRoom(full, 1, 0.75), null);
+});
+
+test('rysunek: tyle krzeseł, ile miejsc, w polu stolika, pierwsze dwa naprzeciwko siebie', () => {
+  for (const shape of SHAPES) {
+    for (const seats of [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 20]) {
+      const { width, chairs, body } = tableDrawing(shape, seats);
+      assert.equal(chairs.length, seats, `${shape} ${seats}`);
+      for (const c of chairs) {
+        const [w, height] = c.turn === 90 || c.turn === 270 ? [c.h, c.w] : [c.w, c.h];
+        if (shape !== 'round') assert.ok(c.x - w / 2 >= 0 && c.x + w / 2 <= width && c.y - height / 2 >= 0 && c.y + height / 2 <= 100, `${shape} ${seats}: krzesło w polu`);
+        assert.ok(c.w > 4, `${shape} ${seats}: krzesło widać`);
+      }
+      assert.ok(body.w > 0 && body.h > 0);
+      if (seats >= 2 && seats % 2 === 0) assert.ok(Math.abs(chairs[0].y - (100 - chairs[1].y)) < 0.01 && Math.abs(chairs[0].y - chairs[1].y) > 50, `${shape} ${seats}: naprzeciwko`);
+    }
+  }
+});
+
+test('ile miejsc zajmują: dwoje przy czwórce, grupa przy zsuniętych stolikach po kolei', () => {
+  const tables = [T(1, 'a', 4), T(2, 'b', 4), T(3, 'c', 2)];
+  const r = (ids, party) => ({ table_ids: ids, party_size: party });
+  assert.equal(seatsUsed(r([1], 2), tables[0], tables), 2);
+  assert.deepEqual([1, 2].map((id) => seatsUsed(r([1, 2], 7), tables[id - 1], tables)), [4, 3]);
+  assert.equal(seatsUsed(r([3], 5), tables[2], tables), 2, 'nie więcej niż krzeseł');
 });

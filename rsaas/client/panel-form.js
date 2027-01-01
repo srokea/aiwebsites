@@ -1,4 +1,4 @@
-// Formularz rezerwacji w panelu: telefoniczna, gość z ulicy, zmiana istniejącej i samo przesadzenie do innego stolika.
+// Formularz rezerwacji w panelu: telefoniczna, gość bez rezerwacji, zmiana istniejącej i samo przesadzenie do innego stolika.
 // Stoliki wybiera się na planie sali: na szerokim ekranie leży po lewej (tam, gdzie zwykle stan sali), na telefonie w formularzu.
 import { h } from './dom.js';
 import { todayInWarsaw, isoWeekday, formatShortDate, formatPeople, formatDuration, nowMinutes } from './format.js';
@@ -8,6 +8,7 @@ import { createPlanPicker, formatSeats } from './panel-floor.js';
 import { minutesOf, spanOf, atTable, isSeated, roomsOf } from './floor-plan.js';
 import { openTables, freeTables, daySlots, walkInOptions } from './phone-slots.js';
 import { closureOnDay } from './closure-format.js';
+import { dateField } from './panel-calendar.js';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
@@ -29,20 +30,21 @@ export async function sendNotice(api, res) {
   return mail?.ok && mail.email === 'sent' ? ' Gość dostał maila.' : ' Mail do gościa nie wyszedł, zadzwoń do niego.';
 }
 
-const TITLES = { phone: 'Rezerwacja telefoniczna', walk_in: 'Gość z ulicy, od teraz', edit: 'Zmiana rezerwacji', move: 'Zmiana stolika' };
+const TITLES = { phone: 'Nowa rezerwacja', walk_in: 'Gość bez rezerwacji, od teraz', edit: 'Zmiana rezerwacji', move: 'Zmiana stolika' };
 
 /**
  * @param {object} ctx  { api, tables, settings, v10, toast, mountForm }
- * @param {{ kind: 'phone'|'walk_in'|'edit'|'move', r?: object, preset?: object, onSaved: (date: string) => void, onClose?: () => void }} opts
- *        r = zmieniana rezerwacja (+ pole date), preset = { date, time, party, name, phone, tableIds, waitId }
+ * @param {{ kind: 'phone'|'walk_in'|'edit'|'move', r?: object, preset?: object, top?: Node, onSaved: (date: string) => void, onClose?: () => void }} opts
+ *        r = zmieniana rezerwacja (+ pole date), preset = { date, time, party, tableIds }
  */
-export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved, onClose }) {
+export function openReservationForm(ctx, { kind, r = null, preset = {}, top = null, onSaved, onClose }) {
   const { api, tables, settings, v10, toast } = ctx;
   const walkIn = kind === 'walk_in';
   const move = kind === 'move';
   const isNew = !r;
   const timed = kind === 'phone' || kind === 'edit';     // te dwa mają dzień i godzinę
   const span = r ? spanOf(r) : null;
+  let hours = null;           // godziny otwarcia; null = jeszcze się wczytują
   const ownIds = r ? tables.filter((t) => atTable(r, t)).map((t) => t.id) : [];
 
   const f = (label, { tag, options, ...attrs }, wide) => {
@@ -53,15 +55,18 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
   const durOptions = [...new Set([...settings.durations_min, 60, 45, duration0])].sort((a, b) => a - b)
     .map((m) => h('option', { value: String(m), text: m % 30 === 0 ? formatDuration(m) : `${m} min`, selected: m === duration0 }));
 
-  const dateF = f('Dzień', { type: 'date', min: todayInWarsaw(), value: r?.date ?? preset.date ?? todayInWarsaw(), required: true });
+  const dateF = dateField('Dzień', {
+    min: r?.date < todayInWarsaw() ? r.date : todayInWarsaw(), value: r?.date ?? preset.date ?? todayInWarsaw(),
+    isClosed: (iso) => hours !== null && !hours.some((x) => x.weekday === isoWeekday(iso)),
+  });
   const timeF = f('Godzina', { type: 'time', step: '300', value: r?.start_time ?? preset.time ?? '', required: true });
   const partyF = f('Liczba osób', { type: 'number', inputmode: 'numeric', min: '1', max: '50', value: String(r?.party_size ?? preset.party ?? 2), required: true });
   const durF = f('Czas przy stoliku', { tag: 'select', options: durOptions });
-  const nameF = f(walkIn ? 'Imię (opcjonalnie)' : 'Imię', { type: 'text', maxlength: '80', autocomplete: 'off', value: preset.name ?? '' });
-  const phoneF = f(walkIn ? 'Telefon (opcjonalnie)' : 'Telefon', { type: 'tel', inputmode: 'tel', maxlength: '20', autocomplete: 'off', placeholder: '600 100 200', value: preset.phone ?? '' });
+  const nameF = f(walkIn ? 'Imię (opcjonalnie)' : 'Imię', { type: 'text', maxlength: '80', autocomplete: 'off', value: '' });
+  const phoneF = f(walkIn ? 'Telefon (opcjonalnie)' : 'Telefon', { type: 'tel', inputmode: 'tel', maxlength: '20', autocomplete: 'off', placeholder: '600 100 200' });
   const emailF = f('E-mail (opcjonalnie, wyślemy potwierdzenie)', { type: 'email', inputmode: 'email', maxlength: '254', autocomplete: 'off' }, true);
   const langF = f('Język maila', { tag: 'select', options: [['pl', 'polski'], ['en', 'angielski'], ['de', 'niemiecki'], ['uk', 'ukraiński']].map(([v, l]) => h('option', { value: v, text: l })) });
-  const commentF = f('Komentarz', { type: 'text', maxlength: '500', autocomplete: 'off', value: preset.comment ?? '' }, true);
+  const commentF = f('Komentarz', { type: 'text', maxlength: '500', autocomplete: 'off' }, true);
   // Siedzącym gościom nie zmieniamy początku wizyty, tylko stolik, liczbę osób i czas.
   const seated = Boolean(r) && isSeated(r);
   if (seated) { dateF.input.disabled = true; timeF.input.disabled = true; }
@@ -69,7 +74,6 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
   const formStatus = h('p', { class: 'pn-status', role: 'alert' });
   const SUBMIT = { phone: 'Zapisz rezerwację', walk_in: 'Posadź teraz', edit: 'Zapisz zmianę', move: 'Przenieś' }[kind];
   const submit = h('button', { type: 'submit', class: 'pn-btn pn-btn-primary', text: SUBMIT });
-  let waiting = false;        // „Dopisz do oczekujących” kliknięte, brakuje danych: główny przycisk dopisuje do listy, a nie rezerwuje
   let requestId = crypto.randomUUID();
   let closed = false;
 
@@ -100,10 +104,8 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
   const tableAuto = h('button', { type: 'button', class: 'pn-link', text: 'Dobierz automatycznie', onclick: () => { picked = null; picker?.set([]); render(); } });
   const pickerSlot = h('div');
   const planHint = h('p', { class: 'pn-hint pn-only-wide', text: 'Stolik możesz wybrać na planie po lewej.' });
-  const waitBtn = h('button', { type: 'button', class: 'pn-btn', text: 'Dopisz do oczekujących', hidden: true, onclick: addToWaitlist });
   const shortBtn = h('button', { type: 'button', class: 'pn-btn', hidden: true });      // z ulicy: wolny stolik, ale na krócej
   let avail = null;           // { date, rows, closures } dnia z formularza; null = jeszcze nie wiadomo
-  let hours = null;
   let availSeq = 0;
   let availFailed = false;
   let picked = preset.tableIds?.length ? preset.tableIds : null;   // null = nikt nie wybierał: dobiera program (albo zostaje obecny)
@@ -118,7 +120,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
   function when() {
     if (walkIn) return { start: nowMinutes(), duration: duration() };
     if (seated || move) {
-      const start = seated ? Math.max(span.start, r.date === todayInWarsaw() ? nowMinutes() : span.start) : span.start;
+      const start = Math.max(span.start, r.date === todayInWarsaw() ? nowMinutes() : span.start);      // wizyta trwa: nowy stolik musi być wolny od teraz
       const end = move ? span.end : span.start + duration();
       return { start, duration: Math.max(5, end - start) };
     }
@@ -145,7 +147,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     if (!DATE_RE.test(day)) { avail = null; render(); return; }
     if (avail?.date !== day) { avail = null; render(); }
     try {
-      hours ??= await api.openingHours();
+      if (!hours) { hours = await api.openingHours(); dateF.redraw(); }
       const [rows, closures] = await Promise.all([api.dayReservations(day), api.closures(day)]);
       if (s !== availSeq || closed) return;
       avail = { date: day, rows, closures };
@@ -189,12 +191,9 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     if (own.length && !chosen.length && redrawPicker && picker && !picker.ids.length) picker.set(ownIds);
 
     slotNote.classList.remove('is-warn');
-    waitBtn.hidden = true;
     const w = when();
     if (!avail || p === null) {
       slotBox.replaceChildren();
-      waiting = false;
-      submit.textContent = SUBMIT;
       slotNote.textContent = avail ? 'Podaj liczbę osób.'
         : availFailed ? 'Nie udało się sprawdzić, co jest wolne. Zapisać i tak możesz.' : 'Sprawdzam, co jest wolne…';
       return;
@@ -203,9 +202,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
       slotBox.replaceChildren();
       slotNote.textContent = 'Ten dzień już minął. Wybierz dziś albo późniejszy.';
       slotNote.classList.add('is-warn');
-      waiting = false;
-      submit.textContent = SUBMIT;
-      waitBtn.hidden = shortBtn.hidden = true;
+      shortBtn.hidden = true;
       return;
     }
     const ignoreId = r?.id ?? null;
@@ -214,7 +211,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
         duration: duration(), party: p, ignoreId, joined: chosen, together: tooBig, notBefore: avail.date === todayInWarsaw() ? nowMinutes() : 0,
       });
       slotBox.replaceChildren(...slots.map((x) => h('button', {
-        // Zajętą godzinę też da się stuknąć: pokazuje, że nie ma miejsca, i proponuje listę oczekujących.
+        // Zajętą godzinę też da się stuknąć: pokazuje, że nie ma miejsca.
         type: 'button', class: `pn-slot${x.free === 0 ? ' is-taken' : ''}`, text: x.time, 'aria-pressed': String(x.time === timeF.input.value),
         'aria-label': x.free === 0 ? `${x.time}, zajęte` : x.time,
         onclick: () => { timeF.input.value = x.time; formStatus.textContent = ''; render(); slotBox.querySelector('[aria-pressed="true"]')?.focus(); },
@@ -226,11 +223,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     slotNote.textContent = blocked + text;
     if (full && !chosen.length) tableText.textContent = 'Brak wolnego stolika';
     slotNote.classList.toggle('is-warn', Boolean(warn || blocked));
-    const canWait = Boolean(full) && kind === 'phone' && v10 && !preset.waitId;
     planHint.hidden = Boolean(full) && !chosen.length;      // nie ma z czego wybierać
-    waiting &&= canWait;
-    waitBtn.hidden = !canWait || waiting;
-    submit.textContent = waiting ? 'Dopisz do oczekujących' : SUBMIT;
     shortBtn.hidden = !(full && walkIn && offerShort(p, w));
   }
 
@@ -255,7 +248,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     return true;
   }
 
-  /** Jedno zdanie: czy to się uda. full = nie ma miejsca (proponujemy listę oczekujących). */
+  /** Jedno zdanie: czy to się uda. full = nie ma miejsca. */
   function describe({ p, w, chosen, seats, own, ignoreId }) {
     const at = timed && !seated ? timeF.input.value : null;
     const open = w ? openTables(tables, avail.rows, { ...w, ignoreId }) : null;
@@ -301,38 +294,11 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     return { name: nameF.input.value.trim(), phone: raw ? normalizePhone(raw) : null, badPhone: Boolean(raw) && !normalizePhone(raw) };
   }
 
-  async function addToWaitlist() {
-    const c = contact();
-    if (!c.name || !c.phone) {
-      waiting = true;
-      render(false);
-      formStatus.textContent = `Wpisz ${c.phone ? 'imię' : c.badPhone ? 'poprawny telefon' : c.name ? 'telefon' : 'telefon i imię'}, żeby było do kogo oddzwonić.`;
-      (c.phone ? nameF : phoneF).input.focus();
-      return;
-    }
-    waitBtn.disabled = submit.disabled = true;
-    let res = null;
-    try {
-      res = await api.waitlistAdd({ date: dateF.input.value, time: TIME_RE.test(timeF.input.value) ? timeF.input.value : null, party: party(), name: c.name, phone: c.phone, note: commentF.input.value.trim().slice(0, 200) || null });
-    } catch (err) { console.error('Panel: oczekujący', err); }
-    waitBtn.disabled = submit.disabled = false;
-    if (!res?.ok) { formStatus.textContent = 'Nie udało się dopisać. Spróbuj ponownie.'; return; }
-    const day = dateF.input.value;
-    const undo = res.id ? async () => {
-      try { const gone = await api.waitlistRemove(res.id); toast(gone?.ok === false ? 'Tego wpisu już nie ma na liście.' : `Cofnięto: ${c.name} już nie czeka.`); } catch (err) { console.error('Panel: oczekujący', err); toast('Nie udało się cofnąć.', true); }
-      ctx.changed();
-    } : null;
-    toast(`Na liście oczekujących: ${c.name}, ${formatPeople(party())}, ${formatShortDate(day)}${TIME_RE.test(timeF.input.value) ? ` ${timeF.input.value}` : ''}.`, false, undo);
-    close();
-    onSaved(day);
-  }
-
   const notifyBox = h('input', { type: 'checkbox', class: 'pn-check-box', checked: true });
   const canNotify = kind === 'edit' && !seated && Boolean(r.guest_email);
 
   async function save(e) {
     e.preventDefault();
-    if (waiting) { addToWaitlist(); return; }
     formStatus.textContent = '';
     const c = contact();
     const emailRaw = kind === 'phone' ? emailF.input.value.trim() : '';
@@ -356,7 +322,7 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
       res = isNew
         ? await api.createReservation({
           requestId, source: kind, date: walkIn ? null : dateF.input.value, time: walkIn ? null : timeF.input.value,
-          party: party(), duration: duration(), name: c.name || null, phone: c.phone, email,
+          party: party(), duration: duration(), name: c.name || (walkIn ? 'Gość' : null), phone: c.phone, email,
           comment: commentF.input.value.trim() || null, tableIds: picked ?? [], lang: walkIn ? 'pl' : langF.input.value,
         })
         : await api.updateReservation(r.id, {
@@ -392,7 +358,6 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
       note = mail?.ok && mail.email === 'sent' ? ' Potwierdzenie poszło mailem.' : ' Mail z potwierdzeniem nie wyszedł.';
     }
     note += await sendNotice(api, res);
-    if (preset.waitId) await api.waitlistRemove(preset.waitId).catch((err) => console.error('Panel: oczekujący', err));
     const undoMove = move ? async () => {
       let back = null;
       try { back = await api.updateReservation(r.id, { date: r.date, time: r.start_time, party: r.party_size, duration: duration0, tableIds: r.table_ids ?? ownIds, notify: false, seen: { start: r.starts_at, end: r.ends_at, party: r.party_size } }); } catch (err) { console.error('Panel: cofnięcie zmiany stolika', err); }
@@ -424,10 +389,10 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
     h('strong', { text: r.guest_name }), ` · ${formatShortDate(r.date)}, ${r.start_time}-${r.end_time} · ${formatPeople(r.party_size)} · stolik ${r.table_label}`,
   ]) : null;
   const node = h('form', { class: 'pn-modal-form', novalidate: true }, [
-    who,
-    move ? null : h('div', { class: 'pn-grid pn-grid-2' }, [...(walkIn ? [] : [dateF.node]), partyF.node, durF.node, ...(walkIn ? [] : [timeF.node])]),
+    top, who,
+    move ? null : h('div', { class: 'pn-grid pn-grid-2' }, [...(walkIn ? [] : [dateF.node, timeF.node, dateF.calendar]), partyF.node, durF.node]),
     h('div', { class: 'pn-field' }, [timed && !seated ? slotBox : null, slotNote]),
-    waitBtn, shortBtn,
+    shortBtn,
     h('div', { class: 'pn-tablepick' }, [h('p', {}, tableText), tableAuto, planHint, pickerSlot]),
     isNew ? h('div', { class: 'pn-grid' }, [
       phoneF.node, nameF.node, guestBox, ...(walkIn ? [] : [emailF.node, langF.node]), commentF.node,
@@ -447,7 +412,8 @@ export function openReservationForm(ctx, { kind, r = null, preset = {}, onSaved,
   function close() { mounted.close(); }
 
   loadAvail();
-  if (preset.phone) lookupGuest();
-  if (!move) (kind === 'edit' && !seated ? timeF : partyF).input.focus({ preventScroll: true });
+  // Na telefonie nie otwieramy od razu klawiatury: zasłoniłaby pół formularza.
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  if (!move) (touch && timed && !seated ? dateF : kind === 'edit' && !seated ? timeF : partyF).input.focus({ preventScroll: true });
   return { close, refresh: loadAvail };
 }
