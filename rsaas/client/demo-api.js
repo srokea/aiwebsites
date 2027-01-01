@@ -191,7 +191,8 @@ function seed(at) {
 
 // ——— „Baza” ———
 
-export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
+/** extend(api, wnętrze) pozwala dołożyć własne funkcje na tych samych danych (kopia lokalna: lokalnie/baza.mjs). */
+export function createDemoApi({ now = () => Date.now(), storage = null, extend = null } = {}) {
   let state = load() ?? seed(now());
   const listeners = { reservations: new Set(), waitlist: new Set(), inquiries: new Set() };
   const requests = new Map();       // requestId → id rezerwacji
@@ -721,5 +722,6 @@ export function createDemoApi({ now = () => Date.now(), storage = null } = {}) {
     onInquiriesChange(cb) { return listen('inquiries', cb); },
     onWaitlistChange(cb) { return listen('waitlist', cb); },
   };
+  extend?.(api, { get state() { return state; }, now, ts, dayOf, clock, toMin, iso, find, taken, labelOf, guestByPhone, newId, changed, json });
   return api;
 }
