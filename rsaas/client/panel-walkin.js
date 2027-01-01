@@ -3,15 +3,17 @@
 import { h } from './dom.js';
 import { formatPeople, nowMinutes, todayInWarsaw, isoWeekday } from './format.js';
 import { formatSeats } from './panel-floor.js';
-import { roomsOf } from './floor-plan.js';
+import { roomsOf, soonMin } from './floor-plan.js';
 import { seatSlot, seatOptions, walkInOptions } from './phone-slots.js';
 
 const MAX_BUTTONS = 8;
 const SHOWN = 5;
+/** Tyle zwykle siedzi ktoś, kto wszedł z ulicy. */
+const STAY_MIN = 90;
 
 /** @param {object} ctx { api, tables, settings, reservations, toast, changed(), openForm(kind, opts) } */
 export function createWalkIn({ api, tables, settings, reservations, toast, changed, openForm }) {
-  const duration = () => settings.default_duration_min;
+  const when = () => ({ now: nowMinutes(), duration: STAY_MIN, soon: soonMin(settings) });
 
   async function sit(table, party, { minutes, end }) {
     reservations.close();
@@ -35,10 +37,11 @@ export function createWalkIn({ api, tables, settings, reservations, toast, chang
   return {
     /** W oknie wolnego stolika: „Ilu gości?” i gotowe. null, gdy nikogo nie da się tu teraz posadzić. */
     forTable(table, rows) {
-      const slot = seatSlot(table, rows, { now: nowMinutes(), duration: duration() });
+      const slot = seatSlot(table, rows, when());
       if (!slot) return null;
       return h('div', { class: 'pn-seat' }, [
         h('p', { class: 'pn-label', text: 'Usiadł ktoś bez rezerwacji? Ilu gości:' }),
+        slot.next ? h('p', { class: 'pn-seat-warn', text: `Uwaga: rezerwacja na ${slot.next}. Goście muszą wyjść do ${slot.end}.` }) : null,
         numbers(table.seats, (n) => sit(table, n, slot), (n) => ({ 'aria-label': `${formatPeople(n)}, stolik zajęty do ${slot.end}` })),
         h('p', { class: 'pn-hint', text: `Stolik będzie zajęty do ${slot.end}. Nie musisz tego zaznaczać, ale wtedy ktoś może go zarezerwować przez stronę.` }),
         more(() => ({ tableIds: [table.id] })),
@@ -57,16 +60,17 @@ export function createWalkIn({ api, tables, settings, reservations, toast, chang
       function draw() {
         [...nums.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === party)));
         if (!day) return;
-        const when = { now: nowMinutes(), party, duration: duration() };
-        const options = seatOptions(tables, day.rows, when).slice(0, SHOWN);
+        const ask = { ...when(), party };
+        const options = seatOptions(tables, day.rows, ask).slice(0, SHOWN);
         if (!options.length) {
-          const { next } = walkInOptions(tables, day.rows, { ...when, closes: day.closes });
+          const { next } = walkInOptions(tables, day.rows, { ...ask, closes: day.closes });
           list.replaceChildren(h('p', { text: `Nie ma teraz wolnego stolika na ${formatPeople(party)}.${next ? ` Najbliższy: ok. ${next.time}, stolik ${next.table.label}.` : ''}` }));
           return;
         }
-        list.replaceChildren(h('p', { class: 'pn-label', text: 'Gdzie siadają?' }), h('ul', { class: 'pn-lines' }, options.map(({ table, short, ...slot }) => h('li', {}, h('button', { type: 'button', class: 'pn-line', onclick: () => sit(table, party, slot) }, [
+        list.replaceChildren(h('p', { class: 'pn-label', text: 'Gdzie siadają?' }), h('ul', { class: 'pn-lines' }, options.map(({ table, ...slot }) => h('li', {}, h('button', { type: 'button', class: 'pn-line', onclick: () => sit(table, party, slot) }, [
           h('strong', { class: 'pn-line-who', text: `Stolik ${table.label}` }),
-          h('span', { class: 'pn-meta', text: `${formatSeats(table.seats)}${roomOf(table)} · ${short ? 'tylko ' : ''}do ${slot.end}` }),
+          h('span', { class: 'pn-meta', text: `${formatSeats(table.seats)}${roomOf(table)} · ${slot.next ? 'tylko ' : ''}do ${slot.end}` }),
+          slot.next ? h('span', { class: 'pn-line-warn', text: `potem rezerwacja ${slot.next}` }) : null,
         ])))));
       }
 

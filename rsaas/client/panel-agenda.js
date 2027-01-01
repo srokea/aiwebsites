@@ -2,7 +2,7 @@
 // układ liczy agenda.js, a co się dzieje po kliknięciu, decyduje panel-day.js.
 import { h } from './dom.js';
 import { WEEKDAYS, isoWeekday, parseDate, formatLongDate, formatPeople, formatReservations } from './format.js';
-import { minutesOf, spanOf, atTable, SOON_MIN } from './floor-plan.js';
+import { minutesOf, spanOf, atTable } from './floor-plan.js';
 import { hourTiles, tableRows, slotAt, listGroups } from './agenda.js';
 import { hhmm } from './phone-slots.js';
 
@@ -37,8 +37,8 @@ const shades = (range, hours, closures, date, sideways) => closedSpans(range, ho
   return h('div', { class: `pn-ag-shade${sideways ? ' pn-tt-shade' : ''}`, style: sideways ? `left:${start};width:${size}` : `top:${start};height:${size}` }, text ? h('span', { text }) : null);
 });
 
-/** Kolor jak na planie sali: żółty tylko dla tych, którzy przyjdą w ciągu godziny. */
-const isSoon = (r, state, now) => now !== null && state === 'planned' && spanOf(r).start - now <= SOON_MIN;
+/** Kolor jak na planie sali: żółty tylko dla tych, którzy niedługo przyjdą (soon = ile minut przed). */
+const isSoon = (r, state, now, soon) => now !== null && state === 'planned' && spanOf(r).start - now <= soon;
 
 const blockLabel = (r, state) => `${r.start_time}-${r.end_time}, ${r.guest_name}, ${formatPeople(r.party_size)}, stolik ${r.table_label}${STATE_TEXT[state] ? `, ${STATE_TEXT[state]}` : ''}`;
 
@@ -47,7 +47,7 @@ const blockLabel = (r, state) => `${r.start_time}-${r.end_time}, ${r.guest_name}
  * range: { from, to } w pełnych godzinach; now: minuty doby albo null (inny dzień niż dziś). onOpen(r) po stuknięciu bloku,
  * onSlot('17:30', czyPoPółnocy, stolik) po stuknięciu pustego miejsca (stolik null = usunięty z sali).
  */
-export function renderTables({ rows, tables, range, hours, closures, date, now, stateOf, isNew, onOpen, onSlot }) {
+export function renderTables({ rows, tables, range, hours, closures, date, now, soon, stateOf, isNew, onOpen, onSlot }) {
   const zero = range.from * 60;
   const count = range.to - range.from;
   const total = count * 60;
@@ -86,7 +86,7 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
       const left = pct(start);
       const joined = r.table_ids?.length > 1;
       blocks.push(h('button', {
-        type: 'button', class: `pn-ag-block pn-tt-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now) ? 'soon' : state, 'data-id': r.id, title: `${r.guest_name}, ${r.start_time}-${r.end_time}`,
+        type: 'button', class: `pn-ag-block pn-tt-block${isNew(r) ? ' is-new' : ''}`, 'data-state': isSoon(r, state, now, soon) ? 'soon' : state, 'data-id': r.id, title: `${r.guest_name}, ${r.start_time}-${r.end_time}`,
         style: `top:${y + lane * ROW_PX}px;height:${span * ROW_PX - 7}px;left:${left}%;width:calc(${pct(end) - left}% - 4px)`,
         'aria-label': blockLabel(r, state), onclick: () => onOpen(r),
       }, [
@@ -104,11 +104,10 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
 
   const showNow = now !== null && now >= zero && now <= zero + total;
   const width = `min-width:${count * COL_PX}px;--col:${100 / count}%`;
-  const head = h('div', { class: 'pn-tt-top', 'aria-hidden': 'true' }, [
+  const head = h('div', { class: `pn-tt-top${showNow ? ' has-now' : ''}`, 'aria-hidden': 'true' }, [
     h('div', { class: 'pn-tt-corner', text: 'Stolik' }),
     h('div', { class: 'pn-tt-hours', style: width }, [
-      ...Array.from({ length: count }, (_, i) => zero + i * 60)
-        .map((min) => (showNow && now > min - 18 && now < min + 50 ? null : h('span', { style: `left:${pct(min)}%`, text: hhmm(min) }))),
+      ...Array.from({ length: count }, (_, i) => zero + i * 60).map((min) => h('span', { style: `left:${pct(min)}%`, text: hhmm(min) })),
       showNow ? h('strong', { style: `left:clamp(24px, ${pct(now)}%, calc(100% - 24px))`, text: hhmm(now) }) : null,
     ]),
   ]);
@@ -123,7 +122,7 @@ export function renderTables({ rows, tables, range, hours, closures, date, now, 
   ]);
   // Godziny przyklejają się do góry ekranu, więc nie mogą leżeć w przewijanej ramce: przesuwamy je razem z nią.
   grid.addEventListener('scroll', () => { head.scrollLeft = grid.scrollLeft; });
-  const colors = now === null ? [] : [['seated', 'siedzą'], ['soon', 'zaraz przyjdą'], ['planned', 'później']];
+  const colors = now === null ? [] : [['seated', 'siedzą'], ['soon', 'niedługo przyjdą'], ['planned', 'później']];
   return h('div', { class: 'pn-tt' }, [head, grid, h('p', { class: 'pn-tt-note' }, [
     ...colors.map(([state, text]) => h('span', { class: 'pn-tt-key' }, [h('i', { class: 'pn-ag-block', 'data-state': state, 'aria-hidden': 'true' }), text])),
     h('span', { text: 'Kliknij puste miejsce, żeby dodać rezerwację.' }),
@@ -136,8 +135,8 @@ const formatTables = (n) => `${n} ${n === 1 ? 'stolik' : n % 10 >= 2 && n % 10 <
  * Dzień jako lista. quick(r) → przyciski („Przyszli”, „Nie przyszli”, „Goście wyszli”) albo null; opened: Set z nazwami rozwiniętych grup,
  * trzyma go panel-day.js, bo lista rysuje się od nowa co minutę.
  */
-export function renderList({ rows, now, stateOf, isNew, onOpen, quick, opened }) {
-  const g = listGroups(rows, { now, stateOf });
+export function renderList({ rows, now, soon, stateOf, isNew, onOpen, quick, opened }) {
+  const g = listGroups(rows, { now, stateOf, soon });
   const guests = (list) => list.reduce((sum, r) => sum + r.party_size, 0);
   const item = (r, withQuick) => {
     const state = stateOf(r);
@@ -160,13 +159,13 @@ export function renderList({ rows, now, stateOf, isNew, onOpen, quick, opened })
     h('h2', { class: 'pn-li-title' }, [h('span', { text: title }), h('span', { class: 'pn-meta', text: sum(items) })]), list(items, withQuick),
   ]) : null);
   const folded = (id, title, items, withQuick) => (items.length ? h('details', {
-    class: 'pn-li-group', open: opened.has(id), ontoggle: (e) => { if (e.currentTarget.open) opened.add(id); else opened.delete(id); },
+    class: `pn-li-group is-${id}`, open: opened.has(id), ontoggle: (e) => { if (e.currentTarget.open) opened.add(id); else opened.delete(id); },
   }, [h('summary', { class: 'pn-li-title', 'data-focus': `group:${id}` }, [h('span', { text: title }), h('span', { class: 'pn-meta', text: sum(items) })]), list(items, withQuick)]) : null);
   return h('div', { class: 'pn-daylist' }, [
     section('Powinni już być', g.late, { cls: ' is-late', withQuick: true }),
-    section('Zaraz przyjdą', g.soon, { withQuick: true }),
+    section('Niedługo przyjdą', g.soon, { cls: ' is-soon', withQuick: true }),
     folded('seated', 'Siedzą', g.seated, true),
-    ...g.hours.map((x) => section(hhmm(x.hour * 60), x.rows)),
+    ...g.hours.map((x) => section(hhmm(x.hour * 60), x.rows, { cls: ' is-hour' })),
     folded('done', 'Zakończone', g.done, false),
   ]);
 }

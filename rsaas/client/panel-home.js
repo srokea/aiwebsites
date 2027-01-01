@@ -3,14 +3,14 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { todayInWarsaw, nowMinutes, isoWeekday, formatLongDate, formatPeople, formatReservations } from './format.js';
 import { rowState, hourTiles, hourRange } from './agenda.js';
-import { spanOf, SOON_MIN } from './floor-plan.js';
+import { spanOf, soonMin } from './floor-plan.js';
 import { renderList } from './panel-agenda.js';
 import { closureOnDay } from './closure-format.js';
 import { hhmm } from './phone-slots.js';
 
 const TICK_MS = 60000;
 
-/** Ile rezerwacji przyjdzie jeszcze na pulpicie, gdy w ciągu godziny jest ich mało. */
+/** Ile rezerwacji pokazać na pulpicie, gdy niedługo przyjdzie mało kto. */
 const NEXT_ROWS = 6;
 
 /** Goście z ulicy to nie rezerwacje, a obsługa nie musi ich zaznaczać: liczymy tylko to, co panel wie na pewno. */
@@ -90,9 +90,10 @@ export function homeView({ api, body, settings, setHash, onStop, open, showDay }
     const now = nowMinutes();
     const { rows, closures, inquiries } = data;
     const stateOf = (r) => rowState(r, { graceMin: settings.noshow_grace_min });
-    // Wszyscy, którzy powinni już być albo przyjdą w ciągu godziny, a gdy to mało, także następni.
+    // Wszyscy, którzy powinni już być albo niedługo przyjdą, a gdy to mało, także następni.
     const waiting = booked(rows).filter((r) => ['planned', 'late'].includes(stateOf(r))).sort((a, b) => spanOf(a).start - spanOf(b).start);
-    const near = waiting.filter((r) => spanOf(r).start - now <= SOON_MIN).length;
+    const soon = soonMin(settings);
+    const near = waiting.filter((r) => spanOf(r).start - now <= soon).length;
     const arriving = waiting.slice(0, Math.max(near, NEXT_ROWS));
     const jobs = [
       inquiries.length ? todo('chat', `Zapytania bez odpowiedzi: ${inquiries.length}`, 'Odpisz', () => open('zapytania')) : null,
@@ -105,7 +106,7 @@ export function homeView({ api, body, settings, setHash, onStop, open, showDay }
       ]),
       h('div', { class: 'pn-home' }, [
         card('Kto przychodzi', arriving.length
-          ? renderList({ rows: arriving, now, stateOf, isNew: () => false, onOpen: reservations.show, quick: reservations.quick, opened })
+          ? renderList({ rows: arriving, now, soon, stateOf, isNew: () => false, onOpen: reservations.show, quick: reservations.quick, opened })
           : h('p', { class: 'pn-empty', text: 'Dziś nie ma już więcej rezerwacji.' })),
         h('div', { class: 'pn-homeside' }, [
           card('Do załatwienia', jobs.length ? h('ul', { class: 'pn-todos' }, jobs) : h('p', { class: 'pn-meta', text: 'Nic nie czeka.' })),

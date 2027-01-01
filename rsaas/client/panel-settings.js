@@ -327,6 +327,14 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
         keys: ['durations_min', 'default_duration_min'],
         fields: ({ durations }) => durations(),
       },
+      'soon_min' in s && {
+        title: 'Stolik czeka na rezerwację',
+        now: [`Stolik robi się żółty ${s.soon_min} min przed rezerwacją. Wcześniej możesz przy nim sadzać gości.`],
+        keys: ['soon_min'],
+        fields: ({ input }) => [
+          input('soonMin', 'Ile minut przed rezerwacją', { type: 'number', inputmode: 'numeric', min: '15', max: '240', step: '5' }, 'Tyle, ile goście zwykle siedzą przy stoliku, np. 90.'),
+        ],
+      },
       {
         title: 'Odwołania i spóźnienia',
         now: [
@@ -369,7 +377,7 @@ export function settingsView({ body, setHash, onStop }, api, { onSaved } = {}) {
           ]),
         ],
       },
-    ];
+    ].filter(Boolean);
   }
 
   function renderRules() {

@@ -13,6 +13,7 @@ export const LIMITS = {
   leadMin: [0, 2880],
   cancelMin: [0, 2880],
   graceMin: [0, 120],
+  soonMin: [15, 240],
   digestHour: [5, 14],
   durationMin: [30, 480],
   durationsCount: [1, 8],
@@ -133,7 +134,8 @@ export function rulesForm({ settings: s, restaurant }) {
     maxParty: String(s.max_party), durations: s.durations_min, defaultDuration: s.default_duration_min,
     leadHours: minutesToHoursText(s.min_lead_min), horizonDays: String(s.booking_horizon_days),
     perPhone: String(s.max_active_per_phone), cancelHours: minutesToHoursText(s.guest_cancel_min_before),
-    graceMin: String(s.noshow_grace_min), reminders: s.reminders, dailyDigest: s.daily_digest, digestHour: String(s.digest_hour),
+    graceMin: String(s.noshow_grace_min), ...('soon_min' in s && { soonMin: String(s.soon_min) }),
+    reminders: s.reminders, dailyDigest: s.daily_digest, digestHour: String(s.digest_hour),
     notifyEmail: restaurant.notify_email ?? '', rulesText: s.rules_text ?? '',
     translations: { en: tr.en ?? '', de: tr.de ?? '', uk: tr.uk ?? '' },
   };
@@ -181,6 +183,12 @@ function checkRules(form) {
   const grace = parseInteger(form.graceMin);
   if (!inRange(grace, LIMITS.graceMin)) errors.noshow_grace_min = 'Próg „nie przyszedł”: od 0 do 120 minut.';
   else patch.noshow_grace_min = grace;
+
+  if (form.soonMin !== undefined) {       // pole jest tylko wtedy, gdy baza je zna
+    const soon = parseInteger(form.soonMin);
+    if (!inRange(soon, LIMITS.soonMin)) errors.soon_min = `Ile minut przed rezerwacją: od ${LIMITS.soonMin[0]} do ${LIMITS.soonMin[1]}.`;
+    else patch.soon_min = soon;
+  }
 
   patch.reminders = Boolean(form.reminders);
   patch.daily_digest = Boolean(form.dailyDigest);

@@ -3,7 +3,7 @@
 import { todayInWarsaw, nowMinutes, addDays, isoWeekday } from './format.js';
 
 const KEY = 'rsaas-probny';
-const VERSION = 2;
+const VERSION = 3;
 const MIN = 60000;
 const HOUR = 60 * MIN;
 
@@ -72,7 +72,7 @@ function seed(at) {
     restaurant: { name: 'Restauracja próbna', phone: '999 000 000', online_booking: true, notify_email: 'rezerwacje@example.com' },
     settings: {
       timezone: 'Europe/Warsaw', max_party: 8, durations_min: [90, 120, 150, 180], default_duration_min: 120, min_lead_min: 60,
-      booking_horizon_days: 60, max_active_per_phone: 2, guest_cancel_min_before: 120, noshow_grace_min: 15, guest_retention_months: 12,
+      booking_horizon_days: 60, max_active_per_phone: 2, guest_cancel_min_before: 120, noshow_grace_min: 15, soon_min: 90, guest_retention_months: 12,
       reminders: true, daily_digest: true, digest_hour: 9, rules_text: 'Stolik trzymamy 15 minut.', rules_translations: {},
     },
     hours: HOURS.map((x) => ({ ...x })),

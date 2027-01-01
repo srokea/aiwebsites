@@ -7,8 +7,12 @@ export const SHAPE_LABEL = { round: 'Okrągły', square: 'Kwadratowy', rect: 'Pr
 export const SHAPE_RATIO = { round: 1, square: 1, rect: 1.5, booth: 1.2 };
 /** Sala jest rysowana w proporcjach 4:3 (szerokość : wysokość). Rozmiar stolika liczymy w procentach sali. */
 export const STAGE_ASPECT = 4 / 3;
-/** Rezerwacja zaczynająca się w ciągu tylu minut już „zajmuje” stolik na planie. */
-export const SOON_MIN = 60;
+/**
+ * Tyle minut przed rezerwacją stolik już na nią czeka: kto teraz usiądzie, posiedzi ok. półtorej godziny i nie da się go wyprosić.
+ * Restauracja zmienia to w ustawieniach (soon_min); starsza baza tego pola nie zna.
+ */
+export const SOON_MIN = 90;
+export const soonMin = (settings) => settings.soon_min ?? SOON_MIN;
 /**
  * Tyle minut po czasie oczekiwania pytamy, czy goście przyszli. Potem przyjmujemy, że siedzą: obsługa nie ma obowiązku
  * niczego klikać, a zapomniane kliknięcie nie może świecić na czerwono przez cały wieczór. „Nie przyszli” można kliknąć zawsze.
@@ -282,7 +286,7 @@ const RANK = { free: 0, reserved: 1, late: 2, seated: 3 };
  * `live` = patrzymy na „teraz”: tylko wtedy pytamy, czy goście przyszli, i zakładamy, że siedzą (presence).
  * „Nie przyszedł” i anulowane nie zajmują stolika.
  */
-export function tableStates(tables, rows, { at, live, graceMin }) {
+export function tableStates(tables, rows, { at, live, graceMin, soon = SOON_MIN }) {
   const out = new Map();
   for (const t of tables) {
     const mine = rows.filter((r) => atTable(r, t) && r.status !== 'cancelled');
@@ -292,12 +296,12 @@ export function tableStates(tables, rows, { at, live, graceMin }) {
       const span = spanOf(r);
       if (!span) continue;
       const contains = span.start <= at && at < span.end;
-      const soon = span.start > at && span.start - at <= SOON_MIN;
+      const near = span.start > at && span.start - at <= soon;
       let state = 'free';
       if (contains) {
         const now = live ? presence(r, at - span.start, graceMin) : isSeated(r) ? 'seated' : 'waiting';
         state = now === 'waiting' ? 'reserved' : now;
-      } else if (soon) {
+      } else if (near) {
         state = 'reserved';
       }
       if (RANK[state] > RANK[best.state] || (state === best.state && state === 'reserved' && best.next && span.start < (spanOf(best.next)?.start ?? Infinity))) {

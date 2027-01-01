@@ -89,6 +89,8 @@ test('stan: wolny, zarezerwowany (trwa i w ciągu godziny), spóźnia się, są 
   assert.equal(s(7), 'seated');
   assert.equal(s(8), 'free');
   assert.equal(st.get(2).next.start_time, '19:30');
+  assert.equal(tableStates(tables, rows, { ...opts, soon: 15 }).get(2).state, 'free', 'próg z ustawień');
+  assert.equal(tableStates(tables, rows, { ...opts, soon: 120 }).get(3).state, 'reserved', 'próg z ustawień');
 });
 
 test('stan: „nie przyszedł” i anulowane zwalniają stolik; anulowane nie pokazują się w szczegółach', () => {

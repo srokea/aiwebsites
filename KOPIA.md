@@ -40,6 +40,8 @@ Czego brakuje w prawdziwej bazie, zanim ta wersja panelu tam trafi:
   odczyt w `staff_config` i tam `version` 12. Bez niej panel działa, tylko nie pokazuje przycisków wielkości.
 - **Kanapa** jako kształt stolika (`dining_tables.shape`, wartość `booth`). Ta sama migracja 0012: dopisać do warunku kolumny i do sprawdzania
   w `staff_set_table_layout`. Bez niej panel nie pokazuje przycisku „Kanapa”.
+- **Ile minut przed rezerwacją stolik na nią czeka** (ustawienie `soon_min`, liczba 15-240, domyślnie 90). Ta sama migracja 0012: kolumna
+  w ustawieniach, odczyt w `staff_config` i w odczycie ustawień, zapis w zmianie ustawień. Bez niej panel przyjmuje 90 i nie pokazuje tego pola.
 
 Lista oczekujących zniknęła z panelu. Funkcje w bazie (`staff_waitlist*`) i w `panel-api.js` zostały nietknięte.
 
@@ -49,7 +51,9 @@ Rezerwacje to mała część ruchu, a obsługa nie ma czasu klikać. Dlatego pan
 
 | Sytuacja | Co pokazuje panel | Czy trzeba klikać |
 |---|---|---|
-| Rezerwacja za mniej niż godzinę | żółty, godzina przyjścia | nie |
+| Rezerwacja daleko (ponad 90 minut, czas z ustawień) | biały, bez podpisu: można sadzać gości | nie |
+| Rezerwacja za mniej niż 90 minut | żółty, „rezerwacja 19:00”: kto teraz usiądzie, raczej nie zdąży wyjść | nie |
+| Ktoś teraz siedzi | zielony, „zajęty do 20:30” | nie |
 | Goście nie przyszli po 15 minutach (czas z ustawień) | „Powinni już być, +20 min”: Przyszli czy Nie przyszli | warto, bo „Nie przyszli” zwalnia stolik |
 | Nikt nie odpowiedział przez kolejne 30 minut | zielony, przyjmujemy, że siedzą | nie, a „Nie przyszli” dalej działa |
 | Minął koniec rezerwacji | stolik zwalnia się sam | nie, chyba że siedzą dłużej: „+30 min” |

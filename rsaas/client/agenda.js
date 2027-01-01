@@ -114,7 +114,7 @@ export function slotAt(min, busy) {
  * Widok „Lista”. now = null (inny dzień) → same godziny. Każda rezerwacja jest dokładnie w jednym miejscu:
  * { late, soon, seated, hours: [{ hour, rows, guests }], done }.
  */
-export function listGroups(rows, { now, stateOf }) {
+export function listGroups(rows, { now, stateOf, soon = SOON_MIN }) {
   const sorted = rows.filter(spanOf).sort((a, b) => spanOf(a).start - spanOf(b).start || String(a.table_label).localeCompare(String(b.table_label), 'pl', { numeric: true }));
   if (now === null) return { late: [], soon: [], seated: [], hours: hourTiles(sorted), done: [] };
   const by = { late: [], soon: [], seated: [], later: [], done: [] };
@@ -122,7 +122,7 @@ export function listGroups(rows, { now, stateOf }) {
     const state = stateOf(r);
     if (state === 'late' || state === 'seated') by[state].push(r);
     else if (state !== 'planned') by.done.push(r);
-    else by[spanOf(r).start - now <= SOON_MIN ? 'soon' : 'later'].push(r);
+    else by[spanOf(r).start - now <= soon ? 'soon' : 'later'].push(r);
   }
   by.seated.sort((a, b) => spanOf(a).end - spanOf(b).end);      // kto pierwszy zwolni stolik
   const { later, ...rest } = by;

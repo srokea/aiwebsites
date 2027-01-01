@@ -70,6 +70,10 @@ test('zasady: niezmieniony formularz oddaje to samo, co w bazie', () => {
 });
 
 test('zasady: zapis grupy wysyła tylko jej pola i nie blokuje go cudzy błąd', () => {
+  const v12 = { ...state, settings: { ...state.settings, soon_min: 90 } };
+  assert.equal(validateRules(rulesForm(v12)).patch.soon_min, 90);
+  assert.deepEqual(validateRulesPart(v12, { soonMin: '60' }, ['soon_min']), { ok: true, patch: { soon_min: 60 } });
+  assert.equal(validateRulesPart(v12, { soonMin: '5' }, ['soon_min']).ok, false);
   const keys = ['guest_cancel_min_before', 'noshow_grace_min'];
   assert.deepEqual(validateRulesPart(state, { cancelHours: '3', graceMin: '20' }, keys), { ok: true, patch: { guest_cancel_min_before: 180, noshow_grace_min: 20 } });
   const broken = { ...state, settings: { ...state.settings, digest_hour: 3 } };

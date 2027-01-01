@@ -2,7 +2,7 @@
 // Składa panel-agenda.js, panel-reservation.js i panel-form.js.
 import { h } from './dom.js';
 import { todayInWarsaw, addDays, isoWeekday, formatLongDate, formatDayRange, formatShortDate, formatReservations, nowMinutes } from './format.js';
-import { spanOf } from './floor-plan.js';
+import { spanOf, soonMin } from './floor-plan.js';
 import { hourRange, rowState, closureTouches } from './agenda.js';
 import { renderTables, renderList, renderWeek } from './panel-agenda.js';
 import { DAY_VIEWS } from './panel-nav.js';
@@ -224,7 +224,7 @@ export function dayView(ctx, { date: initialDate, view: initialView = null }) {
     }
     const today = date === todayInWarsaw();
     const now = today ? nowMinutes() : null;
-    const shared = { date, now, stateOf, isNew: (r) => fresh.has(r.id), onOpen: reservations.show };
+    const shared = { date, now, soon: soonMin(settings), stateOf, isNew: (r) => fresh.has(r.id), onOpen: reservations.show };
     if (view === 'lista') {
       stage.replaceChildren(visible.length
         ? renderList({ ...shared, rows: visible, quick: reservations.quick, opened: openedGroups })
