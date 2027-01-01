@@ -9,7 +9,7 @@
 
 import { callRpc } from './http.js';
 import { sendWebPush, validVapidKeys } from './webpush.js';
-import { reservationPush, changedPush, cancelledPush, inquiryPush } from './push-messages.js';
+import { reservationPush, changedPush, cancelledPush, inquiryPush, orderPush, orderCancelledPush } from './push-messages.js';
 
 const MAX_TARGETS = 30;
 
@@ -58,6 +58,8 @@ export const notifyNewReservation = (env, reservation, opts) => notifyStaff(env,
 export const notifyChanged = (env, reservation, opts) => notifyStaff(env, changedPush(reservation), opts);
 export const notifyCancelled = (env, reservation, opts) => notifyStaff(env, cancelledPush(reservation), opts);
 export const notifyNewInquiry = (env, inquiry, opts) => notifyStaff(env, inquiryPush(inquiry), opts);
+export const notifyNewOrder = (env, order, opts) => notifyStaff(env, orderPush(order), opts);
+export const notifyOrderCancelled = (env, order, opts) => notifyStaff(env, orderCancelledPush(order), opts);
 
 /**
  * Wysyłka „po odpowiedzi do gościa”: context.waitUntil (Pages Functions) trzyma pracę przy życiu

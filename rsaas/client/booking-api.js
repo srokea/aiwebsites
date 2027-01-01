@@ -52,8 +52,8 @@ async function postJson(path, payload) {
   }
 }
 
-/** lang: 'pl' | 'en' | 'de' | 'uk' — język okienka Turnstile. */
-export function createBookingApi({ lang = 'pl' } = {}) {
+/** lang: 'pl' | 'en' | 'de' | 'uk' — język okienka Turnstile; theme: 'dark' | 'light' — jego kolory. */
+export function createBookingApi({ lang = 'pl', theme = 'dark' } = {}) {
   const supabase = makeClient({ persistSession: false });
 
   return {
@@ -97,7 +97,7 @@ export function createBookingApi({ lang = 'pl' } = {}) {
       const turnstile = await loadTurnstile();
       const id = turnstile.render(el, {
         sitekey: TURNSTILE_SITE_KEY,
-        theme: 'dark',
+        theme,
         language: lang,
         size: 'flexible',
         callback: onToken,

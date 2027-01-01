@@ -13,6 +13,8 @@ gość ── strona restauracji (/, /en/, /de/, /uk/ · #booking-app) ── js
                                      ├─ Turnstile (czy to człowiek)
                                      ├─ Supabase RPC (klucz secret, slug ze zmiennej RESTAURANT_SLUG)
                                      └─ mail (+ .ics) ─ rsaas/server/mailer.js: Resend albo Gmail SMTP
+gość zamawia jedzenie (domyślnie wyłączone) ── POST /api/order ── te same funkcje ── mail i push do restauracji, mail do gościa
+                    (odwołanie z /zamowienie/#<token>) └─ POST /api/order-cancel ── mail „ANULOWANE” i push
 gość z maila ── /odwolaj/#<token> ── js/rsaas/cancel.js ── Supabase (publishable, RPC po tokenie)
                     (zmiana terminu) └─ POST /api/change ── mail z nowym terminem i .ics
 obsługa ── /panel/ ── js/rsaas/panel.js ─── Supabase (logowanie; widzi tylko swoje restauracje: tabela staff + RLS)
@@ -54,6 +56,7 @@ Pełna ściąga z wartościami domyślnymi i kartą ustawień do domknięcia kli
 | Źródło rezerwacji | `?ref=google` / `?ref=instagram` w linku | plakietka „z Google” w panelu |
 | Statystyki źródeł | panel → „Statystyki” | Google / Instagram / strona bez źródła / telefon / z ulicy / własne dopiski; liczby dzienne w `daily_stats` (bez danych osobowych, zostają po usunięciu rezerwacji) |
 | Panel próbny | `/probny/` | ten sam panel bez logowania, na zmyślonych danych (`client/demo-api.js`); nie łączy się z bazą, nic nie wysyła, „Zacznij od nowa” czyści zmiany; `build.sh` robi go z `panel/index.html` |
+| Zamówienia jedzenia (domyślnie wyłączone) | `POST /api/order`, `POST /api/order-cancel`, `/zamowienie/#token` | odbiór i dowóz na dziś, płatność na miejscu; włącznik `order_settings.enabled`, wymaga `notify_email` i migracji 0012; ceny liczy baza; dane zamówień usuwane po 14 dniach (`order_settings.retention_days`) |
 | Powiadomienie na telefon | panel → pasek u góry | nowa rezerwacja online i nowe zapytanie; PWA + Web Push, treść bez danych gościa, każdy z obsługi włącza na swoim telefonie; wymaga `VAPID_*` |
 
 ### Przycisk „Zarezerwuj” w Google i na Instagramie
@@ -78,7 +81,7 @@ Projekt Pages bez *watch paths* buduje się przy **każdym** commicie w repo —
 
 | Ścieżka | Co |
 |---|---|
-| `supabase/migrations/` | schemat, funkcje, uprawnienia + realtime + retencja. Po kolei 0001 → 0011 |
+| `supabase/migrations/` | schemat, funkcje, uprawnienia + realtime + retencja. Po kolei 0001 → 0014 |
 | `supabase/new_restaurant.sql` | szablon dodania restauracji (idempotentny) |
 | `supabase/tests/booking_test.sql`, `features_test.sql` | testy logiki i izolacji, kończą się `rollback` |
 | `client/` | kod przeglądarki: widget, zapytanie, panel, zmiana/odwołanie, teksty pl/en/de/uk (`i18n.js`). `build.sh` strony kopiuje go do `dist/js/rsaas/`. Importuje `../config.js` strony |
@@ -105,8 +108,8 @@ Strona restauracji ma u siebie tylko to, co jej własne: `index.html` (+ `en/`, 
 1. Nowy projekt **rsaas**, **region: Central EU (Frankfurt)** (polityki prywatności restauracji się na to powołują).
 2. Organization → Legal Documents → zaakceptuj **DPA**.
 3. Migracje, po kolei, każdy plik w całości (SQL Editor albo `psql`, patrz [Praca lokalna](#praca-lokalna)):
-   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql` → `0004_features.sql` → `0005_stats.sql` → `0006_fixes.sql` → `0007_settings.sql` (istniejące konta obsługi dostają rolę `owner`, nowe `staff`) → `0008_push.sql` (powiadomienia na telefon) → `0009_floor_plan.sql` (plan sali: pozycja, kształt i obrót stolików) → `0010_panel.sql` (zmiana i przywracanie rezerwacji, „wyszli”, spóźnienia, łączone stoliki, sale, oczekujący, maile od obsługi, dane gościa 12 mies.) → `0011_moved_back.sql` (powrót do poprzedniego stolika kasuje ślad „przeniesieni z…”) → `0013_soon_min.sql` (ile minut przed rezerwacją stolik robi się żółty) → `0014_staff_soon_min.sql` (ten próg zmienia też obsługa). Panel bez 0010 działa, tylko nie pokazuje nowych przycisków (`staff_config` → `version`).
-4. `supabase/tests/booking_test.sql`, `features_test.sql`, `settings_0007_test.sql`, `push_0008_test.sql`, `floor_plan_0009_test.sql` i `panel_0010_test.sql` → w każdym musi pojawić się `WSZYSTKIE TESTY OK` (część testów przypomnień działa tylko między 9 a 21 czasu warszawskiego).
+   `0001_schema.sql` → `0002_functions.sql` → `0003_security_realtime.sql` → `0004_features.sql` → `0005_stats.sql` → `0006_fixes.sql` → `0007_settings.sql` (istniejące konta obsługi dostają rolę `owner`, nowe `staff`) → `0008_push.sql` (powiadomienia na telefon) → `0009_floor_plan.sql` (plan sali: pozycja, kształt i obrót stolików) → `0010_panel.sql` (zmiana i przywracanie rezerwacji, „wyszli”, spóźnienia, łączone stoliki, sale, oczekujący, maile od obsługi, dane gościa 12 mies.) → `0011_moved_back.sql` (powrót do poprzedniego stolika kasuje ślad „przeniesieni z…”) → `0012_orders.sql` (zamówienia jedzenia, domyślnie wyłączone) → `0013_soon_min.sql` (ile minut przed rezerwacją stolik robi się żółty, niezależna od 0012) → `0014_staff_soon_min.sql` (ten próg zmienia też obsługa). Panel bez 0010 działa, tylko nie pokazuje nowych przycisków (`staff_config` → `version`).
+4. `supabase/tests/booking_test.sql`, `features_test.sql`, `settings_0007_test.sql`, `push_0008_test.sql`, `floor_plan_0009_test.sql`, `panel_0010_test.sql` i `orders_0012_test.sql` → w każdym musi pojawić się `WSZYSTKIE TESTY OK` (część testów przypomnień działa tylko między 9 a 21 czasu warszawskiego).
 5. **Authentication → Sign In / Providers:** wyłącz *Allow new users to sign up*. Provider *Email* zostaw.
 6. **Authentication → SMTP Settings:** włącz własne SMTP — skrzynka **agencji** (`smtp.gmail.com`, port 465, hasło do aplikacji Google). Bez tego Supabase wysyła tylko kilka maili z resetem hasła na godzinę dla wszystkich restauracji razem.
 7. **Authentication → URL Configuration:** *Site URL* = strona agencji; do *Redirect URLs* dopisuj `https://<domena>/panel/` każdej restauracji.
@@ -244,6 +247,10 @@ Limity Free przy kilkunastu restauracjach są daleko: baza 500 MB (rezerwacja �
 
 **Retencja:** `pg_cron` codziennie o 03:17 UTC usuwa rezerwacje, blokady i zapytania starsze niż `settings.retention_days` danej restauracji, a historię gości po `settings.guest_retention_months` od ostatniej rezerwacji. Co godzinę (`rsaas-record-visits`) zakończone rezerwacje trafiają do historii wizyt. Sprawdzenie: `select * from cron.job;`
 
+**Zamówienia jedzenia:** wyłączenie jednym poleceniem (strona od razu odsyła do telefonu):
+`update public.order_settings set enabled = false where restaurant_id = (select id from public.restaurants where slug = '…');`
+Dane zamówień (imię, telefon, adres) są kasowane po 14 dniach (zadanie `pg_cron` `rsaas-purge-orders`, 03:23 UTC); w zaszyfrowanych kopiach bazy żyją do 30 dni dłużej. Dodanie menu: sekcja „Zamówienia jedzenia” w `supabase/new_restaurant.sql`.
+
 **Pokaz panelu z ruchem** (prezentacja u klienta): `supabase/demo_tlok.sql` w SQL Editor wgrywa ok. 200 sztucznych rezerwacji na 14 dni, gości z historią, zapytania i blokadę (żadnych maili, numery +48 999…, adresy @example.com). Gęsty tłok od dziś do wybranego dnia, ze stanami z panelu 2.0 (siedzą, spóźnieni, łączone stoliki, oczekujący): `supabase/demo_tlok_dni.sql`. Sprzątanie: `supabase/demo_tlok_usun.sql`. Nie na restauracji, która już przyjmuje prawdziwe rezerwacje.
 
 **Blokady na stałe** (np. co roku 24–26.12): dodaje je obsługa w panelu → „Blokady”. Godziny otwarcia: właściciel w „Ustawieniach”.
@@ -266,6 +273,9 @@ npx -y supabase@latest db query --remote=vjhlqymdfglqmyudvcpc --yes --file rsaas
 
 # testy SQL na projekcie (rollback — niczego nie zostawiają)
 psql "$RSAAS_DB_URL" -v ON_ERROR_STOP=1 -f rsaas/supabase/tests/booking_test.sql
+
+# wszystkie migracje i testy SQL lokalnie, bez psql i bez zdalnej bazy (tymczasowy Postgres)
+node rsaas/supabase/tests/run-local.mjs
 
 # testy Node, bez sieci
 node --test rsaas/tests/*.test.mjs

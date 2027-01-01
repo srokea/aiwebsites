@@ -647,6 +647,7 @@ export function mountBooking(root, api, { lang: rawLang, privacyUrl = 'privacy.h
     function emailNote(status, address) {
       if (status === 'sent') return t('mailSent', address);
       if (status === 'failed') return t('mailFailed');
+      if (status === 'demo') return 'To wersja pokazowa: rezerwacja nigdzie nie trafiła i mail nie wyjdzie.';
       return t('mailSkipped', address);
     }
 

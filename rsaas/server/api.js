@@ -8,6 +8,8 @@
  *   POST /api/confirm-mail  potwierdzenie rezerwacji dodanej w panelu z e-mailem    (token zna tylko obsługa)
  *   POST /api/staff-mail    mail o zmianie / anulowaniu / przywróceniu przez obsługę  (jednorazowy token z panelu)
  *   POST /api/cancelled     gość odwołał z linku → powiadomienie na telefony obsługi  (token z maila)
+ *   POST /api/order         zamówienie jedzenia (Turnstile)                       + mail i push  → order-handler.js
+ *   POST /api/order-cancel  gość odwołał zamówienie (token)                         + mail i push  → order-handler.js
  *   POST /api/push-config   czy powiadomienia push są włączone + klucz publiczny VAPID (dla panelu)
  *   POST /api/cron          przypomnienia i poranny mail (GitHub Actions co godzinę, nagłówek z CRON_SECRET)
  *
@@ -15,6 +17,7 @@
  */
 
 import { handleReserve, UNAVAILABLE } from './reserve-handler.js';
+import { handleOrder, handleOrderCancel } from './order-handler.js';
 import { reply, readJson, verifyTurnstile, callRpc, safeEqual, methodNotAllowed, optionalText, cleanName, DATE_RE, TIME_RE, TOKEN_RE, UUID_RE, LANG_RE } from './http.js';
 import { createMailer } from './mailer.js';
 import { confirmationEmail, reservationIcs, inquiryGuestEmail, inquiryRestaurantEmail, digestEmail } from './confirmation-email.js';
@@ -314,6 +317,8 @@ const ROUTES = {
   'staff-mail': handleStaffMail,
   cancelled: handleCancelled,
   'push-config': handlePushConfig,
+  order: handleOrder,
+  'order-cancel': handleOrderCancel,
   cron: handleCron,
 };
 

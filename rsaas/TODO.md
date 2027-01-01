@@ -2,6 +2,13 @@
 
 Kolejność = priorytet. Przy każdym punkcie: po co, zakres, co trzeba ustalić.
 
+## Domknięcie restauracji: co musimy mieć (najpierw Alticcio)
+
+Zanim wejdą dane prawdziwych gości:
+- [ ] **Umowa powierzenia danych** podpisana: restauracja (administrator) ↔ agencja (przetwarza w jej imieniu), z listą podprzetwarzających: Supabase, Cloudflare, Resend, GitHub. Wzór sprawdzony przez prawnika. Szczegóły: „RODO: do konsultacji” w pkt 0.
+- [ ] **Supabase Pro** (od 25 $/mies., jeden projekt na wszystkie restauracje), gdy restauracja zaczyna płacić
+- [ ] Żadnych danych kart płatniczych w bazie (regulamin Supabase zabrania bez pisemnej zgody); płatności online tylko przez operatora
+
 ## Panel 2.0 (30.12.2026): wdrożone, zostaje próba na prawdziwym telefonie
 
 Ustalenia z rozmowy: kalendarz w stylu Notion Calendar, SMS-y w przyszłości (na razie maile), o gościu trzymamy tylko imię, numer, notatkę i liczniki, 12 miesięcy.
@@ -12,6 +19,21 @@ Ustalenia z rozmowy: kalendarz w stylu Notion Calendar, SMS-y w przyszłości (n
 - [x] Polityka prywatności w 4 językach (12 mies., bez e-maila w profilu, licznik spóźnień)
 - [ ] Sprawdzić na prawdziwym telefonie i tablecie: przesadzenie, mail o anulowaniu, push po odwołaniu przez gościa
 - [ ] Później: przypomnienia i potwierdzenia SMS-em (płatne)
+
+## Zamówienia jedzenia: baza i serwer wdrożone (1.01.2027), wyłączone u wszystkich
+
+Odbiór i dowóz na dziś, płatność na miejscu. Migracja `0012_orders.sql`, serwer `server/order-handler.js` (`POST /api/order`, `POST /api/order-cancel`), testy `tests/order.test.mjs` i `supabase/tests/orders_0012_test.sql`. Domyślnie wyłączone dla każdej restauracji.
+
+Przed włączeniem (`enabled = true`) u restauracji:
+- [ ] Potwierdzony cennik, godziny, strefa, minimum i koszt dowozu
+- [ ] Ustalony sposób przyjmowania zamówień (bez niego status zostaje na „new”)
+- [ ] Da się wstrzymać zamówienia i oznaczyć pozycję jako „brak”
+- [ ] Wyznaczona osoba pilnuje zamówień
+- [ ] Prawdziwy `notify_email`, mail testowy nie wpada do spamu, push działa
+- [ ] Polityka prywatności, regulamin, umowa powierzenia, alergeny i treść przycisku zamówienia (obowiązek zapłaty) sprawdzone przez prawnika
+- [ ] Turnstile i limit WAF na `/api/*`
+- [x] Kopia bazy i migracja 0012 na produkcji, test `orders_0012_test.sql` bez błędu (1.01.2027)
+- [ ] Test izolacji dwóch restauracji (pkt 3 niżej)
 
 ## 0. Rozbudowa z 28.11.2026: kod gotowy, czeka na wdrożenie
 

@@ -46,3 +46,18 @@ export function inquiryPush(inquiry) {
   const body = date && party ? `${party} os. na ${date.short}` : 'Szczegóły w panelu.';
   return { title, body, url: '/panel/#widok=zapytania' };
 }
+
+const ORDER_MODE = { pickup: 'odbiór', delivery: 'dowóz' };
+
+/** „Nowe zamówienie” + „nr 12: dowóz, jak najszybciej”. Tylko numer, tryb i godzina. */
+export const orderPush = (order) => orderMessage('Nowe zamówienie', order);
+export const orderCancelledPush = (order) => orderMessage('Anulowane zamówienie', order);
+
+function orderMessage(title, order) {
+  const number = Number.isInteger(order?.number) && order.number >= 1 && order.number <= 99999 ? order.number : null;
+  const mode = Object.hasOwn(ORDER_MODE, order?.mode) ? ORDER_MODE[order.mode] : null;
+  const when = order?.when === 'asap' ? 'jak najszybciej'
+    : typeof order?.when === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(order.when) ? `na ${order.when}` : null;
+  const body = number && mode && when ? `nr ${number}: ${mode}, ${when}` : 'Szczegóły w panelu.';
+  return { title, body, url: '/panel/' };
+}

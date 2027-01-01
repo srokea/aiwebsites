@@ -15,7 +15,7 @@ import { formatDuration, formatLongDate, formatPeople, formatShortDate, pickLang
 import { t } from '../client/i18n.js';
 import { buildIcs } from './ics.js';
 
-const DEFAULT_BRAND = { accent: '#14110F', background: '#F5EFE3', tagline: '' };
+export const DEFAULT_BRAND = { accent: '#14110F', background: '#F5EFE3', tagline: '' };
 
 /** '531 122 360' → 'tel:+48531122360'; numer z kierunkowym zostawiamy z „+”. */
 export function phoneHref(phone) {
@@ -25,7 +25,7 @@ export function phoneHref(phone) {
   return `tel:+48${digits}`;
 }
 
-const escapeHtml = (s) => String(s)
+export const escapeHtml = (s) => String(s)
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const e = escapeHtml;
@@ -43,13 +43,13 @@ function cancelRule(minutes, lang) {
   return minutes > 0 ? t(lang, 'mailRule', formatDuration(minutes, lang)) : t(lang, 'mailRuleZero');
 }
 
-function button(href, label, { accent, background }, ghost = false) {
+export function button(href, label, { accent, background }, ghost = false) {
   return `<td style="${ghost ? `border:1px solid ${accent};` : `background:${accent};`}border-radius:6px;">
             <a href="${e(href)}" style="display:inline-block;padding:14px 22px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:${ghost ? accent : background};text-decoration:none;">${e(label)}</a>
           </td>`;
 }
 
-function layout({ lang, subject, preheader, name, brand, inner, footer }) {
+export function layout({ lang, subject, preheader, name, brand, inner, footer }) {
   const { accent, background } = brand;
   return `<!doctype html>
 <html lang="${lang}">

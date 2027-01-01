@@ -153,3 +153,49 @@ end;
 $$;
 
 commit;
+
+
+-- ---------------------------------------------------------------------
+-- Zamówienia jedzenia (odbiór i dowóz, płatność na miejscu). Wymaga migracji 0012.
+-- CAŁA SEKCJA JEST W KOMENTARZU: domyślnie żadna restauracja nie przyjmuje zamówień.
+-- Żeby użyć, skopiuj ją i usuń „-- ” z początku linii SQL (linie „-- --” zostają komentarzami).
+--
+-- ⚠️ NIE włączaj zamówień bez cennika POTWIERDZONEGO przez restaurację (ceny liczy baza z tego menu),
+--    potwierdzonego dowozu (strefa, minimum, koszt) i listy z rsaas/TODO.md („Zamówienia jedzenia”).
+-- Kwoty w groszach. Potrzebne są też: notify_email (bez niego zamówienia są wyłączone), sekcje 2 i 3
+-- (strefa czasowa i godziny otwarcia).
+-- Restauracja bez rezerwacji: ma restaurants.active = false, pomija sekcję 4 (stoliki) i kontrolę stolików
+-- na końcu pliku (usuń ten blok „do $$”, inaczej przerwie całość).
+-- ---------------------------------------------------------------------
+-- -- tylko restauracja bez rezerwacji:
+-- -- update public.restaurants set active = false where slug = '<slug>';
+--
+-- insert into public.order_settings (
+--   restaurant_id, enabled, menu, pickup, delivery, delivery_min_total, delivery_fee, delivery_area,
+--   prep_min, delivery_min, pay_cash, pay_card
+-- )
+-- select id, false, $menu$
+-- {
+--   "version": "<RRRR-MM-DD>",
+--   "categories": [
+--     { "id": "pizza", "name": "Pizza", "note": null, "items": [
+--       { "id": "margherita", "name": "Margherita", "desc": "sos, mozzarella",
+--         "sizes": [ { "id": "32", "label": "32 cm", "price": 3300 } ], "groups": ["dodatki"] }
+--     ] }
+--   ],
+--   "groups": {
+--     "dodatki": { "name": "Dodatki", "min": 0, "max": 8, "options": [ { "id": "ser", "name": "Ser", "prices": { "32": 800 } } ] }
+--   }
+-- }
+-- $menu$::jsonb,
+--   true, false, null, null, null,   -- -- odbiór, dowóz, minimum, koszt, strefa (dowóz wymaga minimum i kosztu)
+--   30, 60, true, true               -- -- minuty do gotowości, minuty do drzwi, gotówka, karta
+-- from public.restaurants where slug = '<slug>'
+-- on conflict (restaurant_id) do update set
+--   menu = excluded.menu, pickup = excluded.pickup, delivery = excluded.delivery,
+--   delivery_min_total = excluded.delivery_min_total, delivery_fee = excluded.delivery_fee,
+--   delivery_area = excluded.delivery_area, prep_min = excluded.prep_min, delivery_min = excluded.delivery_min,
+--   pay_cash = excluded.pay_cash, pay_card = excluded.pay_card;
+--
+-- -- Włączenie zamówień to osobna linijka, dopiero po sprawdzeniu wszystkiego powyżej:
+-- -- update public.order_settings set enabled = true where restaurant_id = (select id from public.restaurants where slug = '<slug>');
