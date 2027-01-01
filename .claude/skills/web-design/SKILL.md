@@ -130,6 +130,9 @@ i nie pytaj, czy dodać. Gotowy kod: **`/design/SNIPPETS.md`**.
 7. **CTA „Zostaw opinię"** z ikoną Google, jeśli klient ma opinie w Google. Link do wystawienia
    opinii zawsze podaje użytkownik — nie zgaduj `place_id`.
 8. **Ikona po lewej stronie tekstu** w każdym CTA, które ma ikonę („Wyznacz trasę", social, telefon).
+9. **Podgląd na urządzeniach (`podglad/`), jeśli strona go ma:** wszystko, co na telefonie przesuwa się
+   palcem w bok (galeria, kategorie, sekcje w headerze), da się tam przeciągnąć myszką. Zawsze, także
+   w panelu. Przed oddaniem przeciągnij każdy taki rząd na ramce telefonu. Kod: `SNIPPETS.md`, sekcja 9.
 
 Odstępstwo od tej listy jest możliwe, ale musi wynikać z briefu i trzeba je nazwać w odpowiedzi
 (np. „bez galerii — klient nie ma i nie będzie miał zdjęć").

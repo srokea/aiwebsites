@@ -185,10 +185,60 @@
   var panel = new URLSearchParams(location.search).has('panel');
   document.querySelectorAll('.switch a')[panel ? 1 : 0].setAttribute('aria-current', 'page');
   if (panel) document.querySelectorAll('[data-url]').forEach(function (u) { u.textContent = 'alticcio.pages.dev/panel'; });
+  // Co na telefonie przesuwa się palcem w bok (galeria, kategorie, sekcje w nagłówku), tu łapie się myszką i ciągnie.
+  function dragRows(win) {
+    var d = win.document, g = null, eat = false;
+    // pid: element, który sam obsługuje przeciąganie (stolik na planie sali), zostaje przy swoim.
+    function row(t, pid) {
+      if (!t.closest || t.closest('input,select,textarea,[contenteditable],[draggable="true"]')) return null;
+      for (var el = t; el && el !== d.body && el !== d.documentElement; el = el.parentElement) {
+        if (pid && el.hasPointerCapture(pid)) return null;
+        if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(win.getComputedStyle(el).overflowX)) return el;
+      }
+      return null;
+    }
+    // Zatrzymanie: rząd dojeżdża z rozpędu, a galeria sama ustawia się na najbliższym zdjęciu.
+    function settle(el, v) {
+      var from = el.scrollLeft, to;
+      el.scrollLeft = from + v * 220; el.style.scrollSnapType = ''; to = el.scrollLeft;
+      el.style.scrollSnapType = 'none'; el.scrollLeft = from; el.style.scrollBehavior = '';
+      el.scrollTo({ left: to, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      el._side = setTimeout(function () { el.style.scrollSnapType = ''; }, 700);
+    }
+    d.addEventListener('pointerover', function (e) { var el = e.pointerType === 'mouse' && row(e.target); if (el && !el.style.cursor) el.style.cursor = 'grab'; });
+    d.addEventListener('pointerdown', function (e) {
+      eat = false;
+      if (e.pointerType !== 'mouse' || e.button || e.defaultPrevented) return;
+      var el = row(e.target, e.pointerId); if (!el) return;
+      g = { el: el, x: e.clientX, left: el.scrollLeft, px: e.clientX, pt: e.timeStamp, v: 0, on: false };
+    });
+    d.addEventListener('pointermove', function (e) {
+      if (!g) return;
+      if (!(e.buttons & 1)) { end(); return; }
+      if (!g.on) {
+        if (Math.abs(e.clientX - g.x) < 6) return;
+        g.on = true; clearTimeout(g.el._side);
+        g.el.style.scrollSnapType = 'none'; g.el.style.scrollBehavior = 'auto'; g.el.style.cursor = 'grabbing'; d.documentElement.style.userSelect = 'none';
+        try { g.el.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      var dt = e.timeStamp - g.pt; if (dt > 0) { g.v = .7 * (g.px - e.clientX) / dt + .3 * g.v; g.px = e.clientX; g.pt = e.timeStamp; }
+      g.el.scrollLeft = g.left + g.x - e.clientX;
+    });
+    function end(e) {
+      if (!g) return;
+      var s = g; g = null; if (!s.on) return;
+      eat = true; setTimeout(function () { eat = false; }, 50);
+      s.el.style.cursor = 'grab'; d.documentElement.style.userSelect = '';
+      settle(s.el, e && e.timeStamp - s.pt < 80 ? s.v : 0);
+    }
+    d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end);
+    d.addEventListener('dragstart', function (e) { if (g) e.preventDefault(); });      // inaczej przeglądarka ciągnie samo zdjęcie albo link
+    win.addEventListener('click', function (e) { if (eat) { eat = false; e.preventDefault(); e.stopPropagation(); } }, true);      // puszczenie po przesunięciu to nie kliknięcie
+  }
   // Strona w urządzeniu ładuje się dopiero, gdy je pokażemy.
   function load(f) {
     if (f.src) return;
-    f.addEventListener('load', function () { noBar(f); try { keys(f.contentWindow); } catch (e) {} });
+    f.addEventListener('load', function () { noBar(f); try { keys(f.contentWindow); dragRows(f.contentWindow); } catch (e) {} });
     f.src = panel ? '../panel/' : '../';
   }
   function show(i, dir) {
