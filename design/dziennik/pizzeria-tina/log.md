@@ -16,6 +16,7 @@
 | 4 | 2027-01-01 | ilustracje | ikony przy nagłówkach menu, jak w Alticcio, ale w stylu Tiny | 11 własnych rysunków: białe na czerwonej tabliczce, jak logo | nie |
 | 5 | 2027-01-01 | wygląd | wybór sosów się nie podoba | kafle z miseczką w kolorze sosu zamiast listy z kwadracikami; tak samo składniki, mięso i dodatek | tak |
 | 6 | 2027-01-01 | podgląd | w podglądzie na PC nie da się przesuwać w bok tego, co na telefonie przesuwa się palcem | rzędy łapie się myszką i ciągnie; wpisane na stałe do skilla web-design | tak |
+| 7 | 2027-01-01 | galeria | (uwaga z Alticcio) po ostatnim zdjęciu w pasku ma wrócić pierwsze | karuzela bez końca w obie strony na telefonie; zasada w web-design | tak |
 
 ## Po
 

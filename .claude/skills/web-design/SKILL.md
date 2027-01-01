@@ -133,6 +133,8 @@ i nie pytaj, czy dodać. Gotowy kod: **`/design/SNIPPETS.md`**.
 9. **Podgląd na urządzeniach (`podglad/`), jeśli strona go ma:** wszystko, co na telefonie przesuwa się
    palcem w bok (galeria, kategorie, sekcje w headerze), da się tam przeciągnąć myszką. Zawsze, także
    w panelu. Przed oddaniem przeciągnij każdy taki rząd na ramce telefonu. Kod: `SNIPPETS.md`, sekcja 9.
+10. **Pasek zdjęć przesuwany w bok = karuzela bez końca.** Po ostatnim zdjęciu wraca pierwsze, w obie
+   strony. Nie dotyczy zakładek i kategorii menu. Kod: `SNIPPETS.md`, sekcja 10.
 
 Odstępstwo od tej listy jest możliwe, ale musi wynikać z briefu i trzeba je nazwać w odpowiedzi
 (np. „bez galerii — klient nie ma i nie będzie miał zdjęć").

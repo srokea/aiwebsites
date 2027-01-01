@@ -15,6 +15,7 @@
 | 7 | 2026-12-10 | nawigacja | Blokady, Statystyki i Restauracja wprost w menu zębatki, bez pośredniego ekranu Ustawień | menu: Powiadomienia, Blokady, Statystyki, Restauracja, Wyloguj; zębatka czerwona, gdy otwarta jest jedna z tych sekcji | nie |
 | 5 | 2026-12-10 | proces | po aktualizacji telefon dalej pokazuje starą wersję skrótu | do przekazania: po wdrożeniu zamknąć skrót z listy ostatnich aplikacji | tak |
 | 6 | 2027-01-01 | podgląd | w podglądzie na PC nie da się przesuwać w bok tego, co na telefonie przesuwa się palcem | rzędy łapie się myszką i ciągnie; wpisane na stałe do skilla web-design | tak |
+| 7 | 2027-01-01 | galeria | po ostatnim zdjęciu w pasku ma wrócić pierwsze | karuzela bez końca w obie strony na telefonie; zasada w web-design | tak |
 
 ## Lekcje (aplikacje i panele, nie strony-wizytówki)
 
