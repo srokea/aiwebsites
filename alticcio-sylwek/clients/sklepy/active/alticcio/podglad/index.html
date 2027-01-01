@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Podgląd: telefon i komputer · Alticcio</title>
+<link rel="icon" href="../favicon.svg">
+<!-- TYMCZASOWE: podgląd strony w ramce iPhone'a 16 (ekran 393 × 852 pt) i MacBooka Pro 14 (1512 × 982 pt). Usuwanie: ten folder, wpis w build.sh i .pn-preview w panel/index.html; w _headers przywróć dla /panel frame-ancestors 'none'. -->
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{display:flex;align-items:center;justify-content:center;gap:var(--gap,40px);padding:64px 24px 24px;overflow:hidden;background:#E7DCC8;color:#14110F;font-family:system-ui,sans-serif}
+  .back{position:absolute;left:24px;top:12px;display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:600;text-underline-offset:4px}
+  .switch{position:absolute;left:50%;top:10px;display:flex;transform:translateX(-50%);padding:3px;border-radius:999px;background:#D3C4A9}
+  .switch a{display:grid;place-items:center;min-height:40px;padding:0 22px;border-radius:999px;color:inherit;font-weight:600;text-decoration:none}
+  .switch a[aria-current]{background:#14110F;color:#F5EFE3}
+  @media (max-width:899px){.switch{left:auto;right:16px;transform:none}.switch a{padding:0 14px}}
+  .fit{flex:none;width:calc(427px * var(--s,1));height:calc(886px * var(--s,1))}
+  .phone{position:relative;width:427px;height:886px;padding:17px;transform:scale(var(--s,1));transform-origin:0 0;border-radius:72px;background:#0B0B0C;
+    box-shadow:inset 0 0 0 4px #4A4D52,inset 0 0 0 6px #17181A,0 40px 80px -20px rgba(60,30,15,.45),0 12px 28px rgba(60,30,15,.2)}
+  .key{position:absolute;width:4px;border-radius:2px;background:#3A3D41}
+  .key.l{left:-3px}.key.r{right:-3px}
+  .screen{position:relative;display:flex;flex-direction:column;width:393px;height:852px;overflow:hidden;border-radius:55px;background:#F5EFE3}
+  .status{position:relative;flex:0 0 59px;display:flex;justify-content:space-between;align-items:center;padding:6px 32px 0 52px;font-size:17px;font-weight:600}
+  .island{position:absolute;left:50%;top:11px;width:126px;height:37px;margin-left:-63px;border-radius:20px;background:#000}
+  .icons{display:flex;align-items:center;gap:6px}
+  iframe{flex:1;display:block;width:100%;min-height:0;border:0;background:#F5EFE3}
+  .safari{flex:0 0 84px;padding:8px 16px 0;background:#F1F1F3;border-top:1px solid #D5D5D8}
+  .url{display:grid;place-items:center;height:42px;border-radius:12px;background:#fff;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+  .home{width:139px;height:5px;margin:16px auto 0;border-radius:3px;background:#000}
+  .fit-mac{flex:none;width:calc(1776px * var(--m,.5));height:calc(1066px * var(--m,.5))}
+  .mac{position:relative;width:1776px;height:1066px;transform:scale(var(--m,.5));transform-origin:0 0}
+  .lid{position:absolute;left:110px;top:0;width:1556px;height:1032px;padding:22px 22px 28px;border-radius:38px 38px 0 0;background:#0B0B0C;box-shadow:inset 0 0 0 4px #8E9196,0 40px 80px -20px rgba(60,30,15,.4)}
+  .desk{position:relative;display:flex;flex-direction:column;width:1512px;height:982px;overflow:hidden;border-radius:18px 18px 0 0;background:#F5EFE3}
+  .notch{position:absolute;left:50%;top:0;width:190px;height:34px;margin-left:-95px;border-radius:0 0 12px 12px;background:#0B0B0C}
+  .menubar{flex:0 0 38px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;background:#DCCDB4;font-size:15px}
+  .menubar b{margin-right:22px}
+  .bar{flex:0 0 56px;display:flex;align-items:center;gap:10px;padding:0 20px;background:#F1F1F3;border-bottom:1px solid #D5D5D8}
+  .bar i{width:14px;height:14px;border-radius:50%;background:#FF5F57}.bar i:nth-child(2){background:#FEBC2E}.bar i:nth-child(3){background:#28C840}
+  .bar span{width:560px;margin:0 auto;padding:7px;border-radius:9px;background:#fff;font-size:15px;text-align:center;transform:translateX(-36px)}
+  .base{position:absolute;left:0;top:1032px;width:1776px;height:34px;border-radius:4px 4px 26px 26px;background:linear-gradient(#D3D5D8,#A9ACB1 55%,#7C7F84)}
+  .base::before{content:"";position:absolute;left:50%;top:0;width:250px;height:13px;margin-left:-125px;border-radius:0 0 13px 13px;background:#8E9196}
+  @media (max-width:899px){html,body{height:auto}body{flex-direction:column;overflow:auto}}
+</style>
+</head>
+<body>
+<a class="back" href="../panel/">← Wróć do panelu</a>
+<nav class="switch" aria-label="Co pokazać"><a href="./">Strona</a><a href="./?panel">Panel</a></nav>
+<div class="fit">
+  <div class="phone">
+    <i class="key l" style="top:170px;height:32px"></i><i class="key l" style="top:232px;height:62px"></i><i class="key l" style="top:308px;height:62px"></i>
+    <i class="key r" style="top:262px;height:100px"></i>
+    <div class="screen">
+      <div class="status" aria-hidden="true"><span id="time">9:41</span><span class="island"></span>
+        <span class="icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg>
+          <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#14110F" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/><path d="M25 4.5v4c.8-.3 1.3-1.100 1.300-2s-.5-1.700-1.300-2z" opacity=".5"/></svg>
+        </span>
+      </div>
+      <iframe title="Widok na telefonie"></iframe>
+      <div class="safari" aria-hidden="true"><div class="url" data-url>alticcio.pages.dev</div><div class="home"></div></div>
+    </div>
+  </div>
+</div>
+<div class="fit-mac">
+  <div class="mac">
+    <div class="lid">
+      <div class="desk">
+        <div class="menubar" aria-hidden="true"><span><b>Safari</b>Plik&ensp; Edycja&ensp; Widok</span><span id="time-mac">9:41</span><span class="notch"></span></div>
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span data-url>alticcio.pages.dev</span></div>
+        <iframe title="Widok na komputerze"></iframe>
+      </div>
+    </div>
+    <div class="base"></div>
+  </div>
+</div>
+<script>
+  // Telefon z lewej, MacBook bierze resztę szerokości. W wąskim oknie stoją jeden pod drugim.
+  function fit() {
+    var root = document.documentElement.style, w = document.documentElement.clientWidth, h = innerHeight - 88, side = w >= 900;
+    var gap = side ? Math.round(w * .025) : 40;
+    var phone = Math.min(1, h / 886, side ? w * .25 / 427 : (w - 48) / 427);
+    var mac = side ? Math.min(1, h / 1066, (w - 48 - gap - 427 * phone) / 1776) : (w - 48) / 1776;
+    root.setProperty('--gap', gap + 'px'); root.setProperty('--s', phone); root.setProperty('--m', mac);
+  }
+  addEventListener('resize', fit); fit();
+  var n = new Date(), t = n.getHours() + ':' + String(n.getMinutes()).padStart(2, '0');
+  document.getElementById('time').textContent = document.getElementById('time-mac').textContent = t;
+  // iPhone i Mac nie mają stałego paska przewijania, a w Windows zabierałby szerokość.
+  function noBar(f) { try { var d = f.contentDocument, s = d.createElement('style'); s.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}'; d.head.appendChild(s); } catch (e) {} }
+  // Strzałki: ← → przewijają telefon (góra / dół), ↑ ↓ MacBooka. Przytrzymanie przewija płynnie dalej.
+  var frames = document.querySelectorAll('iframe'), held = {}, speed = [0, 0], last = 0, running = false;
+  var KEYS = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, -1], ArrowDown: [1, 1] };
+  function step(now) {
+    var dt = Math.max(0, Math.min(.05, (now - last) / 1000)), moving = false; last = now;
+    [0, 1].forEach(function (i) {
+      var dir = 0;
+      for (var k in held) if (KEYS[k][0] === i) dir += KEYS[k][1];
+      speed[i] += (dir * (i ? 1500 : 1100) - speed[i]) * Math.min(1, dt * 10);
+      if (!dir && Math.abs(speed[i]) < 40) { speed[i] = 0; return; }
+      moving = true;
+      try { frames[i].contentWindow.scrollBy({ top: speed[i] * dt, behavior: 'instant' }); } catch (e) {}
+    });
+    running = moving;
+    if (moving) requestAnimationFrame(step);
+  }
+  function down(e) {
+    if (!KEYS[e.key] || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || innerWidth < 900) return;
+    // W polach formularza i w otwartym oknie (np. zdjęcie z galerii) strzałki działają po swojemu.
+    if (e.target.closest && e.target.closest('input,select,textarea,[contenteditable],dialog[open]')) return;
+    e.preventDefault(); held[e.key] = true;
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(step); }
+  }
+  function up(e) { delete held[e.key]; }
+  function keys(win) { win.addEventListener('keydown', down); win.addEventListener('keyup', up); win.addEventListener('blur', function () { held = {}; }); }
+  keys(window);
+  // ?panel pokazuje panel obsługi, bez tego stronę dla gości.
+  var panel = new URLSearchParams(location.search).has('panel');
+  document.querySelectorAll('.switch a')[panel ? 1 : 0].setAttribute('aria-current', 'page');
+  if (panel) document.querySelectorAll('[data-url]').forEach(function (u) { u.textContent = 'alticcio.pages.dev/panel'; });
+  document.querySelectorAll('iframe').forEach(function (f) { f.addEventListener('load', function () { noBar(f); try { keys(f.contentWindow); } catch (e) {} }); f.src = panel ? '../panel/' : '../'; });
+</script>
+</body>
+</html>

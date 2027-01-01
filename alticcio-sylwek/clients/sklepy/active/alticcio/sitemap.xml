@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TODO przy starcie: podmienić domenę i zdjąć noindex ze stron. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://alticcio.pages.dev/</loc></url>
+  <url><loc>https://alticcio.pages.dev/en/</loc></url>
+  <url><loc>https://alticcio.pages.dev/de/</loc></url>
+  <url><loc>https://alticcio.pages.dev/uk/</loc></url>
+</urlset>

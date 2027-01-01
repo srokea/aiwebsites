@@ -1,0 +1,2 @@
+# Windows nie może zamienić końców linii, bo build.sh i Start.command przestaną działać
+* text=auto eol=lf
